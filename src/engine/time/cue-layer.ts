@@ -5,7 +5,11 @@ import type { Target } from './anchor.js';
 /** Registered by name, so a mix reads it off a spec another copy of this release's `play` made. */
 export const cueLayer: unique symbol = Symbol.for(`@msb235/blits/cue layer@${release}`);
 
+/** Custom mark names on a boundary, kept in its layers’ definition order. */
+export const cueLayerMarks: unique symbol = Symbol.for(`@msb235/blits/cue layer marks@${release}`);
+
 export interface CueLayer {
+  readonly [cueLayerMarks]?: readonly string[] | undefined;
   readonly [cueLayer]?: symbol | undefined;
 }
 

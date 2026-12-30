@@ -3,8 +3,15 @@ import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
-import { type Built, builtFor, intosOf, type Scratch } from '../../values/motion/patch.js';
+import {
+  type Built,
+  builtFor,
+  channelLerpCall,
+  intosOf,
+  type Scratch,
+} from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
+import { isMean } from '../fold/mean.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { rotationsOf } from '../fold/vec/members.js';
 import { begunEarly, type Cut, within } from '../history/seek/cut.js';
@@ -23,12 +30,12 @@ import {
   backsWith,
   type Clock,
   elapsedWith,
-  frozenTime,
   passesOf,
   rateWith,
   rebaseWith,
   spanOf,
 } from '../time/clock.js';
+import { boundsCue } from '../time/cue-layer.js';
 import { lastRunBack, nextReach } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import { hasStarted } from '../time/origin.js';
@@ -44,12 +51,15 @@ import {
   starts,
   turnedBack,
 } from '../time/owner.js';
+import type { ReducedSwitches } from '../time/reduced.js';
+import type { NextAnnouncement, NextReading, ResolvedTime } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
 import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
 import type { Woke } from '../time/transport/doze.js';
+import type { DrivePoint } from '../time/transport/drive.js';
 import type { Group } from './gone/filed.js';
 import { PartedSubjects } from './parted.js';
 import type { Early } from './records/early.js';
@@ -87,10 +97,12 @@ export interface Controls extends Clock {
    * Absent without one, and from a store written before a voice kept it.
    */
   floorSeen?: number | null;
+  floorSeenAt?: number;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
   outSet: boolean;
+  outOnDrive?: DrivePoint;
   rebuilds: number;
   /** An arc's hold. */
   hold: number;
@@ -99,7 +111,7 @@ export interface Controls extends Clock {
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
-  stilled?: readonly number[] | null;
+  stilled?: ReducedSwitches | null;
   /** Made in a sleep: the anchor the wake moves to the next sync, and how many stints and rebuilds came before it. */
   dozedAt?: number;
   dozedStints?: number;
@@ -119,7 +131,7 @@ export interface Controls extends Clock {
   /** Its `left` is absent from a store written before a span kept it. */
   fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
-  answers?: ReadonlyMap<string, number> | null;
+  answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement | NextReading> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
 }
@@ -133,6 +145,8 @@ export const anchoredEarliest = (spec: { readonly earliest?: unknown }): boolean
 interface Writing {
   readonly slots: number[];
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly meanWrites: readonly { key: string; channel: Channel<unknown> }[] | undefined;
+  readonly lerpCalls: Channel<unknown>['lerp'][];
 }
 
 /** By a mix's `slotOf`, the slots and lerps of a patch writing one channel, shared by its voices. */
@@ -164,13 +178,26 @@ function written(
   channels: readonly Channel<unknown>[],
 ): Writing {
   const slots = writes.map((k) => slotOf.get(String(k)) as number);
-  return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
+  const writtenChannels = slots.map((slot) => channels[slot] as Channel<unknown>);
+  const meanWrites = [];
+  for (let i = 0; i < slots.length; i++) {
+    const channel = writtenChannels[i] as Channel<unknown>;
+    if (isMean(channel)) meanWrites.push({ key: String(writes[i]), channel });
+  }
+  return {
+    slots,
+    lerps: writtenChannels.map((channel) => channel.lerp),
+    lerpCalls: writtenChannels.map(channelLerpCall),
+    meanWrites: meanWrites.length > 0 ? meanWrites : undefined,
+  };
 }
 
 /** A release of an arc's hold: when it took effect, mix time, and whether the clock then read where the hold ends. */
 export interface Release {
   readonly at: number;
   readonly past: boolean;
+  /** An exit waits for a forward crossing if its arc was reversing at release. */
+  readonly back?: true;
 }
 
 export interface Ramp {
@@ -267,12 +294,15 @@ export class Voice<I, O> {
   goneGroup: Group<unknown> | null = null;
   /** Kit slot of each channel the patch writes, in `writes` order. */
   readonly slots: number[];
+  /** Mean inputs that need an owned value when the role fold stages reads. */
+  readonly meanWrites: Writing['meanWrites'];
   /** By kit slot, the spec's `axes`: the weight it gives each axis of a `vec`; null with none. */
   readonly axes: AxisWeights | null;
   /** The stops built ahead of time, for a `keys` patch. */
   readonly built: Built | null;
   /** The kit's `lerp` for each channel the patch writes, which keyed stops interpolate through. */
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly lerpCalls: Channel<unknown>['lerp'][];
   /** Per keyed channel, the in-place form of the lerp its stops take, where it has one. */
   readonly intos: ReturnType<typeof intosOf> | undefined;
   /** Per keyed channel of a retarget, the first axis of each rotation it holds. */
@@ -330,6 +360,10 @@ export class Voice<I, O> {
   skipped = false;
   /** What its `earliest` answered at its span's last fit, span ms; NaN while unknown or absent. */
   floorSeen = Number.NaN;
+  floorSeenAt = -Infinity;
+  /** The next return into its passes while quiet, predicted by its clocks from this time. */
+  returnFrom = Infinity;
+  returnsAt = Infinity;
   /** Whether its patch has kept state on a record through `setting.keep`, which makes it stateful. */
   keeping = false;
   /** `calls` for it, which never changes: undefined until first asked. */
@@ -392,7 +426,7 @@ export class Voice<I, O> {
   /** How many entries it has at `markToken`. */
   markCount = 0;
   /** Whether it waits in the mark index's list of voices to work out again. */
-  markDirty = false;
+  markDirty = -1;
   /** The mark index's epoch while it is in the mix's lists, -1 once it has left them. */
   marksIn = -1;
   /** Its records whose origin was still ahead when last worked out; null while none are. */
@@ -429,6 +463,8 @@ export class Voice<I, O> {
   /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
   fitStaggers: Bounds | null = null;
   restedCount = 0;
+  followersMoving = 0;
+  followersRebuilt = 0;
   /** Counts resets of rest flags within a read ahead, including when no record has been filled yet. */
   restEpoch = 0;
   restedRecords: Set<Subject<unknown>> | null = null;
@@ -436,6 +472,8 @@ export class Voice<I, O> {
   parked = false;
   /** The mix time it was cued at; -Infinity before the first sync. */
   cuedAt = Number.NEGATIVE_INFINITY;
+  /** Where this cue first ran on the host clock of a drive. */
+  cuedOnDrive: DrivePoint | undefined;
   /** The owner's child clock when this voice was cued. */
   cueOwnerTime: number | undefined;
   /** The frame it was cued in. */
@@ -472,10 +510,14 @@ export class Voice<I, O> {
   outOver = Number.NaN;
   /** Whether the host set `outAt` with `fade({ at })`, which no anchor moves. */
   outSet = false;
+  outOnDrive: DrivePoint | undefined;
   /** The host time a pinned start was given at, NaN for none: a seek back pins it again. */
   pinned = Number.NaN;
   /** The mix's offset when it was cued: a timestamp in its anchor converts at this one. */
   offset = 0;
+  /** Numeric anchor edges, converted once from timestamps at the cue. */
+  hostStart?: number;
+  hostOut?: number;
   /** Cued with no start while its mix slept, so the next sync sets its start. */
   waking = false;
   /** The recorded sleep a cue without an explicit start waits for. */
@@ -495,7 +537,7 @@ export class Voice<I, O> {
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
-  answers: Map<string, number> | null = null;
+  answers: Map<string, number | ResolvedTime | NextAnnouncement | NextReading> | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
@@ -553,7 +595,7 @@ export class Voice<I, O> {
    * For an arc, the mix times the frames it played through found motion reduced after, then not, and so
    * on in turn: what a part's blend already over went by. Null while none has.
    */
-  stilled: readonly number[] | null = null;
+  stilled: ReducedSwitches | null = null;
   /**
    * For an arc's enter standing in for an active it lacks, where its arc's clock stops it to hold its pose,
    * the enter's end; Infinity for every other voice, and while a fade begun in the enter plays it on.
@@ -641,7 +683,8 @@ export class Voice<I, O> {
         if (this.playedSeq === seq && this.playedAs === played) this.playedSettle?.(played);
       }, clear);
     }
-    if (played && this.owner !== null) childPlayed(this.owner, at, seq, effects);
+    if (played && this.owner !== null && !this.cueBoundary)
+      childPlayed(this.owner, at, seq, effects);
   }
 
   /** How `played` settled, and the mix time and frame it did; undefined while it has not. */
@@ -666,7 +709,7 @@ export class Voice<I, O> {
   reopen(seq: number): boolean {
     let unplayed = false;
     if (this.playedAs !== undefined && !(this.playedSeq <= seq)) {
-      unplayed = this.playedAs;
+      unplayed = this.playedAs && !this.cueBoundary;
       this.playedAs = undefined;
       if (!this.playedPending) {
         this.playedPromise = null;
@@ -689,6 +732,8 @@ export class Voice<I, O> {
    */
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>, log = this.log): void {
     forgetStart(this);
+    this.returnFrom = Infinity;
+    this.returnsAt = Infinity;
     this.anchorNow = c.anchorNow;
     this.clockSince = c.clockSince;
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
@@ -713,9 +758,11 @@ export class Voice<I, O> {
     // With none recorded, a child placed by then had the answer it has now, and one waiting had none.
     if (c.floorSeen !== undefined) this.floorSeen = c.floorSeen ?? Number.NaN;
     else if (c.start === Number.POSITIVE_INFINITY) this.floorSeen = Number.NaN;
+    this.floorSeenAt = c.floorSeenAt ?? -Infinity;
     this.outAt = c.outAt;
     this.outOver = c.outOver;
     this.outSet = c.outSet;
+    this.outOnDrive = c.outOnDrive;
     this.answers = c.answers == null ? null : new Map(c.answers);
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
@@ -779,6 +826,9 @@ export class Voice<I, O> {
     this.opened = Number.NaN;
     this.waitedShown = false;
     this.startFloor = -Infinity;
+    this.floorSeenAt = -Infinity;
+    this.returnFrom = Infinity;
+    this.returnsAt = Infinity;
     this.dueToken++;
     this.early = null;
     this.met = null;
@@ -788,6 +838,8 @@ export class Voice<I, O> {
     this.made = 0;
     // `latest` and `soonest` stay: the staggers it met live end it on replay, read or not.
     this.restedCount = 0;
+    this.followersMoving = 0;
+    this.followersRebuilt = this.rebuilds;
     this.restedRecords = null;
     this.cuedAt = Number.NEGATIVE_INFINITY;
     this.cueOwnerTime = undefined;
@@ -811,6 +863,8 @@ export class Voice<I, O> {
     if (this.holding !== null) this.holding = new Holding();
   }
 
+  readonly cueBoundary: boolean;
+
   constructor(
     readonly id: number,
     readonly spec: Cued<I, O>,
@@ -828,9 +882,11 @@ export class Voice<I, O> {
     named: Named<I> | null,
   ) {
     this.named = named;
+    this.cueBoundary = boundsCue(this);
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
+    this.meanWrites = wrote.meanWrites;
     this.axes = axisWeights(
       spec.axes as Record<string, readonly number[] | undefined> | undefined,
       patch.writes,
@@ -842,6 +898,7 @@ export class Voice<I, O> {
     this.soonest = this.named?.soonest ?? 0;
     this.built = patch.form === 'keys' && patch.keys ? builtFor(patch, slotOf, channels) : null;
     this.lerps = wrote.lerps;
+    this.lerpCalls = wrote.lerpCalls;
     this.intos = this.built
       ? intosOf(
           this.built,
@@ -880,9 +937,13 @@ export class Voice<I, O> {
     if (now >= start) this.state = 'live';
   }
 
-  /** Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it. */
-  poseOpening(cue = false): void {
+  /**
+   * Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it.
+   * Answers whether that moved the frame it opens on.
+   */
+  poseOpening(cue = false): boolean {
     const rate = this.ramp?.from ?? this.rate;
+    const { opensBack, anchorElapsed } = this;
     const endless = !Number.isFinite(this.span);
     this.opensBack = rate < 0;
     this.beginless = this.opensBack && endless && this.motion === undefined;
@@ -890,6 +951,7 @@ export class Voice<I, O> {
       this.anchorElapsed = this.opensBack && !endless ? this.span : 0;
       this.lastWay = Math.sign(rate) || 1;
     } else if (cue || rate !== 0) this.lastWay = Math.sign(rate) || 1;
+    return this.opensBack !== opensBack || this.anchorElapsed !== anchorElapsed;
   }
 
   /** A seek at mix time `now` has its records made again. */
@@ -1072,14 +1134,6 @@ export class Voice<I, O> {
     );
   }
 
-  /**
-   * Whether a subject past the end of its passes shows nothing: its clock runs back, so it has yet
-   * to reach them, and it does not freeze after.
-   */
-  get hidesPast(): boolean {
-    return !this.freezesAfter && this.backs !== (this.owner !== null && turnedBack(this));
-  }
-
   /** The direction of travel, retaining the clock's direction while it is held. */
   directionAt(now: number): number {
     return heading(this, now, false, true);
@@ -1106,10 +1160,10 @@ export class Voice<I, O> {
   shownAt(raw: number, now: number): number {
     // No first pass, but no time at all either while an owner's owner is back before its start.
     if (this.beginless) return raw === Number.NEGATIVE_INFINITY ? Number.NaN : raw;
-    if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
+    if (raw > this.span) return this.hidesPastAt(now) ? Number.NaN : this.span;
     // Asked only before its start: the call boxes `now`, 16 B a subject a frame (`rated`, 2026-12-16).
-    const before = !(raw >= 0) && this.holdsFirstAt(now);
-    return frozenTime(raw, before, this.freezesAfter, this.span);
+    if (!(raw >= 0)) return this.holdsFirstAt(now) ? 0 : Number.NaN;
+    return raw;
   }
 
   /** The time a subject at voice time `raw` shows, `early` as `before` says; NaN where it shows nothing. */
@@ -1148,9 +1202,11 @@ export class Voice<I, O> {
       ...(anchoredEarliest(this.spec)
         ? { floorSeen: Number.isNaN(this.floorSeen) ? null : this.floorSeen }
         : {}),
+      ...(this.floorSeenAt > -Infinity ? { floorSeenAt: this.floorSeenAt } : {}),
       outAt: this.outAt,
       outOver: this.outOver,
       outSet: this.outSet,
+      ...(this.outOnDrive === undefined ? {} : { outOnDrive: this.outOnDrive }),
       ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
       rebuilds: this.rebuilds,
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
@@ -1214,6 +1270,8 @@ export class Voice<I, O> {
     v.staggers = null;
     v.early = null;
     v.restedRecords = null;
+    v.followersMoving = 0;
+    v.followersRebuilt = 0;
     v.met = null;
     v.metRead = null;
     v.leaps = null;
@@ -1224,6 +1282,8 @@ export class Voice<I, O> {
     if (controls) v.take(controls, this.log);
     else if (v.answers !== null) v.answers = new Map(v.answers);
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
+    v.returnFrom = Infinity;
+    v.returnsAt = Infinity;
     v.quiet = true;
     v.unreached = null;
     v.unreachedBits = null;

@@ -46,7 +46,7 @@ pick.value = new URLSearchParams(location.search).get('s') ?? 'heatmap';
 if (!(pick.value in scenarios)) pick.value = 'heatmap';
 
 /** Installs a run only after its replacement can be made. */
-function replace(settings: RunSettings): void {
+function replace(settings: RunSettings, deadline?: number): Scenario {
   const entry = scenarios[settings.name] as Entry;
   const made = entry.make({ ...settings, debug, browser: true });
   live?.close();
@@ -55,8 +55,9 @@ function replace(settings: RunSettings): void {
   buffer = new Float64Array(made.width);
   range = createRange();
   frame = 0;
-  startedAt = undefined;
+  startedAt = deadline;
   ms = 0;
+  return made;
 }
 
 /** Starts the picked scenario, or reports invalid settings while the current one keeps playing. */
@@ -122,33 +123,45 @@ function show(): void {
  */
 async function tick(now: number): Promise<void> {
   requestAnimationFrame(tick);
-  const s = live;
+  let s = live;
   const settings = running;
   if (!s || !settings) return;
   const { frames } = settings;
   startedAt ??= now;
-  const due = Math.floor((now - startedAt) / s.frameMs);
+  let origin = startedAt;
+  let due = Math.floor((now - origin) / s.frameMs);
   if (frame > due) return;
-  for (let n = 0; n < CATCH_UP && frame <= due && frame < frames; n++) {
-    const t0 = performance.now();
-    s.step(frame);
-    const spent = performance.now() - t0;
-    s.read(buffer);
-    s.verify?.(frame);
-    ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
-    if (frame % SHOW_EVERY === 0) show();
-    frame++;
-    // Completion callbacks can feed the next simulated frame, just as in the headless runner.
-    await null;
-    if (s !== live) return;
+  let budget = CATCH_UP;
+  while (budget > 0 && frame <= due) {
+    if (frame === frames) {
+      const deadline = origin + frames * s.frameMs;
+      if (deadline > now) break;
+      origin = deadline;
+      s = replace(settings, origin);
+      due = Math.floor((now - origin) / s.frameMs);
+    }
+    const count = Math.min(budget, due - frame + 1, frames - frame);
+    for (let n = 0; n < count; n++) {
+      const t0 = performance.now();
+      s.step(frame);
+      const spent = performance.now() - t0;
+      s.read(buffer);
+      s.verify?.(frame);
+      ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
+      if (frame % SHOW_EVERY === 0) show();
+      frame++;
+      // Completion callbacks can feed the next simulated frame, just as in the headless runner.
+      await null;
+      if (s !== live) return;
+    }
+    budget -= count;
   }
-  // Further behind than one callback catches up (a slow machine, a tab coming back): drop the rest.
-  if (frame <= due) startedAt = now - (frame - 1) * s.frameMs;
+  // Drop a backlog only when the callback used up its frame budget.
+  if (budget === 0 && frame <= due) startedAt = now - (frame - 1) * s.frameMs;
   const { w, h } = fit();
   ctx.clearRect(0, 0, w, h);
   if (s.draw) s.draw(ctx, w, h);
   else drawGrid(ctx, buffer, w, h, range);
-  if (frame >= frames) replace(settings);
 }
 
 if (debug) {
@@ -161,19 +174,25 @@ if (debug) {
 }
 
 pick.addEventListener('change', () => start(true));
-let restarting = false;
+let restartPress = false;
+let editedDuringPress = false;
 restart.addEventListener('pointerdown', (e) => {
-  if (e.button === 0) restarting = true;
+  restartPress = e.button === 0;
+  editedDuringPress = false;
 });
 const released = () => {
-  restarting = false;
+  restartPress = false;
 };
 window.addEventListener('pointerup', released);
 window.addEventListener('pointercancel', released);
 window.addEventListener('blur', released);
-restart.addEventListener('click', () => start(false));
+restart.addEventListener('click', (e) => {
+  if (e.detail === 0 || !editedDuringPress) start(false);
+  editedDuringPress = false;
+});
 const edited = () => {
-  if (!restarting) start(false);
+  start(false);
+  if (restartPress) editedDuringPress = true;
 };
 seedIn.addEventListener('change', edited);
 sizeIn.addEventListener('change', edited);

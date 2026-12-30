@@ -11,12 +11,16 @@ const voice = (name: string): VoiceDef<string, object> => ({
 describe("the ledger's rows", () => {
   it('itemizes every voice a switch names, not only the first', () => {
     const accent: Switch = { name: 'Accent', color: 'v2', on: true, set() {} };
-    const listed = rows([voice('Base'), voice('Accent'), voice('Accent')], [accent]);
+    const listed = rows(
+      [voice('Base'), voice('Accent'), { ...voice('Accent'), color: 'v3' }],
+      [accent],
+    );
     expect(listed.map((r) => [r.i, r.toggle === accent])).toEqual([
       [1, true],
       [2, false],
       [0, false],
     ]);
+    expect(listed.map((r) => r.color)).toEqual(['v1', 'v3', 'v1']);
     expect(new Set(listed.map((r) => r.key)).size).toBe(listed.length);
   });
 });

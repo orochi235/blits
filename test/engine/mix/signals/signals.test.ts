@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { gate, lag, slew } from '../../../../src/engine/mix/signals/follow.js';
+import { reading } from '../../../../src/engine/mix/signals/reading.js';
 import {
   heard,
   input,
+  inputChangedSince,
   level,
   peak,
   scale,
@@ -199,6 +201,31 @@ describe('input', () => {
     expect(input<Part>(() => plain(), [plain]).input).toBeUndefined();
   });
 
+  it('gives each use of the same callback its own signal and dependencies', () => {
+    const read = () => 0.5;
+    const source = input<Part>(read);
+    const wrapper = input<Part>(read, [source]);
+    const other = input<Part>(read, [wrapper]);
+    expect(source).not.toBe(read);
+    expect(wrapper).not.toBe(source);
+    expect(other).not.toBe(wrapper);
+    for (const signal of [source, wrapper, other]) {
+      const before = reading.inputs;
+      signal.touch();
+      expect(inputChangedSince(source, before)).toBe(true);
+    }
+  });
+
+  it('reports first touches through nested wrappers and combinators', () => {
+    const source = input<Part>(() => 0.5);
+    const direct = input<Part>(source.bind(undefined), [source]);
+    const combined = peak(direct, level<Part>());
+    const wrapper = input<Part>(combined.bind(undefined), [combined]);
+    const before = reading.inputs;
+    wrapper.touch();
+    expect(inputChangedSince(source, before)).toBe(true);
+  });
+
   it('reports its changes through what is built on it, unless a hand-flagged signal is among them', () => {
     const own = input<Part>(() => 0.5);
     const flagged = Object.assign((): number => 1, { input: true });
@@ -267,6 +294,14 @@ describe('lag', () => {
 });
 
 describe('peak', () => {
+  it('takes the peak of negative readings, which can then be scaled into a weight', () => {
+    const loudest = peak(level<Part>(-12), level<Part>(-6));
+    const setting = frame(0, 0);
+    expect(loudest(part, setting)).toBe(-6);
+    expect(scale(loudest, -12, 0)(part, setting)).toBe(0.5);
+    expect(peak()(part, setting)).toBe(0);
+  });
+
   it('is the loudest of its inputs', () => {
     const a = level<Part>(0.2);
     const b = level<Part>(0.7);

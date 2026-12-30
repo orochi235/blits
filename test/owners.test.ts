@@ -116,9 +116,11 @@ const kept: Record<string, string[]> = {
     'engine/lanes/keys/keyrows.ts: timed',
     'engine/mix/held-poses.ts: epochs',
     'engine/mix/move.ts: frames',
+    'engine/mix/signals/signals.ts: projectionWake',
     'engine/time/grid.ts: revision',
     'engine/time/stints.ts: written',
     'gpu/shader-patch.ts: made',
+    'values/motion/laws/stretch.ts: nextEvent',
   ],
   'a switch a bench, a test or the platform sets': [
     'engine/lanes/pull/written.ts: refused',
@@ -133,6 +135,10 @@ const kept: Record<string, string[]> = {
     'values/motion/laws/closed.ts: dys',
     'values/motion/laws/closed.ts: ys',
     'values/motion/motions.ts: shared',
+  ],
+  'a stack each caller puts back in a finally': [
+    'engine/mix/signals/signals.ts: peakRead',
+    'values/motion/laws/chain.ts: releasing',
   ],
   'trials a fit takes only where they ask just what it would': ['engine/time/span-plan.ts: tried'],
 };
@@ -176,9 +182,6 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: owners',
     'engine/mix/mixer.ts: playing',
     'engine/mix/mixer.ts: sharers',
-    'engine/mix/mixer.ts: strayAll',
-    'engine/mix/mixer.ts: straySubjects',
-    'engine/mix/mixer.ts: strays',
     'engine/voice/gone/filed.ts: lists',
     'engine/voice/gone/filed.ts: seen',
     'engine/voice/gone/gone.ts: general',
@@ -230,6 +233,8 @@ const tables: Record<string, string[]> = {
     'engine/fold/roles/role.ts: helds',
     'engine/fold/roles/role.ts: mVoices',
     'engine/fold/roles/role.ts: voices',
+    'engine/history/seek/seek.ts: bookers',
+    'engine/history/seek/seek.ts: remade',
     'engine/lanes/pull/early.ts: helds',
     'engine/lanes/pull/early.ts: runs',
     'engine/lanes/pull/pull.ts: heads',
@@ -257,6 +262,7 @@ const tables: Record<string, string[]> = {
     'engine/history/seek/leavings.ts: by',
     'engine/history/seek/leavings.ts: list',
     'engine/history/seek/places.ts: bySubject',
+    'engine/history/seek/places.ts: drops',
     'engine/history/seek/places.ts: parked',
     'engine/history/seek/places.ts: placed',
     'engine/history/seek/places.ts: placements',
@@ -266,6 +272,7 @@ const tables: Record<string, string[]> = {
     'engine/history/seek/restored.ts: standing',
     'engine/mix/mixer.ts: dozed',
     'engine/mix/mixer.ts: hostTouches',
+    'engine/mix/mixer.ts: releasedMotions',
     'engine/mix/mixer.ts: staggerJournals',
     'engine/mix/mixer.ts: stepBatches',
     'engine/time/transport/joined.ts: mixes',
@@ -315,6 +322,7 @@ const tables: Record<string, string[]> = {
     'engine/history/tape/tape.ts: frame',
     'engine/history/tape/tape.ts: late',
     'engine/history/tape/tape.ts: members',
+    'engine/history/tape/tape.ts: waiting',
     'engine/time/transport/transport.ts: replayJoins',
   ],
   'nothing: it holds only weak references': [
@@ -377,7 +385,9 @@ test('a table that holds what a mix lets go of says what takes it off', () => {
         const said = `${type} ${value}`;
         if (/=>/.test(type) || (type === '' && !/^new /.test(value))) return [];
         if (
-          !/(?<!Weak)(?:Map|Set)<|\[\]|Filed<|Array<|Store<|PartedSubjects</.test(said) ||
+          !/(?<!Weak)(?:Map|Set)<|\[\]|Filed<|Array<|Store<|PartedSubjects<|TouchSubjects</.test(
+            said,
+          ) ||
           !held.test(said)
         )
           return [];

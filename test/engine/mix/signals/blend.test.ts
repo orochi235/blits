@@ -4,7 +4,7 @@ import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Blend, moveRead, UNREAD } from '../../../../src/engine/mix/signals/blend.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
-import { level } from '../../../../src/engine/mix/signals/signals.js';
+import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Signal } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
@@ -361,8 +361,8 @@ it('carries the live frame selector read into a current-time projection', () => 
   expect(m.probe(a).crawl).toBe(live);
 });
 
-it('keeps the selector state when blend member records rebuild', () => {
-  const m = mix<Part, Pose>(K, { lanes: false });
+it.each([true, false])('keeps selector state when blend members rebuild, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes });
   const a = { id: 'a' };
   const by: Signal<Part> = (_, setting) => ++setting.keep(by, () => ({ n: 0 })).n / 10;
   const finite = (v: number) =>
@@ -376,6 +376,7 @@ it('keeps the selector state when blend member records rebuild', () => {
   expect(m.probe(a).crawl).toBeCloseTo(2);
   first?.fade({ over: 0 });
   m.sync(32);
+  expect(m.project(m.now).probe(a).crawl).toBeCloseTo(3);
   expect(m.probe(a).crawl).toBeCloseTo(3);
 });
 
@@ -450,7 +451,11 @@ it('reuses a general selector read nested in an active lane fill', () => {
 it('updates read-ahead weight after a selector input reports during an interrupted frame', () => {
   const m = mix<Part, Pose>(K, { lanes: false });
   const subject = { id: 'a' };
-  const by = level<Part>(0.25);
+  const k = level<Part>(0.25);
+  const by: Signal<Part> = input<Part>(
+    (s, setting) => k(s, setting) + ++setting.keep(by, () => ({ n: 0 })).n / 10,
+    [k],
+  );
   let fail = true;
   const [_, second] = m.blend(
     [
@@ -465,15 +470,106 @@ it('updates read-ahead weight after a selector input reports during an interrupt
         },
         { writes: ['crawl'] },
       ),
-      patch<Part, Pose>(1000, (_, _subject, setting) => ({ crawl: setting.weight }), {
-        writes: ['crawl'],
-        velocity: () => ({ crawl: 0 }),
-      }),
+      patch<Part, Pose>(
+        1000,
+        (_, _subject, setting) => ({
+          crawl: setting.weight + setting.keep(by, () => ({ n: 100 })).n - 100,
+        }),
+        {
+          writes: ['crawl'],
+          velocity: () => ({ crawl: 0 }),
+        },
+      ),
     ],
     by,
   );
   m.sync(0);
   expect(() => m.probe(subject)).toThrow('sample interrupted');
-  by.set(0.75);
-  expect(second?.read(subject, 10)?.value).toBeCloseTo(0.75);
+  k.set(0.75);
+  expect(second?.read(subject, 10)?.value).toBeCloseTo(0.95);
+  expect(m.probe(subject).crawl).toBeCloseTo(0.95 * 0.95);
 });
+
+it.each([false, true])('counts blend selector time from the last probe, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes });
+  const parts = Array.from({ length: 16 }, (_, i) => ({ id: String(i) }));
+  const first = parts[0] as Part;
+  const value = (crawl: number) =>
+    patch<Part, Pose>(1000, () => ({ crawl }), { writes: ['crawl'] });
+  m.blend([value(0), value(100)], (_, setting) => Math.max(0.01, setting.dt / 100));
+  for (const t of [0, 16, 32]) {
+    m.sync(t);
+    for (const part of parts) m.probe(part);
+  }
+  m.sync(48);
+  for (const part of parts.slice(1)) m.probe(part);
+  expect(m.project(64).probe(first).crawl).toBeCloseTo(32);
+  m.sync(64);
+  expect(m.probe(first).crawl).toBeCloseTo(32);
+});
+
+it.each([true, false])('settles a follower after its selector throws, lanes %s', (lanes) => {
+  for (const [firstRead, drop] of [
+    [true, false],
+    [false, false],
+    [true, true],
+  ]) {
+    const m = mix<Part, Pose>(K, { lanes });
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const target = level<Part>(firstRead ? 1 : 0);
+    const follow = slew(target, { from: 0, riseMs: 100 });
+    let fail = true;
+    const by = input<Part>(
+      (subject, setting) => {
+        const k = follow(subject, setting);
+        if (subject === a && fail && target(subject, setting) === 1) {
+          fail = false;
+          throw new Error('selector interrupted');
+        }
+        return k;
+      },
+      [follow],
+    );
+    by.touch();
+    m.blend([holds(0), holds(10)], by);
+    m.sync(0);
+    if (!firstRead) {
+      m.probe(a);
+      target.set(1);
+      m.sync(16);
+    }
+    expect(() => m.probe(a)).toThrow('selector interrupted');
+    if (drop) m.drop(a);
+    m.probe(b);
+    if (!drop) m.probe(a);
+    m.sync(50);
+    if (!drop) m.probe(a);
+    m.probe(b);
+    m.sync(200);
+    if (!drop) m.probe(a);
+    m.probe(b);
+    expect(blendIn(m).followersMoving).toBe(0);
+  }
+});
+
+it.each([true, false])(
+  'keeps selector and patch state separate with the same owner, lanes %s',
+  (lanes) => {
+    const m = mix<Part, Pose>(K, { lanes });
+    const owner = {};
+    const a = { id: 'a' };
+    const count = (setting: import('../../../../src/types.js').Setting) =>
+      ++setting.keep(owner, () => ({ n: 0 })).n;
+    const member = () =>
+      patch<Part, Pose>(0, (_phase, _subject, setting) => ({ crawl: count(setting) }), {
+        writes: ['crawl'],
+      });
+    m.blend([member(), member()], (_, setting) => count(setting) / 10);
+    m.sync(0);
+    expect(m.probe(a).crawl).toBe(1);
+    expect(m.project(16).probe(a).crawl).toBe(2);
+    m.sync(16);
+    expect(m.probe(a).crawl).toBe(2);
+  },
+);

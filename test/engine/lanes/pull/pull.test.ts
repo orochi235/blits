@@ -234,7 +234,7 @@ it('pulls declared array mean widths for written and unwritten subjects after se
   type P = { pair?: [number, number]; single?: [number] };
   const pair = { width: 2 as const, lerp: (a: NonNullable<P['pair']>) => a };
   const single = { width: 1 as const, lerp: (a: NonNullable<P['single']>) => a };
-  const m = mix<number, P>(kit<P>({ pair: mean(pair), single: mean(single) }), {
+  const m = mix<number, P>(kit<P>({ pair: { ...mean(pair) }, single: { ...mean(single) } }), {
     lanes: false,
     history: { ms: 1000, tape },
   });

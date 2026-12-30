@@ -1,6 +1,6 @@
 import { warnOnce } from '../../warn.js';
 import { delist, detour } from '../fold/roles/roster.js';
-import { noted } from '../history/history.js';
+import { noted, sweepMovedControls } from '../history/history.js';
 import { pruneHostTouches } from '../history/host-touches.js';
 import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
@@ -20,9 +20,9 @@ import {
   ownerReading,
   starts,
 } from '../time/owner.js';
-import { place, placeTogether, startAt, startOf } from '../time/place.js';
+import { place, placeFrame, placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
-import { type Fitting, lapse, lapses, retryFits } from '../time/spans.js';
+import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { stampAnnounced } from '../time/transport/announce.js';
@@ -67,9 +67,21 @@ export function waits<I, O>(mix: Mixer<I, O>): boolean {
   return mix.stirred || mix.owesFit || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);
 }
 
-/** Moves the mix clock to `now`: voices start, finite loops end, and fades finish. */
-export function move<I, O>(mix: Mixer<I, O>, now: number): void {
-  moveTogether([mix], now);
+/** Moves one restored mix using the reduction preference read before the rewind began. */
+export function moveRestored<I, O>(mix: Mixer<I, O>, clock: number, reduced: boolean): void {
+  mix.moving = true;
+  mix.readDepth++;
+  const mixes = [mix];
+  let failed = false;
+  try {
+    mix.reducedNow = reduced;
+    visitTogether(mixes, clock);
+  } catch (error) {
+    failed = true;
+    throw error;
+  } finally {
+    endMoves(mixes, failed);
+  }
 }
 
 /** Prepare every mix and resolve shared placements before any of their voices are visited. */
@@ -82,29 +94,51 @@ export function moveTogether<I, O>(
     mix.moving = true;
     mix.readDepth++;
   }
+  let failed = false;
   try {
     // A throwing reduce callback leaves every mix at its previous time.
     for (const mix of mixes) mix.reducedNow = mix.askReduced();
     frame?.tick(clock);
-    for (const mix of mixes) prepareMove(mix, clock);
-    for (const mix of mixes) retryFits(mix);
-    placeTogether(mixes);
-    const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
-    let changedMarks = false;
-    for (const mix of mixes) {
-      const before = mix.markIx.moves;
-      visitMove(mix, mix.sampled);
-      if (shared && mix.markIx.moves !== before) changedMarks = true;
-    }
-    // A retirement can change the score a still-pending anchor reads. Refresh its placement
-    // after all members have visited, so the frame's published marks have the same answer.
-    if (changedMarks) placeTogether(mixes);
+    visitTogether(mixes, clock);
+  } catch (error) {
+    failed = true;
+    throw error;
   } finally {
-    for (const mix of mixes) {
-      mix.moving = false;
+    endMoves(mixes, failed);
+  }
+}
+
+function endMoves<I, O>(mixes: readonly Mixer<I, O>[], failed: boolean): void {
+  let failure: { error: unknown } | undefined;
+  for (const mix of mixes) {
+    mix.moving = false;
+    try {
+      sweepMovedControls(mix);
+    } catch (error) {
+      failure ??= { error };
+    }
+    try {
       mix.endRead();
+    } catch (error) {
+      failure ??= { error };
     }
   }
+  if (!failed && failure !== undefined) throw failure.error;
+}
+
+function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
+  for (const mix of mixes) prepareMove(mix, clock);
+  placeFrame(mixes);
+  const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+  let changedMarks = false;
+  for (const mix of mixes) {
+    const before = mix.markIx.moves;
+    visitMove(mix, mix.sampled);
+    if (shared && mix.markIx.moves !== before) changedMarks = true;
+  }
+  // A retirement can change the score a still-pending anchor reads. Refresh its placement
+  // after all members have visited, so the frame's published marks have the same answer.
+  if (changedMarks) placeTogether(mixes);
 }
 
 function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
@@ -167,7 +201,15 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   }
   const effects = mix.transport.seekEffects;
   if (effects === null) forget(mix);
-  else effects.defer(() => forget(mix));
+  else
+    effects.defer(() => {
+      mix.readDepth++;
+      try {
+        forget(mix);
+      } finally {
+        mix.endRead();
+      }
+    });
   mix.named.sweep();
   mix.goneIx.named.sweep();
 }

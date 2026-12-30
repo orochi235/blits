@@ -5,8 +5,8 @@ import { timingOf } from '@pg/blits/timing';
 import { toneOf, wired } from '@pg/blits/wire';
 import type { LayoutDirection } from '@weasel-js/diagram';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useState } from 'react';
-import { crowdedComposition } from './crowded';
+import { useMemo, useState } from 'react';
+import { crowdedFlow } from './crowded';
 import { FlowDiagram } from './index';
 
 const meta: Meta<typeof FlowDiagram> = { title: 'playground/FlowDiagram', component: FlowDiagram };
@@ -42,10 +42,17 @@ interface ControlsArgs {
 
 function Controlled({ preset: name, view, ...rest }: ControlsArgs) {
   const [picked, setPicked] = useState<string | null>(null);
+  const flow = useMemo(() => VIEWS[view](name), [view, name]);
+  if (
+    picked !== null &&
+    !flow.nodes.some((node) => node.id === picked) &&
+    !flow.boxes?.some((box) => box.id === picked)
+  )
+    setPicked(null);
   return (
     <div>
       <div>picked: {picked ?? 'none'}</div>
-      <FlowDiagram {...rest} flow={VIEWS[view](name)} selected={picked} onSelect={setPicked} />
+      <FlowDiagram {...rest} flow={flow} selected={picked} onSelect={setPicked} />
     </div>
   );
 }
@@ -100,7 +107,7 @@ export const StaggerWave: Story = { render: () => <Picking name="stagger wave" /
 
 /** Every preset's voices at once, to judge crossings in a crowded column. */
 export const Crowded: Story = {
-  render: () => <FlowDiagram flow={flowOf(crowdedComposition())} width={360} height={800} />,
+  render: () => <FlowDiagram flow={crowdedFlow()} width={360} height={800} />,
 };
 
 export const FoldOfScale: Story = {

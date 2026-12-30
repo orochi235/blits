@@ -246,9 +246,7 @@ describe('an announced mark under a clock running back', () => {
     const at = 100 + 15 - (15 * 15) / 200;
     for (const t of [200, 295]) {
       clock.sync(t);
-      expect(plotted(m)).toEqual([
-        ['on the way', expect.closeTo(at, 6), t === 200 ? expect.any(Number) : 115],
-      ]);
+      expect(plotted(m)).toEqual([['on the way', expect.closeTo(at, 6), 115]]);
     }
   });
 
@@ -265,6 +263,40 @@ describe('an announced mark under a clock running back', () => {
     ]);
   });
 
+  it('dates a backdated announcement by the drive that passed it', () => {
+    const { clock, m } = announced();
+    clock.sync(1000);
+    clock.rate = -1;
+    clock.sync(1300);
+    m.announce('backdated', { at: 1200 });
+    clock.sync(1500);
+    expect(plotted(m)).toEqual([['backdated', 800, 1200]]);
+  });
+
+  it('keeps an announcement made as now on the forward leg of a reversing ramp', () => {
+    const { clock, m } = announced();
+    clock.sync(100);
+    clock.ramp(-1, 200);
+    clock.sync(150);
+    m.announce('now');
+    expect(plotted(m)).toEqual([['now', 137.5, 150]]);
+    clock.sync(280);
+    expect(plotted(m)).toEqual([['now', 137.5, 150]]);
+  });
+
+  it('keeps where a drive passed an announcement after handing off to the pace', () => {
+    const { clock, m } = announced(150);
+    clock.sync(100);
+    clock.rate = -1;
+    clock.sync(175);
+    expect(plotted(m)).toEqual([['150', 50, 150]]);
+    clock.rate = 0;
+    clock.sync(175);
+    expect(plotted(m)).toEqual([['150', 50, 150]]);
+    clock.drop(m);
+    expect(plotted(m)).toEqual([['150', 50, 150]]);
+  });
+
   it('is missed or found where it is dated, once only a store has it', async () => {
     const clock = transport({ history: { ms: 100, tape, store: memoryStore() } });
     const m = mix<string, Pose>(K, { transport: clock, name: 'paged' });
@@ -279,4 +311,57 @@ describe('an announced mark under a clock running back', () => {
     await clock.prepare(0);
     expect(m.marks(150, 150)).toHaveLength(1);
   });
+});
+
+it('dates a stretch across the reversing playhead by the run that played it', () => {
+  const { clock, m } = made();
+  const voice = m.cue({ patch: line(100), start: 250 });
+  clock.sync(400);
+  clock.rate = -1;
+  clock.sync(500);
+  const stretch = { from: 250, to: 350 };
+  expect(m.timing(voice)).toMatchObject({ plays: stretch, shows: stretch });
+  clock.drop(m);
+  expect(m.timing(voice)).toMatchObject({ plays: stretch, shows: stretch });
+});
+
+it('uses the forward pace at an opening reached after a reversing ramp', () => {
+  const { clock, m } = made();
+  const voice = m.cue({ patch: line(100), start: 500 });
+  clock.rate = -1;
+  clock.sync(250);
+  clock.ramp(2, 100);
+  expect(m.timing(voice)).toMatchObject({ rate: 2, pass: 50 });
+});
+
+it('does not date a cue on a run from before it was made', () => {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: line(50), loop: true });
+  clock.sync(300);
+  clock.rate = -1;
+  clock.sync(500);
+  m.cue({ owner, patch: line(50), name: 'new', start: 150 });
+  expect(list(m, 150, 150)).not.toContainEqual(['new.start', 150]);
+  clock.rate = 1;
+  expect(list(m, 550, 550)).toContainEqual(['new.start', 550]);
+});
+
+it('does not use a past run to date a fade scheduled while rewinding', () => {
+  const clock = transport({ history: { ms: 20_000, tape } });
+  const m = mix<string, Pose>(K, { transport: clock });
+  clock.sync(0);
+  const voice = m.cue({ patch: line(250), name: 'faded' });
+  clock.sync(300);
+  clock.rate = -1;
+  clock.sync(500);
+  voice.fade({ at: 150, over: 50 });
+  expect(list(m, 150, 200)).toEqual([]);
+  clock.rate = 1;
+  expect(list(m, 550, 600)).toEqual([
+    ['faded.out', 550],
+    ['faded.end', 600],
+  ]);
 });

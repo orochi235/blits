@@ -4,7 +4,7 @@ import type { Samples } from '../store.js';
 import { ChannelPlot } from './ChannelPlot.js';
 import { ColorStrip } from './ColorStrip.js';
 import { voiceHue } from './hue.js';
-import { axisOf } from './lanes.js';
+import { aheadOf, axisOf } from './lanes.js';
 import { Plan } from './Plan.js';
 import type { Series } from './path.js';
 
@@ -52,9 +52,10 @@ export function Plots({
   const series = useMemo(() => samples.series(), [samples, drawn]);
   const { times, values, colors, weights, panelRead } = series;
   const head = Number.isFinite(playhead) ? playhead : (times[times.length - 1] ?? Number.NaN);
-  const range = axisOf(head, picked ? times : [], marks, now);
+  const range = axisOf(head, picked ? times : [], marks, now, backward);
+  const ahead = aheadOf(range, now !== undefined && Number.isFinite(now) ? now : head, backward);
   const plan = mix && (
-    <Plan marks={marks} voices={voices} range={range} playhead={head} backward={backward} />
+    <Plan marks={marks} voices={voices} range={range} playhead={head} ahead={ahead} />
   );
   if (!picked)
     return (

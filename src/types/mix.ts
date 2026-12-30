@@ -32,7 +32,8 @@ import type {
 // biome-ignore lint/suspicious/noExplicitAny: options declared without a subject can be reused across mixes
 export interface MixOptions<H = unknown, I = any> {
   engine?: Engine;
-  /** False keeps the mix off the debug registry and skips the registry’s default history. */
+  /** False keeps the mix off the debug registry and skips the registry’s default history for a standalone mix.
+   * A mix on a transport still inherits the transport’s history. */
   listed?: boolean;
   /** Whether motion is reduced. Fades and warm-ups then snap, and {@link Setting.dt | `dt`} reads Infinity. */
   reduce?: boolean | (() => boolean);
@@ -222,17 +223,31 @@ export type ProbeOptions =
  * @category mix
  */
 export type Columns<O> = {
-  [K in keyof O as [Exclude<O[K], undefined>] extends [never]
-    ? never
-    : [Exclude<O[K], undefined>] extends [number]
-      ? K
-      : [Exclude<O[K], undefined>] extends [readonly number[]]
-        ? K
-        : never]?: Float64Array;
-} extends infer Eligible
-  ? [keyof Eligible] extends [never]
-    ? Record<PropertyKey, never>
-    : Eligible
+  [K in O extends unknown ? keyof O : never]?: (
+    O extends unknown
+      ? K extends keyof O
+        ? Exclude<O[K], undefined>
+        : never
+      : never
+  ) extends infer Value
+    ? [Value] extends [never]
+      ? never
+      : [Value] extends [number]
+        ? Float64Array
+        : [Value] extends [readonly number[]]
+          ? Value['length'] extends infer Width extends number
+            ? number extends Width
+              ? Float64Array
+              : false extends { [N in Width]: [Width] extends [N] ? true : false }[Width]
+                ? never
+                : Float64Array
+            : never
+          : never
+    : never;
+} extends infer Layout
+  ? Float64Array extends Layout[keyof Layout]
+    ? Layout
+    : Record<PropertyKey, never>
   : never;
 
 /**
@@ -398,8 +413,8 @@ export interface Mix<I, O, H = unknown> {
    * back leaves the recorded calls ahead in place. So a seek back into a stretch played at a lower
    * gain shows it at the gain standing now. It takes effect at the next read, on every path, and a
    * patch's {@link Setting.weight | `weight`} includes it. A `mean` channel's voices all scale
-   * alike, so it holds its value until the gain reaches 0; a `last` channel switches off where its
-   * band says. Throws for a gain outside 0 to 1, and inside a patch, easing or signal.
+   * alike, so if their contributions stay the same, the mean holds until gain reaches 0. A patch
+   * reading the scaled weight can change its contribution. A `last` channel switches off where its band says. Throws for a gain outside 0 to 1, and inside a patch, easing or signal.
    */
   gain: number;
   /**
@@ -485,10 +500,11 @@ export interface Mix<I, O, H = unknown> {
    * Reads the mix at another mix time without moving its playback clock or pose. A read back
    * takes records loaded by `prepare` into memory, consuming the prepared page and possibly
    * moving the history horizon back. At the mix's own time it reads what
-   * `probe` does: what the host has done since the last sync lands at the next. Ahead of the mix
+   * `probe` does, including host changes that take effect on the next read, such as `gain`. Ahead of the mix
    * it plays what is cued forward, with the calls the tape holds after a `seek` back, and while a
-   * voice could carry state (a patch that steps, a signal weight) it reads each subject asked about
-   * at every known event on the way: each call, and each mark `marks` would list. It throws
+   * voice could carry state (a patch that steps or keeps state, a signal weight, or a channel with
+   * band hysteresis), it reads each subject asked about at every known event on the way: each call,
+   * and each mark `marks` would list. It throws
    * for the two a copy cannot take: a `drop` of a subject a motion patch holds, and a retarget or
    * push made before its voice met the subject. It reads at those events, not at every frame
    * between, so it cannot see a frame where a voice fading out at rest (`fade({ at: 'rest' })`)
@@ -502,7 +518,7 @@ export interface Mix<I, O, H = unknown> {
    *
    * Without {@link MixOptions.history | `history`} it reads back only where how the mix stands now says what it showed then,
    * and throws otherwise, saying why. Every voice has to play as it was cued and read by its clock
-   * alone: no state, motion, live weight input, host reads, `from: 'current'`, anchor or owner, no
+   * alone: no state, motion, live weight input, spatial weights or bounds, host reads, `from: 'current'`, anchor or owner, no
    * write to its handle, and no channel without a rest
    * at a weight that moves. The mix's rate has never been set. And `time` is no earlier than the
    * last cue, `drop`, `touch`, `announce` or `rebase`, or the last frame a voice left in.
@@ -630,8 +646,8 @@ export interface Mix<I, O, H = unknown> {
   voices(tag?: string): Handle<I>[];
   /**
    * How fast the voices carrying `query.tag` move `subject` on one channel at the latest frame:
-   * their velocities summed axis by axis, as `replaces` would carry them if cued now, and taking
-   * nothing out. Each counts as its handle's {@link Handle.read | `read`} gives it, which is per
+   * their velocities summed axis by axis. Only `replaces` counts starting velocity from a voice
+   * starting for the subject at the replacement cue before its first frame. Each counts as its handle's {@link Handle.read | `read`} gives it, which is per
    * second of the voice's own time, times how fast that time runs in the mix's: its rate and its
    * owners', so a voice paused, sped up, or run back lends as the subject moves. Unscaled by its
    * weight or a fade; a motion, or a function patch with a {@link Patch.velocity | `velocity`},
@@ -657,9 +673,10 @@ export interface Mix<I, O, H = unknown> {
    * Whether another frame would change no pose, so a host's frame loop may sleep. It holds when
    * every voice is done, frozen at a steady weight, or a motion whose every subject has landed on
    * its target. A span whose children have all played keeps it false until the span's own `coast`, where
-   * its `played` settles. A steady weight is a number, a `level`, an `input` that has reported a change by
+   * its `played` settles. An arc keeps it false when a future frame must retire the arc or one
+   * of its parts. A steady weight is a number, a `level`, an `input` that has reported a change by
    * {@link Input.touch | `touch`}, a `peak`, `share` or {@link scale | `scale`} of those, or, in a mix with no
-   * `history`, a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
+   * `history`, a `slew`, `lag` or `gate` over them that was read this frame and whose held subjects have all landed;
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
    * not done has started, at a steady weight, with no anchor. On the `gpu` engine, a voice under an
    * owner or a staggered motion keeps it false until the voice is done, as the CPU cannot see where
@@ -718,7 +735,8 @@ export interface Mix<I, O, H = unknown> {
   /**
    * Takes the mix off the list debuggers read (see `watched`). It is for a host done with it, where
    * it would otherwise stay until collected. Stops every watcher, and frees a hold no other listed
-   * mix on its transport shares. It still plays if synced.
+   * mix on its transport shares. CPU playback continues if synced. Closing a GPU mix also
+   * permanently ends its GPU output and releases its buffers.
    */
   close(): void;
   /**
@@ -737,14 +755,14 @@ export interface Mix<I, O, H = unknown> {
    * Says that something a patch reads from outside the mix has changed since the last sync. One
    * such thing is a table its {@link Patch.at | `at`} looks a subject up in. The next probe calls the patch again
    * where it would have answered with what it read this frame. Given a subject, for that subject
-   * only; with none, for every subject. The clock stays where it is and no {@link Patch.step | `step`} runs again, and
+   * only; with no arguments, for every subject. Explicit undefined selects that subject where I includes it. The clock stays where it is and no {@link Patch.step | `step`} runs again, and
    * it wakes a frame loop sleeping on `inert`, as any change does.
    */
-  touch(subject?: I): void;
+  touch(...subjects: [] | [subject: I]): void;
   /**
    * The subject's index, which a {@link VoiceSpec.within | `within`} finder names it by. It is the one it has, or a new one.
-   * It keeps it until `drop`, or, for an object, until the host lets it go; then the index is
-   * handed to the next subject placed. A newly allocated index has no position until `put`
+   * It keeps it until `drop`, or, for an object, until the host lets it go. A dropped index
+   * stays reserved while history can still reach the drop and can be handed out afterward. A newly allocated index has no position until `put`
    * gives it one; an index reused in a plot can take the position already in the array.
    */
   place(subject: I): number;
@@ -753,9 +771,10 @@ export interface Mix<I, O, H = unknown> {
    * index is the subject's place in `subjects`, and `xy` holds {@link PlotOptions.axes | `axes`} numbers a subject, 2 by
    * default, `x`, then `y` and `z` where there are, in that order. It is read in place, so a host
    * moving its subjects writes into it and calls `moved`. Another call replaces the list and every
-   * index. A subject `place`d after it takes an index freed by `drop`, which reads whatever `xy`
-   * holds there, or one past the list, which has no position. Throws for an `xy` shorter than
-   * `axes` numbers a subject.
+   * index. See `place` for when an index can be reused. A reused index reads the position
+   * already in `xy`. A new index past the list has no position. Leave spare rows when replacing
+   * subjects under history, or `put` throws when the index is past the array. `plot` throws for
+   * an `xy` shorter than `axes` numbers a subject.
    */
   plot(subjects: readonly I[], xy: Float64Array, opts?: PlotOptions): void;
   /** Says the host wrote new positions into the array it gave `plot`. The next frame reads them. */
@@ -771,13 +790,14 @@ export interface Mix<I, O, H = unknown> {
    */
   put(subject: I, x: number, y?: number, z?: number): void;
   /**
-   * A weight signal over the positions `plot` or `put` gave, highest at a ball's center. It is 1
-   * at the center and 0 beyond {@link Ball.r | `r`}. The edge is inclusive and takes `ease(0)`,
-   * which is 0 with the default linear easing. Easing runs from the edge (0) to the center (1).
-   * At radius 0, the center takes `ease(1)`.
-   * The host moves or resizes the ball by writing to
-   * it. A voice it weighs is bounded to the ball as if cued {@link VoiceSpec.within | `within`} it, with no check, since the
-   * ball is the signal's own edge, from the first `place` or `plot` for one cued before it. A
+   * A weight signal over the positions `plot` or `put` gave. It reads 0 outside the ball and
+   * the clamped easing result inside it, from `ease(0)` at the inclusive edge to `ease(1)` at
+   * the center, including at radius 0. The default linear easing gives 0 and 1 respectively.
+   * The host moves or resizes the ball by writing to it. When a voice on this mix uses the
+   * signal directly as its weight, the ball acts as its {@link VoiceSpec.within | `within`}
+   * bound once positions exist. For a blend member this applies only if selector zero gives
+   * it zero share. In other uses, the signal weighs by its source mix’s positions without
+   * supplying a bound. A
    * subject with no position reads 0. The signal reads the ball at every read, but the bound
    * takes it once a frame: a ball moved between two probes of one frame changes the weight of
    * subjects inside the ball as the frame found it, and reaches others the next frame.

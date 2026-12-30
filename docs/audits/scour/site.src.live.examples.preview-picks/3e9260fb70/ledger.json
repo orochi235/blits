@@ -3,9 +3,9 @@
  "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
  "files": [
   "site/src/live/examples/blend-modes.ts",
-  "site/src/live/examples/number-rules.ts",
+  "site/src/live/examples/hit-flash.ts",
   "site/src/live/examples/preview-picks.ts",
-  "site/src/live/examples/sequence.ts"
+  "site/src/live/examples/threshold-wipe.ts"
  ],
  "occasions": [
   {
@@ -62,6 +62,66 @@
    "at": "2026-12-11T18:28:28.932Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3622652,
+   "minutes": 2.2761833333333334,
+   "at": "2026-12-27T10:47:10.393Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3385555,
+   "minutes": 1.9673166666666666,
+   "at": "2026-12-27T10:49:12.350Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4144275,
+   "minutes": 2.517583333333333,
+   "at": "2026-12-27T10:51:48.482Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3798711,
+   "minutes": 2.31095,
+   "at": "2026-12-27T10:54:12.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3957891,
+   "minutes": 2.8816,
+   "at": "2026-12-27T10:57:07.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -78,13 +138,11 @@
    "cause": "Mix.close only unregisters the debug entry and does not detach the transport member",
    "confidence": "sure",
    "sightings": [
-    1,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     3
+     1
     ]
    },
    "carried": {
@@ -97,7 +155,10 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    3
+   ]
   },
   {
    "id": "D2",
@@ -169,13 +230,11 @@
    "cause": "Mix.close only unregisters the debug entry and does not detach the transport member",
    "confidence": "sure",
    "sightings": [
-    1,
-    3
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     3
+     1
     ]
    },
    "carried": {
@@ -188,7 +247,14 @@
      3
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    3
+   ],
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D7"
+   }
   },
   {
    "id": "D5",
@@ -213,6 +279,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D8"
    }
   },
   {
@@ -255,6 +325,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D9"
    }
   },
   {
@@ -283,6 +357,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D66"
    }
   },
   {
@@ -311,6 +389,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D67"
    }
   },
   {
@@ -339,6 +421,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D68"
    }
   },
   {
@@ -365,6 +451,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "id": "D69"
    }
   },
   {
@@ -836,6 +926,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D60"
    }
   },
   {
@@ -856,6 +950,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D61"
    }
   },
   {
@@ -876,6 +974,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D62"
    }
   },
   {
@@ -897,6 +999,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D63"
    }
   },
   {
@@ -1038,6 +1144,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.number-rules",
+    "id": "D10"
    }
   },
   {
@@ -1085,6 +1195,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D64"
    }
   },
   {
@@ -1110,6 +1224,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D65"
    }
   },
   {
@@ -1133,6 +1251,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D66"
    }
   },
   {
@@ -1155,6 +1277,843 @@
     "id": "D60",
     "sightings": [
      8
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D67"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Inactive particle rounds become visible as the burst demo settles",
+   "where": "site/src/live/examples/burst.ts:20 (SPARK)",
+   "severity": "medium",
+   "scenario": "Switch tabs while Auto is running → the loop lowers the mix's gain, which weights each `mul()` alpha toward 1. The zero-alpha sparks from the five inactive rounds become visible at their launch points, and at zero gain even the active sparks collapse into opaque dots. Settling should fade the particles out while keeping inactive rounds invisible.",
+   "size": "line",
+   "cause": "particle opacity has an opaque rest value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D62",
+    "sightings": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.examples.light-board",
+    "id": "D68"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Switching wipe modes leaves every previous mix running",
+   "where": "site/src/live/examples/threshold-wipe.ts:190 (choose)",
+   "severity": "high",
+   "scenario": "Click among the mode buttons repeatedly. close only unregisters the old mix from the debug panel. The shared transport retains every old mix, each with its looping voice and cell data, and continues syncing those mixes on every frame. Resource use grows with every switch, including during a pause when history cannot age out.",
+   "size": "function",
+   "cause": "closing a mix is treated as dropping it from the transport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Seeking before a wipe mode change leaves the canvas on the newest mode",
+   "where": "site/src/live/examples/threshold-wipe.ts:188 (choose)",
+   "severity": "high",
+   "scenario": "Play in hardMix, switch to linearLight, and seek in the debug panel to a time before the switch. History restores the old voice on the old mix, but the canvas and slider still read only the latest mix and sweep. The latest cue is absent at the earlier time, so the view can show the bare map instead of the historical hardMix wipe.",
+   "size": "design",
+   "cause": "renderer and controls point to the most recently constructed mix outside history",
+   "confidence": "sure",
+   "late": [
+    4,
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The wipe slider jumps to the opposite end when scrubbed to maximum",
+   "where": "site/src/live/examples/threshold-wipe.ts:235 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Press End on the time slider or drag it fully right. The input seeks to 6000, but the next frame writes 0 into the slider because place wraps elapsed modulo 6000. The phase is equivalent, but the paused slider jumps back to the left and the next arrow-key movement starts from the wrong boundary.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "the closed slider interval is displayed as a half-open cycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Wipe setup throws if a CPU canvas context is unavailable",
+   "where": "site/src/live/examples/threshold-wipe.ts:213 (start)",
+   "severity": "low",
+   "scenario": "With WebGPU unavailable and the browser unable to allocate a 2D context, getContext returns null. The next line dereferences it in the device promise callback. The mix is already registered, and its teardown callback has yet to be registered.",
+   "size": "function",
+   "cause": "nullable context is cast to a successful allocation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The wipe accepts slider input before the sweep can handle it",
+   "where": "site/src/live/examples/threshold-wipe.ts:117 (demo setup)",
+   "severity": "low",
+   "scenario": "Drag the visible slider while the WebGPU adapter or device request is pending → the thumb moves before any scrub listener or sweep exists. When setup finishes, it replaces the selected position with the running sweep's phase. A slider presented as ready should apply the selected phase.",
+   "size": "function",
+   "cause": "controls enabled before asynchronous setup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The wipe starts partway through its sweep based on page uptime.",
+   "where": "site/src/live/examples/threshold-wipe.ts:198 (choose)",
+   "severity": "low",
+   "scenario": "Scroll the wipe into view about three seconds after navigation, or restart it at that point. The initial cue asks to start at phase zero before the transport's first sync, so its start is anchored at host timestamp zero. The first animation frame advances it by the page's elapsed time and opens near the top of the sweep, instead of starting where the cue and initial control set it.",
+   "size": "line",
+   "cause": "initial sweep cued before clock initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A CPU mode restored by a seek is missing from the debug panel's mix list",
+   "where": "site/src/live/examples/threshold-wipe.ts:219 (restore)",
+   "severity": "medium",
+   "scenario": "Run with the CPU engine, change to linearLight, and seek back to hardMix. The canvas and selected mode return to hardMix, but close removed the hardMix mix from the watches registry. The listed linearLight mix has its sweep parked at that point. The panel should show the sweep that drives the restored canvas.",
+   "size": "design",
+   "cause": "transport membership and debug registration have different lifetimes",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D36",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Changing mode while rewound in the debugger leaves replay calls that no longer fit the new mode",
+   "where": "site/src/live/examples/threshold-wipe.ts:250 (choose)",
+   "severity": "medium",
+   "scenario": "On CPU, select linearLight, use a debugger hold to seek back to hardMix, and select vividLight before releasing the hold. The hold preserves the tape's future while choose discards the linearLight pick and drops hardMix again. Free the hold and advance through the original switch. Its recorded drop still targets hardMix, which is already absent, so replay throws instead of continuing the selected sweep.",
+   "size": "design",
+   "cause": "local branch cleanup assumes the debugger hold truncated the tape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D37",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Map and mode changes do not redraw the wipe while the stage is paused",
+   "where": "site/src/live/examples/threshold-wipe.ts:261 (onMode and onMap)",
+   "severity": "medium",
+   "scenario": "Click the stage's outer Pause button and select clouds or linearLight. The pressed control changes, but the stage has stopped requesting frames. On CPU the old image stays in place, and on WebGPU regrid reconfigures the canvas without submitting a new frame. The selected map or mode should display at the paused sweep position.",
+   "size": "function",
+   "cause": "option handlers invalidate only the suspended frame loop",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D38",
+    "sightings": [
+     4,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The sweep slider does not update the picture while the stage is paused",
+   "where": "site/src/live/examples/threshold-wipe.ts:235 (start)",
+   "severity": "medium",
+   "scenario": "Pause the outer demo stage and drag the enabled sweep slider. The handle seeks, but the frame loop is suspended and show.onSeek only listens to transport seeks. The slider moves over a frozen picture until the outer stage resumes. It should show the selected sweep position as it is dragged.",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "size": "function",
+   "cause": "voice scrubs have no immediate redraw",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D39",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "If WebGPU canvas setup fails, the demo is left partly mounted",
+   "where": "site/src/live/examples/threshold-wipe.ts:167 (GPU device continuation)",
+   "severity": "medium",
+   "scenario": "A browser grants a WebGPU device but cannot create a WebGPU context for this canvas. start enables the controls and creates a named mix before gpuGrid calls configure on the null context. The rejection escapes demo's synchronous error handler and the cleanup callback has yet to be registered, leaving the controls and mix active around a blank canvas. Startup should fall back or report the failure and clean up.",
+   "size": "function",
+   "cause": "async initialization is outside the setup error handler and registers cleanup late",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D40",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Mode history grows without limit while the sweep is paused",
+   "where": "site/src/live/examples/threshold-wipe.ts:309 (frame callback)",
+   "severity": "medium",
+   "scenario": "Pause the sweep with its own Play/Pause button and alternate linearLight and hardMix without resuming. Every click adds a new mix and sweep to picks at the same mix time. The 12-second horizon never advances, so this list and the transport's retained mode history keep growing for as long as the sweep stays paused.",
+   "size": "design",
+   "cause": "retention by elapsed mix time alone cannot evict mode switches made at rate zero",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D42",
+    "sightings": [
+     4,
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Threshold-wipe mode history prunes mode choices whose frames can still be reached by a seek",
+   "where": "site/src/live/examples/threshold-wipe.ts:299 (frame history pruning)",
+   "severity": "medium",
+   "scenario": "Pause the transport, switch modes across separate frames, then advance until the horizon reaches that paused timestamp → the pruning lookup selects the latest pick at that time and deletes all earlier picks. The panel can still seek an earlier retained frame at the same timestamp, but the wipe can only fall back to a later mode. An earlier pick should be retained until its last frame is outside history.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "function",
+   "cause": "timestamp-only retirement conflates distinct paused frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D57",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Threshold-wipe's settle-on-blur fade cuts off the recorded mode changes ahead of a rewind",
+   "where": "site/src/live/examples/threshold-wipe.ts:303 (demo frame options)",
+   "severity": "medium",
+   "scenario": "Make two mode changes, rewind to before the second, and switch windows before the tape replays it → the focus settle fades the restored sweep, branches the transport tape, and discards the later mode change. Refocusing should leave that mode change available for replay.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "line",
+   "cause": "focus settlement writes to a rewound transport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D58",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "When the first WebGPU grid setup fails, the mix it just created is left open",
+   "where": "site/src/live/examples/threshold-wipe.ts:258 (start)",
+   "severity": "low",
+   "scenario": "The browser supplies a WebGPU device but refuses a WebGPU canvas context → choose creates and cues a named mix, and regrid throws during canvas configuration before the teardown callback is registered. The failure removes the visible demo but skips dropping and closing its mix. Partial startup should release the mix and any grid already created.",
+   "fix": [
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup registered after fallible initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D59",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Rapid Double hit presses silently discard flashes",
+   "where": "site/src/live/examples/hit-flash.ts:151 (choose)",
+   "severity": "medium",
+   "scenario": "With Auto off, press Double hit five times within roughly 250 ms using repeated keyboard activation. All ten flashes can overlap on the center creature, but at most eight contribute, so the displayed composite omits hits the demo accepted.",
+   "size": "design",
+   "cause": "fixed stack capacity with unrestricted cue admission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.preview-picks",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.blend-modes",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.stack-order",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Double hit can throw before the first animation frame",
+   "where": "site/src/live/examples/hit-flash.ts:192 (hit)",
+   "severity": "low",
+   "scenario": "After the device promise installs the click handlers, activate Double hit before the transport's first frame, for example while the browser delays animation frames. The first cue is added and the delayed cue throws because the transport timestamp is still NaN.",
+   "size": "function",
+   "cause": "delayed cue uses an uninitialized host timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.preview-picks",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.blend-modes",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.stack-order",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Changing hit-flash modes leaves every old mix running on the transport",
+   "where": "site/src/live/examples/hit-flash.ts:147 (choose)",
+   "severity": "medium",
+   "scenario": "Leave Auto on and click blend-mode buttons repeatedly. Each click closes the old mix and replaces its grid, but close only unlists the mix and releases its GPU side. The shared transport retains and syncs each abandoned mix, including its looping Auto voice, so retained state and per-sync work grow for as long as the demo runs.",
+   "size": "design",
+   "cause": "close used without transport drop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.preview-picks",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.blend-modes",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.stack-order",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D8",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Auto can start partway through its first cycle.",
+   "where": "site/src/live/examples/hit-flash.ts:229 (start)",
+   "severity": "medium",
+   "scenario": "Open the example well after navigation, such as by mounting it after client hydration or waiting on the GPU device → choose cues Auto before the first sync, so its start is host time zero and the first sync can skip the initial flash or start on another creature. The first cycle should start at setup.",
+   "size": "line",
+   "cause": "initial cue precedes first sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.examples.threshold-wipe",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.examples.preview-picks",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.examples.blend-modes",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.examples.stack-order",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D16",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Changing a pick while paused erases earlier picks at the same mix time that a seek by frame can still reach",
+   "where": "site/src/live/examples/preview-picks.ts:44 (keep)",
+   "severity": "medium",
+   "scenario": "Pause Blend modes, let a frame show Screen, then pick Multiply without resuming. Both picks have the same mix time. Seeking to Screen's recorded frame can restore its transport membership, but the picker already removed its entry and closed its debug registration. The selected button and large view cannot return to Screen.",
+   "fix": [
+    "site/src/live/examples/preview-picks.ts",
+    "site/src/live/examples/preview-picks.test.ts"
+   ],
+   "size": "design",
+   "cause": "retention keyed only by mix time",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Editing a pick behind the debugger's live edge loses choices the tape can still restore",
+   "where": "site/src/live/examples/preview-picks.ts:41 (keep)",
+   "severity": "medium",
+   "scenario": "In the panel, hold Blend modes and seek back from a later choice, then click another thumbnail. While the hold is behind recorded calls, the engine leaves the future tape in place. The picker nevertheless truncates all later entries and closes them. Seeking forward to the recorded later choice can leave the preview on the wrong option.",
+   "fix": [
+    "site/src/live/examples/preview-picks.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/number-rules.ts"
+   ],
+   "size": "design",
+   "cause": "assumes a pick change always truncates the tape",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Divide and Linear Burn can show different crossings without the ordered label",
+   "where": "site/src/live/examples/blend-modes.ts:89 (label)",
+   "severity": "low",
+   "scenario": "Scrub the disc into the right half of the ramp and compare corresponding crossing pixels where the disc has partial coverage and the orange band is solid. Divide can saturate a component when it applies blue before interpolating by the disc's coverage. Applying orange before that interpolation changes the result. Linear Burn similarly clamps some blue components to black before interpolating, so subtracting the orange contribution before or after that interpolation changes the result. Neither mode gets the ordered label that explains the difference.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts"
+   ],
+   "size": "line",
+   "cause": "order classification overlooks antialiased coverage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Blend mode controls accept clicks before they can change the view",
+   "where": "site/src/live/examples/blend-modes.ts:250 (gpuDemo setup)",
+   "severity": "low",
+   "scenario": "Click a thumbnail while the browser is still acquiring a WebGPU device. The enabled button has no click handler until start runs, and the view subsequently opens on Overlay regardless of the click. The range input is also enabled early, but its value is overwritten by the first paint.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts"
+   ],
+   "size": "function",
+   "cause": "enabled controls precede input registration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Hit Flash buttons silently ignore input during device startup",
+   "where": "site/src/live/examples/hit-flash.ts:149 (gpuDemo setup)",
+   "severity": "low",
+   "scenario": "While WebGPU initialization is pending, click the Color Dodge button or Auto. The button is enabled and accepts focus and clicks, but its handler is installed only after initialization. The demo still starts on Difference with Auto on.",
+   "fix": [
+    "site/src/live/examples/hit-flash.ts"
+   ],
+   "size": "function",
+   "cause": "enabled controls precede input registration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A restored pick can stay invisible after the focus settle",
+   "where": "site/src/live/examples/threshold-wipe.ts:239 (start)",
+   "severity": "medium",
+   "scenario": "Make two choices, then let the second settle to zero gain on blur. Switch the displayed history to the first choice during the fade back in and let that fade finish. Seek forward to the second choice. Its button state returns but the wipe still shows only the base map, since gain is outside the tape and the fade back in touched only the mix active at the time. Blend Modes and Hit Flash use the same current-pick-only settle list, so they can also restore a mix at stale gain.",
+   "fix": [
+    "site/src/live/examples/preview-picks.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/settle.ts",
+    "site/src/live/loop.ts"
+   ],
+   "size": "design",
+   "cause": "restored mixes carry stale host gain",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The \"no mode\" preview is shown without the ordered label even though its two crossings show opposite visible colors",
+   "where": "site/src/live/examples/blend-modes.ts:89 (ORDERED)",
+   "severity": "low",
+   "scenario": "Pick “no mode” and watch the blue disc overlap both orange bands. At fully covered cells the disc covers the lower band and the upper band covers the disc, so the crossings are blue and orange respectively. The caption omits the order marker that the page says distinguishes previews with different crossings.",
+   "fix": [
+    "site/src/pages/examples/blend-modes.mdx"
+   ],
+   "size": "line",
+   "cause": "normal compositing left out of the order-sensitive caption list",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Clicking the already selected hit mode erases a hit already in progress",
+   "where": "site/src/live/examples/hit-flash.ts:181 (choose)",
+   "severity": "low",
+   "scenario": "Turn off Auto, click the middle creature, then click the already pressed Difference button before its flash ends. The button leaves the mode at Difference but replaces its mix, so the flash cuts to the base scene instead of completing its 380 ms pass. With Auto on, the same redundant click restarts the staggered cycle at the first creature.",
+   "size": "line",
+   "cause": "selecting the active mode unconditionally replaces the mix",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A replacement pick that fails to display can skip closing the discarded mixes",
+   "where": "site/src/live/examples/preview-picks.ts:47 (keep)",
+   "severity": "low",
+   "scenario": "Change mode while paused in a WebGPU demo and let the replacement grid creation throw synchronously. The discarded same-time pick has already been removed from kept and display throws before release runs, so even closing the helper afterward misses the discarded mix.",
+   "size": "line",
+   "cause": "fallible display before releasing removed entries",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Blend modes can lose its startup views when startup fails before their cleanup is registered",
+   "where": "site/src/live/examples/blend-modes.ts:359 (start)",
+   "severity": "low",
+   "scenario": "The GPU thumbnail grids are created, then constructing the initial large Overlay grid throws. The demo invokes its registered teardown, but the callback that destroys the thumbnail buffers and closes the large pick is registered after choose, so those resources miss explicit cleanup. A failure partway through the thumbnail map at line 302 also bypasses cleanup for the grids already constructed.",
+   "size": "function",
+   "cause": "cleanup registered after fallible GPU setup",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Hit flash can leave the initial mix registered after startup fails",
+   "where": "site/src/live/examples/hit-flash.ts:242 (start)",
+   "severity": "low",
+   "scenario": "The initial Difference mix is created and registered for the debugger, then its WebGPU grid construction throws. The startup failure runs the demo's cleanup before the picks.close callback has been registered, so the initial mix misses teardown and can stay listed until collection.",
+   "size": "line",
+   "cause": "cleanup registered after the initial choice",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Scrubbing can strand a discarded pick for the lifetime of the demo",
+   "where": "site/src/live/examples/preview-picks.ts:56 (follow)",
+   "severity": "low",
+   "scenario": "Pause Blend modes, let a frame pass, and change the selection. Seek to the paused frame before the change, outside a debugger hold, and drag the slider to branch the tape. The discarded pick was made at the same mix time as the branch, so its start is not greater than now. Its end is still Infinity because the slider does not call keep. Resuming past the history window never closes this unreachable mix.",
+   "fix": [
+    "site/src/live/examples/preview-picks.test.ts"
+   ],
+   "size": "design",
+   "cause": "branch cleanup compares mix times and assumes only keep ends the last pick",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
     ]
    }
   }
@@ -1199,7 +2158,7 @@
   "after": 3
  },
  "lines": 958,
- "reviewAt": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
+ "reviewAt": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
  "fixMoves": [
   {
    "run": 288,
@@ -1214,6 +2173,20 @@
    "from": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
    "to": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
    "changed": true
+  },
+  {
+   "run": 368,
+   "after": 5,
+   "from": "6a0cb3e59799fe158a8ebabe3a17250190cc2050",
+   "to": "323f77976ca66806c72f0579b976f3f0dbaf94f7",
+   "changed": true
+  },
+  {
+   "run": 382,
+   "after": 5,
+   "from": "323f77976ca66806c72f0579b976f3f0dbaf94f7",
+   "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -1225,6 +2198,16 @@
    "from": "e9596fb2a2db2268337bdb3aadfa938d66fd6d0e",
    "to": "527fe7a3b71e2196913d55a62c9a23dea22561cc",
    "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "to": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
+   "kept": 0.791,
+   "gained": 2,
+   "lost": 2
   }
  ]
 }

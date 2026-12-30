@@ -1,0 +1,1348 @@
+{
+ "area": "core.mix.signals.rests",
+ "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+ "files": [
+  "src/engine/mix/signals/rests.ts",
+  "src/engine/mix/signals/signals.ts",
+  "src/engine/mix/signals/sleepers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5444707999999999,
+   "minutes": 3.8112,
+   "at": "2026-12-28T15:28:35.258Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7794701,
+   "minutes": 4.850566666666667,
+   "at": "2026-12-28T15:33:35.853Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40876140000000005,
+   "minutes": 2.607666666666667,
+   "at": "2026-12-28T15:36:14.466Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6953520000000001,
+   "minutes": 4.2896,
+   "at": "2026-12-28T15:40:33.090Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4245522,
+   "minutes": 2.8616333333333333,
+   "at": "2026-12-28T15:43:26.771Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Another mix's reads can make a moving follower look steady",
+   "where": "src/engine/mix/signals/signals.ts:45 (steadyAt)",
+   "severity": "medium",
+   "scenario": "Reuse one slew over a level in two mixes. Let A be partway through a rise at time 100, then let B, already at the target, read at time 200. A advances to 200 without sampling its subject and asks inert. B has supplied the read stamp for time 200 and A's moving stamp is still 100, so A can sleep while its follower still needs to run.",
+   "fix": [
+    "src/engine/mix/signals/follow.ts",
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "design",
+   "cause": "steadiness stamps shared across mixes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A scale easing can move a clamped endpoint or erase NaN",
+   "where": "src/engine/mix/signals/signals.ts:267 (scale)",
+   "severity": "medium",
+   "scenario": "Scale an offset over 0..100 with { curve: { steps: 4, jump: 'start' } }. At -10 the scale returns 0.25 despite promising 0 at and below the start. A custom curve returning 0.5 also turns a NaN input into 0.5 despite the documented NaN passthrough.",
+   "size": "function",
+   "cause": "applying the curve to endpoint and invalid readings",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An accepted finite scale range can overflow and lose its upper half",
+   "where": "src/engine/mix/signals/signals.ts:262 (scale)",
+   "severity": "low",
+   "scenario": "Scale a signal over -1e308..1e308. Both endpoints pass validation, but their difference is Infinity, so a midpoint reading of 0 maps to 0 and the upper endpoint maps to NaN instead of 0.5 and 1 respectively.",
+   "size": "function",
+   "cause": "overflowing range subtraction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Collected mixes leave entries in the global input sleeper set",
+   "where": "src/engine/mix/signals/signals.ts:71 (sleepers)",
+   "severity": "low",
+   "scenario": "Repeatedly create a mix weighted by a constant level, let it report inert, then discard it without another sync or a level change. The mix can be collected, but each weak reference remains strongly held by the module-level set. The set keeps growing until an input eventually reports a change.",
+   "size": "design",
+   "cause": "dead weak references are drained only by input changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An unrelated level change wakes every sleeping mix with a signal weight.",
+   "where": "src/engine/mix/signals/signals.ts:153 (touch)",
+   "severity": "medium",
+   "scenario": "Let a frozen mix sleep on level A, then animate level B in a different mix. Each B change drains the global sleeper set and wakes the A mix, even though none of its inputs changed. The A mix runs a new frame and subscribes again, so a continuously changing B can keep it running indefinitely.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "global wake registration without signal dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A follower that has returned to its input keeps a paused mix awake",
+   "where": "src/engine/mix/signals/signals.ts:77 (steadyAt)",
+   "severity": "medium",
+   "scenario": "Pause a mix with `slew(level(0), { riseMs: 100 })` on a started voice. Set the level to 1 and sync and probe at the paused timestamp. The follower is still at 0 and records that timestamp in `movedAt`. Set the level back to 0 and keep syncing and probing. The follower is on its input in every subsequent frame, but `movedAt` still equals the paused timestamp and `inert` stays false indefinitely.",
+   "fix": [
+    "src/engine/mix/signals/follow.ts",
+    "src/engine/mix/signals/signals.ts",
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "design",
+   "cause": "follower activity is keyed by clock time instead of sample frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D32",
+    "sightings": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The first atRest call can contradict the pose already given by probe",
+   "where": "src/engine/mix/signals/rests.ts:13 (atRest)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a non-rest pose weighted by a callback returning 1, change the callback's backing variable to 0, then call atRest for the first time in this mix, in the same frame. The probe skipped storing the stamp because restStamps did not exist, so atRest folds with weight 0 and reports rest for a pose the caller just saw away from rest.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "probe stamps are enabled by the first atRest call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D7",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A paused mix can stay non-inert after an input change has been sampled",
+   "where": "src/engine/mix/signals/rests.ts:64 (steadyWeight)",
+   "severity": "medium",
+   "scenario": "Pause a mix whose weight is a level and let one sync settle the rate change. Before asking inert, set the level and then keep syncing at later host times and probing. Because the mix never registered as asleep, the input change does not stir it. The paused syncs start new frames but do not call move, which is the only path that catches up mix.inputs. The mix keeps reporting non-inert even though the level has settled and the clock is stopped.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "paused frames do not acknowledge the input generation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D12",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "atRest can replace a probe's answer with a newer lane fill",
+   "where": "src/engine/mix/signals/rests.ts:15 (atRest)",
+   "severity": "medium",
+   "scenario": "Once lanes alone serve a subject, probe a non-rest pose weighted by level(1), then set the level to 0 and call atRest before the next sync. linked prepares the lanes again because the input generation changed, and atRest returns rest from the new fill. The public method promises to answer for the pose already handed to the caller in this frame.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "lane answer uses the latest fill instead of the probe's pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D13",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A frozen voice lets the ticker sleep through a scheduled fade",
+   "where": "src/engine/mix/signals/rests.ts:77 (still)",
+   "severity": "medium",
+   "scenario": "Freeze a completed voice with a constant weight, then schedule handle.fade({ at: 1000, over: 100 }) while the mix clock is at 200. The ticker wakes for the call, but its next frame sees a frozen voice and sleeps before 1000 because still ignores the scheduled out time. The fade waits indefinitely unless something else wakes the mix.",
+   "size": "line",
+   "cause": "frozen shortcut ignores pending fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D17",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A nested atRest call can overwrite an outer subject's partial pose.",
+   "where": "src/engine/mix/signals/rests.ts:25 (atRest)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, a first patch contributes a non-rest channel for subject A only. A later patch for A calls atRest(B) to choose its own contribution, and contributes nothing. Both folds use restScratch, so the nested fold resets A's already-folded channel to B's rest value. The outer query can then return true although a normal probe of A is non-rest.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "one scratch pose shared by reentrant rest folds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D21",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A cached atRest-only result outlives an input change reported in the same frame",
+   "where": "src/engine/mix/signals/rests.ts:34 (restsNow)",
+   "severity": "medium",
+   "scenario": "With a started voice that contributes a non-rest value at weight 1, use `level(0)` for its weight. After sync, call `atRest(subject)` before any probe, on the general fold path. Set the level to 1 and ask `atRest(subject)` again before the next sync. The old rest stamp is reused even though the input changed and a fresh probe would contribute the voice. Only a result associated with a pose already given to the host should survive the input change.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "rest stamps do not distinguish a speculative fold from a host probe",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D33",
+      "sightings": [
+       4,
+       5,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A met motion subject can count as landed before its stagger starts",
+   "where": "src/engine/mix/signals/rests.ts:120 (landed)",
+   "severity": "medium",
+   "scenario": "Cue an unnamed tween from 0 to 10 with a stagger callback returning 200 ms for the subject. Probe that subject in the first frame, before the delay ends. The subject is in voice.met, but landed skips it until its origin and motionLanded sees an empty run table, so the handle can report true while the subject has yet to move toward the target.",
+   "size": "line",
+   "cause": "met subjects whose origin is in the future are skipped",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D37",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A pose pulled later in the same frame does not refresh the cached atRest answer, so atRest keeps answering for the previous pose",
+   "where": "src/engine/mix/signals/rests.ts:34 (restsNow)",
+   "severity": "medium",
+   "scenario": "Use a sum channel and a constant nonzero patch weighted by level(0). After sync, call atRest(subject), probe(subject), set the level to 1, and pull the same subject without another sync. With lanes disabled, the pull writes the nonzero pose but atRest still returns true, so a host using it to skip writes can discard the new pose.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "pose rest stamps are written by probe but survive newer pull output",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.signals.bound",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.signals.signals",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D38",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Peak returns zero when every input is negative",
+   "where": "src/engine/mix/signals/signals.ts:151 (peak)",
+   "severity": "medium",
+   "scenario": "Combine two levels holding volume readings of -12 and -6 dB, then use scale to turn the peak into a weight. The peak reads 0 dB instead of -6 dB, so the rescaled weight is too high.",
+   "size": "line",
+   "cause": "zero initial maximum",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D47",
+    "sightings": [
+     7,
+     8,
+     9,
+     11
+    ]
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D16",
+   "claim": "A wrapper's touch misses an underlying input's first report",
+   "where": "src/engine/mix/signals/signals.ts:213 (input)",
+   "severity": "medium",
+   "scenario": "Wrap a host input with input(read, [source]) to clamp it, then update the host value and call touch on the wrapper returned as Input. Before source.touch has ever run, reporters omits the source, so no per-input change is stamped. The wrapper's advertised change notification should reach that source on the first call too.",
+   "size": "function",
+   "cause": "notification targets depend on prior notifications",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/signals/signals.ts",
+    "src/engine/mix/signals/sleepers.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D48",
+    "sightings": [
+     7,
+     8,
+     10,
+     11
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D17",
+   "claim": "A multi-input report runs wake callbacks before publishing all its changes",
+   "where": "src/engine/mix/signals/sleepers.ts:51 (report)",
+   "severity": "medium",
+   "scenario": "A host updates values behind two previously touched inputs in a shared store and calls touch on a wrapper declaring both. A mix waiting on the first input wakes synchronously. Its onWake listener probes a second mix that has a same-frame off-lane blend cached on the second input. The second input has no new stamp yet, so the probe can reuse the old blend selection even though the store already holds the new value. All changes in the report should be visible before any wake callback runs.",
+   "size": "function",
+   "cause": "publication interleaved with synchronous wake dispatch",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/signals/sleepers.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D49",
+    "sightings": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "Overlapping owner and child ramps can be mistaken for a stationary clock",
+   "where": "src/engine/mix/signals/rests.ts:171 (runs)",
+   "severity": "medium",
+   "scenario": "A frozen-at-start child has positive rate and ramps to zero while its owner ramps from zero to positive rate. On the initial frame the rate product is zero, the final product is also zero, and neither ramp reverses sign. The child can nevertheless run forward as soon as both rates are positive. The edge check can let the ticker sleep before that motion starts.",
+   "size": "function",
+   "cause": "clock direction inferred from endpoint products",
+   "confidence": "likely",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D50",
+    "sightings": [
+     7
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A known wait can hide an indeterminate landing time",
+   "where": "src/engine/mix/signals/rests.ts:244 (landsIn)",
+   "severity": "low",
+   "scenario": "A motion voice has an unread staggered subject whose first stretch has a positive time left and an already-numbered subject with a pending retarget. The numbered-subject calculation returns 0 for the pending change, but landsIn masks that sentinel with the unread subject's estimate. The handle documents 0 when a change is waiting and the time cannot be told.",
+   "fix": [
+    "src/values/motion/landing.ts"
+   ],
+   "size": "function",
+   "cause": "the aggregate treats unknown and already landed as the same numeric zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D51",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A mix can declare itself inert while its transport is rewinding",
+   "where": "src/engine/mix/signals/rests.ts:107 (restful)",
+   "severity": "medium",
+   "scenario": "Register a history-backed mix itself with a ticker, play a voice until it freezes at its end, and advance well beyond that edge before setting the mix rate negative. While the drive rewinds through frames where the voice is still frozen, restful can return true because the voice's own rate still points forward and there is no next tape call the reverse drive would replay. The ticker can stop before the rewind reaches the changing part. The transport's own inert check already keeps a moving drive awake.",
+   "size": "line",
+   "cause": "mix rest check ignores active transport drive",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D53",
+    "sightings": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Rest stamps retain primitive subject IDs after their frames expire",
+   "where": "src/engine/mix/signals/rests.ts:94 (stampRested)",
+   "severity": "low",
+   "scenario": "An idle mix keyed by strings is asked atRest once, then a host probes new string IDs on successive frames to get their default poses. Even when there are no voices to meet those subjects, each probe adds a strong entry. The mix only needs current-frame stamps, but older IDs stay until individually dropped or the cache is reset by a seek.",
+   "size": "function",
+   "cause": "epoch invalidation leaves old strong entries in the store",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D54",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A wake can still reach a mix removed from the waiting set during dispatch",
+   "where": "src/engine/mix/signals/sleepers.ts:56 (report)",
+   "severity": "low",
+   "scenario": "Two mixes wait on one level. The first mix's onWake callback drops the second mix from the transport, which removes it from the input's waiting set. The reporter still visits the second mix from its snapshot and calls nudge. A removed mix should no longer receive a wake from that input.",
+   "size": "function",
+   "cause": "dispatch does not recheck live membership",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D55",
+    "sightings": [
+     7
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D23",
+   "claim": "A projection can spend the entire sleep advancing a follower",
+   "where": "src/engine/mix/signals/signals.ts:62 (notesOf)",
+   "severity": "medium",
+   "scenario": "Freeze a voice after 100 ms at a level-driven slew weight, probe at 200 ms, and read inert as true. Set the level from 0 to 1, then call `m.project(60000).probe(subject)` before the first waking sync. The projection reads the old live wake timestamp and can show the slew already advanced, whereas `m.sync(60000)` records the wake at 60000 and the same probe still shows weight 0. The projected follower should also start advancing from that first waking frame.",
+   "fix": [
+    "src/engine/mix/signals/signals.ts",
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "projected followers borrow live wake notes and have no projected wake of their own",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D57",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A scale with a callback curve can put a changing weight to sleep",
+   "where": "src/engine/mix/signals/signals.ts:307 (scale)",
+   "severity": "medium",
+   "scenario": "Weight a frozen voice with `scale(level(0.5), 0, 1, { curve: u => u * otherMix.probe(subject).gain })`. The easing callback legally reads another mix. After the first mix sleeps, advancing the other mix changes the eased weight without any report from the level. The sleeping mix receives no wake, although another probe would read a different weight.",
+   "fix": [
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "size": "line",
+   "cause": "a user-supplied easing is treated as a fixed function of the reported input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D58",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Touching a wrapper can traverse exponentially many shared dependencies",
+   "where": "src/engine/mix/signals/signals.ts:110 (reporters)",
+   "severity": "low",
+   "scenario": "Build a layered input graph from two levels, with each layer exposing two wrappers that choose between both wrappers in the preceding layer by subject. Reading a weight follows one dependency per layer. Touching the top wrapper follows every possible path to the same two levels, so a few dozen layers can block the host despite there being only a few dozen distinct signals.",
+   "fix": [
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "size": "function",
+   "cause": "the dependency walk revisits shared nodes and yields the same reporting leaves repeatedly",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D59",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Reusing an input callback to wrap itself creates a recursive dependency",
+   "where": "src/engine/mix/signals/signals.ts:212 (input)",
+   "severity": "low",
+   "scenario": "Define a typed pointer reader `read`, call `const source = input(read)`, and reuse the same reader as a pass-through with `const wrapped = input(read, [source])`. Both calls return the same function object, so its dependency becomes itself. Touching the wrapper before any source touch recursively walks `reporters` until it throws. Building a wrapper must preserve the original input and give the wrapper a usable dependency graph.",
+   "fix": [
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "size": "function",
+   "cause": "mutating and returning caller-owned function identity when composing an input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D60",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An atRest call inside a motion callback can discard the outer motion's history",
+   "where": "src/engine/mix/signals/rests.ts:31 (atRest)",
+   "severity": "medium",
+   "scenario": "Give a tween on a mix with history a duration callback that asks `otherMix.atRest(otherSubject)`, where the other mix has no history and folds an unlaned motion. When the duration callback runs to release a retarget, the nested fold overwrites `reading.horizon` with Infinity and leaves it there. The outer insert can replace its previous segment in place under the no-history shortcut in `changes.ts`, even though the outer mix can still seek back to that segment. The nested read should restore the retention horizon of the caller.",
+   "fix": [
+    "src/engine/mix/signals/reading.ts",
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "function",
+   "cause": "per-motion retention horizon escapes a nested read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D61",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A frozen child can put the mix to sleep at the midpoint of a ramp reversal",
+   "where": "src/engine/mix/signals/rests.ts:166 (runs)",
+   "severity": "medium",
+   "scenario": "Freeze a finite child at its end under an owner. Ramp the owner's rate from 1 to 0 over 400 mix ms and the child's rate from 1 to -1 over 175 owner ms at the same frame. At 100 mix ms the owner has advanced 87.5 ms and still runs at 0.75, while the child's rate is exactly zero and its frozen edge still uses its forward heading. Both the current and final rate products are zero, and the current child rate times its target is zero too. A mix with just this owner and child can therefore report inert, even though the child will run backward while its owner is still advancing and can leave the frozen end.",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint rate products miss motion during overlapping ramps",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D62",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A nested probe can replace the rest stamp for the host's last pose",
+   "where": "src/engine/mix/signals/rests.ts:90 (stampRested)",
+   "severity": "medium",
+   "scenario": "With lanes off, enable rest stamps, then probe B at weight 0 so the host gets its rest pose. Set B's weight level to 1 without syncing. Probe A, whose patch calls probe(B). B is different from the subject under read, so the nested probe can read its new non-rest pose and stamp it. A subsequent host atRest(B) returns false for that nested pose even though the host's last probe of B delivered rest.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "function",
+   "cause": "nested probe classified as a host delivery",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D63",
+    "sightings": [
+     11
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D30",
+   "claim": "A frozen voice can put the mix to sleep while its rise changes the pose",
+   "where": "src/engine/mix/signals/rests.ts:142 (still)",
+   "severity": "medium",
+   "scenario": "Freeze a 100 ms clip at its non-rest end pose. Fade it out over 100 ms, sync halfway through the fade, then call rise({ over: 100 }). After one more sync before the rise completes, inert returns true from the frozen-voice path. A ticker can stop with the pose still partly faded even though subsequent frames would increase its weight.",
+   "size": "function",
+   "cause": "rest check omits the active rise envelope",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D64",
+    "sightings": [
+     11
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A resumed fade-in can still be climbing when the mix reports inert",
+   "where": "src/engine/mix/signals/rests.ts:152 (still)",
+   "severity": "medium",
+   "scenario": "Give a 20 ms clip freeze: 'after' and a 100 ms fade-in. Start fading it out at 50 ms, then cancel the fade-out with rise({ over: 0 }) at 90 ms. At 110 ms the fade-in has only climbed for 70 ms because it stalled during the fade-out. The rest check counts the entire 110 ms of mix time and lets the frozen voice sleep at 70% weight.",
+   "size": "function",
+   "cause": "elapsed fade-in check omits recorded stalls",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D65",
+    "sightings": [
+     11
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A handle's landing query can use another voice's clock",
+   "where": "src/engine/mix/signals/rests.ts:186 (landed)",
+   "severity": "medium",
+   "scenario": "Cue one 100 ms tween patch on subject A, probe A until it has finished, then cue the same patch on a second voice naming only B and probe B during its tween. The first handle's landed query now asks motion.frame for the last-cued voice's time. It can see no time for A or see B still moving, so it returns false although A, the only subject the first voice reaches, is still on its target.",
+   "fix": [
+    "src/values/motion/landing.ts"
+   ],
+   "size": "function",
+   "cause": "handle query uses the patch's current owner for subject times",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.signals.signals",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D66",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A known subject's pending motion change loses priority to an unread subject's wait",
+   "where": "src/engine/mix/signals/rests.ts:304 (landsIn)",
+   "severity": "medium",
+   "scenario": "Use the staggered tween in test/lands-in.test.ts with a read immediately and b met before its 200 ms stagger expires. At the 200 ms frame, probe a only, then retarget a before asking the handle's landsIn. The unread b contributes 300 ms and motionLandsIn returns 0 for a's pending change. The handle returns 300 ms even though its contract gives 0 while a change is waiting.",
+   "fix": [
+    "src/values/motion/landing.ts"
+   ],
+   "size": "function",
+   "cause": "an unknown wait and an already landed known set share the same zero sentinel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A GPU-only tween can report landed before its first dispatch",
+   "where": "src/engine/mix/signals/rests.ts:266 (onlyFolded)",
+   "severity": "medium",
+   "scenario": "Use the production GPU-only setup in test/values/motion/gpu-engine.test.ts with a registered subject whose tween runs from 0 to 1 over 100 ms. After sync(16), ask landed or inert before the first channel read. There are no CPU motion slots and the GPU has yet to mark the dispatch in unheld, so the voice reports landed and the mix can report inert. Calling channel then dispatches a tween that still has 84 ms left, without waking a loop that already accepted the inert result.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "the landing scan recognizes registered subjects only after a GPU fold stamps them",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An unread stagger that has already landed can erase another subject's landing estimate",
+   "where": "src/engine/mix/signals/rests.ts:288 (landsIn)",
+   "severity": "medium",
+   "scenario": "Cue a 300 ms tween with subjects delayed by 100 and 200 ms. Probe the first before its delay and leave it unread. Probe the second after its delay. At 450 ms the first subject's hypothetical run has landed and the second still has 50 ms left. The first subject's zero from `freshLandsIn` makes the handle report zero for the whole voice. The estimate should skip that already-landed subject, as it does for an already-landed GPU-only subject.",
+   "size": "function",
+   "cause": "zero conflates landed and unknown for unread staggered subjects",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "Checking for input changes revisits shared signal dependencies once per path",
+   "where": "src/engine/mix/signals/signals.ts:15 (inputChangedSince)",
+   "severity": "medium",
+   "scenario": "Extend the shared-dependency construction in `test/engine/mix/signals/around.test.ts` to roughly 30 layers of two wrappers, with reporting host inputs at the bottom and each wrapper choosing one of its two declared inputs. Use the final wrapper as a weight on an owner, then change an unrelated level and probe again in the same frame. Weight-cache validation follows both dependency edges at every layer and checks over a billion paths even though the graph has around 60 nodes. One change check per shared dependency suffices.",
+   "size": "function",
+   "cause": "recursive dependency traversal lacks a visited set",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A finite arc can let the mix sleep before its landed active motion is removed",
+   "where": "src/engine/mix/signals/rests.ts:156 (still)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a 1000 ms hold, a 100 ms tween from 0 to 10 as its only active part, and no exit. Probe a subject until the tween has landed. The arc owner counts as still because it has no span fit, and the landed child counts as still too. A host that stops syncing on `inert` leaves the contribution at 10 and the arc's completion pending. Syncing to the end of the hold would retire the arc and remove the contribution.",
+   "size": "function",
+   "cause": "owner stillness checks span coasts but omits arc ends",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Landed staggered object subjects stay strongly retained after the host releases them",
+   "where": "src/engine/mix/signals/rests.ts:225 (landed)",
+   "severity": "medium",
+   "scenario": "On a long-lived tween with a stagger, probe incoming object subjects once before their delays expire and then let the host release them. Continue syncing and reading `landed`. Once each subject's hypothetical run lands, the check continues without removing it from the strong `voice.met` set. The subjects cannot be collected, unlike ordinary object subjects stored by the engine's weak subject tables, and the retained set grows with each batch.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/records/held.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "unread stagger tracking uses strong subject keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A nested input notification can erase a newer change stamp",
+   "where": "src/engine/mix/signals/sleepers.ts:52 (report)",
+   "severity": "medium",
+   "scenario": "Two host inputs have already reported changes. A host calls `touch()` on an `input(read, [a, b])` wrapper. While dispatching the wake for `a`, its listener syncs a separate mix weighted by `b`, then changes `b` and calls `b.touch()`. That mix has just synced, so it has no sleep subscription yet. When the outer report resumes, it writes its older stamp over the nested report's stamp for `b`. The second mix can now report `inert` and sleep with a stale pose, because it no longer sees the change since its sync.",
+   "size": "function",
+   "cause": "interleaves input stamping with reentrant wake callbacks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A spring can put its ticker to sleep before moving out of tolerance",
+   "where": "src/engine/mix/signals/rests.ts:159 (still)",
+   "severity": "medium",
+   "scenario": "Use the spring from test/values/motion/landed.test.ts with from 0, to 1, stiffness 100, damping 0.01 and settle 1. Its first probe snaps to 1 and landed is true, but at 50 ms its speed has grown past the settle threshold and the probe is below 1. With a steady weight, inert can return true on the first frame and leave a sleeping ticker there. A spring that will leave tolerance as its clock advances still needs frames.",
+   "fix": [
+    "src/values/motion/landing.ts"
+   ],
+   "size": "design",
+   "cause": "instantaneous settlement treated as permanent",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A recorded negative mix rate can leave a frozen voice asleep at its end",
+   "where": "src/engine/mix/signals/rests.ts:181 (leavesEdge)",
+   "severity": "medium",
+   "scenario": "On a mix with history and a tape, play a 100 ms patch with freeze after to 300 ms. Set m.rate = -1 inside m.call, which writes the negative pace without installing a drive. Sync a little way backward while the voice remains frozen. leavesEdge looks only at the voice and owner rates, so a voice with its default rate of 1 looks as though it will stay past its end. A ticker can stop before the mix clock reaches 100 ms and the patch starts changing again.",
+   "size": "function",
+   "cause": "edge direction ignores the recorded transport pace",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.mix.signals.signals",
+  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+  "reviewAt": "b4c0307aa834aa6de98c4f7d7875f7420b3a01ed",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2716936,
+    "minutes": 2.2271833333333335,
+    "at": "2026-12-07T03:40:08.909Z",
+    "findings": 13
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2917588,
+    "minutes": 2.4273166666666666,
+    "at": "2026-12-07T03:42:35.427Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3589108,
+    "minutes": 3.0837166666666667,
+    "at": "2026-12-07T03:45:41.068Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 20
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.44551260000000004,
+    "minutes": 2.2670166666666667,
+    "at": "2026-12-09T01:52:05.092Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5079225999999999,
+    "minutes": 2.7676,
+    "at": "2026-12-09T01:54:51.769Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5193114,
+    "minutes": 2.8326166666666666,
+    "at": "2026-12-09T01:57:42.563Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.4379259,
+    "minutes": 2.9351666666666665,
+    "at": "2026-12-27T11:15:12.118Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.2906946,
+    "minutes": 1.7195333333333334,
+    "at": "2026-12-27T11:17:01.431Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5739122,
+    "minutes": 4.023816666666667,
+    "at": "2026-12-27T11:21:10.940Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.6043834,
+    "minutes": 4.212750000000001,
+    "at": "2026-12-27T11:25:26.500Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.6442998000000001,
+    "minutes": 4.73515,
+    "at": "2026-12-27T11:30:14.212Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   }
+  ],
+  "after": 6,
+  "lines": 774,
+  "kept": 0.905
+ },
+ "reviewAt": "32630bee255dc80352d9958c94b1fba07ea95af2",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "to": "32630bee255dc80352d9958c94b1fba07ea95af2",
+   "kept": 1
+  }
+ ],
+ "lines": 713
+}

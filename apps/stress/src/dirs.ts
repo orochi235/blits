@@ -8,7 +8,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { hostname } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { Worker } from 'node:worker_threads';
 
 /** What a run directory is named for. */
 export interface RunName {
@@ -19,12 +20,14 @@ export interface RunName {
 }
 
 const KEEP = 5;
+/** Well below the run-retention cutoff, even when frames are expensive. */
+export const HEARTBEAT_MS = 60_000;
 /** A directory touched this recently may belong to a run still going, so prune leaves it. */
 const IN_FLIGHT_MS = 10 * 60_000;
 
 /**
  * Marks a run directory as still in flight, so prune leaves it. Appending to a file inside never
- * moves the directory's own mtime, which is all prune reads.
+ * moves the directory's own mtime, which prune uses for recency.
  */
 export function touch(dir: string): void {
   const now = new Date();
@@ -33,16 +36,34 @@ export function touch(dir: string): void {
 
 /** Protects a run even while a synchronous final check keeps it from sending a heartbeat. */
 export function protect(dir: string): () => void {
-  const file = join(dir, '.active');
+  const file = resolve(dir, '.active');
   writeFileSync(file, JSON.stringify({ host: hostname(), pid: process.pid }));
-  return () => rmSync(file, { force: true });
+  const worker = new Worker(
+    `const { workerData } = require('node:worker_threads');
+     const { utimesSync } = require('node:fs');
+     setInterval(() => {
+       const now = new Date();
+       utimesSync(workerData.file, now, now);
+     }, workerData.interval);`,
+    { eval: true, workerData: { file, interval: HEARTBEAT_MS } },
+  );
+  worker.on('error', (error: NodeJS.ErrnoException) => {
+    // Release can remove the marker while the worker is touching it.
+    if (error.code !== 'ENOENT') process.emitWarning(error);
+  });
+  worker.unref();
+  return () => {
+    void worker.terminate();
+    rmSync(file, { force: true });
+  };
 }
 
-function active(dir: string): boolean {
+function active(dir: string, now: number): boolean {
+  const file = join(dir, '.active');
   try {
-    const { host, pid } = JSON.parse(readFileSync(join(dir, '.active'), 'utf8'));
+    const { host, pid } = JSON.parse(readFileSync(file, 'utf8'));
     if (typeof host !== 'string' || !Number.isSafeInteger(pid) || pid <= 0) return false;
-    if (host !== hostname()) return true;
+    if (host !== hostname()) return now - statSync(file).mtimeMs < IN_FLIGHT_MS;
     process.kill(pid, 0);
     return true;
   } catch (error) {
@@ -65,8 +86,8 @@ export function prune(root: string, name: string): void {
       return t === undefined ? [] : [{ d, t }];
     })
     .sort((a, b) => b.t - a.t);
-  for (const { d, t } of dirs.slice(KEEP - 1)) {
-    if (now - t < IN_FLIGHT_MS || active(join(root, d))) continue;
+  for (const { d, t } of dirs.slice(KEEP)) {
+    if (now - t < IN_FLIGHT_MS || active(join(root, d), now)) continue;
     rmSync(join(root, d), { recursive: true, force: true });
   }
 }

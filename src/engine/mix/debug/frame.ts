@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 import type { Sent, WatchedFrame } from '../../../types.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import { clonePose } from './clone.js';
@@ -18,6 +19,20 @@ export function copyFrame<I, O>(frame: WatchedFrame<I, O>): WatchedFrame<I, O> {
     })),
     sent: frame.sent.map(copySent),
     voices: frame.voices.slice(),
+    ...(frame.observed === undefined
+      ? {}
+      : {
+          observed: new Map(
+            [...frame.observed].map(([subject, sample]) => [
+              subject,
+              {
+                sampled: sample.sampled,
+                weights: { ...sample.weights },
+                ...(sample.pose === undefined ? {} : { pose: copyPose(sample.pose) }),
+              },
+            ]),
+          ),
+        }),
   };
 }
 
@@ -42,6 +57,9 @@ type Watcher = (frame: Frame) => void;
  */
 export type Begun = 'host' | 'watcher' | 'echo';
 
+/** Origin of the frame received by the current callback, even across transports. */
+const sending = new Ambient<Begun | null>(null);
+
 interface Queued {
   frame: Frame;
   begun: Begun;
@@ -54,15 +72,13 @@ interface Queued {
  * same one however its watchers come and go, as a watcher may replace the last of them mid-delivery.
  */
 export class FrameDelivery {
-  /** Who began the frame being handed over; null with none. */
-  private sending: Begun | null = null;
   /** The visit last handed over, which no later read of that frame reopens. */
   handed = Number.NaN;
   private backlog: Queued[] = [];
 
   /** Who begins a frame read now. */
   get begins(): Begun {
-    return this.sending === null ? 'host' : this.sending === 'host' ? 'watcher' : 'echo';
+    return sending.now === null ? 'host' : sending.now === 'host' ? 'watcher' : 'echo';
   }
 
   /** Whether frames wait for the next `drain`. */
@@ -88,13 +104,17 @@ export class FrameDelivery {
    * Hands over the frames waiting as it is called, oldest first. What a watcher completes meanwhile
    * waits for the next, or one that syncs and reads each time would never let it end.
    */
-  drain(): void {
-    if (this.sending !== null) return;
+  take(): Queued[] {
     const now = this.backlog;
     this.backlog = [];
+    return now;
+  }
+
+  deliver(now: readonly Queued[]): void {
+    const outer = sending.now;
     try {
       for (const { frame, begun, active, queued } of now) {
-        this.sending = begun;
+        sending.now = begun;
         for (const [i, [id, fn]] of queued.entries())
           try {
             if (active.has(id)) fn(i + 1 === queued.length ? frame : copyFrame(frame));
@@ -103,7 +123,7 @@ export class FrameDelivery {
           }
       }
     } finally {
-      this.sending = null;
+      sending.now = outer;
     }
   }
 }

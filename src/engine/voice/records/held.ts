@@ -130,11 +130,13 @@ export function held<I, O>(
       if (held !== undefined) return held;
       const rejected = { ...none, metSeq: this.transport.seq };
       voice.subjects.set(subject, rejected);
+      this.cpuMeetings++;
       if (keys !== null) rememberKey(voice, subject, key);
       return rejected;
     }
     if (slot >= 0 && voice.named === null) unreach(voice, slot, true);
     else voice.subjects.set(subject, none);
+    this.cpuMeetings++;
     return none;
   }
   const delay = delayOf(this, voice, subject);
@@ -164,6 +166,7 @@ export function held<I, O>(
     held.unknown = (this.backward && voice.spec.from === 'current') || fresh;
   }
   voice.subjects.set(subject, held);
+  this.cpuMeetings++;
   if (keys !== null) rememberKey(voice, subject, key);
   waits(this, voice, subject, held, now);
   voice.made++;

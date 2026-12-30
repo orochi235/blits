@@ -48,7 +48,8 @@ describe('watching', () => {
     expect(taps.get(m)?.was.size).toBe(0);
     m.probe(b);
     t.sync(48);
-    expect(frames[1]?.seq).toBe(stopped);
+    expect(m.seq).toBe(stopped);
+    expect(frames).toHaveLength(1);
 
     stop();
     m.close();
@@ -1212,7 +1213,7 @@ describe('a watcher that syncs and reads twice each time it is called', () => {
       n.probe(a);
       counts.push(one.seen.length + two.seen.length - was);
     }
-    expect(Math.max(...counts.slice(10))).toBeLessThanOrEqual(Math.max(...counts.slice(0, 10)));
+    expect(Math.max(...counts.slice(2))).toBeLessThanOrEqual(10);
     m.close();
     n.close();
   });
@@ -1326,4 +1327,137 @@ it('frees the hold when the last listed mix drops and is collected', async () =>
   const now = t.now;
   t.sync(116);
   expect(t.now - now).toBe(16);
+});
+
+it('guards channel copies during inspection before the first sync', () => {
+  let change = () => {};
+  const k = kit<Pose>({
+    x: {
+      ...sum(),
+      copy(value) {
+        change();
+        return value;
+      },
+    },
+  });
+  const m = mix<Part, Pose>(k);
+  change = () => {
+    m.cue({ patch: clock });
+  };
+  expect(() => entryOf(m).read(a)).toThrow(/cannot cue/);
+  expect(m.voices()).toHaveLength(0);
+  change = () => {};
+  m.sync(0);
+  expect(m.probe(a).x).toBe(0);
+  m.close();
+});
+
+it.each([false, true])(
+  'delivers a sibling frame opened during the opening flush after the move, sibling first %s',
+  (first) => {
+    const t = transport();
+    const make = () => mix<Part, Pose>(K, { transport: t });
+    const earlier = make();
+    const later = make();
+    const [source, sibling] = first ? [later, earlier] : [earlier, later];
+    const received: number[] = [];
+    entryOf(source).watch(() => {
+      t.sync(10);
+      sibling.probe(b);
+    });
+    entryOf(sibling).watch(() => received.push(t.now));
+    t.sync(0);
+    source.probe(a);
+    t.sync(30);
+    expect(received).toEqual([30]);
+    source.close();
+    sibling.close();
+  },
+);
+
+it.each([false, true])(
+  'delivers a sibling watcher frame after the outer move, sibling first %s',
+  (first) => {
+    const t = transport();
+    const make = () => mix<Part, Pose>(K, { transport: t });
+    const earlier = make();
+    const later = make();
+    const [source, sibling] = first ? [later, earlier] : [earlier, later];
+    const received: number[] = [];
+    entryOf(source).watch(() => {
+      t.sync(10);
+      sibling.probe(b);
+      t.sync(20);
+    });
+    entryOf(sibling).watch(() => received.push(t.now));
+    t.sync(0);
+    source.probe(a);
+    t.sync(30);
+    expect(received).toEqual([30]);
+    source.close();
+    sibling.close();
+  },
+);
+
+it('delivers the final visit of a replayed drop once and records again after a seek restores it', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<Part, Pose>(K, { transport: t });
+  const sibling = mix<Part, Pose>(K, { transport: t });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  const off = entryOf(m).watch((frame) => frames.push(frame));
+  t.sync(0);
+  m.probe(a);
+  t.sync(16);
+  sibling.call('drop', () => {
+    t.drop(m);
+    m.probe(b);
+  });
+  t.sync(32);
+  expect(frames).toHaveLength(2);
+
+  t.seek(0);
+  m.probe(a);
+  t.sync(t.timestamp + 16);
+  m.probe(b);
+  t.sync(t.timestamp + 16);
+  m.probe(b);
+  t.sync(t.timestamp + 16);
+  expect(frames).toHaveLength(4);
+  expect(frames.at(-1)?.probed.map(({ subject }) => subject)).toEqual([b, b]);
+  off();
+  m.close();
+  sibling.close();
+});
+
+it('copies a watched error as a native error without its custom fields', () => {
+  class CodedError extends Error {
+    readonly code = 'broken';
+  }
+  type Fault = { error?: CodedError };
+  const m = mix<Part, Fault>(kit<Fault>({ error: last() }));
+  const frames: WatchedFrame<Part, Fault>[] = [];
+  const stop = entryOf(m).watch((frame) => frames.push(frame));
+  m.cue({ patch: patch(0, () => ({ error: new CodedError('broken') }), { writes: ['error'] }) });
+  m.sync(0);
+  m.probe(a);
+  m.sync(1);
+  const error = frames.at(-1)?.probed[0]?.pose.error;
+  expect(error).toBeInstanceOf(Error);
+  expect(error).not.toHaveProperty('code');
+  stop();
+  m.close();
+
+  type RecordError = { name: string; message: string; code: number };
+  expectTypeOf<Cloned<Error>>().toEqualTypeOf<Error>();
+  expectTypeOf<Cloned<RangeError>>().toEqualTypeOf<Error>();
+  expectTypeOf<Cloned<CodedError>>().toEqualTypeOf<Error>();
+  expectTypeOf<Cloned<RecordError>>().toExtend<RecordError>();
+});
+
+it('types a copied DataView as a DataView', () => {
+  class LabelledView extends DataView<ArrayBuffer> {
+    readonly label = 'bytes';
+  }
+  expectTypeOf<Cloned<DataView>>().toEqualTypeOf<DataView>();
+  expectTypeOf<Cloned<LabelledView>>().toEqualTypeOf<DataView>();
 });

@@ -5,7 +5,11 @@ import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import type { Ref } from '../voice/ref.js';
 import type { Voice } from '../voice/voice.js';
-import { hostOf, listedMarkOf, listedVoice, voiceMarks } from './marks.js';
+import { customMarksOf, hostOf, listedVoice, markOf, voiceMarks } from './marks.js';
+
+// A rebuild replaces both lists before incremental indexing can write to them.
+const noEntries: never[] = [];
+Object.freeze(noEntries);
 
 /** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
 interface Entry<I, O> {
@@ -49,9 +53,9 @@ export class MarkIndex<I, O> {
   /** The voices touched since the last query. */
   private dirty: Ref<Voice<I, O>>[] = [];
   /** Entries sorted by time, voice and rank, stale ones among them. */
-  private base: Entry<I, O>[] = [];
+  private base: Entry<I, O>[] = noEntries;
   /** Entries worked out since `base` was last built, sorted the same way. */
-  private fresh: Entry<I, O>[] = [];
+  private fresh: Entry<I, O>[] = noEntries;
   /** How many entries in `base` and `fresh` have gone stale. */
   private stale = 0;
   /** Stamps the voices in the mix as of the last rebuild; a voice holding another is not. */
@@ -68,11 +72,11 @@ export class MarkIndex<I, O> {
     this.moves++;
     if (!this.on || this.all) return;
     // A dirty voice's owners are dirty too, so the walk up stops at the first.
-    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
+    for (let v: Voice<I, O> | null = voice; v !== null && v.markDirty !== this.epoch; v = v.owner) {
       // Every descendant, including those in gone, can depend on the arc's surviving parts.
       // Leave the rebuild to the next reader, so touching an arc does no additional scan.
       if (v.arc !== null) {
-        this.all = true;
+        this.reset();
         return;
       }
       this.soil(v);
@@ -88,8 +92,8 @@ export class MarkIndex<I, O> {
 
   /** Has a voice worked out again at the next query; one let go of has nothing to work out. */
   private soil(v: Voice<I, O>): void {
-    if (v.markDirty || v.ref.voice === null) return;
-    v.markDirty = true;
+    if (v.markDirty === this.epoch || v.ref.voice === null) return;
+    v.markDirty = this.epoch;
     this.dirty.push(v.ref);
   }
 
@@ -128,13 +132,13 @@ export class MarkIndex<I, O> {
 
   /** Something every voice's times hang on changed: rebuild at the next query. */
   reset(): void {
-    for (const { voice } of this.dirty) if (voice !== null) voice.markDirty = false;
+    this.epoch++;
     this.dirty.length = 0;
     this.boundaries.clear();
     this.all = true;
     // The rebuild replaces them; kept, they would hold voices long gone until the next query.
-    this.base = [];
-    this.fresh = [];
+    this.base = noEntries;
+    this.fresh = noEntries;
     this.stale = 0;
   }
 
@@ -169,11 +173,11 @@ export class MarkIndex<I, O> {
       for (const list of [mix.cued, mix.gone])
         for (const voice of list) {
           const visit = (mark: MarkName): void => {
-            const t = listedMarkOf(mix, voice, mark);
+            const t = markOf(mix, voice, mark);
             if (t !== undefined && t >= from && t <= to) take(voice, mark, t);
           };
           for (const mark of voiceMarks) visit(mark);
-          for (const mark of Object.keys(voice.spec.marks ?? {})) visit(mark);
+          for (const mark of customMarksOf(voice)) visit(mark);
         }
       return;
     }
@@ -233,11 +237,12 @@ export class MarkIndex<I, O> {
     const added: Entry<I, O>[] = [];
     for (const { voice } of this.dirty) {
       if (voice === null) continue;
-      voice.markDirty = false;
+      voice.markDirty = -1;
       this.outdate(voice);
       if (voice.marksIn === this.epoch) entriesOf(mix, voice, added);
     }
     this.dirty.length = 0;
+    if (this.all) return;
     const live = this.base.length + this.fresh.length - this.stale;
     if (this.stale + this.fresh.length + added.length > 32 + live) {
       // Mostly stale or new: one sort over what is current.
@@ -276,12 +281,11 @@ export class MarkIndex<I, O> {
   private rebuild(mix: Mixer<I, O>): void {
     this.reset();
     this.all = false;
-    this.epoch++;
     const all: Entry<I, O>[] = [];
     for (const list of [mix.cued, mix.gone])
       for (const voice of list) {
         voice.marksIn = this.epoch;
-        voice.markDirty = false;
+        voice.markDirty = -1;
         voice.markToken++;
         voice.markCount = 0;
         this.trackBoundary(voice, true);
@@ -312,9 +316,7 @@ function placeOf<I, O>(list: readonly Entry<I, O>[], e: Entry<I, O>): number {
 function entriesOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, out: Entry<I, O>[]): void {
   let rank = 0;
   for (const mark of voiceMarks) one(mix, voice, mark, rank++, out);
-  const inner = voice.spec.marks;
-  if (inner !== undefined)
-    for (const mark of Object.keys(inner)) one(mix, voice, mark, rank++, out);
+  for (const mark of customMarksOf(voice)) one(mix, voice, mark, rank++, out);
 }
 
 function one<I, O>(
@@ -324,7 +326,7 @@ function one<I, O>(
   rank: number,
   out: Entry<I, O>[],
 ): void {
-  const t = listedMarkOf(mix, voice, mark);
+  const t = markOf(mix, voice, mark);
   if (t === undefined || Number.isNaN(t)) return;
   out.push({ t, ref: voice.ref, id: voice.id, mark, rank, token: voice.markToken });
   voice.markCount++;

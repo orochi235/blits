@@ -10,11 +10,21 @@ const AXIS: Record<LayoutDirection, { out: string; in: string; param: string }> 
   right: { out: 'e', in: 'w', param: 'n' },
   left: { out: 'w', in: 'e', param: 'n' },
 };
-const portsOf = (direction: LayoutDirection, e: Pick<FlowEdge, 'param' | 'port'>) => {
+const portsOf = (direction: LayoutDirection, e: FlowEdge, boxes: ReadonlySet<string>) => {
   const a = AXIS[direction];
+  const toPort =
+    e.param && boxes.has(e.to)
+      ? 'n'
+      : e.port !== undefined
+        ? inputPortId(e.port)
+        : e.param
+          ? a.param
+          : e.timing
+            ? undefined
+            : a.in;
   return {
-    fromPort: a.out,
-    toPort: e.port === undefined ? (e.param ? a.param : a.in) : inputPortId(e.port),
+    ...(e.timing ? {} : { fromPort: a.out }),
+    ...(toPort === undefined ? {} : { toPort }),
   };
 };
 
@@ -40,11 +50,7 @@ export function edgesOf(
         id: idOf(e),
         from: e.from,
         to: e.to,
-        ...(e.timing
-          ? e.port === undefined
-            ? {}
-            : { toPort: inputPortId(e.port) }
-          : { ...portsOf(direction, e), ...(e.param && boxes.has(e.to) ? { toPort: 'n' } : {}) }),
+        ...portsOf(direction, e, boxes),
         ...(e.label ? { label: e.label } : {}),
       }),
     ),

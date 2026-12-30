@@ -129,24 +129,29 @@ describe('checkPatch on what a mix allows', () => {
 
   it('keeps one setting.keep store from step to at, and counts elapsed through the steps', () => {
     const owner = {};
-    const p = patch<Part, Pose>(
-      100,
-      (_p, _s, st) => {
-        const { n } = st.keep(owner, () => ({ n: -1 }));
-        if (n !== 3) throw new Error(`at() reads ${n} kept`);
-        return { x: n };
-      },
-      {
-        writes: ['x'],
-        state: () => undefined,
-        step: (_s, _dt, _subject, st) => {
-          st.keep(owner, () => ({ n: 0 })).n++;
-          if (st.elapsed > 100) throw new Error('past 100 ms');
+    // Read after every step, the warmup's included: each read finds the steps played by then.
+    const counted = (tick: number) =>
+      patch<Part, Pose>(
+        100,
+        (_p, _s, st) => {
+          const { n } = st.keep(owner, () => ({ n: 0 }));
+          if (n !== Math.min(3, Math.round(st.elapsed / tick)))
+            throw new Error(`at() reads ${n} kept`);
+          return { x: n };
         },
-      },
-    );
-    expect(checkPatch(p, { subject, steps: 3 })).toEqual([]);
-    expect(checkPatch(p, { subject, stepMs: 50, steps: 3 })).toEqual(['step() threw: past 100 ms']);
+        {
+          writes: ['x'],
+          state: () => undefined,
+          step: (_s, _dt, _subject, st) => {
+            st.keep(owner, () => ({ n: 0 })).n++;
+            if (st.elapsed > 100) throw new Error('past 100 ms');
+          },
+        },
+      );
+    expect(checkPatch(counted(1000 / 60), { subject, steps: 3 })).toEqual([]);
+    expect(checkPatch(counted(50), { subject, stepMs: 50, steps: 3 })).toEqual([
+      'step() threw: past 100 ms',
+    ]);
   });
 
   it('takes a subject with a function on it, a NaN in it, or a cycle through it', () => {

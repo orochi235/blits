@@ -723,3 +723,52 @@ it.each([true, false])('compares nothing with rest in a pull made aside, lanes %
   expect(asides).toBeGreaterThan(3);
   expect(compared).toBeGreaterThan(0);
 });
+
+it.each([false, true])('keeps a host rest stamp across nested reads, lanes %s', (lanes) => {
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  const m = mix<Part, Pose>(PART, { lanes });
+  const other = mix<Part, Pose>(PART, { lanes });
+  let weight = 0;
+  m.sync(0);
+  other.sync(0);
+  m.cue({
+    patch: patch(1000, () => ({ crawl: 1 }), { writes: ['crawl'] }),
+    subjects: [b],
+    weight: () => weight,
+  });
+  const readPull = { id: 'pull' };
+  for (const reader of [m, other]) {
+    reader.cue({
+      patch: patch(1000, () => ({ crawl: m.probe(b).crawl }), { writes: ['crawl'] }),
+      subjects: [a],
+    });
+    reader.cue({
+      patch: patch(
+        1000,
+        () => {
+          const crawl = new Float64Array(1);
+          m.pull([b], { gain: new Float64Array(1), crawl });
+          return { crawl: crawl[0] as number };
+        },
+        { writes: ['crawl'] },
+      ),
+      subjects: [readPull],
+    });
+  }
+  m.sync(16);
+  other.sync(16);
+  for (const [reader, subject] of [
+    [m, a],
+    [other, a],
+    [m, readPull],
+    [other, readPull],
+  ] as const) {
+    weight = 0;
+    expect(m.atRest(b)).toBe(true);
+    expect(m.probe(b).crawl).toBe(0);
+    weight = 1;
+    expect(reader.probe(subject).crawl).toBe(1);
+    expect(m.atRest(b)).toBe(true);
+  }
+});

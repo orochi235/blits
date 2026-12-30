@@ -80,31 +80,35 @@ export const steppable = (hold: HoldInfo) => timed(hold) && hold.canStep !== fal
 /** Hold, step, and the scrub bar: the clock of the picked mix. */
 export function Clock({
   hold,
+  asked,
   scrub,
   mix,
   send,
 }: {
   hold: HoldInfo;
   scrub: Scrub;
+  asked: boolean | null;
   /** Whether a mix is picked. */
   mix: boolean;
   send: (c: Command) => void;
 }) {
-  const held = hold.state === 'held';
+  const held = asked ?? hold.state === 'held';
   const scrubs = timed(hold);
   const holds =
-    hold.state === 'elsewhere'
-      ? 'held elsewhere: try again'
-      : held
-        ? 'free the clock'
-        : 'hold the clock';
+    hold.canHold === false
+      ? 'this mix was dropped from its transport'
+      : hold.state === 'elsewhere' && !held
+        ? 'held elsewhere: try again'
+        : held
+          ? 'free the clock'
+          : 'hold the clock';
   const steps = (hold.grid ?? 0) > 0 ? 'step one grid interval' : 'step one frame';
   return (
     <>
       <button
         type="button"
         className={held ? 'bp-on' : ''}
-        disabled={!mix}
+        disabled={!mix || hold.canHold === false}
         title={holds}
         aria-label={holds}
         onClick={() => send({ kind: 'hold', on: !held })}
@@ -184,11 +188,17 @@ export function GridSelect({
   send: (c: Command) => void;
 }) {
   const grid = hold.grid ?? 0;
-  const fixed = hold.grid === undefined || hold.canSetGrid === false;
+  const fixed = hold.grid === undefined || !(hold.canSetGrid ?? hold.state === 'free');
+  const reasons = {
+    dropped: 'this mix was dropped from its transport',
+    elsewhere: 'the clock is held elsewhere',
+    transport: 'the grid is one its transport sets, for every mix there',
+    'no grid': 'this mix has no grid of its own to set',
+  };
   const why =
-    grid > 0
-      ? 'the grid is one its transport sets, for every mix there'
-      : 'this mix has no grid of its own to set';
+    hold.gridFixed === undefined
+      ? 'this agent cannot tell whether the grid can be edited'
+      : reasons[hold.gridFixed];
   return (
     <select
       aria-label="grid"

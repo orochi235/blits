@@ -1,14 +1,16 @@
 import type { Setting, Signal } from '../../../types.js';
+import { confirmedAt } from '../../fold/weigh.js';
 import { Filled, Store } from '../../history/seek/store.js';
 import type { Subject } from '../../subject/subject.js';
-import { SelectorSetting } from '../../voice/sample-setting.js';
+import { slotOf } from '../../voice/records/chain.js';
+import { keepAside, SelectorSetting } from '../../voice/sample-setting.js';
 import type { Voice } from '../../voice/voice.js';
+import { cloneApart } from '../debug/clone.js';
 import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
 import { watchBalls } from './around.js';
 import { reading } from './reading.js';
-import { reporters, shareOf } from './signals.js';
-import { changedSince } from './sleepers.js';
+import { reporterChangedSince, shareOf } from './signals.js';
 import type { Reads } from './taps.js';
 
 /** A `mix.blend`'s one signal, read once for all its members. */
@@ -21,10 +23,12 @@ export interface Blend<I, O> {
   readonly moved: ((remember?: boolean) => boolean) | undefined;
   reported: number;
   revision: number;
+  selectorKeys: WeakMap<object, object>;
   selectorKeeps: WeakSet<object>;
-  inheritedKeeps?: (owner: object) => boolean;
   hasKeeps: boolean;
   restoring: boolean;
+  followersMoving: number;
+  readMoving: number;
   members: Voice<I, O>[];
   /** The general path's last read: its frame, selector revision then, its subject, and the value. */
   frame: number;
@@ -44,6 +48,9 @@ interface Read {
   heard: number;
   value: number;
   timestamp: number;
+  confirmed: number;
+  provisional: boolean;
+  moving: number;
   /** The selector's `dt`, or with `capping` the time since the read before, capped if asked. */
   gap: number;
   capping: boolean;
@@ -73,9 +80,12 @@ export function blendOf<I, O>(
     moved: watchBalls(by),
     reported: reading.inputs,
     revision: 0,
+    selectorKeys: new WeakMap(),
     selectorKeeps: new WeakSet(),
     hasKeeps: false,
     restoring: false,
+    followersMoving: 0,
+    readMoving: 0,
     members: [],
     frame: 0,
     heard: 0,
@@ -94,7 +104,7 @@ export type BlendMember<I, O> = Voice<I, O> & { blend: { of: Blend<I, O> } };
 /** Gives a projection's copies blends of their own, so its reads never overwrite the mix's. */
 export function ownBlends<I, O>(
   voices: Voice<I, O>[],
-  current?: { live: number; copy: number },
+  current?: { live: Mixer<I, O>; copy: number; reuse: boolean },
 ): void {
   const own = new Map<Blend<I, O>, Blend<I, O>>();
   for (const v of voices) {
@@ -107,21 +117,33 @@ export function ownBlends<I, O>(
 export function ownBlend<I, O>(
   own: Map<Blend<I, O>, Blend<I, O>>,
   v: BlendMember<I, O>,
-  current?: { live: number; copy: number },
+  current?: { live: Mixer<I, O>; copy: number; reuse: boolean },
 ): Blend<I, O> {
   const live = v.blend.of;
   let of = own.get(live);
   if (of === undefined) {
     of = blendOf(live.id, live.by, live.stops, live.role);
     of.hasKeeps = live.hasKeeps;
-    if (live.hasKeeps) of.inheritedKeeps = (owner) => selectorOwner(live, owner);
+    of.selectorKeys = live.selectorKeys;
+    of.selectorKeeps = live.selectorKeeps;
     if (current !== undefined) {
       of.reported = live.reported;
       of.revision = live.revision + (live.moved?.(false) === true ? 1 : 0);
-      const { live: frame, copy } = current;
+      const { live: source, copy, reuse } = current;
+      const frame = source.frame;
       of.reads = new Filled((subject) => {
         const cell = live.reads.get(subject);
-        return cell?.frame === frame ? { ...cell, frame: copy, keeps: undefined } : undefined;
+        if (cell === undefined || cell.frame > frame) return undefined;
+        const keeps = cell.keeps;
+        const confirmed = confirmedRead(source, cell, subject, -1);
+        const fresh = reuse && cell.frame === frame;
+        return {
+          ...cell,
+          frame: fresh ? copy : Number.NaN,
+          confirmed,
+          provisional: true,
+          keeps: keeps === undefined ? undefined : copySelectorKeeps(keeps),
+        };
       });
     }
     own.set(live, of);
@@ -134,6 +156,7 @@ function clearReads<I, O>(of: Blend<I, O>): void {
   of.frame = Number.NaN;
   of.subject = undefined;
   of.reads = new Store();
+  of.followersMoving = 0;
   of.frames = new Float64Array(0);
   of.inputs = new Float64Array(0);
   of.values = new Float64Array(0);
@@ -168,6 +191,7 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
 
 /** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
 export function unread<I, O>(of: Blend<I, O>, subject: I): void {
+  of.followersMoving -= of.reads.get(subject)?.moving ?? 0;
   of.reads.delete(subject);
   if (of.subject !== subject) return;
   of.subject = undefined;
@@ -179,11 +203,7 @@ function revision<I, O>(of: Blend<I, O>): number {
   const before = of.reported;
   if (before !== reading.inputs) {
     of.reported = reading.inputs;
-    for (const signal of reporters(of.by))
-      if (changedSince(signal, before)) {
-        of.revision++;
-        break;
-      }
+    if (reporterChangedSince(of.by, before)) of.revision++;
   }
   return of.revision;
 }
@@ -217,6 +237,18 @@ export function moveRead<I, O>(of: Blend<I, O>, frame: number, from: number, to:
   of.frames[from] = Number.NaN;
 }
 
+/** A fill is a selector sample only once a probe has taken the subject at that time. */
+function confirmedRead<I, O>(mix: Mixer<I, O>, cell: Read, subject: I, slot: number): number {
+  return cell.provisional
+    ? confirmedAt(
+        mix,
+        slot < 0 && mix.lanes !== null ? slotOf(mix, subject) : slot,
+        cell.timestamp,
+        cell.confirmed,
+      )
+    : cell.timestamp;
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -245,9 +277,11 @@ export function blended<I, O>(
   const timestamp = from.timestamp;
   let gap = from.dt;
   let capping = false;
-  if (cell !== undefined) {
+  const confirmed = cell === undefined ? Number.NaN : confirmedRead(this, cell, subject, slot);
+  const provisional = slot >= 0 && this.lanes?.meeting === false;
+  if (cell !== undefined && (cell.frame === frame || !Number.isNaN(confirmed))) {
     capping = cell.frame === frame ? cell.capping : true;
-    gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - cell.timestamp);
+    gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - confirmed);
   }
   // As `capped`, written out: called each read, that was not inlined here and boxed what it
   // returned, `blend` 10,000×3 157 kB a frame.
@@ -260,11 +294,42 @@ export function blended<I, O>(
   let keeps = cell?.keeps;
   if (keeps !== undefined) putKeeps(held, keeps);
   let k: number;
+  const outerMoving = of.readMoving;
+  const previousMoving = cell?.moving ?? 0;
+  of.readMoving = previousMoving;
+  let moving = previousMoving;
   try {
-    k = of.by(subject, new SelectorSetting(timestamp, dt, from));
-  } finally {
-    const added = reading.kept - kept;
-    if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    try {
+      k = of.by(subject, new SelectorSetting(timestamp, dt, from, from.selectorKeep));
+    } finally {
+      moving = of.readMoving;
+      of.readMoving = outerMoving;
+      of.followersMoving += moving - previousMoving;
+      const added = reading.kept - kept;
+      if (added !== 0 || of.hasKeeps)
+        keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    }
+  } catch (error) {
+    // A failed selector leaves its kept state, but certifies no sample.
+    if (cell === undefined) {
+      of.reads.set(subject, {
+        frame: Number.NaN,
+        heard: Number.NaN,
+        value: Number.NaN,
+        timestamp: Number.NaN,
+        confirmed: Number.NaN,
+        provisional: false,
+        moving,
+        gap: Number.NaN,
+        capping: false,
+        keeps,
+        taken: undefined,
+      });
+    } else {
+      cell.moving = moving;
+      cell.keeps = keeps;
+    }
+    throw error;
   }
   if (slot < 0) {
     of.frame = frame;
@@ -282,6 +347,9 @@ export function blended<I, O>(
       heard,
       value: k,
       timestamp,
+      confirmed,
+      provisional,
+      moving,
       gap,
       capping,
       keeps,
@@ -292,6 +360,9 @@ export function blended<I, O>(
     cell.heard = heard;
     cell.value = k;
     cell.timestamp = timestamp;
+    cell.confirmed = confirmed;
+    cell.provisional = provisional;
+    cell.moving = moving;
     cell.gap = gap;
     cell.capping = capping;
     cell.keeps = keeps;
@@ -323,10 +394,22 @@ export function selectorAside<I, O>(
 ): SelectorSetting {
   const cell = of.reads.get(subject);
   const { timestamp } = setting;
-  let dt = setting.dt;
-  if (cell?.frame === mix.frame) dt = cell.capping ? mix.capped(cell.gap) : cell.gap;
-  else if (cell !== undefined) dt = mix.capped(Math.max(0, timestamp - cell.timestamp));
-  return new SelectorSetting(timestamp, dt, setting);
+  const confirmed = cell === undefined ? Number.NaN : confirmedRead(mix, cell, subject, -1);
+  const dt =
+    cell === undefined || (cell.frame !== mix.frame && Number.isNaN(confirmed))
+      ? setting.dt
+      : cell.frame === mix.frame
+        ? cell.capping
+          ? mix.capped(cell.gap)
+          : cell.gap
+        : mix.capped(Math.max(0, timestamp - confirmed));
+  const keeps = cell?.keeps;
+  let keep = setting.keep;
+  if (keeps !== undefined) {
+    const aside = keepAside(new Map([...keeps].map(([owner, { state }]) => [owner, state])));
+    keep = (owner, init) => (keeps.has(owner) ? aside(owner, init) : setting.keep(owner, init));
+  }
+  return new SelectorSetting(timestamp, dt, setting, scopedKeep(of, keep));
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
@@ -342,8 +425,25 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
     : UNREAD;
 }
 
-function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
-  return of.selectorKeeps.has(owner) || of.inheritedKeeps?.(owner) === true;
+/** Give selector entries private keys while preserving their place in each member's record. */
+export function scopedKeep<I, O>(of: Blend<I, O>, keep: Setting['keep']): Setting['keep'] {
+  return (owner, init) => {
+    let key = of.selectorKeys.get(owner);
+    if (key === undefined) {
+      key = {};
+      of.selectorKeys.set(owner, key);
+      of.selectorKeeps.add(key);
+    }
+    return keep(key, init);
+  };
+}
+
+function copySelectorKeeps(keeps: SelectorKeeps): SelectorKeeps {
+  const entries = [...keeps];
+  const values = cloneApart(entries.map(([, value]) => value));
+  return new Map(
+    entries.map(([owner], i) => [owner, values[i] as { state: unknown; span: number }]),
+  );
 }
 
 function putKeeps(held: Subject<unknown>, entries: SelectorKeeps): void {
@@ -373,11 +473,8 @@ export function shareKept<I, O>(
 ): SelectorKeeps | undefined {
   const restored = keeps === undefined;
   if ((restored || added > 0) && held.kept !== null) {
-    const fresh = held.kept.size - added;
-    let i = 0;
     for (const [owner, state] of held.kept) {
-      if (i++ >= fresh) of.selectorKeeps.add(owner);
-      if (!selectorOwner(of, owner)) continue;
+      if (!of.selectorKeeps.has(owner)) continue;
       keeps ??= new Map();
       keeps.set(owner, { state, span: held.keepSpans?.get(owner) ?? 0 });
     }

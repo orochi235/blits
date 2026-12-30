@@ -1,0 +1,448 @@
+{
+ "run": 963,
+ "areas": [
+  {
+   "area": "site.src.live.examples.preview-picks",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": true,
+       "files": [
+        "site/src/live/examples/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/examples/blend-modes.mdx"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/blend-modes.ts",
+        "site/src/live/examples/hit-flash.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/hit-flash.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/hit-flash.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/hit-flash.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": true,
+       "files": [
+        "site/src/live/examples/preview-picks.ts",
+        "site/src/live/examples/blend-modes.ts",
+        "site/src/live/examples/hit-flash.ts",
+        "site/src/live/examples/threshold-wipe.ts",
+        "site/src/live/examples/stack-order.ts",
+        "site/src/live/examples/number-rules.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": true,
+       "files": [
+        "site/src/live/examples/preview-picks.ts",
+        "site/src/live/examples/preview-picks.test.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/preview-picks.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/preview-picks.test.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/preview-picks.ts",
+        "site/src/live/examples/blend-modes.ts",
+        "site/src/live/examples/hit-flash.ts",
+        "site/src/live/settle.ts",
+        "site/src/live/loop.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Divide and Linear Burn lack ordered labels (scour) | fixed a371c5e78",
+       "sha": "a371c5e78"
+      },
+      {
+       "id": "D71",
+       "verdict": "not a defect",
+       "line": "[D71] “No mode” lacks an ordered label (scour) | not a defect (the crossings agree). `color()` averages the two layers, so reversing them gives the same result.",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Blend Mode clicks are lost during startup (scour) | fixed 18ccdddba",
+       "sha": "18ccdddba"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Hit Flash controls ignore startup input (scour) | fixed 18ccdddba",
+       "sha": "18ccdddba"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Blend Mode startup failure leaks grids (scour) | fixed a7eb235bb",
+       "sha": "a7eb235bb"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Hit Flash startup failure leaves its mix registered (scour) | fixed a7eb235bb",
+       "sha": "a7eb235bb"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Reselecting a hit mode cuts off its flash (scour) | fixed a3507c277",
+       "sha": "a3507c277"
+      },
+      {
+       "id": "D66",
+       "verdict": "not a defect",
+       "line": "[D66] Edits behind a debugger hold erase future picks (scour) | not a defect (no longer applies). All five picker demos already block pick changes while the debugger holds the current mix behind recorded calls.",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Paused picks disappear from frame history (scour) | fixed e966a205c",
+       "sha": "e966a205c"
+      },
+      {
+       "id": "D73",
+       "verdict": "not a defect",
+       "line": "[D73] Display failure skips cleanup of discarded picks (scour) | not a defect (no longer applies). Display already runs in `follow()`, after cleanup of discarded picks.",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Scrubbing strands abandoned preview picks (scour) | fixed e966a205c",
+       "sha": "e966a205c"
+      },
+      {
+       "id": "D70",
+       "verdict": "not a defect",
+       "line": "[D70] Restored picks retain stale focus gain (scour) | not a defect (no longer applies). The picker already transfers the outgoing pick’s gain before drawing the restored pick.",
+       "sha": null
+      }
+     ],
+     "commits": 24,
+     "branch": "scour963-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 41,
+       "total": 41
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.8487071692307693,
+     "minutes": 19.138799999999996
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.guides.in-order",
+   "ledgerCommit": "ea32e789bd40b23f7465644156630d9042d95388",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Comparison clocks drift across rate changes (scour) | fixed 2b16a2555",
+       "sha": "2b16a2555"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] An unchanged slider value leaves split rates (scour) | fixed 6e8c2ecc8",
+       "sha": "6e8c2ecc8"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] The capped lane draws on skipped ticks (scour) | fixed 2b16a2555",
+       "sha": "2b16a2555"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Focus settling bypasses the frame cap (scour) | fixed 2b16a2555",
+       "sha": "2b16a2555"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Seek paints count as playback poses (scour) | fixed 92593e510",
+       "sha": "92593e510"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour963-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 41,
+       "total": 41
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7702946538461539,
+     "minutes": 7.9745
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.guides.physics",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+     "defects": [
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/physics.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/physics.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D118",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D120",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Physics controls accept unrecorded edits (scour) | fixed 658435ce3",
+       "sha": "658435ce3"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Fetch starts requests behind a debugger hold (scour) | fixed 658435ce3",
+       "sha": "658435ce3"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Space release cues a gust without a press (scour) | fixed cb50c76fe",
+       "sha": "cb50c76fe"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] A parked request swallows a refetch (scour) | fixed 30b6e4371",
+       "sha": "30b6e4371"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] A restored query pulses indefinitely after branching (scour) | fixed 4afe73d40",
+       "sha": "4afe73d40"
+      },
+      {
+       "id": "D119",
+       "verdict": "fixed",
+       "line": "[D119] A blur-settle frame paints twice (scour) | fixed 029d1af38",
+       "sha": "029d1af38"
+      },
+      {
+       "id": "D118",
+       "verdict": "fixed",
+       "line": "[D118] Reduced-motion blur leaves the bar displaced (scour) | fixed bf2812248",
+       "sha": "bf2812248"
+      },
+      {
+       "id": "D120",
+       "verdict": "fixed",
+       "line": "[D120] Blurring while asleep leaves full gain on seek (scour) | fixed bf2812248",
+       "sha": "bf2812248"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Let go draws an older physics pose (scour) | fixed 30f334b39. Is one timestamp check and a conditional pose lookup acceptable on current-time probes?",
+       "sha": "30f334b39"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour963-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 41,
+       "total": 41
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3865303769230768,
+     "minutes": 14.354099999999997
+    }
+   ]
+  }
+ ],
+ "commit": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T00:44:26.225Z"
+}

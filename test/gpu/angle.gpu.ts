@@ -1,7 +1,7 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
-import { angle, keys, kit, mix, mixer } from '../../src/index.js';
+import { angle, keys, kit, mix, mixer, vec } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
 
 interface C {
@@ -60,6 +60,9 @@ async function agree(device: GpuDevice, cues: Cue[]) {
 // shortWay takes a half turn to -turn/2 from either side, as Math.round takes halves up.
 for (const k of [180, -180, 540, -540, 179.5, -179.5, 720])
   test(`angle: ${k} wraps as shortWay does`, (d) => agree(d, [{ k }]));
+// The last f32 below a half turn: the shader's division rounds it up to one, so it wraps and comes back.
+test('angle: the f32 just under a half turn stays on its side', (d) =>
+  agree(d, [{ k: 180 - 2 ** -16 }]));
 test('angle: two voices summing past a half turn', (d) =>
   agree(d, [{ k: 120 }, { k: 100, weight: 0.5 }]));
 test('angle: a role blends its members the short way round', (d) =>
@@ -95,3 +98,73 @@ for (const [a, b] of [
         { k: a, role: 'a', weight, keyed: true },
         { k: b, role: 'a', weight: 0.5, keyed: true },
       ]));
+
+test('angle: partial weights keep smoothly interpolated keys on their side of the cut', async (device) => {
+  for (const turn of [360, 1.000000013]) {
+    type Pose = { scalar: number; vector: number[]; overshoot: number };
+    const channels = kit<Pose>({
+      scalar: angle({ turn }),
+      vector: vec([angle({ turn }), angle({ turn })]),
+      overshoot: angle({ turn }),
+    });
+    const cut = turn / 2;
+    const gap = turn / 2880;
+    const goes = [cut - gap, cut + gap];
+    const heldNear = [cut - turn * 1e-7, cut - turn * 1e-9];
+    const patch = keys<C, Pose>(
+      1000,
+      [0, 1].map((at) => ({
+        at,
+        delta: {
+          scalar: goes[at] as number,
+          vector: [goes[1 - at] as number, heldNear[at] as number],
+        },
+      })),
+    );
+    const overshoot = keys<C, Pose>(1000, [
+      { at: 0, delta: { overshoot: 0.1 * turn } },
+      {
+        at: 1,
+        delta: { overshoot: 0.3 * turn },
+        ease: {
+          linear: [
+            [0, 0],
+            [10, 0.5],
+            [1, 1],
+          ],
+        },
+      },
+    ]);
+    const make = (engine: typeof mixer) => {
+      const m = mix<C, Pose>(channels, { engine });
+      m.sync(0);
+      m.cue({ patch, weight: 0.5, subjects: cells });
+      m.cue({ patch: overshoot, weight: 0.5, subjects: cells });
+      return m;
+    };
+    const cpu = make(mixer);
+    const gpuMix = make(gpu({ device }));
+    const side = gpuOf(gpuMix);
+    side.subjects(cells, () => ({}));
+    side.channel('scalar');
+    await side.ready;
+    for (const now of [499.99, 500.01, 999.9]) {
+      cpu.sync(now);
+      gpuMix.sync(now);
+      const expected = cpu.probe(cells[0] as C);
+      for (const name of ['scalar', 'vector', 'overshoot'] as const) {
+        const ch = side.channel(name);
+        if (ch === null) throw new Error(`${name} is not on the GPU`);
+        const want = Array.isArray(expected[name])
+          ? (expected[name] as number[])
+          : [expected[name] as number];
+        const got = await readBack(device, ch.buffer, ch.offset, want.length * 4);
+        want.forEach((value, i) => {
+          close(got[i] as number, value, `${turn} turn, ${name} axis ${i} at ${now}`);
+        });
+      }
+    }
+    cpu.close();
+    gpuMix.close();
+  }
+});

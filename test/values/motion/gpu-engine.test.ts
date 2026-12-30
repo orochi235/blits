@@ -155,6 +155,10 @@ describe('gpu engine', () => {
       const h = m.cue({ patch: s, subjects: cells });
       const side = gpuOf(m);
       side.subjects(cells, () => ({}));
+      m.sync(16);
+      expect(h.landed).toBe(false);
+      expect(h.landsIn).toBe(84);
+      expect(m.inert).toBe(false);
       side.channel('y');
       await side.ready;
       const folds = (t: number) => {
@@ -163,7 +167,7 @@ describe('gpu engine', () => {
         expect(side.channel('y')).not.toBeNull();
         return d.dispatched() - was;
       };
-      for (const t of [16, 32, 48, 64, 80]) {
+      for (const t of [32, 48, 64, 80]) {
         expect(folds(t)).toBe(1);
         expect(h.landed).toBe(false);
         expect(h.landsIn).toBe(100 - t);
@@ -491,4 +495,23 @@ it('forgets prepared primitive IDs removed from a GPU registration', async () =>
   expect(motion?.firsts?.has('b')).toBe(true);
   side.close();
   expect(motion?.firsts?.has('b')).toBe(false);
+});
+
+it('forecasts a GPU registration whose motion already numbered the subject on CPU', () => {
+  const a = { x: 1 };
+  const channels = kit<P>({ y: sum() });
+  const cpu = mix<C, P>(channels);
+  const m = mix<C, P>(channels, { engine: gpu({ device: stub().device }) });
+  const s = tween<C, P>('y', { from: 0, to: (c) => c.x, ms: 100 });
+  cpu.cue({ patch: s });
+  cpu.sync(0);
+  cpu.probe(a);
+  expect(motionOf<C>(s)?.known(a)).toBeDefined();
+  const h = m.cue({ patch: s });
+  gpuOf(m).subjects([a], () => ({}));
+  m.sync(0);
+  m.sync(16);
+  expect(h.landsIn).toBe(84);
+  m.sync(100);
+  expect(h.landed).toBe(true);
 });

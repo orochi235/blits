@@ -4,7 +4,7 @@
  "files": [
   "src/engine/fold/channels.ts",
   "src/engine/fold/mean.ts",
-  "src/engine/fold/weigh.ts"
+  "src/engine/fold/step-batches.ts"
  ],
  "occasions": [
   {
@@ -87,6 +87,66 @@
    "at": "2026-12-27T13:26:30.652Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4176337,
+   "minutes": 2.5081666666666664,
+   "at": "2026-12-29T06:31:16.165Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.39437190000000005,
+   "minutes": 2.6767166666666666,
+   "at": "2026-12-29T06:34:01.922Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3574638,
+   "minutes": 2.09855,
+   "at": "2026-12-29T06:36:12.290Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5243708,
+   "minutes": 3.3019833333333337,
+   "at": "2026-12-29T06:39:38.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3706334,
+   "minutes": 2.0932166666666667,
+   "at": "2026-12-29T06:41:49.073Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -351,6 +411,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D1"
    }
   },
   {
@@ -384,6 +448,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D2"
    }
   },
   {
@@ -419,6 +487,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D3"
    }
   },
   {
@@ -455,6 +527,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D4"
    }
   },
   {
@@ -508,6 +584,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D5"
    }
   },
   {
@@ -554,6 +634,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fold.weigh",
+    "id": "D6"
    }
   },
   {
@@ -1062,6 +1146,754 @@
      5
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "A foreign floating-point array can throw when its bounds have valid endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:28 (fitting)",
+   "severity": "low",
+   "scenario": "Use the bounded Float32Array channel pattern from test/engine/fold/stack.test.ts with bounds [-0.1, 0.1] and a custom merge that returns a fresh `delta.map(...)` from an iframe-provided Float32Array. That new array reaches the clamp in its original realm. Its value 1 takes the integer fallback, which writes -1 and throws. A local Float32Array clamps the same value to approximately 0.099999994.",
+   "size": "function",
+   "cause": "realm-sensitive float typed-array checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.typed-bounds",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Fade-at-rest treats different foreign DataViews as equal",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "Use the foreign DataView construction supported by test/engine/mix/debug/clone.test.ts for a custom channel whose rest is a one-byte view containing 0. A patch still contributing a distinct one-byte view containing 1 from that realm is accepted by the fade-at-rest check. Both views pass indexed(), their lengths are both undefined, and near() returns true without comparing any bytes.",
+   "size": "function",
+   "cause": "realm-sensitive DataView exclusion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.typed-bounds",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D2",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Copying a DataView rest makes its channel report movement with no voices",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Give a custom channel a local DataView rest, using the DataView value copied in test/engine/mix/debug/clone.test.ts. With no contributions and lanes disabled, atRest() compares the folded copy of that view with the original rest. The two views contain the same bytes, but near() rejects them once identity fails, so an idle pose reports false.",
+   "size": "design",
+   "cause": "copied DataViews have no value comparison",
+   "confidence": "sure",
+   "fix": [
+    "src/types/channel.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.typed-bounds",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Rest comparison ignores symbol-keyed channel fields, so differences in them go unnoticed",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "Define a plain-object Channel<{ [offset]: number }> where offset is a unique symbol, the rest offset is 0, and copy, merge and scale preserve the symbol field. A patch contributing an offset of 1 produces a visibly different pose, but atRest returns true because both objects have zero Object.keys entries. A host that uses atRest to skip writes drops the change.",
+   "size": "function",
+   "cause": "Object.keys excludes enumerable symbol keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.typed-bounds",
+      "commit": "7b765c6369006ab4ea6967b9579b643c2599faa3",
+      "id": "D4",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D12"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A copied Date inside a resting value makes atRest return false",
+   "where": "src/engine/fold/rest-equality.ts:27 (near)",
+   "severity": "medium",
+   "scenario": "Define a custom resting object channel with a neutral value containing a Date, such as { time: new Date(0), offset: 0 } for a timeline marker. With no voices, the fold clones the plain object and its Date. The rest check rejects the two Dates because they are different objects and neither is plain, even though the folded value is a copy of the rest.",
+   "size": "function",
+   "cause": "rest equality cannot compare Date values that pose copying clones",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.fold",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D5",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D13"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Foreign floating-point typed arrays are clamped to integer endpoints",
+   "where": "src/engine/fold/typed-bounds.ts:27 (fitting)",
+   "severity": "low",
+   "scenario": "A bounded Float32Array channel uses a documented copy callback to allocate a fresh array in the same iframe realm as its rest. With rest [1] and bounds [0.2, 0.8], probe throws after storing 0 rather than the greatest Float32 value at or below 0.8. A local Float32Array from the same callback clamps successfully.",
+   "size": "function",
+   "cause": "realm-sensitive constructor tests send foreign floating arrays through integer rounding",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/clone.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/rest-equality.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.fold",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D6",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Rest comparison ignores symbol-keyed fields of plain values",
+   "where": "src/engine/fold/rest-equality.ts:28 (near)",
+   "severity": "low",
+   "scenario": "A custom channel uses an immutable plain value with an enumerable symbol key for its amount, rests at amount 0, and merges a patch to amount 1. Both values have no string keys, so `atRest` reports true for the active pose and the same comparison can stop a fade-at-rest patch while it still contributes.",
+   "size": "line",
+   "cause": "Object.keys omits enumerable symbols",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.fold",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D9",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Rest comparison treats distinct iframe DataViews as empty arrays",
+   "where": "src/engine/fold/rest-equality.ts:5 (indexed)",
+   "severity": "low",
+   "scenario": "An editor's custom DataView channel uses a view from its preview iframe as rest. A patch emits another view from that iframe with a changed byte. During fade at rest, both views pass indexed, both have an undefined length, and near compares zero elements and declares the changed patch at rest. Local DataViews correctly stay outside the indexed comparison.",
+   "size": "function",
+   "cause": "the DataView exclusion uses a realm-local instanceof check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.fold",
+    "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.contribution",
+     "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.fold",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D13",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.fold.rest-equality",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Seeking before a subject has taken any fixed steps invents reads at intervening syncs",
+   "where": "src/engine/fold/step-batches.ts:60 (batchEnds)",
+   "severity": "medium",
+   "scenario": "Use the off-lane counter patch from test/engine/history/seek/seek.test.ts with stepMs 10, maxDt 20 and snapshots every 200 ms. Probe once at 0, sync every 10 ms through 120 without reading the subject, then seek to 100 and probe. The initial probe creates a snapshot but no batch log. Reconstruction falls back to the transport frames and runs ten steps. With no intervening reads the probe should run one new capped batch of two steps.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "design",
+   "cause": "missing batch log conflates zero reads with unavailable history",
+   "confidence": "sure",
+   "recurs": "D42",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D7",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "core.fold.step-sends",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.contribution",
+      "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+      "id": "D55",
+      "sightings": [
+       13,
+       17
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Capped history replays steps skipped before a callback threw",
+   "where": "src/engine/fold/step-batches.ts:22 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With stepMs 10, maxDt 20 and a snapshot at 0, first probe again at 100. Let the step at 90 increment a counter and the step at 100 throw before changing state. Catch the exception and next probe at 120. Live play has run steps 90, 110 and 120. Seek back to 120 after advancing further. The partial batch ending at tick 9 is replayed as a full two-tick batch, inserting a step at 80 that the original cap skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "a batch stores its last completed tick but loses its starting tick",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D8",
+    "sightings": [
+     2,
+     3,
+     4
+    ],
+    "from": {
+     "area": "core.fold.step-sends",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.contribution",
+      "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+      "id": "D57",
+      "sightings": [
+       13,
+       14,
+       15,
+       16,
+       17
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Capped batch history grows indefinitely when a sampler keeps throwing",
+   "where": "src/engine/fold/step-batches.ts:26 (noteBatch)",
+   "severity": "low",
+   "scenario": "Run a looping patch with history, stepMs and maxDt, and keep probing it each frame while catching a persistent error from its at callback. Its step succeeds each frame and appends a batch, but the failed at prevents contribution from reaching remember, so there is no new oldest snapshot to advance the log head. The live subject retains all batch rows even as the history window advances.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "batch pruning relies on snapshots created only after successful sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.step-sends",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.contribution",
+      "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+      "id": "D62",
+      "sightings": [
+       16
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Paged seeks lose the capped batch boundaries needed to restore sparse probes",
+   "where": "src/engine/fold/step-batches.ts:27 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With a history store, stepMs 10 and maxDt 20, sync every 10 ms but probe a counting patch only every 50 ms. After the memory window and its oldest snapshot advance, prepare a paged time between two of the earlier snapshots and seek there. Paging restores the snapshot but the batch boundaries after that snapshot have been pruned from the in-memory log. The fallback uses transport frames or uncapped catch-up, which can run steps the original sparse probes skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/history.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "capped batch history is pruned without paging",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.step-sends",
+     "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.contribution",
+      "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+      "id": "D63",
+      "sightings": [
+       16,
+       17
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A catch-up read loses its capped substeps once the underlying frame times expire",
+   "where": "src/engine/fold/step-batches.ts:23 (noteBatch)",
+   "severity": "medium",
+   "scenario": "Use catchUp: 'frames', stepMs 10, maxDt 20 and tape history with ms 150 and every 200. Probe a counter patch at 0, then at 100 after syncing every 10 ms. The second probe runs ten steps, one per frame, but the batch log records only the final tick at 100. Keep syncing to 250 and seek to 100, still inside history. The snapshot at 0 is the only copy, and there are no retained transport frames strictly between 0 and 100. Reconstruction runs just the two steps allowed by a single batch instead of restoring all ten.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "a log row stores the whole probe's ending tick and loses its internal cap boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A handle rebuild erases capped reads needed by earlier mix seeks",
+   "where": "src/engine/fold/step-batches.ts:16 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With tape history, snapshots every 200 ms, stepMs 10 and maxDt 20, sync every 10 ms and probe a counter patch at 0, 50 and 100. Its state at 100 has four steps. Seek its handle back to 0 at mix time 120 and probe to perform the rebuild, then seek the mix back to 100 and probe. The old snapshot survives but its batch history is gone. The remaining log cannot answer for that rebuild generation, so reconstruction falls back to the transport frames and runs ten steps instead of four.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "a subject's batch log retains only its latest rebuild generation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A spread copy of a vector mean loses its declared column width",
+   "where": "src/engine/fold/mean.ts:52 (mean)",
+   "severity": "medium",
+   "scenario": "Create a two-component mean with `mean<[number, number]>({ width: 2, lerp })`, then use `{ ...channel, bounds: [0, 1] as const }` in a kit. The copied merge still identifies a mean and two-component probes work. Pulling the same channel throws that the channel needs a width, even though the original mean declared one.",
+   "fix": [
+    "src/engine/fold/channels.ts",
+    "src/engine/fold/mean.ts"
+   ],
+   "size": "design",
+   "cause": "mean identity survives spread while width metadata does not",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A stock compatibility label survives a change to the channel's rest, so a customized channel still passes as the stock rule",
+   "where": "src/engine/fold/channels.ts:129 (currentKindRule)",
+   "severity": "low",
+   "scenario": "Take `max()` for a numeric meter and set its rest to `-100` so negative contributions in the meter's range can win. A patch declaring an ordinary `max()` still passes the kit compatibility check against this channel even though a full-weight contribution of -10 folds to 0 in the declared kit and -10 in the receiving kit.",
+   "size": "function",
+   "cause": "stock compatibility snapshot omits rest",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Repeated partially successful steps can grow the batch log past the history window",
+   "where": "src/engine/fold/step-batches.ts:60 (beginBatches)",
+   "severity": "medium",
+   "scenario": "Probe a stateful subject every 20 ms with `stepMs: 10`, `maxDt: 20` and a finite history window. Its step succeeds on the first tick of each frame and throws on the second, and the host catches the error and keeps syncing. Each read records the completed tick in the step loop's finally block, but a step exception exits before the snapshot checkpoint. The oldest snapshot never advances, so expired batch rows accumulate for the lifetime of the subject.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "log retention depends on snapshots that step exceptions bypass",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A vector mean skips the channel copier for its interpolated result",
+   "where": "src/engine/fold/mean.ts:102 (foldMean)",
+   "severity": "medium",
+   "scenario": "Give `vec(2, mean())` a `copy` hook that freezes its copy, then fold one and two contributing voices. A lone contribution goes through the copier and yields a frozen array. The second voice takes the stock vector shortcut and publishes an unfrozen interpolation array without calling the copier. The same hook thus provides different ownership guarantees as voices enter or leave.",
+   "size": "line",
+   "cause": "the fresh-vector shortcut ignores a configured copy hook",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A mean can lose its first value before a second voice is folded",
+   "where": "src/engine/fold/mean.ts:97 (foldMean)",
+   "severity": "medium",
+   "scenario": "Cue the same patch twice at staggered starts on a `mean<{ x: number }>` channel, both at full weight. Have the patch fill and return one reusable plain object from its phase, producing x values of 2 and 6 at the probe. The first writer's object is lent until the fold closes, so the second writer overwrites it to 6 before interpolation sees either input. The mean returns 6 instead of 4.",
+   "size": "line",
+   "cause": "the first accumulator borrows the patch's mutable record",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A qualified scalar lane can keep using the old interpolation",
+   "where": "src/engine/fold/channels.ts:163 (laneNumericOf)",
+   "severity": "medium",
+   "scenario": "Use the two equal-weight scalar role members from `test/engine/lanes/fill-edges.test.ts` with values 0 and 8. First pull with the stock `sum()` lerp to build the lane, then replace it with the test's quadratic lerp and pull on a later frame. The replacement leaves the channel eligible under the same slot flags, and the reused lane's cached `linear` flag still selects the stock lerp in `gatherInto`. A general fold yields 2 while that lane yields 4.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "size": "function",
+   "cause": "qualification and role folding cache interpolation separately",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A mean can run its copy hook twice on the final object",
+   "where": "src/engine/fold/mean.ts:110 (foldMean)",
+   "severity": "low",
+   "scenario": "Use a custom mean of plain point records with a lerp that returns a fresh point, and a channel copy hook that allocates a point and attaches host metadata keyed by that point, as the customized copier in test/engine/fold/channels.test.ts does for vectors. With two writers, the first point registers the field for deferred copying in take(). The lerp result is copied immediately, then closeLent() copies that already-owned final point again. The copy hook receives its own output instead of the lerp result on the last call, which can lose metadata derived from the original point's identity.",
+   "size": "function",
+   "cause": "eager ownership of the lerp result leaves the field marked as lent",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Paging drops a rebuild that starts in the same frame as its preceding snapshot",
+   "where": "src/engine/fold/step-batches.ts:136 (packBatchesAfter)",
+   "severity": "medium",
+   "scenario": "Use the paged fixed-step setup in test/engine/history/step-pages.test.ts with a 10 ms step, a 20 ms cap, and snapshots 200 ms apart. At a snapshot frame, probe to take the snapshot, then seek the voice handle to 0 and probe again before the next sync. The second probe starts a new step generation in the snapshot's frame, but the snapshot remains from before the rebuild because the snapshot interval has not elapsed. Take sparse capped reads before the next snapshot. When the preceding snapshot is paged, its page rejects the new generation because its starting sequence equals the snapshot's sequence. The next snapshot is already past those reads, so preparing a time between the snapshots can no longer recover the recorded capped batches.",
+   "size": "function",
+   "cause": "the generation filter treats the snapshot frame as an exclusive boundary even for a different generation",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A negative-bounded max reports its upper bound for every contribution",
+   "where": "src/engine/fold/channels.ts:446 (max)",
+   "severity": "medium",
+   "scenario": "Use `max({ bounds: [-60, 0] })` to select the louder of two levels in decibels. Full-weight contributions of -24 and -12 produce 0 because the fold starts at 0 and neither value can win. The channel should select -12 within the declared range.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "the initial maximum is fixed at zero even when zero dominates the declared range",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Repeated handle scrubs grow the step journal throughout a pause",
+   "where": "src/engine/fold/step-batches.ts:49 (beginBatches)",
+   "severity": "medium",
+   "scenario": "With a history mix and a fixed-step stateful patch, set the mix rate to zero, keep syncing host frames, and repeatedly scrub a voice with handle.seek followed by a probe. Each rebuild creates a new batch generation even if that probe has no steps to run. The mix time never advances by history.every, so remember() retains the same oldest snapshot, and beginBatches() never discards the generations accumulated after it. The journal grows with the number of scrubs even after their host frames fall out of the configured history window.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "step generation retention depends only on snapshots spaced by mix time",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -1105,13 +1937,27 @@
   "after": 3
  },
  "lines": 813,
- "reviewAt": "2788acba18a9ef5b4f06c1ee8ce391ba54aa4284",
+ "reviewAt": "8faadf07878fda95df6dbe191402e414049bbcf5",
  "fixMoves": [
   {
    "run": 375,
    "after": 3,
    "from": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
    "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "changed": true
+  },
+  {
+   "run": 789,
+   "after": 7,
+   "from": "2788acba18a9ef5b4f06c1ee8ce391ba54aa4284",
+   "to": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "changed": true
+  },
+  {
+   "run": 822,
+   "after": 7,
+   "from": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "to": "8faadf07878fda95df6dbe191402e414049bbcf5",
    "changed": true
   }
  ],

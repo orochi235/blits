@@ -1,0 +1,141 @@
+# studio, the same against 2267bef56, before the shortcut
+== round 1/5 v3.1.1
+free     N=25  all 0.182 ms  last 5.7 us
+queue    N=25  all 0.887 ms  last 50.5 us
+mixed    N=25  all 0.698 ms  last 39.8 us
+floors   N=25  all 1.305 ms  last 86.9 us
+chain    N=25  all 1.032 ms  last 90.9 us
+waiting  N=25  all 0.047 ms  last 2.0 us
+== round 1/5 v3.1.1
+free     N=100  all 0.666 ms  last 5.9 us
+queue    N=100  all 4.293 ms  last 68.2 us
+mixed    N=100  all 3.929 ms  last 81.2 us
+floors   N=100  all 13.371 ms  last 324.0 us
+chain    N=100  all 22.217 ms  last 597.5 us
+waiting  N=100  all 0.196 ms  last 2.1 us
+== round 1/5 .
+free     N=25  all 0.278 ms  last 8.9 us
+queue    N=25  all 1.142 ms  last 68.0 us
+mixed    N=25  all 3.498 ms  last 284.2 us
+floors   N=25  all 4.570 ms  last 398.0 us
+chain    N=25  all 3.020 ms  last 221.5 us
+waiting  N=25  all 0.486 ms  last 20.2 us
+== round 1/5 .
+free     N=100  all 0.880 ms  last 8.7 us
+queue    N=100  all 4.977 ms  last 78.3 us
+mixed    N=100  all 84.178 ms  last 2536.5 us
+floors   N=100  all 108.899 ms  last 3132.2 us
+chain    N=100  all 60.424 ms  last 1527.2 us
+waiting  N=100  all 1.925 ms  last 25.4 us
+== round 2/5 .
+free     N=25  all 0.280 ms  last 9.2 us
+queue    N=25  all 1.069 ms  last 65.4 us
+mixed    N=25  all 3.138 ms  last 256.8 us
+floors   N=25  all 4.244 ms  last 357.4 us
+chain    N=25  all 2.994 ms  last 238.4 us
+waiting  N=25  all 0.471 ms  last 17.2 us
+== round 2/5 .
+free     N=100  all 0.873 ms  last 8.8 us
+queue    N=100  all 4.967 ms  last 75.7 us
+mixed    N=100  all 85.562 ms  last 2326.1 us
+floors   N=100  all 111.254 ms  last 3192.1 us
+chain    N=100  all 58.467 ms  last 1446.0 us
+waiting  N=100  all 1.964 ms  last 24.6 us
+== round 2/5 v3.1.1
+free     N=25  all 0.162 ms  last 5.5 us
+queue    N=25  all 0.668 ms  last 40.6 us
+mixed    N=25  all 0.534 ms  last 29.0 us
+floors   N=25  all 1.420 ms  last 108.0 us
+chain    N=25  all 1.470 ms  last 98.9 us
+waiting  N=25  all 0.056 ms  last 2.1 us
+== round 2/5 v3.1.1
+free     N=100  all 0.645 ms  last 6.3 us
+queue    N=100  all 5.901 ms  last 89.0 us
+mixed    N=100  all 3.743 ms  last 62.0 us
+floors   N=100  all 13.560 ms  last 329.6 us
+chain    N=100  all 21.863 ms  last 585.8 us
+waiting  N=100  all 0.202 ms  last 2.0 us
+== round 3/5 v3.1.1
+free     N=25  all 0.167 ms  last 5.6 us
+queue    N=25  all 0.861 ms  last 49.5 us
+mixed    N=25  all 0.699 ms  last 40.5 us
+floors   N=25  all 1.335 ms  last 88.5 us
+chain    N=25  all 1.044 ms  last 94.0 us
+waiting  N=25  all 0.054 ms  last 2.0 us
+== round 3/5 v3.1.1
+free     N=100  all 0.569 ms  last 5.3 us
+queue    N=100  all 4.183 ms  last 78.4 us
+mixed    N=100  all 3.930 ms  last 61.7 us
+floors   N=100  all 13.525 ms  last 342.9 us
+chain    N=100  all 21.408 ms  last 618.9 us
+waiting  N=100  all 0.180 ms  last 1.9 us
+== round 3/5 .
+free     N=25  all 0.263 ms  last 9.6 us
+queue    N=25  all 1.004 ms  last 60.9 us
+mixed    N=25  all 3.019 ms  last 253.0 us
+floors   N=25  all 4.170 ms  last 343.1 us
+chain    N=25  all 2.823 ms  last 218.0 us
+waiting  N=25  all 0.443 ms  last 15.4 us
+== round 3/5 .
+free     N=100  all 0.860 ms  last 7.7 us
+queue    N=100  all 8.143 ms  last 83.5 us
+mixed    N=100  all 91.353 ms  last 2443.1 us
+floors   N=100  all 110.925 ms  last 3177.0 us
+chain    N=100  all 59.271 ms  last 1469.5 us
+waiting  N=100  all 1.912 ms  last 26.0 us
+== round 4/5 .
+free     N=25  all 0.244 ms  last 9.0 us
+queue    N=25  all 1.020 ms  last 63.8 us
+mixed    N=25  all 3.018 ms  last 261.8 us
+floors   N=25  all 8.393 ms  last 778.2 us
+chain    N=25  all 5.744 ms  last 486.2 us
+waiting  N=25  all 0.461 ms  last 17.0 us
+== round 4/5 .
+free     N=100  all 1.035 ms  last 8.6 us
+queue    N=100  all 4.962 ms  last 88.9 us
+mixed    N=100  all 98.182 ms  last 2597.1 us
+floors   N=100  all 123.418 ms  last 3312.0 us
+chain    N=100  all 62.481 ms  last 1506.1 us
+waiting  N=100  all 1.856 ms  last 25.1 us
+== round 4/5 v3.1.1
+free     N=25  all 0.152 ms  last 5.4 us
+queue    N=25  all 0.833 ms  last 51.0 us
+mixed    N=25  all 0.614 ms  last 35.2 us
+floors   N=25  all 1.157 ms  last 99.8 us
+chain    N=25  all 1.039 ms  last 93.0 us
+waiting  N=25  all 0.050 ms  last 1.9 us
+== round 4/5 v3.1.1
+free     N=100  all 0.630 ms  last 6.2 us
+queue    N=100  all 4.631 ms  last 79.7 us
+mixed    N=100  all 3.613 ms  last 62.6 us
+floors   N=100  all 13.034 ms  last 324.5 us
+chain    N=100  all 21.293 ms  last 583.2 us
+waiting  N=100  all 0.185 ms  last 1.9 us
+== round 5/5 v3.1.1
+free     N=25  all 0.162 ms  last 5.7 us
+queue    N=25  all 0.652 ms  last 37.9 us
+mixed    N=25  all 0.470 ms  last 28.5 us
+floors   N=25  all 1.181 ms  last 99.2 us
+chain    N=25  all 1.033 ms  last 93.1 us
+waiting  N=25  all 0.050 ms  last 2.1 us
+== round 5/5 v3.1.1
+free     N=100  all 0.557 ms  last 5.1 us
+queue    N=100  all 5.192 ms  last 68.4 us
+mixed    N=100  all 3.921 ms  last 60.3 us
+floors   N=100  all 13.504 ms  last 345.3 us
+chain    N=100  all 22.136 ms  last 584.5 us
+waiting  N=100  all 0.195 ms  last 2.0 us
+== round 5/5 .
+free     N=25  all 0.246 ms  last 8.4 us
+queue    N=25  all 1.023 ms  last 67.5 us
+mixed    N=25  all 2.954 ms  last 248.7 us
+floors   N=25  all 4.068 ms  last 351.2 us
+chain    N=25  all 2.805 ms  last 233.7 us
+waiting  N=25  all 0.448 ms  last 20.3 us
+== round 5/5 .
+free     N=100  all 0.888 ms  last 8.5 us
+queue    N=100  all 14.956 ms  last 145.8 us
+mixed    N=100  all 85.993 ms  last 2286.8 us
+floors   N=100  all 109.092 ms  last 2959.0 us
+chain    N=100  all 65.416 ms  last 1492.6 us
+waiting  N=100  all 1.895 ms  last 26.2 us

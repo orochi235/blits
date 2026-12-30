@@ -8,6 +8,7 @@ export interface Clip {
   entry?: number;
   pass: number; // ms one pass lasts; 0 = no passes
   passes: number; // Infinity = open-ended
+  fadeFrom?: number; // score ms where the first subject starts fading in
   fadeIn: number;
   fadeOut: number;
   fadePeak?: Header['fadePeak'];
@@ -33,12 +34,16 @@ export interface Clip {
   factor?: number; // its rate over its own, shown after the label when not 1
   skipped?: boolean; // jumped to its end: an outline at its natural length
   cut?: Cut;
+  /** Each owner’s fade, before the clip is cut to the earliest end. */
+  ownerFades?: readonly Pick<Cut, 'at' | 'fade'>[];
   ends?: Pick<Cut, 'at' | 'fade'>; // where its own anchor ends it, and the fade out there, whatever cuts it sooner
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
   tickPasses?: number; // authored passes on the clock that books hits
+  tickFrom?: number; // opening of the clock that books hits, in score ms
   tickStart?: number; // phase zero for hit ticks, in ms relative to the visible start
   ticks?: readonly number[]; // ms into each pass where a notch sits
+  stopEnds?: readonly number[]; // pass end for each stop where its own entry sets the edge
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
   marks?: BuiltIn; // where blits put its in, coast and out
@@ -53,6 +58,7 @@ export interface Cut {
   moves?: {
     until: number; // Infinity = nothing holds it
     grows?: true; // more passes push it later too: a group that ends with its last member
+    passesUntil?: number; // when more passes meet a different limit than moving
   };
 }
 
@@ -69,7 +75,13 @@ export interface Header {
   start: number; // ms
   entry?: number; // earliest time its clock can reach
   end: number; // ms; Infinity = open-ended
+  /** The fade-outs a member inherits from this header and its ancestors. */
+  memberFades?: Clip['ownerFades'];
+  ownerFades?: Clip['ownerFades'];
+  fadeFrom?: number; // actual opening for the incoming fade
+  fadeEnd?: number; // own fade end, before any enclosing cut
   endsWithMembers?: true; // its end is its last member's, so an edit there moves it
+  heldAt?: number; // with endsWithMembers, the latest its own set end lets its members move it
   fadeIn?: number;
   /** A fade-out that began while the incoming weight was still rising. */
   fadePeak?: { at: number; weight: number };
@@ -126,6 +138,8 @@ export type ClipEdit =
 /** What an edit can change of a score. */
 export type ScoreRows = Pick<ScoreLanesProps, 'clips' | 'links' | 'headers'>;
 export interface ScoreLanesProps {
+  /** The composition a non-scrub gesture edits. */
+  revision?: object;
   clips: readonly Clip[];
   links: readonly Link[];
   duration: number;

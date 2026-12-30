@@ -7,7 +7,6 @@ export const enum Flag {
   SHOWS = 1,
   BEGINLESS = 2,
   HOLDS_FIRST = 4,
-  FREEZES_AFTER = 8,
   HIDES_PAST = 16,
   UNSTARTED = 32,
   FINITE = 64,
@@ -20,6 +19,20 @@ export const enum Flag {
 
 /** The absent-offset sentinel, as a u32. */
 export const NONE = 0xffffffff;
+
+const CLOCK_PAIR_SLACK = 2 ** -47;
+
+/** Time uncertainty for comparing two diagnostic samples of a staggered clock. */
+export function clockUncertainty(raw: number, delay: number, origin: number): number {
+  // The clock snaps within the input pairs' slack or a double step at their origin.
+  // Include roundoff from the split subtraction and the split product at the pass seam.
+  return 4 * CLOCK_PAIR_SLACK * (Math.abs(raw) + Math.abs(delay) + Math.abs(origin));
+}
+
+/** Phase uncertainty from rounding the remainder and duration, then dividing in WGSL (2.5 ULP). */
+export function phaseUncertainty(phase: number, duration: number, time: number): number {
+  return time / duration + 4 * Math.abs(phase) * 2 ** -23 + 2 ** -149;
+}
 
 /**
  * `blits_clock(raw, raw_low, slack, flags, start, start_low, span, span_low, duration, duration_low, pass_base, last_pass)`:
@@ -96,7 +109,8 @@ fn blits_clock(raw: f32, raw_low: f32, slack: f32, flags: u32, start: f32, start
       at_start = true;
     } else if (finite && after_span) {
       if ((flags & ${Flag.HIDES_PAST}u) != 0u) { return hidden; }
-      if ((flags & ${Flag.FREEZES_AFTER}u) != 0u) { e = span; e_low = span_low; }
+      e = span;
+      e_low = span_low;
     }
   }
   if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, vec2f(e, e_low), 0.0, 0i); }
@@ -187,7 +201,7 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
     flags,
   );
   // Each input's pair is good to about 2^-48 of it.
-  let slack = (abs(raw) + abs(delay)) * 7.105427357601002e-15;
+  let slack = (abs(raw) + abs(delay)) * ${CLOCK_PAIR_SLACK};
   let c = blits_clock(subject_clock.x, subject_clock.y, slack, flags, ${col(Col.START)}, ${col(Col.START_ERROR)}, ${col(Col.SPAN)}, ${col(Col.SPAN_ERROR)}, ${col(Col.DURATION)}, ${col(Col.DURATION_ERROR)}, ${i32At(Col.PASS_BASE)}, ${i32At(Col.LAST_PASS)});
   if (!c.shows) { return hidden; }
   var held = false;

@@ -6,7 +6,7 @@ const clock = vi.hoisted(() => ({ ms: 0 }));
 const touched = vi.hoisted(() => [] as number[]);
 
 vi.mock('node:perf_hooks', () => ({ performance: { now: () => clock.ms } }));
-vi.mock('@stress/dirs', () => ({ touch: () => touched.push(clock.ms) }));
+vi.mock('@stress/dirs', () => ({ HEARTBEAT_MS: 60_000, touch: () => touched.push(clock.ms) }));
 
 it('refreshes the run directory before a progress window finishes when frames are slow', async () => {
   const scenario: Scenario = {

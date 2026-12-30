@@ -76,7 +76,7 @@ import { foldRoles } from '../fold/roles/roles.js';
 import type { StepBatches } from '../fold/step-batches.js';
 import type { SendLog } from '../fold/step-sends.js';
 import { turnOf } from '../fold/vec/axes.js';
-import { hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
+import { customVecLerp, hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
 import {
   base,
   capped,
@@ -133,7 +133,7 @@ import {
   ownerOf,
   ownerVoice,
 } from '../voice/cue.js';
-import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
+import { drop, dropIn, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
 import { muteFade } from '../voice/fade-options.js';
@@ -315,10 +315,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   gained = 1;
   /** What a debugger has the host's reads handed to, by `tap`; null while none watches. */
   watching: Watching<I> | null = null;
-  /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
   /** Restores GPU sampling state when the tape restores this mix. */
   gpuBack: ((at: number, seq: number) => void) | null = null;
+  /** The gpu side's: whether it holds a `target` or `stagger` answer for the subject. */
+  gpuAnswered: ((voice: Voice<I, O>, subject: I) => boolean) | null = null;
 
+  /** The gpu side's: told at each `reorigin`, with its `now`. Null with no gpu engine attached. */
   reorigined: ((voice: Voice<I, O>, now: number) => void) | null = null;
   /**
    * The gpu side's: a subject's delay where it folded `voice` in an earlier frame, which the CPU,
@@ -347,6 +349,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * after them. Null with no gpu engine attached.
    */
   folds: (() => readonly I[]) | null = null;
+  /** A registered subject's delay for a GPU fold, including before its first dispatch. */
+  foldDelay: ((voice: Voice<I, O>, subject: I) => number | undefined) | null = null;
   /** The gpu side's: told of each subject `drop` lets go of. Null with no gpu engine attached. */
   unmet: ((subject: I) => void) | null = null;
   /** Whether history records each input signal's reads, which `record` keeps. */
@@ -397,6 +401,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   get wokeBy(): Woke | null {
     return replayWake(this) ?? null;
   }
+  /** Counts new CPU subject records, so a GPU fold can detect meetings made by callbacks. */
+  cpuMeetings = 0;
+
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 
@@ -405,7 +412,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * Records a motion change reached after a probe read them this frame at the time the clock stands
    * at, whose delta the next frame lets go of, though a held clock leaves it at that time.
    */
-  unshown: Subject<unknown>[] | null = null;
+  unshown: Set<Subject<unknown>> | null = null;
   stirFns: (() => void)[] | null = null;
 
   /** Records a change to the mix's voices or controls. */
@@ -505,16 +512,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly parters = new Set<Voice<I, O>>();
   /** What an anchor can still find of voices that left without history, or past its reach. */
   readonly departed = new DepartedIndex();
-  /**
-   * Motion patches that may hold state for a subject no voice still reaching it plays, which `drop`
-   * frees besides those voices' own: per subject, a patch a voice naming it left while another
-   * voice plays on, or that the host retargeted it on; and any patch a voice over every subject
-   * left while another plays on. How many live voices play each motion patch says which.
-   */
-  readonly strays = new Store<I, Motions<I>[]>();
   staggerJournals = new Map<number, Staggers<I>>();
-  readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
-  readonly strayAll = new Set<Motions<I>>();
+  /** A weak inventory of motion patches whose runs can outlive their voices. */
+  playedMotions: StraySubjects<Motions<I>> | null = null;
+  playedBy: MotionOwner | null = null;
+  /** Patches with releases still to expire, including after their voices leave. */
+  readonly releasedMotions = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
   /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
   anyCalls = false;
@@ -715,7 +718,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.coverages = this.channels.map(coverageOf);
     this.turns = this.channels.map((c) => turnOf(c));
     this.roleByMember = this.channels.map(
-      (c, slot) => (this.turns[slot] as number) > 0 || hasLastMembers(c),
+      (c, slot) => !customVecLerp(c) && ((this.turns[slot] as number) > 0 || hasLastMembers(c)),
     );
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);
@@ -1253,7 +1256,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
   }
 
-  touch(...subjects: [subject?: I]): void {
+  touch(...subjects: [] | [subject: I]): void {
     refuseInRead(this, 'touch');
     this.attached();
     this.transport.hushed++;
@@ -1388,7 +1391,6 @@ const methods = {
   drop,
   dropIn,
   releaseIn,
-  recordDrop,
   onSeek,
   call,
 };

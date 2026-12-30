@@ -146,7 +146,16 @@ it('keys a channel alike pulled, probed and read, an array of one number too', (
     subjects: ['s'],
   });
   const values: (Record<string, number> | undefined)[] = [];
-  const watchers = [1, 2].map(() => e.watch((f) => values.push(sampleOf(e, f, 's')?.values)));
+  const watchers = [
+    e.watch((f) => values.push(sampleOf(e, f, 's')?.values), { picked: { subject: 's' } }),
+    e.watch(
+      (f) => {
+        const pulled = f.pulled.map(({ arrays: _, ...pull }) => pull);
+        values.push(sampleOf(e, { ...f, pulled }, 's')?.values);
+      },
+      { picked: { subject: 's' } },
+    ),
+  ];
   const column = () => new Float64Array(1);
   const reads = [
     () => m.pull(['s'], { custom: column(), bare: column(), vec: column(), x: column() }),
@@ -162,4 +171,11 @@ it('keys a channel alike pulled, probed and read, an array of one number too', (
   for (const v of values) expect(v).toEqual({ 'custom[0]': 1, 'bare[0]': 2, 'vec[0]': 3, x: 4 });
   for (const stop of watchers) stop();
   m.close();
+});
+
+it('plots numeric fields inside named map entries', () => {
+  expect(flatten(new Map([['home', { x: 2, y: 3 }]]), {}, 'landmarks')).toEqual({
+    'landmarks.home.x': 2,
+    'landmarks.home.y': 3,
+  });
 });

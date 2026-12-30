@@ -1,0 +1,482 @@
+{
+ "run": 931,
+ "areas": [
+  {
+   "area": "panel.ui.state",
+   "ledgerCommit": "fdd2de27db9305e231e8445f86abe20b1463fb21",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/arm.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/arm.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/arm.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/arm.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Collapse off missing from pending pick state (scour) — fixed b253a2068",
+       "sha": "b253a2068"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Lost collapse reply blocks later disarming (scour) — fixed b253a2068",
+       "sha": "b253a2068"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Unmount loses an outstanding circles request (scour) — fixed b253a2068",
+       "sha": "b253a2068"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Newer reply leaves a lost toggle pending (scour) — fixed b253a2068",
+       "sha": "b253a2068"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Clipped subject labels are indistinguishable (scour) — fixed f549e8efb",
+       "sha": "f549e8efb"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] One failed outline clear strands later pointers (scour) — fixed a638f09b1",
+       "sha": "a638f09b1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Renewal loses a stationary hover outline (scour) — fixed a638f09b1",
+       "sha": "a638f09b1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Failed outline transfer escapes unmount cleanup (scour) — fixed a638f09b1",
+       "sha": "a638f09b1"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Circles control overflows a narrow sidebar (scour) — fixed 659ca659a",
+       "sha": "659ca659a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Wire replay shows the previous subject’s weights (scour) — fixed 5da53d392",
+       "sha": "5da53d392"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour931-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 512,
+       "total": 512
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.48651372413793104,
+     "minutes": 6.743913793103448
+    }
+   ]
+  },
+  {
+   "area": "panel.ui.Panel",
+   "ledgerCommit": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/agent.ts",
+        "src/engine/mix/debug/watch.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Clock.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx",
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Side.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Panel.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts",
+        "packages/panel/src/ui/panel.css"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/overlay.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/place.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Dropped mix still offers hold (scour) — fixed 2c5c67a36",
+       "sha": "2c5c67a36"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Older agent allows held writes to a shared grid (scour) — fixed 2c5c67a36",
+       "sha": "2c5c67a36"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Dropped mix’s grid is described as shared (scour) — fixed 2c5c67a36",
+       "sha": "2c5c67a36"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Grid edit queues on a clock held elsewhere (scour) — fixed 2c5c67a36",
+       "sha": "2c5c67a36"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Second hold press repeats the pending request (scour) — fixed 21ebfd1f9",
+       "sha": "21ebfd1f9"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Batched renewal loses a retained row’s outline (scour) — fixed a638f09b1",
+       "sha": "a638f09b1"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Source swap can send a step using the old reading (scour) — fixed a638f09b1",
+       "sha": "a638f09b1"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] History note retains the old duration (scour) — fixed 759642c67",
+       "sha": "759642c67"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Modal notice discards manual window size (scour) — fixed ed4ea318a",
+       "sha": "ed4ea318a"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Fullscreen covers the floating panel (scour) — fixed ed4ea318a",
+       "sha": "ed4ea318a"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Host reparenting can close the panel popover (scour) — fixed d96b0b628",
+       "sha": "d96b0b628"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Detaching during a drag blocks later drags (scour) — fixed d96b0b628",
+       "sha": "d96b0b628"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Dragging captures presses on the host’s controls (scour) — fixed 76e22d85f",
+       "sha": "76e22d85f"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour931-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 512,
+       "total": 512
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6324678413793104,
+     "minutes": 8.767087931034483
+    }
+   ]
+  },
+  {
+   "area": "panel.ui.Plots",
+   "ledgerCommit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plots.tsx"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ChannelPlot.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/ColorStrip.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Reverse playback leaves no room ahead (scour) — fixed d4e5b4e66",
+       "sha": "d4e5b4e66"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Plan shading starts at the sampled time (scour) — fixed d4e5b4e66",
+       "sha": "d4e5b4e66"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Full-width lane names overrun the axis (scour) — fixed 437e6093c",
+       "sha": "437e6093c"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Tick width estimates hide compact emoji labels (scour) — fixed 6d4bf9dd6",
+       "sha": "6d4bf9dd6"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Stationary pointer over empty plot space misses moving traces (scour) — fixed 37c194c18",
+       "sha": "37c194c18"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Playhead jumps backward after the newest swatch (scour) — fixed 812eb330b",
+       "sha": "812eb330b"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour931-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 33,
+      "testFiles": {
+       "failed": 0,
+       "passed": 512,
+       "total": 512
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.29190823448275866,
+     "minutes": 4.046348275862069
+    }
+   ]
+  }
+ ],
+ "commit": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T18:25:54.252Z"
+}

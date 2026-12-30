@@ -1,36 +1,36 @@
-import type { Composition } from '@pg/blits/composition';
+import { flowOf } from '@pg/blits/flow';
 import { PRESETS } from '@pg/blits/presets';
+import type { Flow } from './types';
 
-const idIn = (preset: string, id: string) => `${preset}/${id}`;
+const shared = (id: string) => id === 'pose' || id.startsWith('ch:');
 
-function ownedIn<T extends { id: string; owner?: string }>(preset: string, row: T): T {
-  return {
-    ...row,
-    id: idIn(preset, row.id),
-    ...(row.owner === undefined ? {} : { owner: idIn(preset, row.owner) }),
-  };
-}
-
-/** Every preset's voices, groups, and blends in one flow for judging crowded layouts. */
-export function crowdedComposition(): Composition {
-  const first = PRESETS[0];
-  if (!first) throw new Error('crowded layout needs a preset');
-  return {
-    ...first.comp,
-    voices: PRESETS.flatMap(({ name, comp }) =>
-      comp.voices.map((voice) => ({
-        ...ownedIn(name, voice),
-        ...(voice.role === undefined ? {} : { role: idIn(name, voice.role) }),
-      })),
-    ),
-    groups: PRESETS.flatMap(({ name, comp }) =>
-      (comp.groups ?? []).map((group) => ownedIn(name, group)),
-    ),
-    blends: Object.fromEntries(
-      PRESETS.flatMap(({ name, comp }) =>
-        Object.entries(comp.blends ?? {}).map(([role, by]) => [idIn(name, role), by] as const),
-      ),
-    ),
-    levels: [...new Map(PRESETS.flatMap((p) => p.comp.levels).map((l) => [l.name, l])).values()],
-  };
+/** Every preset's compiled flow in one graph for judging crowded layouts. */
+export function crowdedFlow(): Flow {
+  const result: Flow = { nodes: [], edges: [] };
+  const nodes = new Set<string>();
+  const outputs = new Set<string>();
+  for (const { name, comp } of PRESETS) {
+    const flow = flowOf(comp);
+    const idIn = (id: string) => (shared(id) ? id : `${name}/${id}`);
+    for (const node of flow.nodes) {
+      const id = idIn(node.id);
+      if (nodes.has(id)) continue;
+      // The first preset to write a shared channel supplies its node and fold stamp.
+      nodes.add(id);
+      result.nodes.push({ ...node, id });
+    }
+    for (const edge of flow.edges) {
+      if (edge.from.startsWith('ch:') && edge.to === 'pose') {
+        if (outputs.has(edge.from)) continue;
+        outputs.add(edge.from);
+      }
+      result.edges.push({
+        ...edge,
+        id: `${name}/${edge.id}`,
+        from: idIn(edge.from),
+        to: idIn(edge.to),
+      });
+    }
+  }
+  return result;
 }

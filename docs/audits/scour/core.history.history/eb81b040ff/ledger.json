@@ -143,6 +143,54 @@
    "at": "2026-12-27T12:15:54.483Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.35889049999999995,
+   "minutes": 3.4080666666666666,
+   "at": "2026-12-29T05:23:33.976Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6591956,
+   "minutes": 6.244266666666666,
+   "at": "2026-12-29T05:30:42.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6584478000000001,
+   "minutes": 6.081049999999999,
+   "at": "2026-12-29T05:37:10.985Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4207459,
+   "minutes": 4.385316666666667,
+   "at": "2026-12-29T05:42:26.907Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1356,16 +1404,19 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    7
+    7,
+    14
    ],
    "sources": {
     "codex": [
      5,
-     7
+     7,
+     14
     ]
    },
    "fix": [
-    "src/engine/history/frames.ts"
+    "src/engine/history/frames.ts",
+    "src/types/history.ts"
    ]
   },
   {
@@ -2189,13 +2240,17 @@
    "sightings": [
     9,
     10,
-    12
+    12,
+    14,
+    16
    ],
    "sources": {
     "codex": [
      9,
      10,
-     12
+     12,
+     14,
+     16
     ]
    }
   },
@@ -2323,6 +2378,195 @@
      11
     ]
    }
+  },
+  {
+   "id": "D77",
+   "claim": "A second input sample in one frame inherits the first sample's timestamp",
+   "where": "src/engine/history/history.ts:444 (recordInput)",
+   "severity": "medium",
+   "scenario": "With input history on, weight a patch with a level. Give a shared transport's member a 100 ms grid, and record an input of 0.1 at time 0. Set the transport's grid to 100 ms at 125. In the frame at 150, probe at sample time 125 with the level at 0.25. Turn the transport grid off and probe again in the same frame at the member's sample time of 100 with the level at 0.75. The journal contains only 0.1 at 0 and 0.75 at 125. After advancing, a numbered projection of the 150 frame samples at 100 and picks 0.1, although the live probe at 100 used 0.75. This journal is already sorted by time, so changing the binary lookup would still leave the second sample missing.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "design",
+   "cause": "input journal coalesces by frame alone",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A grid change can make a later rest silence an earlier frame",
+   "where": "src/engine/history/history.ts:197 (restedBy)",
+   "severity": "medium",
+   "scenario": "Give a member of a shared transport its own 100 ms grid. At transport time 125, enable a matching 100 ms grid on the transport, whose cells now start at 125. Begin a fade at rest and probe two subjects in a frame at 150, where they are still active and sample at 125. At 160, turn off the transport grid. The member falls back to its own grid and samples at 100. Let one subject return its rest value while the other keeps the voice alive. Project the numbered frame from 150. Its sample is still at 125, but restedBy accepts the later rest at 100 without checking restedSeq, so that subject's contribution is suppressed before it actually rested. The same assumption in restedIn can apply a later end of a rest spell to an earlier frame.",
+   "size": "design",
+   "cause": "frame order only breaks ties between sampled times",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/subject/subject.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/history/pack.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "Recorded input lookup misses the sample after a grid moves sampling backward",
+   "where": "src/engine/history/history.ts:445 (recordInput)",
+   "severity": "medium",
+   "scenario": "On a shared transport, give a member its own 100 ms grid. Probe a voice with a level weight and input history at time 0 with weight 0.1. At 125 set the transport grid to 100 ms and probe in the frame at 150 with weight 0.25, sampled at 125. At 160 turn off the transport grid and probe at weight 0.75, sampled at 100 on the member grid. Project the numbered 160 frame after another sync. Its input journal is ordered by frame with sample times [0, 125, 100]. The binary time lookup starts at 125, searches left, and plays 0.1 where the live frame used 0.75.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "frame-ordered journal queried as a time-ordered array",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Controls written during sync can accumulate beyond the history window",
+   "where": "src/engine/history/history.ts:79 (noteControls)",
+   "severity": "medium",
+   "scenario": "Pause a mix at time 0 with bounded history and a pending voice cued with `anchor: { in: 500 }` and `fade: { in: 200 }`. Let the host's `reduce` callback follow an accessibility toggle while syncs continue. Placement moves the start between 300 and 500 as the setting changes, recording controls from inside each affected sync. The `mix.moving` return bypasses all trimming, so those writes accumulate even after their frame numbers age out, unless some later write happens outside a move.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "no deferred sweep for controls recorded during moves",
+   "confidence": "sure",
+   "recurs": "D67",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A backward grid change skips the checkpoint even with history.every set to zero",
+   "where": "src/engine/history/history.ts:571 (remember)",
+   "severity": "medium",
+   "scenario": "With `history.every: 0`, probe a patch that returns an incrementing `setting.keep` counter. Use a member grid of 100 ms and probe at sample time 0, then enable the transport grid at time 60 and probe at sample time 60. Remove the transport grid at time 61 and probe at sample time 0 again. The sampled-time difference from the previous checkpoint is negative, so the latest read gets no checkpoint. After advancing, a projection of the last numbered frame starts from the first sample-0 checkpoint and cannot reproduce the counter after the two later reads. Checkpoint eligibility needs to account for the sample moving backward.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "checkpoint spacing assumes sample time only increases",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Projection reinitializes a patch's state when it declares no step callback",
+   "where": "src/engine/history/history.ts:563 (remember)",
+   "severity": "medium",
+   "scenario": "Use a patch whose `state(subject)` captures the subject's starting x into a plain object, whose sample returns that saved x, and which has no step callback. Probe with x = 5, save that frame, change the subject's x to 20, and advance. The live patch still uses 5, but projecting the saved frame runs the initializer again through `freshOf` and returns 20. The declared initializer creates state on the first frame the patch sees the subject, so that historical read should get the original 5.",
+   "size": "line",
+   "cause": "checkpoint eligibility omits state-only patches",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Retrying a probe after snapshot paging fails skips the checkpoint",
+   "where": "src/engine/history/history.ts:574 (remember)",
+   "severity": "medium",
+   "scenario": "With store-backed history, every: 0 and a stateful patch that returns a pose, let a new probe reach an old snapshot that needs paging. Have the store's page method fail once on that snapshot. The contribution has already cached the new pose and marked the subject as probed when remember throws, before it records the checkpoint. Retry the same probe after the store recovers. The cached contribution returns before remember, so the successful retry still leaves no checkpoint for that frame. The retry should finish recording the checkpoint without applying the patch's step a second time.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot write can fail after the probe cache is committed",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "The patch clone hook cannot copy values saved by setting.keep",
+   "where": "src/engine/history/history.ts:308 (keepsOf)",
+   "severity": "medium",
+   "scenario": "A patch keeps a class-based accumulator via setting.keep and also supplies a custom patch clone to preserve its class when copied, following the patch library guide's table for state and kept values. With history enabled, the live probe can call an accumulator method, but the snapshot copies the kept accumulator through structuredClone semantics and strips its methods. A later projection or seek that resumes the kept value can then throw when calling the method. The clone hook is only applied to the explicit patch state, so there is no corresponding hook for the kept accumulator.",
+   "fix": [
+    "site/src/pages/guides/patch-library.mdx"
+   ],
+   "size": "design",
+   "cause": "kept values bypass the documented custom clone path",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "carried": {
@@ -2365,7 +2609,7 @@
   "after": 0
  },
  "lines": 913,
- "reviewAt": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
+ "reviewAt": "8b547b47a79247008c98d9cb50056e56ddbb5807",
  "fixMoves": [
   {
    "run": 93,
@@ -2387,6 +2631,13 @@
    "from": "fc7db0ff2799b467d76d3feeed84ef4649039209",
    "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
    "changed": true
+  },
+  {
+   "run": 828,
+   "after": 12,
+   "from": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
+   "to": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2396,6 +2647,32 @@
    "to": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
    "kept": 0.923,
    "lost": 2
+  },
+  {
+   "after": 12,
+   "from": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "to": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "kept": 0.984
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D65",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "to": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "changed": false
+  },
+  {
+   "id": "D70",
+   "run": null,
+   "verdict": "filed",
+   "after": 16,
+   "from": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "to": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "changed": false
   }
  ]
 }

@@ -1,0 +1,415 @@
+{
+ "run": 937,
+ "areas": [
+  {
+   "area": "core.types.mix",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dea0346cb83280f2b29070041f24199ebfcbf207",
+     "defects": [
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "test/strict-types.test.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D134",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D126",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "test/strict-types.test.ts"
+       ]
+      },
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D127",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D125",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/doubt.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D129",
+       "verdict": "fixed",
+       "line": "[D129] Unlisted mixes inherit transport history (scour) | fixed 8742e7dd1",
+       "sha": "8742e7dd1"
+      },
+      {
+       "id": "D122",
+       "verdict": "fixed",
+       "line": "[D122] Reused pull buffers can carry nullable columns (scour) | fixed a3af268b0",
+       "sha": "a3af268b0"
+      },
+      {
+       "id": "D130",
+       "verdict": "fixed",
+       "line": "[D130] Union poses can admit mixed-layout pull columns (scour) | fixed a3af268b0",
+       "sha": "a3af268b0"
+      },
+      {
+       "id": "D134",
+       "verdict": "fixed",
+       "line": "[D134] Pull columns can admit conflicting tuple widths (scour) | fixed a3af268b0",
+       "sha": "a3af268b0"
+      },
+      {
+       "id": "D131",
+       "verdict": "fixed",
+       "line": "[D131] Mean gain guarantee omits weight-dependent contributions (scour) | fixed d4daedf00",
+       "sha": "d4daedf00"
+      },
+      {
+       "id": "D126",
+       "verdict": "fixed",
+       "line": "[D126] Current-time projection docs defer immediate host changes (scour) | fixed e944e61ec",
+       "sha": "e944e61ec"
+      },
+      {
+       "id": "D123",
+       "verdict": "fixed",
+       "line": "[D123] Close contract omits permanent GPU teardown (scour) | fixed cfc7ab2f3",
+       "sha": "cfc7ab2f3"
+      },
+      {
+       "id": "D124",
+       "verdict": "fixed",
+       "line": "[D124] An optional subject can silently miss every touch target (scour) | fixed 222409249",
+       "sha": "222409249"
+      },
+      {
+       "id": "D132",
+       "verdict": "fixed",
+       "line": "[D132] Placement docs promise reuse while history reserves indices (scour) | fixed 270e854b4",
+       "sha": "270e854b4"
+      },
+      {
+       "id": "D127",
+       "verdict": "fixed",
+       "line": "[D127] Around docs promise unit center weight with custom easing (scour) | fixed 0fc649d98",
+       "sha": "0fc649d98"
+      },
+      {
+       "id": "D125",
+       "verdict": "fixed",
+       "line": "[D125] Around docs incorrectly bound the first blend member (scour) | fixed 0fc649d98",
+       "sha": "0fc649d98"
+      },
+      {
+       "id": "D133",
+       "verdict": "fixed",
+       "line": "[D133] Around docs promise a cross-mix bound (scour) | fixed 0fc649d98",
+       "sha": "0fc649d98"
+      },
+      {
+       "id": "D128",
+       "verdict": "fixed",
+       "line": "[D128] Projection reports a live spatial weight as exact (scour) | fixed df016632f",
+       "sha": "df016632f"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour937-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 11293 tests failed, in 1 of 505 test files",
+      "files": 20,
+      "testFiles": {
+       "failed": 1,
+       "passed": 504,
+       "total": 505
+      },
+      "failedFiles": [
+       "test/engine/marks/arc-leaving.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.452506147826087,
+     "minutes": 6.060430434782609
+    }
+   ]
+  },
+  {
+   "area": "core.types.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dea0346cb83280f2b29070041f24199ebfcbf207",
+     "defects": [
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": true,
+       "files": [
+        "src/types/mix.ts",
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D172",
+       "recurrent": false,
+       "files": [
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motion.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/types/patch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D88",
+       "verdict": "not a defect",
+       "line": "[D88] Nested keyframe arrays are writable through stops (scour) | not a defect (no longer applies). The recursive readonly type rejects nested element writes, and an existing type test covers them.",
+       "sha": null
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Cue accepts an incompatible patch host (scour) | fixed f6610c0b2",
+       "sha": "f6610c0b2"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Cue accepts callbacks that require narrower subjects (scour) | fixed f6610c0b2",
+       "sha": "f6610c0b2"
+      },
+      {
+       "id": "D172",
+       "verdict": "fixed",
+       "line": "[D172] Copy docs omit the built-in fallback for folds (scour) | fixed 7709e2460",
+       "sha": "7709e2460"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] Literal endpoints reject widened motion readings (scour) | fixed 2a389719e",
+       "sha": "2a389719e"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Duration docs misstate ordinary loop pass numbers (scour) | fixed 849b33d7e",
+       "sha": "849b33d7e"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour937-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 11293 tests failed, in 1 of 505 test files",
+      "files": 20,
+      "testFiles": {
+       "failed": 1,
+       "passed": 504,
+       "total": 505
+      },
+      "failedFiles": [
+       "test/engine/marks/arc-leaving.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.20884899130434784,
+     "minutes": 2.797121739130435
+    }
+   ]
+  },
+  {
+   "area": "core.types.place",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dea0346cb83280f2b29070041f24199ebfcbf207",
+     "defects": [
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts",
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D132",
+       "verdict": "fixed",
+       "line": "[D132] Arc reversal docs omit the history requirement (scour) | fixed 271d162dd",
+       "sha": "271d162dd"
+      },
+      {
+       "id": "D133",
+       "verdict": "fixed",
+       "line": "[D133] A zero-duration exit can cut a fade at the nominal handoff (scour) | fixed 8d2a5ba2a",
+       "sha": "8d2a5ba2a"
+      },
+      {
+       "id": "D130",
+       "verdict": "fixed",
+       "line": "[D130] Hold docs omit implicit looping for open arcs (scour) | fixed 714493c05",
+       "sha": "714493c05"
+      },
+      {
+       "id": "D131",
+       "verdict": "fixed",
+       "line": "[D131] Release docs omit the enter boundary for arcs without an exit (scour) | fixed e6b078da3",
+       "sha": "e6b078da3"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour937-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "2 of 11293 tests failed, in 1 of 505 test files",
+      "files": 20,
+      "testFiles": {
+       "failed": 1,
+       "passed": 504,
+       "total": 505
+      },
+      "failedFiles": [
+       "test/engine/marks/arc-leaving.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.13923266086956523,
+     "minutes": 1.8647478260869568
+    }
+   ]
+  }
+ ],
+ "commit": "dea0346cb83280f2b29070041f24199ebfcbf207",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T19:35:48.196Z",
+ "finished": "2026-12-29T19:52:42.273Z",
+ "landing": "main merged 5784d4303a by hand",
+ "landedAt": "2026-12-29T19:52:42.000Z"
+}

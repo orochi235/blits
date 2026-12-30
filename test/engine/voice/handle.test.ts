@@ -709,3 +709,30 @@ it.each([false, true])(
     m.close();
   },
 );
+
+describe.each([false, true])('a rate that turns a pending voice around, with lanes %s', (lanes) => {
+  const moving = () =>
+    patch<Part, Pose>(100, (_u, _a, { elapsed }) => ({ x: 1 + elapsed }), { writes: ['x'] });
+
+  it('moves the frame it holds at once', () => {
+    const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+    m.sync(0);
+    const h = m.cue({ patch: moving(), start: 200, freeze: 'before' });
+    m.sync(50);
+    expect(m.probe(a).x).toBe(1);
+    h.rate = -1;
+    expect(m.probe(a).x).toBe(101);
+    h.rate = 1;
+    expect(m.probe(a).x).toBe(1);
+    h.ramp(-1, 50);
+    expect(m.probe(a).x).toBe(1);
+    h.rate = -1;
+    expect(m.probe(a).x).toBe(101);
+    m.sync(60);
+    m.seek(40);
+    expect(m.probe(a).x).toBe(1);
+    m.sync(70);
+    expect(m.probe(a).x).toBe(101);
+    m.close();
+  });
+});

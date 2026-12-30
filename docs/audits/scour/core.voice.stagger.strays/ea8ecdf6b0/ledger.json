@@ -1,0 +1,877 @@
+{
+ "area": "core.voice.stagger.strays",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/engine/voice/stagger/stray-subjects.ts",
+  "src/engine/voice/stagger/strays.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3667053,
+   "minutes": 2.820383333333333,
+   "at": "2026-12-29T02:42:51.389Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3759492,
+   "minutes": 2.7957166666666664,
+   "at": "2026-12-29T02:46:05.056Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3472955,
+   "minutes": 2.0946,
+   "at": "2026-12-29T02:48:31.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3669717,
+   "minutes": 2.52455,
+   "at": "2026-12-29T02:51:15.344Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3431748,
+   "minutes": 2.3428666666666667,
+   "at": "2026-12-29T02:53:44.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.41951560000000004,
+   "minutes": 2.926,
+   "at": "2026-12-29T02:56:51.865Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Retired shared motion patches accumulate in the stray registry",
+   "where": "src/engine/voice/stagger/strays.ts:25 (unplay)",
+   "severity": "medium",
+   "scenario": "Repeatedly cue two overlapping named voices on a fresh motion patch for the same long-lived string subject, then retire them in order. The first retirement adds the patch to the subject's stray list, and the second clears only the patch's playing count and broad stray flag. The subject keeps every retired patch alive and its eventual drop scans the whole list.",
+   "size": "design",
+   "cause": "per-subject stray entries have no final-patch cleanup",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/voice/drop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Seeking before a shared motion cue can strand its patch in the broad stray set",
+   "where": "src/engine/voice/stagger/strays.ts:31 (unplay)",
+   "severity": "medium",
+   "scenario": "Cue two overlapping unnamed voices on one motion patch and retire one while the other plays. Seek to before both cues and make a new host call that cuts them off the tape. The seek rebuilds playing counts without those voices, but their patch remains strongly held in the broad stray set. No surviving voice can retire and remove it, and every subsequent subject drop still visits it.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "broad stray membership survives rewind independently of playing counts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A shared motion loses its clock when its newest voice retires.",
+   "where": "src/engine/voice/stagger/strays.ts:30 (unplay)",
+   "severity": "medium",
+   "scenario": "Cue the same tween in two voices and let both play, then retire the newer voice while the older one continues. Retirement clears the patch's owner, and unplay only decrements the count. Untimed reads on the patch lose their frame and untimed retargets wait for a later probe. A seek rebuild of the same surviving voice assigns it as the motion owner and restores the frame.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "owner is cleared without falling back to a surviving voice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A retarget invalidates only one voice when several voices share a motion patch",
+   "where": "src/engine/voice/stagger/strays.ts:141 (unshow)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue the same tween into two overlapping voices, with a sum channel, and probe one subject at a time when both voices contribute. Set that subject's value on the tween and sync again at the same timestamp. The newer voice owns the motion, so only its cached delta is queued for invalidation. The older voice still returns its pre-change delta because its probe timestamp and seek stamp match. Both contributions should see the updated shared motion on the new frame.",
+   "size": "function",
+   "cause": "cache invalidation follows the motion's clock owner rather than all voices reading its state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D17",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Projecting across a fade and a later revival reuses the motion run that the fade released",
+   "where": "src/engine/voice/stagger/strays.ts:205 (changeAhead)",
+   "severity": "medium",
+   "scenario": "Let a tween reach 10, retarget it to 50, and probe until it reaches 50. Fade that subject out with a positive duration, sync past the fade, then revive it with an explicitly timed retarget. Seek back to before the fade and project forward through both calls. Live playback releases the old motion run when the fade completes, so the revival starts from the tween's fresh run. The projection removes the copied voice record and queues the retarget on the original motion, whose active run was restored by the seek. The projected retarget therefore takes its starting value from the run that the fade should have released.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "projected revival resets the voice record but keeps the underlying motion run",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D19",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Fading a motion that is still waiting to start exposes its clock before the scheduled start",
+   "where": "src/engine/voice/stagger/strays.ts:263 (timeIn)",
+   "severity": "medium",
+   "scenario": "Cue a tween with freeze before its delayed start and a positive starting seek, such as start 200 and seek 150. Probe its frozen subject at mix time 100, then start a whole-voice fade that lasts past 200. At 100 the voice is fading but still unstarted. A clockless motion read or untimed retarget now receives a valid extrapolated time of 50. The same voice before the fade returns no frame, and the voice's own unstarted check still says it has no running frame.",
+   "size": "line",
+   "cause": "pending-state test misses unstarted fading voices",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "After a shared motion's last voice leaves, its retired subjects can no longer be dropped",
+   "where": "src/engine/voice/stagger/strays.ts:49 (unplay)",
+   "severity": "medium",
+   "scenario": "Without history, play the same tween in two named voices for distinct subjects A and B. Probe A to create its run, retire A's voice and sync, then retire B's voice and sync. The first retirement tracks the tween under A, but the last retirement clears that lookup without releasing A's run. Calling `mix.drop(A)` then has no route to that run, and `tween.read(A, explicitTime)` still returns a value where the motion API promises undefined for a dropped subject.",
+   "size": "design",
+   "cause": "clearing the final motion index leaves orphaned subject state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D22",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A motion retarget inside an existing stagger asks for a different delay",
+   "where": "src/engine/voice/stagger/strays.ts:360 (firstTime)",
+   "severity": "medium",
+   "scenario": "Cue an unnamed tween with a stagger of 200 ms, probe its subject at 40 ms so it is met but still waiting, and let the host's stagger callback start returning 20 ms. Retarget without a time at 60 ms and project before probing again. The live record still has the 200 ms delay, but frameOf returns NaN during that wait and firstTime asks for a fresh answer. The tape fallback consequently stamps the projected retarget at local time 40 instead of 0.",
+   "size": "function",
+   "cause": "the fallback ignores the delay of the current held record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D23",
+    "sightings": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A throwing stagger callback leaves a faded subject revived",
+   "where": "src/engine/voice/stagger/strays.ts:174 (motionOwner.revive)",
+   "severity": "medium",
+   "scenario": "Probe a subject in an unnamed motion voice, fade it out, then call motion.to to bring it back. If stagger throws on the revival, the call exits before queuing the retarget, but unpart has already removed the fade marker. Once the callback recovers, a probe meets the subject and plays the motion again despite the failed change.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/tape/stagger-branches.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "the revival changes reach before obtaining the callback answer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D24",
+    "sightings": [
+     7,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A revival at a held clock time can lend its old stagger to a new tape branch",
+   "where": "src/engine/voice/stagger/strays.ts:176 (motionOwner.revive)",
+   "severity": "medium",
+   "scenario": "Fade an unnamed staggered motion subject out in a taped mix and hold the mix clock at that time. Save a frame with the subject faded, advance a held frame, then revive it with motion.to and leave it unprobed. Seek to the saved frame and start a new branch with an unrelated cue at that same mix time. The reservation moves ahead on the seek, but it carries the previous call's stamp because revive reserves before recordChange records the motion. The fork treats it as shared at the equal mix time, and a revival on the new branch reuses the abandoned call's answer even when stagger now returns another delay.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/tape/stagger-branches.ts"
+   ],
+   "size": "design",
+   "cause": "the reservation is attributed to the tape position before its host call",
+   "confidence": "sure",
+   "recurs": "D8",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D27",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Retiring a shared patch also discards the last voice's readable motion",
+   "where": "src/engine/voice/stagger/strays.ts:67 (unplay)",
+   "severity": "medium",
+   "scenario": "Without history, cue one tween patch in two named voices, one for A and one for B. Probe and retarget B, then finish A before finishing B. A's retirement registers the patch in straySubjects. B's retirement releases every run in the patch, including B's, so tween.read(B, explicitTime) returns undefined. Explicit-time reads are documented to remain available for a met subject that was never dropped.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/voice/stagger/stray-subjects.ts"
+   ],
+   "size": "design",
+   "cause": "a patch-level stray flag triggers release of every subject",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D29",
+    "sightings": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Dropping a subject after its only motion voice retires leaves the old run readable",
+   "where": "src/engine/voice/stagger/strays.ts:69 (unplay)",
+   "severity": "medium",
+   "scenario": "Without history, cue a tween for A, probe A, and fade out the voice. Then call mix.drop(A) while still holding the tween. Retirement removes the voice from the drop indexes and leaves no stray registration. The tween therefore continues to return A's run on an explicit-time read after the drop, although Moving.read promises undefined for a dropped subject.",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "size": "design",
+   "cause": "retirement loses the drop route for a retained run",
+   "confidence": "sure",
+   "recurs": "D22",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D30",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Retiring a shared motion's last voice on one mix erases runs still playing on another mix",
+   "where": "src/engine/voice/stagger/strays.ts:51 (unplay)",
+   "severity": "medium",
+   "scenario": "Cue a tween on mix A, then cue the same tween on two voices on mix B. Probe a subject on A and set its run to a visibly different value. Retire the first B voice so B registers the motion as stray, then retire the last B voice. Since B was the motion's clock owner, retirement clears the owner when no B voice remains. `unplay` accepts that null owner and releases every numbered subject. With history disabled, the next A probe starts a fresh run and loses the set value even though A's voice never retired.",
+   "size": "function",
+   "cause": "last player check is local to one mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D35",
+    "sightings": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Projecting an untimed revival starts its tween before the first live sample could start it",
+   "where": "src/engine/voice/stagger/strays.ts:275 (changeAhead)",
+   "severity": "medium",
+   "scenario": "Probe a tween subject, fade it out, then revive it with an untimed retarget at voice time 100 and a new stagger of 150. Leave it unprobed, seek to just before the retarget, and project to voice time 200. The revival cannot obtain a frame time because local time at the retarget is −50. `changeAhead` turns the clamped `firstAt` of 0 into a fixed timestamp in the fresh projected run, so a linear 100 ms tween is halfway to the new goal at local time 50. Seek/play forward and make the first live probe at that same time. The pending untimed change stamps itself at 50 and the tween still shows its starting value.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "projected revival eagerly stamps an untimed change",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D36",
+    "sightings": [
+     12
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D15",
+   "claim": "Retargets accumulate duplicate invalidations while the current frame stays open",
+   "where": "src/engine/voice/stagger/strays.ts:260 (unshow)",
+   "severity": "medium",
+   "scenario": "Probe a tween on a mix with lanes, then issue repeated `to(subject, value)` calls while the host is holding the frame open. Every call adds the same held record to `m.unshown`. The array grows with the number of writes until the transport ticks, although a single invalidation per record is enough.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "duplicate deferred invalidations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A replayed sleeping retarget loses the delay still owed at the time of the write",
+   "where": "src/engine/voice/stagger/strays.ts:299 (recordChange)",
+   "severity": "medium",
+   "scenario": "While a taped mix sleeps on a settled tween, retarget an unprobed subject whose stagger leaves its local time at -400 ms. A wake that advances the voice by 500 ms lands the live change at local time 100. Replay the write by seeking into the sleep, then branch and wake with the same elapsed advance. The taped change carries firstAt = 0 and omits firstUnclamped. Requeueing preserves firstAt and skips recomputing the negative local time, so the wake dates the retarget at 500 and the subject waits an extra 400 ms.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "line",
+   "cause": "sleeping tape payload drops the unclamped first time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The weak iterable registry retains and scans its historical peak after explicit drops",
+   "where": "src/engine/voice/stagger/stray-subjects.ts:31 (StraySubjects iterator)",
+   "severity": "low",
+   "scenario": "Keep a motion patch playing while a second voice using it retires with a large named batch. This puts the batch into the persistent stray-subject registry. Drop the entire batch and continue playing the first voice. The empty registry still owns the number table and free list sized for the entire batch, and clearing the patch's strays eventually scans every former slot even though none remains. The same peak-sized scan applies when a mix has played many motion patches and collected all but a few.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/subject/numbers.ts"
+   ],
+   "size": "design",
+   "cause": "released slots remain in an untrimmed high-water index",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An unseen staggered subject can lose a stretch its second voice still needs",
+   "where": "src/engine/voice/stagger/strays.ts:135 (motionOwner.least)",
+   "severity": "medium",
+   "scenario": "Play the same tween on two mixes without history. The second voice uses an unnamed stagger that returns 0 for a subject it has probed and 800 ms for A, which it has yet to probe. The first mix probes A and commits a change at local time 500. Advance both clocks to 1000 and probe A on the first mix again. Pruning treats the second voice as already at 1000 for A because its largest observed delay is 0. On the second mix's first probe of A at 1000, A is actually at local time 200 and needs the discarded stretch.",
+   "size": "function",
+   "cause": "observed stagger maximum used as a bound on an unseen subject",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Projecting a revival resets a motion run that another voice kept alive",
+   "where": "src/engine/voice/stagger/strays.ts:359 (changeAhead)",
+   "severity": "medium",
+   "scenario": "Cue one tween patch on two voices that both reach the same subject, set its value to 50, and save a frame before fading the subject out of the newer voice. Once the fade completes, retarget the subject to 100. Live, the older voice still reaches the subject, so part() leaves the shared run intact and the retarget starts from 50. Seek to the saved frame and project through the retarget. changeAhead treats revival of the newer voice as revival of the patch's run and puts a fresh run in aheadRuns, so both projected voices read a tween starting from the patch's initial value instead of 50.",
+   "size": "function",
+   "cause": "voice revival treated as shared run release",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Seeking back across a drop does not restore a retired patch's run after its voice ages out",
+   "where": "src/engine/voice/stagger/strays.ts:40 (dropFromPlayed)",
+   "severity": "medium",
+   "scenario": "Keep a tween patch after retiring its only voice and let that voice age out of the mix's history window. Confirm that the patch still answers an explicit-time read for its subject. Save the current frame, sync to a later frame, and drop the subject. The drop finds the patch through played and releases the run. Seek back to the saved frame while it is still in history. The patch's explicit-time read still returns undefined because seek rewinds only patches it finds through voices, so it never reverses this release.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "retained patch registry used for release but omitted from rewind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A projected wake dates an unstarted staggered retarget too late",
+   "where": "src/engine/voice/stagger/strays.ts:336 (changeAhead)",
+   "severity": "medium",
+   "scenario": "While a taped mix sleeps at elapsed 100, retarget an unprobed subject staggered by 500 ms. Before any live wake, seek back past the write and project through it to a wake at elapsed 600. Live wake computes max(0, 100 - 500 + 500) = 100 in subject time. The projected replay has only the clamped firstAt (0) and adds 500 to it, so it lands at subject time 500 and the goal has yet to take effect at the wake.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "tape drops the unclamped first time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A projected revival can apply a sleeping set before its recorded wake",
+   "where": "src/engine/voice/stagger/strays.ts:392 (changeAhead)",
+   "severity": "medium",
+   "scenario": "Fade a subject out of a tween whose voice clock is paused, then let the mix go inert. Call an untimed set to bring the subject back, and record a later sync that wakes the mix while the voice's elapsed stays fixed. Seek back before the set and project to a mix time between the write and wake. The set's recorded landing time already equals the paused subject time, so the fresh-run sampler applies it even though the write is still asleep. The ordinary ahead list has a wake-time filter, but the fresh-run list bypasses it.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/then.ts"
+   ],
+   "size": "design",
+   "cause": "wake filtering skips projected fresh runs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A projected drop misses runs held only by retired patches",
+   "where": "src/engine/voice/stagger/strays.ts:40 (dropFromPlayed)",
+   "severity": "medium",
+   "scenario": "On a taped mix, play a tween on a subject and retire its only voice while keeping the patch for reuse. Save a frame after retirement, then drop the subject. Seek back to the saved frame and project across the drop. Live drop finds the retained run through played. The projected copy is a different mixer key and has no active or retained gone voice to visit once that voice has expired, so it skips the run and silently accepts the drop. The documented read-ahead behavior is to refuse a drop of a subject a motion patch still holds.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "function",
+   "cause": "played-patch registry is keyed only by the original mixer",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An untimed write calls a named voice's stagger callback on a subject that voice excludes",
+   "where": "src/engine/voice/stagger/strays.ts:456 (firstTime)",
+   "severity": "medium",
+   "scenario": "Cue a tween on subjects [A] with a stagger callback that looks up the cue's configuration for its named subjects. Call tween.to(B, goal) without a time to queue a goal for B before cueing it later. changedOn falls back to the latest voice and frameOf has no frame for B. firstTime then asks delayAhead, which falls through from the named list to the callback with B. The write can throw on the missing configuration even though the documented named stagger runs once for each subject in the cue's list.",
+   "size": "line",
+   "cause": "fallback timestamp ignores named membership",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A departing voice registers dropped subject IDs again",
+   "where": "src/engine/voice/stagger/strays.ts:85 (unplay)",
+   "severity": "medium",
+   "scenario": "Keep one voice playing a motion patch. For each new string ID, cue another voice on the same patch with that subject, probe it, drop it, and then retire the extra voice. Drop releases the run and removes any stray entry, but retirement adds the ID from the unchanged named list. Both stray indexes retain every dropped ID for as long as the first voice plays.",
+   "size": "function",
+   "cause": "retirement indexes the cue list after subject drops",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Projecting an unwoken retarget applies its revival after intervening calls",
+   "where": "src/engine/voice/stagger/strays.ts:329 (changeAhead)",
+   "severity": "medium",
+   "scenario": "Fade one subject out of a motion voice and let the taped mix sleep. Retarget that subject, then immediately fade it out again without syncing. Live, the retarget revives the subject during the call, so the second fade takes it out. Seek back before the retarget while its wake is still unrecorded, then project through both calls to a wake. The projection defers the revival along with the retarget, so the second fade sees an already parted subject and does nothing. The projected wake then revives a subject that should stay faded out.",
+   "size": "function",
+   "cause": "deferred wake queues the voice revival with the motion change",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Dropping a subject leaves sleeping motion writes holding it until another sync",
+   "where": "src/engine/voice/stagger/strays.ts:170 (motionOwner.doze)",
+   "severity": "medium",
+   "scenario": "In a mix without history, use a general motion voice with an object subject. Let the mix become inert, retarget the subject without an explicit time, then call `mix.drop(subject)` during teardown and stop syncing while retaining the mix. The drop releases the run, but the queued wake still strongly holds the subject and change. Repeated writes before the drop leave every entry in the queue, even though none can wake a released run.",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "size": "function",
+   "cause": "subject teardown leaves queued motion wakes intact",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.stagger",
+  "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+  "reviewAt": "5f246d7d9ed95d2660f936399e9739658a3103d2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.22168960000000001,
+    "minutes": 1.87715,
+    "at": "2026-12-07T04:20:41.201Z",
+    "findings": 9
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.24424800000000002,
+    "minutes": 2.2186,
+    "at": "2026-12-07T04:22:55.248Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2917056,
+    "minutes": 1.9551333333333334,
+    "at": "2026-12-07T04:24:53.194Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3975314,
+    "minutes": 2.09485,
+    "at": "2026-12-09T01:58:58.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.48834500000000003,
+    "minutes": 2.6753833333333334,
+    "at": "2026-12-09T02:01:39.636Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5850902,
+    "minutes": 3.4054166666666665,
+    "at": "2026-12-09T02:05:04.953Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3166511,
+    "minutes": 2.1143,
+    "at": "2026-12-27T11:36:18.929Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.45831950000000005,
+    "minutes": 2.9743999999999997,
+    "at": "2026-12-27T11:39:23.170Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5071299,
+    "minutes": 3.516583333333333,
+    "at": "2026-12-27T11:42:57.689Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.44769919999999996,
+    "minutes": 3.0451333333333332,
+    "at": "2026-12-27T11:46:05.893Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3545878,
+    "minutes": 2.3816333333333333,
+    "at": "2026-12-27T11:48:34.565Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4836503,
+    "minutes": 3.2173666666666665,
+    "at": "2026-12-27T11:51:52.177Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 12,
+  "lines": 530
+ },
+ "reviewAt": "527b23d2121b2e965b83b0c9b8ff8fb90a8c0ed5",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "527b23d2121b2e965b83b0c9b8ff8fb90a8c0ed5",
+   "kept": 1
+  }
+ ],
+ "lines": 499
+}

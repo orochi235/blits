@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { input, level, share } from '../src/engine/mix/signals/signals.js';
-import type { Setting } from '../src/types.js';
+import type { Setting, Signal } from '../src/types.js';
 import { mixHex } from '../src/values/color/color.js';
 import { spring, tween } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
@@ -1197,3 +1197,20 @@ it.each(['rate', 'ramp', 'owner', 'paused'] as const)(
     expect((m.probe(part).crawl - 20) / 0.01).toBeCloseTo(1, 2);
   },
 );
+
+it('gives a solo share the blend selector clock on a faster voice', () => {
+  const by: Signal<Part> = (_subject, setting) => Number(setting.elapsed >= 150);
+  const blended = mix<Part, Pose>(PART);
+  const solo = mix<Part, Pose>(PART);
+  const patchAt = (crawl: number) =>
+    patch<Part, Pose>(1000, () => ({ crawl }), { writes: ['crawl'] });
+  const members = blended.blend([patchAt(0), patchAt(10)], by);
+  for (const member of members) member.rate = 2;
+  const h = solo.cue({ patch: patchAt(10), rate: 2, weight: share(by, 1, 2) });
+  for (const at of [0, 100, 160]) {
+    blended.sync(at);
+    solo.sync(at);
+    expect(solo.probe(part).crawl).toBe(blended.probe(part).crawl);
+    expect(h.weightOf(part)).toBe(members[1]?.weightOf(part));
+  }
+});

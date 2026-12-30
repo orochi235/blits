@@ -3,6 +3,7 @@
  "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
  "files": [
   "src/values/color/color.ts",
+  "src/values/color/coverage.ts",
   "src/values/color/lch.ts"
  ],
  "occasions": [
@@ -141,6 +142,66 @@
    "at": "2026-12-27T11:58:00.478Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3427121000000001,
+   "minutes": 2.2845666666666666,
+   "at": "2026-12-29T08:12:36.006Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.2663719,
+   "minutes": 1.4665333333333332,
+   "at": "2026-12-29T08:14:07.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3204115,
+   "minutes": 1.9189,
+   "at": "2026-12-29T08:16:04.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4066987,
+   "minutes": 2.629083333333333,
+   "at": "2026-12-29T08:18:44.653Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.341531,
+   "minutes": 1.8827833333333335,
+   "at": "2026-12-29T08:20:39.310Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -981,10 +1042,275 @@
      12
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "Direct replacement merges accept folded ink poses",
+   "where": "src/values/color/color.ts:234 (replacing)",
+   "severity": "low",
+   "scenario": "Pass `ink().merge(oklab(red), oklab(blue))` as the incoming value to `color(last()).merge(oklab(red), pose)` or `ink(last()).merge(oklab(red), pose)`. The public merge returns the five-number pose unchanged, while the same channel refuses it in lerp and the engine fold. The four-number replacement contract should apply to the merge as well.",
+   "size": "function",
+   "cause": "unchecked incoming value in replacement merge",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Ink interpolation changes a folded hue vector as soon as it leaves an endpoint",
+   "where": "src/values/color/color.ts:153 (lerpInk)",
+   "severity": "medium",
+   "scenario": "Fold equal red and blue contributions with `ink().merge`, then use that five-number pose as the first stop of an ink interpolation. At progress zero the result retains the shortened hue vector from the fold. At arbitrarily small positive progress the result has almost the same shown color, but its hue vector expands to the held chroma. When folded alongside another ordinary color such as green, that jump changes the visible hue immediately. The vector radius and held chroma should travel separately, as they do when a packed ink motion starts from the same pose.",
+   "fix": [
+    "src/values/color/lch.ts"
+   ],
+   "size": "function",
+   "cause": "held chroma used to reconstruct the hue vector",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Hue tweens report zero velocity at the end when read backward",
+   "where": "src/values/color/lch.ts:303 (solveLch)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms linear tween from opaque red to opaque blue on `ink(last())`, initialize its subject, and call `tween.read(subject, 1000, true)`. The easing solver computes the nonzero incoming hue velocity at that exact endpoint for backward playback, but the hue wrapper overwrites it with zero. The exact endpoint should retain that velocity, as a straight color tween does.",
+   "size": "function",
+   "cause": "endpoint snap erases the easing solver's backward derivative",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Signed averaging coverage can render as a blend-mode tag",
+   "where": "src/values/color/color.ts:380 (toHex)",
+   "severity": "medium",
+   "scenario": "Give `color()` a single authored white contribution with coverage -1, using the documented component scaling and the signed authored coverage allowed by docs/decisions.md. The resulting pose is approximately `[-1, 0, 0, -1]`. Over a gray backdrop, `toHex` decodes the final -1 as multiply before it checks coverage, so the layer brightens its red channel. A pose with no positive coverage should leave the backdrop unchanged. `css` and `layHex` share the same tag ambiguity.",
+   "fix": [
+    "src/values/color/blend-modes.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "signed coverage and blend tags share the same representation",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Packed ordered color members are skipped by motion coverage checks",
+   "where": "src/values/color/coverage.ts:38 (coverageOf)",
+   "severity": "medium",
+   "scenario": "Cue a tween on `vec([sum(), color(overlay({ layers: 1 }))])` from seven zeroes to `[0, ...oklab(0xff0000), 0, 0]`. Use the undershooting easing `u => u * (2 * u - 1)` from the coverage tests. At one quarter progress the ordered member's compact sample has coverage -0.125. The patch's public `at` returns the signed color as its contribution, since coverage discovery drops the six-axis member. It should contribute zero there while `read` retains the signed sample, as it does for a packed ordinary color.",
+   "size": "function",
+   "cause": "coverage discovery has no entry for padded compact stack motion",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Replacement interpolation erases an accepted folded layer at its own endpoint",
+   "where": "src/values/color/color.ts:218 (lerpInkReplacement and lerpColorReplacement)",
+   "severity": "low",
+   "scenario": "Fold a multiply layer with `color(multiply()).scale(oklab(0x4080c0), 1)` and give it to `color(last())` or `ink(last())`. The repository's replacement test explicitly accepts this four-number layer as a patch contribution. Calling the replacement channel's `lerp(layer, oklab(0xff0000), 0)` instead returns transparent black because the layer's -1 tag is read as nonpositive coverage. Selecting that endpoint should preserve the accepted layer.",
+   "size": "function",
+   "cause": "replacement lerps read accepted blend tags as coverage",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A tween from a folded blend layer can disappear before reaching its next color",
+   "where": "src/values/color/coverage.ts:61 (cover)",
+   "severity": "medium",
+   "scenario": "On color(multiply()), tween from a folded mid-gray multiply layer (tag -1, produced by the channel's scale) to oklab() of the same mid-gray (coverage 1). The motion interpolates the tag as signed coverage, and cover zeroes the intermediate samples through the midpoint. The backdrop flashes through even though both stops apply the same filter. The channel's key interpolation decodes the folded stop and keeps the filter visible.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/blend-modes.ts"
+   ],
+   "size": "design",
+   "cause": "folded layer tags are interpolated as coverage",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A speed-settled ink glide jumps at release and coasts too far",
+   "where": "src/values/color/lch.ts:275 (solveLch)",
+   "severity": "medium",
+   "scenario": "On ink(), glide from opaque neutral [0.5, 0, 0, 1] with velocity [0.2, 0, 0, 0], ms: 1000, settle: 0.1 and settleOn: 'speed'. The hue solver passes 0.7 as the already-cut-short rest point. The speed solver subtracts only 0.1 at launch, so read() starts at lightness 0.6 and stops at 0.7. The glide should start at 0.5 and travel 0.1 to 0.6.",
+   "size": "function",
+   "cause": "the hue coast constructs an asymptotic goal for the speed-cutoff solver",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Retargeting a hidden blend motion can turn its negative coverage into a visible layer",
+   "where": "src/values/color/coverage.ts:62 (cover)",
+   "severity": "medium",
+   "scenario": "On color(multiply()), run a spring from opaque white with stiffness, damping and settle all zero, and velocity [0, 0, 0, -2]. At 1000 ms its raw sample is [1, 0, 0, -1] and cover correctly contributes nothing because neither endpoint has that tag. Push with a zero velocity vector at voice time 1000, then sample the new stretch at release. The same numbers now pass the folded-layer test because -1 equals the new start's fourth component. Over white the result is cyan, although releasing at the same signed position should still contribute nothing.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint equality is used as provenance for folded layer tags",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A hue motion treats an opaque folded layer's tag as negative coverage",
+   "where": "src/values/color/lch.ts:110 (motionPair)",
+   "severity": "medium",
+   "scenario": "On ink(multiply()), tween from an opaque blue multiply layer obtained with the channel's scale method to an authored opaque red from oklab(). At the start the blue layer is visible. One quarter into the linear tween the sample's coverage is -0.5 because the solver interpolates the layer's -1 tag to red's 1. The motion contributes nothing at that point, exposing the backdrop. The same channel's lerp decodes the folded start as opaque blue and keeps full coverage through the hue transition.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "hue motion sends folded blend endpoints through signed OKLab decoding",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The css helper documentation describes partially covered additive layers as opaque",
+   "where": "src/values/color/color.ts:432 (css)",
+   "severity": "low",
+   "scenario": "Interpolate a folded white additive pose with red at half coverage using `color(add()).lerp` (use two white contributions to give the folded pose headroom). The result carries a fractional add tag, and `css` emits an explicit alpha below 1. The exported documentation says the layer emits an opaque color, giving callers the wrong rule for drawing or further adjusting its opacity.",
+   "size": "line",
+   "cause": "documentation predates coverage-carrying additive tags",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 687,
- "reviewAt": "3f167f2d2ef5ba379d8b9f9e061319191bb53acb",
+ "reviewAt": "45d6b244932636b13be4503e154ff29e35ed1658",
  "fixMoves": [
   {
    "run": 109,
@@ -999,6 +1325,20 @@
    "from": "eea3eb05332fc1461d024869e89822731b1a839a",
    "to": "460bc0374e856f4774b242b060e0ce42db7c9622",
    "changed": true
+  },
+  {
+   "run": 771,
+   "after": 12,
+   "from": "3f167f2d2ef5ba379d8b9f9e061319191bb53acb",
+   "to": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "changed": true
+  },
+  {
+   "run": 915,
+   "after": 17,
+   "from": "9c9429414632c25c344d974e0ec3a681746aed8b",
+   "to": "45d6b244932636b13be4503e154ff29e35ed1658",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1008,6 +1348,23 @@
    "to": "3f167f2d2ef5ba379d8b9f9e061319191bb53acb",
    "kept": 0.862,
    "lost": 1
+  },
+  {
+   "after": 12,
+   "from": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "to": "9c9429414632c25c344d974e0ec3a681746aed8b",
+   "kept": 0.976
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "to": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "changed": false
   }
  ]
 }

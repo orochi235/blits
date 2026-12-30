@@ -63,6 +63,7 @@ function rebuild<I, O>(
   if (!keeps) return;
   held.state = state;
   held.kept = null;
+  held.followersMoving = 0;
   held.unkept = undefined;
   held.keepSpans = undefined;
   held.unkeptSpans = undefined;
@@ -100,8 +101,8 @@ export function contribution<I, O>(
   now: number,
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
-  held.weight = 0;
   if (!held.reaches) {
+    held.weight = 0;
     this.w = 0;
     return null;
   }
@@ -109,6 +110,11 @@ export function contribution<I, O>(
   // a patch that steps steps, a `from: 'current'` voice takes its base, and an input is recorded.
   // A read back of recorded inputs reads them, not the bound as it stands now.
   const outside = outsideBound(this, voice, subject, held);
+  if (outside && voice.bound?.finding) {
+    this.w = 0;
+    return voice.spec.role === undefined ? null : NOTHING;
+  }
+  held.weight = 0;
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) {
@@ -144,15 +150,10 @@ export function contribution<I, O>(
     return null;
   }
   if (skip) {
-    // Not from inside its own finder, which has yet to say whether the subject is within.
-    if (voice.out?.rest && !this.stop && !voice.bound?.finding)
-      return settleAtRest(this, voice, held, now, this.seq);
+    if (voice.out?.rest && !this.stop) return settleAtRest(this, voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
-  // A frozen subject's clock stands still at the edge it freezes at: -1 before, 1 after, 0 playing.
-  const still = early ? -1 : voice.freezesAfter && raw > voice.span ? 1 : 0;
-
   const duration = voice.duration;
   const pass = passAt(elapsed, duration, voice.passes);
   const remap = voice.remap;
@@ -223,7 +224,8 @@ export function contribution<I, O>(
     recordHost(this, subject, now);
 
   if (voice.patch.step && held.probed !== now) {
-    // Frozen after, it steps once more to where its last pass ended, and no further; run back
+    const still = early ? -1 : raw > elapsed ? 1 : 0;
+    // Held after, it steps once more to where its last pass ended, and no further; run back
     // past its start, to where it reached it. Before a start it has yet to reach, it does not step.
     // An edge is looked for from where it last stepped, or from where it started if that is later,
     // as for a record put back from a copy made while it waited, so a start crossed since counts.
@@ -251,51 +253,69 @@ export function contribution<I, O>(
       const tick = stepOf(this, voice);
       const frames = catchUpOf(this, voice) === 'frames';
       const interval = voice.spec.stepMs ?? this.opts.stepMs;
-      if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
-      if (sought) own(voice, held);
-      if (tick === undefined && interval !== undefined && interval > 0 && sought)
-        this.tick(voice, subject, held, interval, to, true);
-      const reducedBatch =
-        tick === undefined &&
-        interval !== undefined &&
-        interval > 0 &&
-        history !== undefined &&
-        !this.projecting
-          ? beginBatches(this, held)
-          : undefined;
-      const missed = frames ? framesBetween(this, held.stepped, to) : none;
-      if (tick === undefined && missed.length > 0) {
-        stepMissed(this, voice, subject, held, missed, reducedBatch, interval);
-        setting.dt = this.capped(to - held.stepped);
-        held.steppedFrom = held.stepped;
-      }
-      if (tick !== undefined) {
-        this.tick(voice, subject, held, tick, to, false, missed);
-        const last = missed[missed.length - 1];
-        if (last !== undefined) {
-          // What the read before this one would have left it stepped to.
-          held.steppedFrom = Math.max(held.steppedFrom ?? held.since, gridMark(held, tick, last));
-          setting.dt = this.capped(now - held.steppedFrom);
+      const ticksBefore = held.ticks;
+      const steppedBefore = held.stepped;
+      try {
+        if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
+        if (sought) own(voice, held);
+        if (tick === undefined && interval !== undefined && interval > 0 && sought)
+          this.tick(voice, subject, held, interval, to, true);
+        const reducedBatch =
+          tick === undefined &&
+          interval !== undefined &&
+          interval > 0 &&
+          history !== undefined &&
+          !this.projecting
+            ? beginBatches(this, held)
+            : undefined;
+        const missed = frames ? framesBetween(this, held.stepped, to) : none;
+        if (tick === undefined && missed.length > 0) {
+          stepMissed(this, voice, subject, held, missed, reducedBatch, interval);
+          setting.dt = this.capped(to - held.stepped);
+          held.steppedFrom = held.stepped;
         }
-      } else if (still === 0 ? now !== held.stepped : to > held.stepped) {
-        if (still !== 0) setting.dt = this.capped(to - held.stepped);
-        const outerHeldTo = this.heldTo;
-        this.heldTo = heldToFor(this, held);
-        // Met or begun afresh in this frame, it steps again when the frame is played again.
-        const { seq } = this.transport;
-        const outer = this.resends;
-        this.resends = afresh || held.metSeq === seq ? seq : 0;
-        try {
-          this.runStep(voice, subject, held, setting.dt);
-        } finally {
-          this.heldTo = outerHeldTo;
-          this.resends = outer;
+        if (tick !== undefined) {
+          this.tick(voice, subject, held, tick, to, false, missed);
+          const last = missed[missed.length - 1];
+          if (last !== undefined) {
+            // What the read before this one would have left it stepped to.
+            held.steppedFrom = Math.max(held.steppedFrom ?? held.since, gridMark(held, tick, last));
+            setting.dt = this.capped(now - held.steppedFrom);
+          }
+        } else if (still === 0 ? now !== held.stepped : to > held.stepped) {
+          if (still !== 0) setting.dt = this.capped(to - held.stepped);
+          const outerHeldTo = this.heldTo;
+          this.heldTo = heldToFor(this, held);
+          // Met or begun afresh in this frame, it steps again when the frame is played again.
+          const { seq } = this.transport;
+          const outer = this.resends;
+          this.resends = afresh || held.metSeq === seq ? seq : 0;
+          try {
+            this.runStep(voice, subject, held, setting.dt);
+          } finally {
+            this.heldTo = outerHeldTo;
+            this.resends = outer;
+          }
+          held.stepped = to;
+          if (interval !== undefined && interval > 0) {
+            held.ticks = Math.max(held.ticks, dueBy(held, interval, to));
+            if (reducedBatch !== undefined)
+              noteBatch(this, reducedBatch, to, held.ticks, weight, 1);
+          }
         }
-        held.stepped = to;
-        if (interval !== undefined && interval > 0) {
-          held.ticks = Math.max(held.ticks, dueBy(held, interval, to));
-          if (reducedBatch !== undefined) noteBatch(this, reducedBatch, to, held.ticks, weight, 1);
+      } catch (error) {
+        if (
+          history !== undefined &&
+          !this.projecting &&
+          (held.ticks !== ticksBefore || held.stepped !== steppedBefore)
+        ) {
+          try {
+            remember(this, voice, subject, held);
+          } catch {
+            // The step's failure belongs to this read.
+          }
         }
+        throw error;
       }
     } else if (sought) own(voice, held);
   }
@@ -366,7 +386,7 @@ export function contribution<I, O>(
   }
   if (reading.kept !== keptBefore) stateful(this, voice, subject);
   if (delta === null) {
-    if (outside && voice.out?.rest && !this.stop && !voice.bound?.finding)
+    if (outside && voice.out?.rest && !this.stop)
       return settleAtRest(this, voice, held, now, this.seq);
     if (!member) {
       this.w = 0;
@@ -455,7 +475,7 @@ export function keyed<I, O>(
     held.phase,
     nested ? {} : (held.delta ?? {}),
     base,
-    voice.lerps as never,
+    voice.lerpCalls as never,
     // Only its first pass leaves the subject; a loop's later ones start on their own curve.
     slope,
     voice.intos,
@@ -877,14 +897,14 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
   if (host.pullTrail !== null)
     for (const f of host.pullTrail.frames(subject, true)) all.push({ ...f, whole: false });
   if (speed) {
-    // Filter pull channels before combining a frame, so a separate whole probe can still supply
-    // speed when that frame's pull is ineligible. Neither source changes the retarget's base.
+    // What only a pull read gives a speed where the subject was read in both of the latest pull
+    // frames, by a pull or a probe. What a probe read stands whichever of the two came last.
+    // Neither changes the retarget's base.
     for (const key of mix.names) {
-      const pulled = (sample: Sample): boolean =>
-        Object.hasOwn(sample.pose, key) && (!sample.whole || sample.orders?.has(key) === true);
+      const pulled = (sample: Sample): boolean => !sample.whole && Object.hasOwn(sample.pose, key);
       const hasValue = (at: number) =>
         all.some((sample) => {
-          if (sample.at !== at || !pulled(sample)) return false;
+          if (sample.at !== at) return false;
           const value = sample.pose[key];
           return typeof value === 'number' || Array.isArray(value);
         });
@@ -916,11 +936,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     for (const key of mix.names) {
       let order = -Infinity;
       for (const sample of samples) {
-        if (
-          (!sample.whole || (speed && sample.orders?.has(key))) &&
-          !Object.hasOwn(sample.pose, key)
-        )
-          continue;
+        if (!sample.whole && !Object.hasOwn(sample.pose, key)) continue;
         whole ||= sample.whole;
         const read = sample.orders?.get(key) ?? sample.order ?? 0;
         if (read <= order) continue;
@@ -1031,7 +1047,7 @@ function stepBetween(channel: Channel<unknown>, a: number, b: number): number {
   if (turn !== undefined) return shortWay(b - a, turn);
   const lerp = channel.lerp;
   if (lerp === undefined || endsKept(lerp)) return b - a;
-  const far = lerp(a, b, 1);
+  const far = lerp.call(channel, a, b, 1);
   return typeof far === 'number' && Number.isFinite(far) ? far - a : b - a;
 }
 

@@ -1,0 +1,445 @@
+{
+ "run": 917,
+ "areas": [
+  {
+   "area": "core.mix.debug.drivercheck",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "001a909bf96ac461c88c4d26b3f2fff743222107",
+     "defects": [
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/driver-replay.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts",
+        "src/engine/mix/debug/driver-replay.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/drivercheck.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/driver-run.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/driver-run.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/driver-run.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/driver-run.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": true,
+       "files": [
+        "src/engine/mix/debug/baseline.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/host-equal.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/outputs.ts"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/outputs.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Branch comparison included discarded scene calls (scour) | fixed ea7a7836b",
+       "sha": "ea7a7836b"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Replay stayed paused after reversing across taped calls (scour) | fixed 4c7d84b65",
+       "sha": "4c7d84b65"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Pause comparison continued after the scene resumed (scour) | fixed 9ed03b1a2",
+       "sha": "9ed03b1a2"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Rebase comparison missed an extra rolling-log entry (scour) | fixed d9d24e51c",
+       "sha": "d9d24e51c"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Explicit seeks left discarded frames in the replay line (scour) | fixed 06a6b2c10",
+       "sha": "06a6b2c10"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Size bounds went unchecked on shared and paused runs (scour) | fixed 690bb9135",
+       "sha": "690bb9135"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] A shared-only size could omit its limit (scour) | fixed 690bb9135",
+       "sha": "690bb9135"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Ordinary-history runs skipped size checks (scour) | fixed 690bb9135",
+       "sha": "690bb9135"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Prefix reuse merged independent references (scour) | fixed 63d074571",
+       "sha": "63d074571"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Cyclic prefixes pointed to an earlier log (scour) | fixed 63d074571",
+       "sha": "63d074571"
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Map and Set logs lost prefix sharing (scour) | fixed 63d074571",
+       "sha": "63d074571"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Date diagnostics hid differing timestamps (scour) | fixed de9320ea9",
+       "sha": "de9320ea9"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] Collection diagnostics hid differing entries (scour) | fixed de9320ea9",
+       "sha": "de9320ea9"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Fallback snapshots lost sharing through Error causes (scour) | fixed b73a577b3",
+       "sha": "b73a577b3"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour917-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.125004496,
+     "minutes": 14.718638666666667
+    }
+   ]
+  },
+  {
+   "area": "core.mix.debug.clone",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "001a909bf96ac461c88c4d26b3f2fff743222107",
+     "defects": [
+      {
+       "id": "D141",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D139",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/watch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D141",
+       "verdict": "fixed",
+       "line": "[D141] Nested sync delivered a sibling watcher’s frame early (scour) | fixed d1e86303a",
+       "sha": "d1e86303a"
+      },
+      {
+       "id": "D139",
+       "verdict": "fixed",
+       "line": "[D139] Channel copies could mutate a mix during inspection (scour) | fixed 43e3e2f4d",
+       "sha": "43e3e2f4d"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour917-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.160714928,
+     "minutes": 2.1026626666666663
+    }
+   ]
+  },
+  {
+   "area": "core.mix.debug.tap",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "001a909bf96ac461c88c4d26b3f2fff743222107",
+     "defects": [
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D113",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D114",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/frame.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] A held step skipped playback under a forward drive (scour) | fixed 62e85ff28",
+       "sha": "62e85ff28"
+      },
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] A held step sought past an unfinished rebase gap (scour) | fixed 62e85ff28",
+       "sha": "62e85ff28"
+      },
+      {
+       "id": "D113",
+       "verdict": "fixed",
+       "line": "[D113] A held step blocked history-free projections (scour) | fixed 543591405",
+       "sha": "543591405"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Releasing a paused hold left transport listeners asleep (scour) | fixed dfedea00f",
+       "sha": "dfedea00f"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Releasing a running hold left mix tickers on stale deadlines (scour) | fixed dfedea00f",
+       "sha": "dfedea00f"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] The opening flush delivered newly created sibling frames (scour) | fixed a433374a1",
+       "sha": "a433374a1"
+      },
+      {
+       "id": "D114",
+       "verdict": "fixed",
+       "line": "[D114] Sibling syncs reopened dropped-mix visits (scour) | fixed d5a0aa725",
+       "sha": "d5a0aa725"
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Release callbacks used retired hold deadlines (scour) | fixed ae4fefa39",
+       "sha": "ae4fefa39"
+      },
+      {
+       "id": "D109",
+       "verdict": "fixed",
+       "line": "[D109] Cross-mix reads lost their watcher origin (scour) | fixed f1c91974c",
+       "sha": "f1c91974c"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour917-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 507,
+       "total": 507
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.723217176,
+     "minutes": 9.461981999999999
+    }
+   ]
+  }
+ ],
+ "commit": "001a909bf96ac461c88c4d26b3f2fff743222107",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T16:59:56.904Z",
+ "landing": "left out: scour917-group-b1 is not in main; red: batch/2026-12-29-scour917 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-29-scour917; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-917",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 508,
+     "total": 508
+    }
+   },
+   "costUsd": 0.36731299999999995,
+   "at": "2026-12-29T17:47:43.270Z"
+  }
+ ]
+}

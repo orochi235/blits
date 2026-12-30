@@ -2,11 +2,7 @@
  "area": "core.testing",
  "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
  "files": [
-  "src/refuse.ts",
-  "src/shared.ts",
-  "src/testing.ts",
-  "src/testing/deep.ts",
-  "src/warn.ts"
+  "src/testing.ts"
  ],
  "occasions": [
   {
@@ -107,6 +103,66 @@
    "at": "2026-12-11T19:50:40.376Z",
    "matcher": "claude-opus-5-5",
    "findings": 10
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.38136780000000003,
+   "minutes": 2.3475333333333332,
+   "at": "2026-12-27T09:01:37.197Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.40300440000000004,
+   "minutes": 2.2248166666666664,
+   "at": "2026-12-27T09:03:53.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3527612,
+   "minutes": 2.1193166666666667,
+   "at": "2026-12-27T09:06:02.766Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.36172760000000004,
+   "minutes": 1.9357166666666665,
+   "at": "2026-12-27T09:08:00.852Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.43024169999999995,
+   "minutes": 2.70325,
+   "at": "2026-12-27T09:10:46.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -217,6 +273,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D1"
    }
   },
   {
@@ -245,6 +305,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D2"
    }
   },
   {
@@ -272,6 +336,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D3"
    }
   },
   {
@@ -299,6 +367,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D4"
    }
   },
   {
@@ -327,6 +399,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D5"
    }
   },
   {
@@ -355,6 +431,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D6"
    }
   },
   {
@@ -383,6 +463,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D7"
    }
   },
   {
@@ -411,6 +495,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D8"
    }
   },
   {
@@ -439,6 +527,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D9"
    }
   },
   {
@@ -469,6 +561,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D10"
    }
   },
   {
@@ -497,6 +593,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D11"
    }
   },
   {
@@ -524,6 +624,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D12"
    }
   },
   {
@@ -1297,6 +1401,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D13"
    }
   },
   {
@@ -1340,7 +1448,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D14"
+   }
   },
   {
    "id": "D41",
@@ -1380,7 +1492,11 @@
      ]
     }
    },
-   "firstOccasion": 2
+   "firstOccasion": 2,
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D15"
+   }
   },
   {
    "id": "D42",
@@ -1496,6 +1612,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D16"
    }
   },
   {
@@ -1649,6 +1769,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D17"
    }
   },
   {
@@ -1674,6 +1798,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D18"
    }
   },
   {
@@ -1725,6 +1853,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D19"
    }
   },
   {
@@ -1824,6 +1956,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D20"
    }
   },
   {
@@ -1848,6 +1984,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D21"
    }
   },
   {
@@ -1895,6 +2035,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D22"
    }
   },
   {
@@ -1941,6 +2085,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D23"
    }
   },
   {
@@ -2115,6 +2263,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D24"
    }
   },
   {
@@ -2196,6 +2348,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D25"
    }
   },
   {
@@ -2215,6 +2371,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D26"
    }
   },
   {
@@ -2240,7 +2400,11 @@
    "fix": [
     "src/testing/deep.ts",
     "src/testing.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D27"
+   }
   },
   {
    "id": "D78",
@@ -2335,6 +2499,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D28"
    }
   },
   {
@@ -2373,6 +2541,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D29"
    }
   },
   {
@@ -2402,6 +2574,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D164"
    }
   },
   {
@@ -2543,6 +2719,10 @@
      8,
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D30"
    }
   },
   {
@@ -2575,7 +2755,11 @@
    },
    "fix": [
     "src/testing/deep.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D31"
+   }
   },
   {
    "id": "D92",
@@ -2605,7 +2789,11 @@
    },
    "fix": [
     "src/testing/deep.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D32"
+   }
   },
   {
    "id": "D93",
@@ -2703,6 +2891,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D33"
    }
   },
   {
@@ -2801,6 +2993,10 @@
      6,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D34"
    }
   },
   {
@@ -2923,6 +3119,10 @@
      10,
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D35"
    }
   },
   {
@@ -2944,6 +3144,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D36"
    }
   },
   {
@@ -3009,6 +3213,10 @@
      7,
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D37"
    }
   },
   {
@@ -3115,6 +3323,10 @@
      9,
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D38"
    }
   },
   {
@@ -3199,6 +3411,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D165"
    }
   },
   {
@@ -3239,6 +3455,10 @@
     "sightings": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.fling",
+    "id": "D39"
    }
   },
   {
@@ -3258,6 +3478,1065 @@
     "id": "D124",
     "sightings": [
      11
+    ]
+   }
+  },
+  {
+   "id": "D123",
+   "claim": "Anchored show cues can change length after starting",
+   "where": "src/show.ts:156 (playKind)",
+   "severity": "medium",
+   "scenario": "Cue B starts 500 ms before A ends and has length 600. After B starts, explicitly fade A so its end moves earlier → B's started placement stays fixed while its end anchor follows A's new end, so B fades before its promised 600 ms have passed.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "the derived end resolves the target independently of the fixed start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D18",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D166"
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "Structurally invalid show lengths are checked after earlier factories run",
+   "where": "src/show.ts:77 (voicesOf), src/show.ts:220 (play)",
+   "severity": "medium",
+   "scenario": "Play a show with a valid first cue whose factory advances a sequence counter and a later cue with length: -1 (or an arc piece with that length) → the first factory runs and its voice is cued before the length error, so dropping the owner cannot undo the factory's counter advance. The preflight should catch the invalid length before cueing anything.",
+   "size": "function",
+   "cause": "explicit length validation runs during factory evaluation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D19",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D167"
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "An empty arc cue can create an open owner that never plays",
+   "where": "src/show.ts:124 (check)",
+   "severity": "medium",
+   "scenario": "Play a show containing { active: [], hold: 'open' } → preflight accepts the empty array as a part, then playArc treats it as absent and creates an open arc with no children. It stays until released or stopped, while omitting the empty array rejects the same partless cue.",
+   "size": "function",
+   "cause": "preflight and playback disagree about empty parts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D20",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D168"
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Bare show anchors miss named cues when a kind supplies a score",
+   "where": "src/show.ts:159 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns { patch, score: 'music' } for a cue named intro, then a cue from an unscored kind starts at { after: 'intro' }. play passes the score through on the first voice, and bare queries only match on the asker's own score. The second cue stays pending even though intro is a sibling in the same show.",
+   "size": "function",
+   "cause": "show-local anchors inherit the underlying score filter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D23",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D169"
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "The lean entry can retain lane code in a tree-shaken bundle.",
+   "where": "src/lean.ts:1 (mix)",
+   "severity": "medium",
+   "scenario": "A host bundles the README lean import with a bundler that preserves top-level side effects within used modules. The lean mix needs made from mixer.js, which imports Lanes. The Lanes module installs its methods with top-level Object.defineProperty calls on Lanes.prototype, retaining the lane class and the installed method implementations even when the stock mixer export is unused.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "lean and stock engine share a module with a side-effectful lanes dependency",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D28",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D170"
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "onWake can observe a show before any of its cues are installed.",
+   "where": "src/show.ts:228 (play)",
+   "severity": "medium",
+   "scenario": "On an idle mix, a host subscribes to onWake and reads voices synchronously to update its inspector. mix.owns can wake it with only the show owner installed, before play creates its cues. The mix can remain marked stirred throughout the later cue calls, so the listener receives no complete view of the show from that host call.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "composite show creation exposes individual wake notifications",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D29",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D171"
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "A missing kind can pass preflight through the object prototype",
+   "where": "src/show.ts:108 (check)",
+   "severity": "medium",
+   "scenario": "Pass a normal kinds object and a show with a valid first cue followed by kind \"toString\" or \"constructor\", neither registered. Preflight accepts the inherited function, allowing the first cue to be created before playback fails with an unrelated patch error. The missing kind should be rejected before anything is cued.",
+   "size": "line",
+   "cause": "kind membership includes inherited Object members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D172"
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "Numeric ends before a cue's start throw instead of making it an instant",
+   "where": "src/show.ts:144 (playKind)",
+   "severity": "low",
+   "scenario": "Play a kind cue with start 100 and end 50. The negative inferred length throws before the factory runs. Keep the same effective times but use an anchor for end, and the cue reaches the placement resolver and becomes the documented zero-length instant.",
+   "size": "line",
+   "cause": "numeric placement end treated as an explicit negative length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D11",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D173"
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "Large shows can fail while computing the longest fade",
+   "where": "src/show.ts:218 (play)",
+   "severity": "low",
+   "scenario": "Play a generated show of 200,000 valid short cues with no owner fade override. Spreading all cue fade lengths as arguments to Math.max can exceed the JS engine's argument limit and throw before scheduling any cue. The maximum only needs a running scan.",
+   "size": "line",
+   "cause": "argument spread over an unbounded cue array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D12",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D174"
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "A length after an any anchor can skip its fade-out",
+   "where": "src/show.ts:44 (shifted)",
+   "severity": "medium",
+   "scenario": "Start a cue on any of two start marks. One occurs at 100 ms and the other is still pending. Give the cue length 200 and fade.out 50. Its start resolves at 100, but the shifted any for its end stays unresolved until 300 because one alternative is still pending. On a sync at 275 the cue is still at full weight instead of halfway through its fade.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/types/place.ts"
+   ],
+   "size": "design",
+   "cause": "offsetting any members postpones when the join becomes known",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D13",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D175"
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "The show API types omit release from the returned arc handle.",
+   "where": "src/show.ts:173 (playArc)",
+   "severity": "medium",
+   "scenario": "Play an arc cue with hold: \"open\" and call release on the corresponding entry in play(...).cues. The object has release at runtime, but both playArc and the public ShowHandle.cues type expose only Handle, so the documented use requires a cast to compile.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "function",
+   "cause": "arc handle narrowed to base handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D26",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D176"
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "An empty arc part can cut off the preceding piece.",
+   "where": "src/show.ts:174 (playArc)",
+   "severity": "medium",
+   "scenario": "Build a show with an enter piece, hold: 1000 and active: [] because no active layers are enabled → the empty array reaches mix.arc as a present part, so the enter piece's segment ends at the start of the hold and nothing supplies the held pose. Omitting the empty part lets the enter pose hold through that interval.",
+   "size": "function",
+   "cause": "an empty piece list is forwarded as a present part",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core",
+     "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+     "id": "D34",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D177"
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "Cue ease makes endless patches fail to play",
+   "where": "src/show.ts:65 (eased)",
+   "severity": "medium",
+   "scenario": "A show adds ease to a cue whose kind returns an Infinity-duration patch, the endless form used in test/engine/voice/handle.test.ts. Its phase always reads 0. play nevertheless supplies a curve-only remap, and remapFor rejects the implicit [0, Infinity] window. A phase-less patch should play unchanged when given ease without a window.",
+   "size": "line",
+   "cause": "phase detection treats an infinite duration as a finite pass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D56",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D178"
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "A layered show cue can retain several voices bearing the cue's name",
+   "where": "src/show.ts:183 (playKind)",
+   "severity": "medium",
+   "scenario": "The named cue \"glow\" layers two factory voices that already carry the name \"glow\", for example when layering copies of a base spec. play overwrites the first name and leaves the second intact. marks then sees two named starts and anchors can select a helper voice's timing. The show documentation promises only the first voice carries the cue's name.",
+   "size": "line",
+   "cause": "applying the cue name to the first voice leaves matching names on later voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D57",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D179"
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "A kind voice can declare replaces though play always gives it a forbidden anchor",
+   "where": "src/show.ts:182 (playKind)",
+   "severity": "medium",
+   "scenario": "A factory returns a fresh spring with explicit subjects and replaces: 'drag', which KindVoice accepts. Even a cue at time 0 gets an anchor, so the stock mix always throws that replaces needs to start at its cue without an anchor. The factory type should exclude this option if show playback cannot honor it.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "kind cue factory inherits options that require immediate unanchored placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D58",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D180"
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "play rejects an explicitly undefined score from a typed kind factory",
+   "where": "src/show.ts:87 (voicesOf)",
+   "severity": "low",
+   "scenario": "A factory uses a shared voice-building helper, spreads its result and clears score with score: undefined to leave routing to the show. This typechecks as KindVoice under the repository's TypeScript configuration. play still throws that the kind supplied a score, even though the value gives it no score override.",
+   "size": "line",
+   "cause": "presence check conflates an undefined option with an override",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D59",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D181"
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "The show handle offers fade options that its owner cannot accept",
+   "where": "src/show.ts:236 (play)",
+   "severity": "low",
+   "scenario": "A host uses the returned handle to fade only one subject with handle.fade({ subject: row, over: 100 }). This typechecks because ShowHandle extends Handle. The runtime handle is an owner, whose fade contract excludes subject and deadline. The show return type should expose the owner contract.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "line",
+   "cause": "ShowHandle inherits the ordinary voice handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D66",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D182"
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "play throws after it has already scheduled a show when the engine's handles are non-extensible",
+   "where": "src/show.ts:269 (play)",
+   "severity": "medium",
+   "scenario": "A custom Engine delegates to the stock mix and returns a non-extensible owner handle, for example a frozen façade whose methods delegate to the underlying owner. Such a handle supports the entire OwnerHandle contract. play cues the show successfully, then Object.assign throws while attaching cues outside the cleanup block, leaving the show running without returning its handle.",
+   "size": "function",
+   "cause": "play adds a property to an engine-owned handle after the cleanup boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D67",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D183"
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "Preflight lets typed show cues set timing fields that exclude each other",
+   "where": "src/show.ts:137 (check)",
+   "severity": "low",
+   "scenario": "A typed editor keeps a cue's length while switching to an end marker, or sets freeze to after while retaining an end marker. Both cue objects typecheck as KindCue, then play refuses the entire show. The declared cue variants can express the same timing exclusivity that play checks.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "incompatible timing fields are independently optional",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D68",
+    "sightings": [
+     5,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D184"
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "A show-wide freeze-after leaves the generated cue ends unchanged",
+   "where": "src/show.ts:172 (playKind)",
+   "severity": "medium",
+   "scenario": "A host places a 100 ms kind cue in a show and calls play with the documented OwnerSpec option freeze: 'after', leaving the cue's own freeze unset so it inherits. play still adds an end at 100 ms because it checks only cue.freeze. The scheduled out removes the voice where the same freeze written directly on the cue would keep its last frame until the show stops.",
+   "size": "function",
+   "cause": "generated cue placement ignores inherited freeze",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D69",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D185"
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "A named layered show cue drops the first layer's distinct name",
+   "where": "src/show.ts:217 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns two layers named \"fill\" and \"rim\", and the cue is named \"intro\". The synthetic boundary provides \"intro\", but only \"rim\" keeps its layer name. A later cue anchored to \"fill\" waits indefinitely. A distinct layer name can coexist with the cue boundary, as \"rim\" already does.",
+   "size": "line",
+   "cause": "unconditional name deletion on the first layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D102",
+    "sightings": [
+     6,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D186"
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "A motion ignores the show's length when its cue explicitly freezes after",
+   "where": "src/show.ts:208 (playKind)",
+   "severity": "medium",
+   "scenario": "Give a show cue length 100 and freeze: 'after' and have its kind return a 500 ms tween, ignoring the factory length as a reusable kind can. The show removes the placement end, but Voice ignores freeze for motions. The tween keeps contributing past 100 ms. Motion voices should retain the length limit, as they already do when the same freeze is inherited from the show owner.",
+   "size": "line",
+   "cause": "explicit freeze strips the end even on a motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D103",
+    "sightings": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D187"
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "A named layered cue reports itself fully faded in as soon as it starts",
+   "where": "src/show.ts:230 (playKind)",
+   "severity": "medium",
+   "scenario": "Give a named cue \"intro\" two layers and fade.in 100. An anchor of { of: 'intro', mark: 'in' } starts the next cue at intro's start while both real layers are still fading in. A single-layer intro with the same fade correctly starts the next cue 100 ms later.",
+   "size": "function",
+   "cause": "the named boundary has no relation to the layers' fade-in marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D105",
+    "sightings": [
+     6,
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D188"
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "A named kind cue loses its custom marks when the factory adds a layer",
+   "where": "src/show.ts:213 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns a voice with a custom halfway mark and a second cue starts at { of: 'intro', mark: 'halfway' }. This works with a single voice. When the kind adds a second visual layer, the named intro becomes a synthetic boundary without the first voice's marks. The second cue stays pending even though the original layer still reaches halfway.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "layered name resolves to a marker without layer-defined marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D111",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D189"
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "A kind cue whose arc fields are explicitly undefined fails runtime validation",
+   "where": "src/show.ts:116 (known)",
+   "severity": "low",
+   "scenario": "A typed `KindCue` assembled as `{ kind: 'intro', enter: undefined }` is accepted by the repository’s TypeScript configuration and serializes to `{\"kind\":\"intro\"}`. Playing the object throws over `enter`, while playing its JSON round-trip succeeds.",
+   "size": "function",
+   "cause": "key validation treats undefined optional fields as supplied",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D113",
+    "sightings": [
+     8,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.index",
+    "id": "D190"
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "The checker skips live reads during the step warmup",
+   "where": "src/testing.ts:230 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Check a 100 ms function patch with a step hook and an `at` that throws on its initial read, or one whose first `at` initializes a per-record `setting.keep` cache that its step reads. With the default steps, the checker substitutes empty deltas until the later sampled pass. The initial throw goes unreported, and the steps run without the initialization they would have seen in live play.",
+   "size": "function",
+   "cause": "warmup probes bypass the original callback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-runs.test.ts",
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D149",
+   "claim": "State and step hooks on a keys patch escape the checker",
+   "where": "src/testing.ts:247 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Spread a `keys()` patch and add a typed `state: () => ({ n: 0 })` and `step: (state: { n: number }) => { state.n++; }`, along with a clone that incorrectly drops the final count. Live play runs those hooks before reading the built keys. The checker cues the original patch, skips the warmup loop, and checks cloning against its own untouched `undefined` placeholder. A clone that tolerates that placeholder passes despite dropping live state.",
+   "size": "function",
+   "cause": "the built-keys branch bypasses hook instrumentation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-runs.test.ts",
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D150",
+   "claim": "A different result from the second clone can pass",
+   "where": "src/testing.ts:532 (checkClone)",
+   "severity": "medium",
+   "scenario": "A clone reads a counter, returns a fresh correct copy on odd calls, and returns a fresh copy with `n: 0` on even calls for state `{ n: 7 }`. Without pack hooks the checker compares only the first value and checks the second only for storage shared with the first. The even calls lose state in real reads and the checker returns no diagnostic.",
+   "size": "function",
+   "cause": "second clone result is only checked for sharing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-deep.test.ts",
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D151",
+   "claim": "Debug registry settings change the result of a patch check",
+   "where": "src/testing.ts:255 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Install a debug registry default history with a store, then check a stateful patch with plain state and no pack hooks. The checker's temporary mix inherits the store and cue refuses the patch. The same check without the registry setting succeeds, even though the patch, subject and options are identical and the patch is valid in a mix without a store.",
+   "size": "line",
+   "cause": "diagnostic mixes are listed in the debug registry by default",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     14
+    ]
+   },
+   "fix": [
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D152",
+   "claim": "Repeated objects can hide a changed field in packed data",
+   "where": "src/testing.ts:477 (matchesPacked)",
+   "severity": "medium",
+   "scenario": "Pack a class's private count as `{ left: point, right: point }`, where `point = { n: count }`, and separately implement unpack to restore the count from the right branch. A broken clone can produce a class instance whose packed right branch has the correct count but whose packed left branch has the wrong count. The comparison pops right first and marks the original point visited, then skips the left comparison entirely. The checker misses the clone's different packed data, even though both baseline encodings agreed on the left count.",
+   "size": "function",
+   "cause": "cycle detection keys on only one of the three objects",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-deep.test.ts",
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D153",
+   "claim": "Initial-state clones skip the packed-data check",
+   "where": "src/testing.ts:388 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch starts a class instance with a private counter at 7, and its first step resets the counter to 0. Its clone always constructs a counter at 0, while its pack and unpack correctly preserve the count. With positive steps, the packed clone check sees only the stepped counter at 0. The separate initial-state check gives the clone checker no pack hook, so the lost initial count passes even though a read can copy the record before its first step. Checking the same patch with zero steps exposes the defect.",
+   "size": "function",
+   "cause": "initial clone check omits the independent packed baseline",
+   "confidence": "sure",
+   "recurs": "D104",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-deep.test.ts",
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D154",
+   "claim": "Packed clone checks can blame correct clones for distinct initial states",
+   "where": "src/testing.ts:505 (checkClone)",
+   "severity": "medium",
+   "scenario": "A state factory gives each new record a distinct private ID. Both clone and pack preserve the ID, and unpack restores it. The independent baseline record gets a different ID but compares equal through public fields. The checker treats that baseline's stable packed ID as the expected ID of the live record and its clone, falsely claiming the clone mutated the live state and produced different packed data.",
+   "size": "design",
+   "cause": "visible equality is used to infer equal packed baselines",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-deep.test.ts"
+   ]
+  },
+  {
+   "id": "D155",
+   "claim": "A per-record nested keep owner makes a deterministic step look nondeterministic",
+   "where": "src/testing.ts:413 (keepOwners)",
+   "severity": "medium",
+   "scenario": "A state factory creates `{ cache: {} }` and each step increments `setting.keep(state.cache, () => ({ n: 0 })).n`. Both runs start with equal state and end with equal kept counts. The checker treats their corresponding cache owners as unequal identities and reports that the step landed somewhere else. The same keyed-cache pattern passes when the owner is the state object itself.",
+   "size": "design",
+   "cause": "only the root state owner is normalized across fresh records",
+   "confidence": "sure",
+   "recurs": "D108",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13,
+     14
+    ]
+   },
+   "fix": [
+    "test/values/motion/testing-runs.test.ts",
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D156",
+   "claim": "Packed comparison lets a stable empty packed object disappear without a diagnostic",
+   "where": "src/testing.ts:478 (matchesPacked)",
+   "severity": "medium",
+   "scenario": "A class has a private optional settings object. The pack hook returns that object directly, and the unpack hook mistakenly restores undefined where the original held an empty object. Public state compares equal. Both original encodings are empty objects, so the packed comparison iterates zero keys and accepts the repacked undefined even though the presence of settings was stable.",
+   "size": "function",
+   "cause": "stable plain object shape never checked",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D157",
+   "claim": "Packed comparison accepts a change from an object to an array",
+   "where": "src/testing.ts:480 (matchesPacked)",
+   "severity": "medium",
+   "scenario": "A patch's state is an instance with a private boolean. It packs true as {} and false as [], and a faulty unpack() always returns a fresh instance with false. The snapshots compare equal because the field is private, and matchesPacked accepts [] against two stable {} encodings because it checks the kind only when both baseline values are arrays. The checker misses the data loss even though pack makes the value observable.",
+   "size": "function",
+   "cause": "stable container kind is not compared",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "src/testing.ts"
+   ]
+  },
+  {
+   "id": "D158",
+   "claim": "The checker can refuse a class-backed patch that the mix accepts",
+   "where": "src/testing.ts:252 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A hand-written Patch class stores its duration in a private field and exposes it with get duration(). The original patch cues normally. checkPatch reads its duration correctly at first, then cues an Object.create(patch, watched) wrapper. When cue reads the inherited duration getter, the wrapper has no private field and the checker reports a cue error.",
+   "size": "function",
+   "cause": "the instrumentation wrapper changes accessor receivers",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D159",
+   "claim": "The inferred kit drops channels declared by a copied wave",
+   "where": "src/testing.ts:402 (openKit)",
+   "severity": "low",
+   "scenario": "Copy a wave authored without a kit and set the copy's wave to an options object with the same depth channels and a kit containing a channel with a nonzero rest, as the Patch.wave docs allow. checkPatch(copy, { subject }) installs an open channel in the test mix even though wave.kit specifies the channel. The wrapped patch still samples using that wave kit, but the checker never folds it through the channel the patch requires. Checking the copy with its wave kit explicitly uses that channel.",
+   "size": "function",
+   "cause": "inferred channels ignore the wave plan",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D160",
+   "claim": "A patch with a required host can be checked without one",
+   "where": "src/testing.ts:63 (CheckOptions)",
+   "severity": "low",
+   "scenario": "A Patch whose H is { gain: number } reads setting.host.gain. Calling checkPatch(p, { subject }) typechecks, and the checker casts undefined to H and hands it to the callback. The valid callback is then reported as throwing. A required host field, like the one enforced by setting(), would catch the missing test input at the call site.",
+   "size": "design",
+   "cause": "CheckOptions marks host optional for every H",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D161",
+   "claim": "Packed validation misses private data added by unpack",
+   "where": "src/testing.ts:483 (matchesPacked)",
+   "severity": "medium",
+   "scenario": "A class has a private optional target and packs it as {} when absent or { target: 1 } when present. An unpacker that always sets target to 1 restores the wrong private state for {}. The two baseline encodings have no keys, so comparison accepts the repacked result without inspecting target.",
+   "fix": [
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "function",
+   "cause": "stable fields are checked only in the source-to-result direction",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D162",
+   "claim": "An unstable metadata entry hides stable packed Map entries from the packed comparison",
+   "where": "src/testing.ts:473 (matchesPacked)",
+   "severity": "low",
+   "scenario": "Pack a class's private count in a Map with a count entry and an incrementing capture entry, as in the existing private-state test's object encoding. A broken unpack that resets count passes because the two reference maps differ at capture and the checker skips the whole map, including its stable count.",
+   "fix": [
+    "test/values/motion/testing-deep.test.ts"
+   ],
+   "size": "function",
+   "cause": "stability is all-or-nothing for maps",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
     ]
    }
   }
@@ -3300,9 +4579,112 @@
     "findings": 16
    }
   ],
-  "after": 3
+  "after": 3,
+  "earlier": [
+   {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.334124,
+      "minutes": 2.4420333333333337,
+      "at": "2026-12-07T13:52:17.076Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 20
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2647288,
+      "minutes": 2.297216666666667,
+      "at": "2026-12-07T13:54:35.887Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 17
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4652572,
+      "minutes": 3.5143666666666666,
+      "at": "2026-12-07T13:58:07.307Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 22
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.602595,
+      "minutes": 3.47175,
+      "at": "2026-12-09T01:44:00.500Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 15
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.4921654,
+      "minutes": 2.7852,
+      "at": "2026-12-09T01:46:48.598Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 10
+     }
+    ],
+    "after": 5
+   },
+   {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3054072,
+      "minutes": 2.4853833333333335,
+      "at": "2026-12-07T02:37:31.836Z",
+      "findings": 22
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.32273560000000007,
+      "minutes": 2.8266833333333334,
+      "at": "2026-12-07T02:40:22.443Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 21
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.2772076,
+      "minutes": 2.1099666666666668,
+      "at": "2026-12-07T02:42:30.412Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 19
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "reviewAt": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
+ "reviewAt": "c383ba1ebfff8e8ae8b69fc681789506f5e9520c",
  "fixMoves": [
   {
    "run": 324,
@@ -3317,6 +4699,13 @@
    "from": "67a499293fb59da02d606c2e5232d703420599a0",
    "to": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
    "changed": true
+  },
+  {
+   "run": 386,
+   "after": 9,
+   "from": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
+   "to": "67e0941d0b66e9b3e8358d1706f62c0fe832d015",
+   "changed": true
   }
  ],
  "lines": 795,
@@ -3330,6 +4719,42 @@
    "from": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
    "to": "68cfc7efde18e22cb32a4fce6ba4ef3a88f67121",
    "changed": false
+  },
+  {
+   "id": "D86",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "67e0941d0b66e9b3e8358d1706f62c0fe832d015",
+   "to": "f2276204a18e5e221e4b2d99ed90d9729309b33f",
+   "changed": false
+  },
+  {
+   "id": "D90",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 9,
+   "from": "f2276204a18e5e221e4b2d99ed90d9729309b33f",
+   "to": "f2276204a18e5e221e4b2d99ed90d9729309b33f",
+   "changed": false
+  },
+  {
+   "id": "D92",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 9,
+   "from": "f2276204a18e5e221e4b2d99ed90d9729309b33f",
+   "to": "f2276204a18e5e221e4b2d99ed90d9729309b33f",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 9,
+   "from": "f2276204a18e5e221e4b2d99ed90d9729309b33f",
+   "to": "c383ba1ebfff8e8ae8b69fc681789506f5e9520c",
+   "kept": 0.691,
+   "lost": 4
   }
  ]
 }

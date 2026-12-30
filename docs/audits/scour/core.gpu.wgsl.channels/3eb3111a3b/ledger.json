@@ -97,6 +97,90 @@
    "at": "2026-12-23T01:11:52.297Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6218357999999999,
+   "minutes": 3.8754166666666667,
+   "at": "2026-12-27T07:26:24.832Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4981919,
+   "minutes": 2.5446,
+   "at": "2026-12-27T07:29:01.842Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5364982,
+   "minutes": 3.5100000000000002,
+   "at": "2026-12-27T07:32:36.157Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5717067,
+   "minutes": 2.7604333333333333,
+   "at": "2026-12-27T07:35:25.228Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.49616689999999997,
+   "minutes": 2.412816666666667,
+   "at": "2026-12-27T07:37:52.027Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4791696,
+   "minutes": 2.2476333333333334,
+   "at": "2026-12-27T07:40:11.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4715784,
+   "minutes": 2.4794833333333335,
+   "at": "2026-12-27T07:42:43.678Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -249,6 +333,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D66"
    }
   },
   {
@@ -305,7 +393,11 @@
    "fix": [
     "src/gpu/row-clock.ts",
     "src/gpu/timings.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D67"
+   }
   },
   {
    "id": "D9",
@@ -423,6 +515,10 @@
      4,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D68"
    }
   },
   {
@@ -512,6 +608,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D69"
    }
   },
   {
@@ -589,7 +689,11 @@
      8
     ]
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D70"
+   }
   },
   {
    "id": "D20",
@@ -698,11 +802,13 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    14
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     14
     ]
    }
   },
@@ -974,13 +1080,19 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    8
+    8,
+    9
    ],
    "sources": {
     "codex": [
      5,
-     8
+     8,
+     9
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D71"
    }
   },
   {
@@ -1021,6 +1133,276 @@
    "sources": {
     "codex": [
      6
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D72"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A role can blend opposite angles to a result 180 degrees off when close weights pack to a tie",
+   "where": "src/gpu/wgsl/channels.ts:153 (blits_role_turn)",
+   "severity": "medium",
+   "scenario": "Give two constant keys voices in the same angle role values 0° and 180° and weights 0.49999999 and 0.5 respectively. Such a pair can stay at these weights or pass through them during a handoff. The CPU sees the 180° member as heavier and chooses the arc through +90°. Both weights pack to 0.5, so the shader takes its equal-weight branch and chooses −90°. The keys eligibility check tests equal and distinctly unequal weights with the original weights still distinguishable. All three of those comparisons agree for these stops, so it stages this pair.",
+   "fix": [
+    "src/gpu/facing.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "antipode eligibility does not account for rounding the member weights",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Folded color stops bypass the antipode protection for ink roles",
+   "where": "src/gpu/wgsl/channels.ts:335 (freeTravel)",
+   "severity": "medium",
+   "scenario": "In an `ink(screen())` role, cue two equally weighted constant keys voices. Use the folded additive red pose `[1, 0, 0, -3]` for the first. For the second, use `[L, -a, -b ± 1e-10, 1]` from `[L, a, b] = oklab(0xff0000)`. These are complementary palette variations on opposite sides of the hue antipode. The CPU converts the folded red to opaque OKLab and gives the two variants opposite half arcs. The GPU receives the same packed stops for both variants and gives them the same arc, so at least one stays on the wrong side. The held-keys eligibility check sees the negative blend tag as coverage and treats the folded red as transparent. It misses the opposing hues that the shader compares after `blits_free_as_color`.",
+   "fix": [
+    "src/gpu/facing.ts"
+   ],
+   "size": "function",
+   "cause": "the role eligibility check compares packed color representations before decoding blend tags",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A nearly neutral ink key can send the GPU's OKLCH interpolation through a different hue",
+   "where": "src/gpu/wgsl/lch.ts:41 (blits_lerp_lch)",
+   "severity": "low",
+   "scenario": "Interpolate ink(overlay()) keys from [0.6, 0.000099999999, 0, 1] to [0.6, 0, 0.1, 1]. The CPU sees the first key below GRAY and uses the second key's hue throughout. The first key's chroma rounds to the same f32 as GRAY, so the strict GPU comparison treats it as chromatic and gives the halfway color a hue around pi/4 instead of pi/2. The packed turn sign is zero and cannot restore the CPU's gray-end choice.",
+   "fix": [
+    "src/gpu/runners/keys-pack.ts",
+    "src/gpu/runners/keys.ts"
+   ],
+   "size": "design",
+   "cause": "gray-end classification is recomputed from rounded stop values",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Rebasing a large stagger can give a shader the wrong lag even when that lag fits exactly",
+   "where": "src/gpu/wgsl/timing.ts:196 (blits_take)",
+   "severity": "low",
+   "scenario": "Use a 1 ms looping shaderPatch with named stagger delays of 16,777,217 and 16,777,218 ms and seek past both delays. The anchor is 16,777,217 and the second subject's offset is 1. The shader computes lag by adding 1 to the rounded anchor 16,777,216, which rounds back to 16,777,216. The intended lag of 16,777,218 is exactly representable, and a shader testing lag >= 16,777,218 takes the wrong branch for that subject.",
+   "fix": [
+    "src/gpu/columns.ts",
+    "src/gpu/row-clock.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "the delay anchor and relative offset are rounded before reconstructing lag",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D73"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A slowly interpolated angle flips sides early when folded at partial weight",
+   "where": "src/gpu/wgsl/channels.ts:175 (ruleOf)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms linear keys track on angle() from 179.875° to 180.125° at weight 0.5. At 499.99 ms the CPU interpolates to 179.9999975° and folds to about +90°. The GPU can represent both unwrapped segment stops exactly, but the interpolated f32 value rounds to 180°, so blits_short_way changes it to -180° before weighting and the subject points near -90°. The phase is about 0.00001 short of the crossing, over 100 f32 phase steps, so allowing a one-step timing difference at a jump does not cover this case.",
+   "fix": [
+    "src/gpu/runners/keys.ts",
+    "src/gpu/runners/keys-pack.ts"
+   ],
+   "size": "design",
+   "cause": "angle interpolation drops the side of the half-turn before weighting",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Whole-color lightness comparisons can select the opposite hue for nearly equal-lightness colors",
+   "where": "src/gpu/wgsl/over.ts:43 (WHOLES)",
+   "severity": "low",
+   "scenario": "Lay opaque #7008fc over #0a776c with darkerColor. Their CPU OKLab lightnesses are about 0.5123956513 and 0.5123956691 respectively, so toHex takes the purple layer. With decoded linear RGB supplied to blits_lay, rounding the two blits_lab calculations to f32 can give both the same lightness (about 0.5123956203), making the strict comparison keep the teal base. The lighterColor comparison has the same issue with the base and layer reversed. The inputs are ordinary 8-bit colors held still, and the discrepancy changes the whole color.",
+   "fix": [
+    "src/gpu/wgsl/lab.ts"
+   ],
+   "size": "design",
+   "cause": "whole-color selection compares separately rounded lightness values",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The ordered compositing instructions include a layer past the stack's used entries",
+   "where": "src/gpu/wgsl/over.ts:72 (OVER_WGSL)",
+   "severity": "low",
+   "scenario": "Follow the instruction to lay layers `0..n` for a two-layer-capacity overlay pose whose two slots are both occupied. An inclusive traversal reads a third RGBA tuple past the pose, which can be the start of the next subject's pose in a GPU storage buffer. The header stores a layer count, so traversal ends before layer `n`, as `layStack` in `site/src/live/gpu-grid.ts` does.",
+   "size": "line",
+   "cause": "inclusive range in the public helper's documentation",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/over.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A beginless staggered child can still contribute before its owner opens",
+   "where": "src/gpu/wgsl/timing.ts:72 (blits_clock)",
+   "severity": "medium",
+   "scenario": "Nest an owner starting at 100 ms inside a forward-running owner. Let a named, staggered child run under the inner owner with `rate: -1` and `loop: true`, then seek the outer owner back to 50 ms while keeping its forward rate. The started child can still have a live row. Its clock is now the engine's `-Infinity` sentinel because the inner owner has yet to open at that position. CPU `shownAt` hides a beginless child on that sentinel. The stagger row only sets `NO_CLOCK` on NaN, and the shader's before-start path exempts beginless clocks, so it sends the sentinel into pass arithmetic and returns a visible take. A shader patch writing a constant 1 to a sum channel can therefore contribute while the CPU returns the rest.",
+   "fix": [
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "line",
+   "cause": "missing negative-infinity clock classification for beginless voices",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.wgsl.authored",
+    "id": "D74"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A norm channel can lose a contribution when two stronger voices cancel",
+   "where": "src/gpu/wgsl/channels.ts:251 (EXTREMES.norm)",
+   "severity": "medium",
+   "scenario": "Cue three full-weight constant keys voices in order on `norm({ power: 7 })`, with contributions 1, 0.0625 and -1. This power is already exercised by the GPU twin tests. In the shader the first two fold to exactly 1 because 1 + 0.0625^7 rounds to 1 in f32. The third then cancels the entire pose to 0. The CPU returns about 0.0625, the expected signed norm after +1 and -1 cancel.",
+   "fix": [
+    "src/gpu/kernel.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "rounding the partial norm before stronger signed contributions cancel",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Hard mix turns a component on when the sum is strictly below the threshold",
+   "where": "src/gpu/wgsl/over.ts:32 (AXES.hardMix)",
+   "severity": "low",
+   "scenario": "Use the documented `blits_lay` helper for an opaque gray hard-mix layer of linear intensity `0.4999999701976776` over a linear gray base of `0.5`, as a threshold ramp passes the last f32 step before its midpoint. Both inputs are exactly representable on the GPU. Their sum is below 1, so CPU hard mix returns black, while the shader's threshold allowance returns white in all three channels even before the sum reaches 1.",
+   "size": "design",
+   "cause": "unconditional tolerance at a discontinuous threshold",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/over.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "A moving angle in a role can blend through the opposite side of the circle",
+   "where": "src/gpu/wgsl/channels.ts:147 (blits_role_turn)",
+   "severity": "medium",
+   "scenario": "Give two equal-weight keys voices the same role on angle(). Hold one at 0° and animate the other linearly from 170° to 190° in 1000 ms. At 499.9999 ms the CPU sees 179.999998° and averages toward +90°. The GPU can round the moving value to 180°, wrap it to -180°, and take the exact-antipode cancellation branch, yielding -90°. The eligibility check compares authored stops only, so neither endpoint keeps this role off the GPU.",
+   "fix": [
+    "src/gpu/facing.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "f32 angle quantization changes the role's antipode decision between authored stops",
+   "confidence": "sure",
+   "recurs": "D34",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
@@ -1120,13 +1502,20 @@
   "after": 8
  },
  "lines": 966,
- "reviewAt": "6c71b3c64ffe20d8f18e7f71daaaefa95ac4c7c5",
+ "reviewAt": "281673b44e122138a7619434a1314d3c3258be54",
  "fixMoves": [
   {
    "run": 331,
    "after": 3,
    "from": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
    "to": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+   "changed": true
+  },
+  {
+   "run": 462,
+   "after": 8,
+   "from": "6c71b3c64ffe20d8f18e7f71daaaefa95ac4c7c5",
+   "to": "477aad9fc28be529a90e718e9f98e1f54697c1af",
    "changed": true
   }
  ],
@@ -1137,6 +1526,12 @@
    "to": "6c71b3c64ffe20d8f18e7f71daaaefa95ac4c7c5",
    "kept": 0.701,
    "lost": 2
+  },
+  {
+   "after": 8,
+   "from": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "to": "281673b44e122138a7619434a1314d3c3258be54",
+   "kept": 0.979
   }
  ]
 }

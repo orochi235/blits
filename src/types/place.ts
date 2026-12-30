@@ -23,9 +23,9 @@ export type MarkName = Mark | (string & {});
  * Naming a score looks across owners and mixes on the transport, even when the named score is
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
- * `earliest` or `latest` by the mark's time. `next` counts from the mix time as the asking voice
- * looks, or from its own start where the mix has just passed that while it waited. An earlier mark
- * never answers it, even one history still keeps, as a voice cued now finds. Of departed voices it
+ * `earliest` or `latest` by the mark's time. An open `next` looks from its last placement
+ * sample, or on its first search from the cue or an earlier placed start. The last usable pick
+ * remains a candidate while the edge can move, even when the pick's time changes. Of departed voices it
  * meets those whose mark history still reaches, which a seek back can bring ahead again, and without
  * history those whose mark the mix has yet to pass. Whatever the
  * resolver, a voice that left further back than history reaches, or left at all without history,
@@ -169,7 +169,8 @@ export interface Marked {
 /**
  * An event at a time on a voice's own clock. `book` hands it to a host ahead of time. It plays once
  * per pass the voice plays forward, and not where its clock runs back through it, by its own `rate`
- * or an owner's. It is for the voice and not per subject, so {@link VoiceSpec.stagger | `stagger`}
+ * or an owner's. One that a `seek` puts behind the voice, on the cue or later, is skipped.
+ * It is for the voice and not per subject, so {@link VoiceSpec.stagger | `stagger`}
  * does not spread it.
  *
  * @category score
@@ -235,7 +236,8 @@ export interface BookOptions<E = unknown, I = unknown> {
    * taken again at the same sync if still within the booking window, or later when it comes into
    * range. One the outside clock played is not taken again unless a seek has the mix or the voice reach
    * it again. A take that throws stops neither the sync nor the takes after it,
-   * and its item is not taken again; its error is thrown again on a microtask.
+   * and its item is not taken again; its error is thrown again on a microtask. A booking callback
+   * cannot sync the transport whose booking pass called it.
    */
   // biome-ignore lint/suspicious/noConfusingVoidType: separately typed callbacks can return void.
   take(item: Marked | BookedHit<E, I>, when: number, lateBy: number): Taken | void;

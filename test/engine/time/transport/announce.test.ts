@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum } from '../../../../src/index.js';
+import { memoryStore } from '../../../store.js';
 
 describe('a mark announced on a transport with no mix', () => {
   it('lands at the first sync when announced before it', () => {
@@ -134,6 +135,29 @@ it.each([
   m.sync(host);
   expect(taken).toHaveLength(52);
   expect((m as unknown as { announced: unknown[] }).announced.length).toBeLessThan(3);
+});
+
+it('releases repeated scanned announcements from a store-backed transport', () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { history: { ms: 5, tape, store } });
+  let host = 0;
+  let taken = 0;
+  m.sync(host);
+  m.book({
+    clock: () => host,
+    ahead: 5,
+    late: Infinity,
+    take: () => {
+      taken++;
+    },
+  });
+  for (let i = 0; i < 50; i++) {
+    m.announce('beat');
+    host += 20;
+    m.sync(host);
+  }
+  expect(taken).toBe(50);
+  expect((m as unknown as { announced: unknown[] }).announced.length).toBeLessThan(5);
 });
 
 describe('a clock alone, with no history', () => {

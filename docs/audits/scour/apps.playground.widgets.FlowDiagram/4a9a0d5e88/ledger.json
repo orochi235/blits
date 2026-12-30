@@ -4,8 +4,11 @@
  "files": [
   "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx",
   "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx",
+  "apps/playground/src/widgets/FlowDiagram/crowded.ts",
   "apps/playground/src/widgets/FlowDiagram/edges.ts",
+  "apps/playground/src/widgets/FlowDiagram/foldOutlines.ts",
   "apps/playground/src/widgets/FlowDiagram/index.ts",
+  "apps/playground/src/widgets/FlowDiagram/portLabels.ts",
   "apps/playground/src/widgets/FlowDiagram/style.ts",
   "apps/playground/src/widgets/FlowDiagram/types.ts"
  ],
@@ -63,6 +66,66 @@
    "at": "2026-12-07T02:15:45.607Z",
    "matcher": "gpt-6.2-sol",
    "findings": 9
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2471066,
+   "minutes": 1.6372,
+   "at": "2026-12-27T04:50:11.964Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2434322,
+   "minutes": 1.6518499999999998,
+   "at": "2026-12-27T04:52:00.832Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.30700550000000004,
+   "minutes": 1.8633833333333334,
+   "at": "2026-12-27T04:53:57.776Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.27045230000000003,
+   "minutes": 1.8206333333333333,
+   "at": "2026-12-27T04:55:55.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3447566,
+   "minutes": 1.8890166666666668,
+   "at": "2026-12-27T04:57:54.125Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -493,7 +556,262 @@
      4
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "Crowded story drops announced marks that its copied voices wait for",
+   "where": "apps/playground/src/widgets/FlowDiagram/crowded.ts:19 (crowdedComposition)",
+   "severity": "medium",
+   "scenario": "Open Crowded with the built-in marks and hits preset included. Its “on beat” voice is copied with a start anchor on “beat”, but its preset's announced mark is discarded because the returned composition inherits only the first preset's announcements. The copied voice cannot resolve the wait it resolves in the original preset.",
+   "size": "design",
+   "cause": "partial composition merge",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Bounded outlines pin ends that the clamp moves",
+   "where": "apps/playground/src/widgets/FlowDiagram/foldOutlines.ts:69 (endsOf)",
+   "severity": "low",
+   "scenario": "An ordinary bounded opacity multiply channel selects blits:mul:bounded. The example multiply has f(0) = 0, but the bounded example clamps that output to 0.2. The drawing still pins the lower edge at its input height because it tests the unclamped function, so the edge depicts a fixed endpoint even though the output moved. Bounded max and min have the same problem at the upper and lower edges respectively.",
+   "size": "function",
+   "cause": "fixed endpoints checked before clamping",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Controls carries a picked node into presets that do not contain it",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx:44 (Controlled)",
+   "severity": "low",
+   "scenario": "Pick the warm voice in the default crossfade preset, then switch the preset control to stagger wave. The story retains and displays `voice:warm` and passes it back as the controlled selection even though the new diagram has only the wave voice. The selection should clear when the selected ID leaves the diagram.",
+   "size": "function",
+   "cause": "selection retained across graph replacement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Removing one explicit pin resets the layout of other held nodes",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:128 (DrawnFlowDiagram)",
+   "severity": "medium",
+   "scenario": "Use `hold` with two explicit pins, then remove one pin while keeping the other and add an upstream node. The release clears the entire previous-position map, so existing unpinned nodes are ranked and placed again. Hold promises to keep those surviving nodes in place while laying out the new node.",
+   "size": "function",
+   "cause": "partial pin release invalidates the whole held layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Crowded layout sends duplicate voice names to the mix compiler",
+   "where": "apps/playground/src/widgets/FlowDiagram/crowded.ts:6 (ownedIn)",
+   "severity": "medium",
+   "scenario": "Open Crowded. Crossfade, Blend, and Owner Fade all supply a voice named `warm`, and Crossfade and Blend also supply one named `cool`. Their prefixed IDs differ, but `flowOf` compiles the synthetic composition through `outlineOf`, and `cueAll` rejects later voices by name. The Blend members are cued together, so a duplicate rejects the whole blend, including `green`. The graph's authored-data fallback can still draw their cards, but it has no compiled outline entries for those voices. The synthetic composition should keep each preset's voices compilable together.",
+   "size": "design",
+   "cause": "preset namespaces cover ids but omit voice and group names",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Connection callbacks can receive named input IDs outside the documented compass names",
+   "where": "apps/playground/src/widgets/FlowDiagram/types.ts:71 (FlowEnd)",
+   "severity": "low",
+   "scenario": "Render the crossfade signal flow with `onConnect` and the default port options. Its weight steps have an `input:amount` port. The default visibility and connection predicate admit that port, and the wrapper passes its id straight to `onConnect`. The callback's documented four compass names omit this normal endpoint, so a caller following the contract cannot interpret the connection correctly.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "line",
+   "cause": "compass-only API documentation predates named inputs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Bounded outlines draw the same cutoff for different bounds",
+   "where": "apps/playground/src/widgets/FlowDiagram/foldOutlines.ts:146 (foldOutlineFor)",
+   "severity": "medium",
+   "scenario": "In the playground, change the opacity multiply rule's bounds from [0, 1] to [0, 0.5]. The inset stamp updates but the outline and its internal lines stay identical. Both outlines depict a symmetric 20% trim, although the outline's sample multiply output already fits [0, 1] and [0, 0.5] cuts only its upper end.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "design",
+   "cause": "bound presence selects fixed geometry",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Bounded sum and multiply outlines show no lines gathering at either cutoff",
+   "where": "apps/playground/src/widgets/FlowDiagram/foldOutlines.ts:112 (outline)",
+   "severity": "low",
+   "scenario": "Open a flow with the default bounded opacity multiply channel. Of the five evenly spaced input lines, only one falls in the lowest 20% and only one in the highest 20%. Each reaches its own output endpoint, so neither cutoff has converging lines as the bounded outline promises.",
+   "size": "function",
+   "cause": "sampling too sparse for the cutoff regions",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A timing edge silently drops its parameter routing",
+   "where": "apps/playground/src/widgets/FlowDiagram/edges.ts:43 (edgesOf)",
+   "severity": "low",
+   "scenario": "In a vertical diagram, set param on an edge without a named input so it enters the target from the west, then set timing to color it amber. The edge now gets no toPort and may enter on the flow axis. FlowEdge documents timing as a color choice and param as a side-routing choice, but the combination cannot express both.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/types.ts"
+   ],
+   "size": "design",
+   "cause": "timing styling flag selects a separate routing branch",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
- "lines": 570
+ "lines": 570,
+ "reviewAt": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+ "fixMoves": [
+  {
+   "run": 60,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+   "to": "d68d90cd59f6f96afc68bd6d0f5babb4e39eb069",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d68d90cd59f6f96afc68bd6d0f5babb4e39eb069",
+   "to": "d68d90cd59f6f96afc68bd6d0f5babb4e39eb069",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d68d90cd59f6f96afc68bd6d0f5babb4e39eb069",
+   "to": "d68d90cd59f6f96afc68bd6d0f5babb4e39eb069",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "d68d90cd59f6f96afc68bd6d0f5babb4e39eb069",
+   "to": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
+   "kept": 0.772,
+   "gained": 3
+  }
+ ]
 }

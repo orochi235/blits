@@ -1,7 +1,8 @@
+import { isObjectSubject, type Key, pageOut } from '../../history/paging.js';
 import { settleBranch } from '../../history/tape/stagger-branches.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
-import { Staggers } from './staggers.js';
+import { type PackedStaggers, Staggers } from './staggers.js';
 
 /** Gives a voice's journal on the selected branch, saving it before any write. */
 export function journalOf<I, O>(
@@ -38,6 +39,33 @@ export function writesStaggers<I, O>(mix: Mixer<I, O>, journal: Staggers<I>): vo
 export function trackStaggers<I, O>(mix: Mixer<I, O>, id: number, journal: Staggers<I>): void {
   const journals = mix.staggerJournals;
   if (journals.get(id) === journal) return;
+  if (mix.keys !== null) {
+    const member = new WeakRef(mix);
+    journal.archive = (entries, reach) => {
+      const owner = member.deref();
+      const keys = owner?.keys;
+      if (owner === undefined || keys == null) return;
+      const frames = new Map<number, { at: number; seq: number; entries: PagedStagger[] }>();
+      for (const e of entries) {
+        let frame = frames.get(e.seq);
+        if (frame === undefined) {
+          frame = { at: e.place.t, seq: e.seq, entries: [] };
+          frames.set(e.seq, frame);
+        }
+        const key = keys.key(e.subject);
+        frame.entries.push(Staggers.packEntry(e, [key ?? null, isObjectSubject(e.subject)]));
+      }
+      pageOut(
+        owner,
+        'stagger',
+        id,
+        undefined,
+        [...frames.values()],
+        (frame) => frame.entries,
+        reach,
+      );
+    };
+  }
   const effects = mix.transport.seekEffects;
   if (effects !== null)
     effects.keep(journals, () => {
@@ -71,6 +99,11 @@ export function pruneStaggers<I, O>(mix: Mixer<I, O>, reach: number): void {
   const first = transport.frames.first?.seq;
   for (const [id, journal] of mix.staggerJournals) {
     journal.prune(reach, first);
+    journal.sweepGaps(transport.frames, reach);
     if (journal.size === 0) mix.staggerJournals.delete(id);
   }
 }
+
+/** The subject and whether its store key must still refer to a live object. */
+export type StaggerKey = readonly [Key | null, boolean];
+export type PagedStagger = PackedStaggers<StaggerKey>['entries'][number];

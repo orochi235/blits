@@ -16,7 +16,7 @@ import {
 import { useAltHeld, useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, Edge, ScoreLanesProps, ScoreMark } from './index';
-import { activates, nudge } from './keys';
+import { activates, nudge, scoreKey } from './keys';
 import { linkKey, linkTime } from './link';
 import { MarkLines, useRulerMarks } from './Marks';
 import { Ruler } from './Ruler';
@@ -57,6 +57,7 @@ function Lanes(props: ScoreLanesProps) {
   const uid = useId().replace(/[^\w-]/g, '');
   const g = useGesture({
     svg,
+    revision: props.revision,
     clips,
     headers,
     scale,
@@ -78,7 +79,7 @@ function Lanes(props: ScoreLanesProps) {
   const given = useMemo(() => new Map(clips.map((c) => [c.id, c])), [clips]);
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
-    if (clip.skipped) return;
+    if (clip.skipped || !scoreKey(e)) return;
     const dt = nudge(e);
     const limit = e.key === 'Home' || e.key === 'End';
     if (dt === null && !limit) return;
@@ -157,7 +158,7 @@ function Lanes(props: ScoreLanesProps) {
           <rect width={WIDTH} height={height} fill={`url(#${uid}-stripes)`} />
         </mask>
         <clipPath id={`${uid}-played`}>
-          <rect width={playedWidth} height={height} />
+          <rect x={labelW} width={Math.max(0, playedWidth - labelW)} height={height} />
         </clipPath>
         <clipPath id={`${uid}-ahead`}>
           <rect x={playedWidth} width={Math.max(0, WIDTH - playedWidth)} height={height} />

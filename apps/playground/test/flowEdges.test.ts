@@ -44,3 +44,18 @@ describe('FlowDiagram edges', () => {
     expect(specs[0]?.id?.startsWith('voice:')).toBe(false);
   });
 });
+
+it.each([
+  ['down', false, 'w'],
+  ['right', false, 'n'],
+  ['down', true, 'n'],
+] as const)('routes a timing parameter in %s with a box target=%s', (direction, box, port) => {
+  const { specs } = edgesOf(
+    [{ id: 'a', from: 'a', to: 'b', param: true, timing: true }],
+    direction,
+    [],
+    new Set(box ? ['b'] : []),
+  );
+  expect(specs[0]).toHaveProperty('toPort', port);
+  expect(specs[0]).not.toHaveProperty('fromPort');
+});

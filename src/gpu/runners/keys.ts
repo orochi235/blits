@@ -2,6 +2,7 @@ import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
 import { type ChannelLookup, cachedRunner, type Runner } from '../runner.js';
 import { type ChannelCode, freeTravel, helpersOf, lerpWgsl } from '../wgsl/channels.js';
 import { EASING_WGSL } from '../wgsl/easing.js';
+import { literal } from '../wgsl/literal.js';
 
 /** Selects a stop or eases between two stops on the voice's own clock. */
 const KEYS_WGSL = /* wgsl */ `
@@ -19,6 +20,14 @@ fn blits_keys_ease(at: u32, a: f32, b: f32, p: f32) -> f32 {
     return min(jumps, f32(k) + values[at + 2u]) / jumps;
   }
   return blits_ease(at, u);
+}
+
+fn blits_keys_angle(offset: f32, turn: f32) -> f32 {
+  let half = turn * 0.5;
+  var local = offset;
+  if (abs(local) >= turn) { local = local % turn; }
+  let below = half - max(half * 0.0000002384185791015625, 1.401298464324817e-45);
+  return select(local - half, min(half + local, below), local < 0.0);
 }
 
 fn blits_keys_locate(s: u32, stride: u32, n: u32, p: f32) -> u32 {
@@ -42,16 +51,20 @@ function track(name: string, code: ChannelCode): string {
   const w = widthOf(code);
   const v = 1 + CURVE_WIDTH;
   const direction = code.keyHue !== undefined;
-  const angle = code.keyTurn !== undefined;
-  const stride = v + w + Number(direction) + (angle ? w : 0);
+  const angle = code.keyTurn;
+  const stride = v + w + Number(direction) + (angle === undefined ? 0 : 2 * w);
   const sense = `values[b0 + ${v + w}u]`;
   const interp =
     code.keyHue === 'free'
       ? `kv = ${freeTravel('ka', 'kb', 'ke', sense, code.addTravel === true)};`
       : code.keyHue === 'held'
         ? `kv = blits_lerp_lch(ka, kb, ke, ${sense});`
-        : angle
-          ? `for (var a = 0u; a < ${w}u; a++) { kv[a] = select(mix(ka[a], values[b0 + ${v + w}u + a], ke), kb[a], ke == 1.0); }`
+        : angle !== undefined
+          ? `for (var a = 0u; a < ${w}u; a++) {
+              let offset = b0 + ${v + w}u + 2u * a;
+              let d = mix(values[offset], values[offset + 1u], ke);
+              kv[a] = select(blits_keys_angle(d, ${literal(angle)}), kb[a], ke == 1.0);
+            }`
           : lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke');
   return [
     '{',

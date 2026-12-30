@@ -8,7 +8,7 @@
   "apps/playground/src/app/Group.module.css",
   "apps/playground/src/app/SpanFields.tsx",
   "apps/playground/src/app/SpecFields.tsx",
-  "apps/playground/src/app/useCourses.ts"
+  "apps/playground/src/app/useScore.ts"
  ],
  "occasions": [
   {
@@ -125,6 +125,66 @@
    "at": "2026-12-27T05:02:55.625Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3433828,
+   "minutes": 2.2418,
+   "at": "2026-12-29T02:09:18.019Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3784243,
+   "minutes": 2.7413333333333334,
+   "at": "2026-12-29T02:12:20.538Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.41818600000000006,
+   "minutes": 2.8718166666666667,
+   "at": "2026-12-29T02:15:38.257Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3511799,
+   "minutes": 2.6766666666666667,
+   "at": "2026-12-29T02:18:39.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3517978,
+   "minutes": 2.926166666666667,
+   "at": "2026-12-29T02:22:05.559Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1129,6 +1189,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.docs",
+    "id": "D37"
    }
   },
   {
@@ -1150,6 +1214,10 @@
      2,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.docs",
+    "id": "D38"
    }
   },
   {
@@ -1173,6 +1241,319 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.docs",
+    "id": "D39"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Fold state retains IDs from every composition opened",
+   "where": "apps/playground/src/app/useScore.ts:16 (useScore)",
+   "severity": "low",
+   "scenario": "Open a succession of compositions containing different groups and fold a group in each. Each old ID remains in the set, which grows for the life of the app. Loading another composition that reuses an old ID also gives its unrelated group the old fold state.",
+   "size": "function",
+   "cause": "folds are never reconciled with the current composition",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.App",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.docs",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.SpecFields",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D20",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.VoicePanel",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D6",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The score preview creates an unnamed mix",
+   "where": "apps/playground/src/app/useScore.ts:17 (useScore)",
+   "severity": "low",
+   "scenario": "Open the playground and render the score. Its compile call omits name, so compile makes an unnamed mix and immediately removes it from the debug panel. CLAUDE.md requires every demo mix to be named so the panel can list it.",
+   "size": "function",
+   "cause": "unnamed unlisted preview compile",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.PatchPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.App",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.app.docs",
+      "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.app.SpecFields",
+       "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.app.VoicePanel",
+        "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+        "id": "D13",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The anchor menu offers to start after a voice that repeats forever",
+   "where": "apps/playground/src/app/AnchorRow.tsx:33 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Make the first eligible sibling repeat indefinitely, with no out or end anchor, then choose “start after it ends” on another voice. The preset is enabled and writes a wait for an end the sibling never reaches. The menu should refuse that end target, as the score does when choosing an edge to wait on.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "preset availability checks the target's identity without checking the requested end",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The anchor clear button can silently do nothing",
+   "where": "apps/playground/src/app/AnchorRow.tsx:90 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Give a repeating voice a finite end anchor and make another voice start after it ends. The dependent voice's unchanged anchor would lose its end mark if the first anchor were cleared. Editing the first anchor to blank shows the edit's refusal, but clicking its clear button sends the same refused edit without explanation and remounts the input, discarding any refusal already shown there.",
+   "size": "function",
+   "cause": "clear bypasses the edit refusal check",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The \"beat\" anchor preset can wait for a voice instead of the announced mark",
+   "where": "apps/playground/src/app/AnchorRow.tsx:32 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Open the marks-and-hits preset, which announces `beat` at 3000 ms. Name a top-level voice `beat` and select “start with the mark \"beat\"” on another voice. The inserted bare-name query defaults to the last match. Authored announcements are made before voices are cued, so the voice's start wins and the anchor follows it instead of the announced mark.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "the preset uses an ambiguous last-match name query",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An end preset can preserve an invalid start anchor under a span",
+   "where": "apps/playground/src/app/AnchorRow.tsx:32 (AnchorRow)",
+   "severity": "low",
+   "scenario": "Load a composition with a span child whose anchor includes `{\"start\":0}`, plus an eligible sibling under the span. The compiler reports that the span places the child and refuses to cue it. “Fade out when it starts” keeps that existing start edge when adding the out edge. The menu checks only the preset's own edge for the span restriction, so it can write the merged placement that the same field refuses when typed, leaving the child uncued.",
+   "size": "function",
+   "cause": "the preset validates the fragment instead of the merged placement",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The freeze selector saves a setting that motion voices ignore",
+   "where": "apps/playground/src/app/SpecFields.tsx:188 (FreezeRow)",
+   "severity": "low",
+   "scenario": "Open the spring retarget preset, select its spring voice, and choose “both” in Freeze. The row saves and displays the option, but blits ignores it for motion patches. The panel should make the unavailable setting clear.",
+   "size": "function",
+   "cause": "freeze options ignore the selected patch kind",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Fit readings wrap as their values change at narrow panel widths",
+   "where": "apps/playground/src/app/Group.module.css:125 (.result)",
+   "severity": "low",
+   "scenario": "Narrow the span panel until the fit grid's columns are between 9ch and 10ch, then compare an unbudgeted span with one given a duration. The unbudgeted cell can show “none” on one line, while the ten-character padded reading with its ms unit can wrap, shifting the next grid row. The readings should keep a stable row height.",
+   "size": "function",
+   "cause": "column minimum is shorter than the padded reading",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/FitReadout.tsx"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "A drag preview switches compositions when an opening finishes mid-gesture",
+   "where": "apps/playground/src/app/useScore.ts:53 (useScore)",
+   "severity": "medium",
+   "scenario": "Start reading a composition file, then begin dragging a clip on the open score while the read is pending. If the file opens with the same clip ID before pointer-up, the drag still holds the old clip geometry, but the preview applies its edit to the newly opened composition and the release can move that composition's clip. The active gesture should be dropped when the opening changes, and a continuing drag should use the score it began on.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "design",
+   "cause": "preview and commit use the latest build with a drag from an earlier build",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The beat anchor preset is offered in a composition that has no beat, so the voice it is applied to can stay pending",
+   "where": "apps/playground/src/app/AnchorRow.tsx:33 (AnchorRow)",
+   "severity": "medium",
+   "scenario": "Open a preset with no announcements or item named beat and choose “start with the mark beat” on a root voice. The menu enables it because the voice can hear unscored announcements in principle. The edit succeeds and the voice waits for an announcement the composition never makes. A preset labeled for the host's beat should indicate when that beat is absent.",
+   "size": "function",
+   "cause": "the menu checks announcement scope without checking for the announced beat",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A span's sole child gets an anchor example that cannot resolve",
+   "where": "apps/playground/src/app/AnchorRow.tsx:41 (AnchorRow)",
+   "severity": "low",
+   "scenario": "Select the sole voice inside a span with no siblings. All presets are disabled, so the field offers an out anchor waiting for intro. An unqualified query inside the span looks among siblings and cannot hear a host announcement, so the advertised example has no possible answer in this scope. The field should offer an example that can place this child, such as a numeric out.",
+   "size": "line",
+   "cause": "fallback uses a named target without a reachable target",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
    }
   }
  ],
@@ -1193,7 +1574,7 @@
   ]
  },
  "lines": 984,
- "reviewAt": "a11ee47a221bc59517063da2cde7a503b6013812",
+ "reviewAt": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
  "fixMoves": [
   {
    "run": 50,
@@ -1207,6 +1588,13 @@
    "after": 10,
    "from": "3ac6af8bd62043799f0f32dd3a0bf4c9e3db2312",
    "to": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "changed": true
+  },
+  {
+   "run": 755,
+   "after": 10,
+   "from": "a11ee47a221bc59517063da2cde7a503b6013812",
+   "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
    "changed": true
   }
  ],
@@ -1265,6 +1653,14 @@
    "kept": 0.851,
    "gained": 4,
    "lost": 5
+  },
+  {
+   "after": 10,
+   "from": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "to": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "kept": 0.959,
+   "gained": 1,
+   "lost": 3
   }
  ]
 }

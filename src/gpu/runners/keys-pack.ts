@@ -1,11 +1,11 @@
+import { ownChannel } from '../../engine/fold/channels.js';
 import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { GRAY, lchPair } from '../../values/color/lch.js';
-import { shortWay } from '../../values/geometry/turns.js';
 import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, gpuCurve, type Packed } from '../runner.js';
-import { angleStop, heldAngleStrays } from '../turns.js';
+import { angleStop, heldAngleStrays, keyArc } from '../turns.js';
 import { type ChannelCode, codeFor } from '../wgsl/channels.js';
 import { keyClock, phaseOf } from './key-clock.js';
 import { keysRunner, widthOf } from './keys.js';
@@ -52,7 +52,7 @@ function sameLerp(
 ): boolean {
   if (!code.stockLerp) return false;
   if (source === undefined || source === code.source) return true;
-  const channel = patch.kit?.[track];
+  const channel = ownChannel(patch.kit, track);
   if (channel === undefined) return false;
   const authored = codeFor(channel);
   return (
@@ -139,12 +139,12 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
         for (let i = 0; i < width; i++) {
           const x = stop[i] as number;
           const prev = angles?.[i] ?? x;
-          const endpoint = angleStop(prev, turn) + shortWay(x - prev, turn);
-          if (angles !== undefined && heldAngleStrays(prev, x, turn, endpoint, curve))
+          const arc = keyArc(prev, x, turn);
+          if (angles !== undefined && heldAngleStrays(prev, x, turn, arc, curve))
             return { why: 'a held angle crosses a different half-turn cut in f32' };
-          if (!Number.isFinite(Math.fround(endpoint)))
-            return { why: 'an unwrapped stop exceeds f32' };
-          values.push(endpoint);
+          if (!arc.every((offset) => Number.isFinite(Math.fround(offset))))
+            return { why: 'an angle segment offset exceeds f32' };
+          values.push(...arc);
         }
         angles = stop;
       }

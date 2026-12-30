@@ -40,7 +40,7 @@ function setup(opts: Parameters<typeof agent>[0] = {}) {
     a.send({ kind: 'hold', on: true });
     expect(last('hold')?.hold.state).toBe('held');
   };
-  return { a, last, idOf, holdOn };
+  return { a, events, last, idOf, holdOn };
 }
 const heldOn = (id: number) =>
   watched()
@@ -355,6 +355,174 @@ it.each(['dispose', 'hold off', 'mix switch'] as const)(
     if (how !== 'dispose') expect(last('hold')?.hold.state).toBe('free');
     m.sync(32);
     m.sync(48);
-    expect(m.now).toBe(16);
+    // Commands release after the read, within the sync. Immediate disposal retries on a microtask.
+    expect(m.now).toBe(how === 'dispose' ? 16 : 32);
+  },
+);
+
+it('disables the grid control when a legacy hold cannot write the mix grid', () => {
+  const show = transport();
+  const m = mix<unknown, { x: number }>(K, { transport: show, name: 'legacy-grid', grid: 40 });
+  disposers.push(() => m.close());
+  show.sync(0);
+  const entry = watched()
+    .entries()
+    .find((e) => e.mix === m);
+  if (entry === undefined) throw new Error('missing watched mix');
+  const hold = entry.hold;
+  vi.spyOn(entry, 'hold').mockImplementation(() => {
+    const handle = hold();
+    const legacy = {
+      mixes: handle.mixes,
+      get now() {
+        return handle.now;
+      },
+      get reach() {
+        return handle.reach;
+      },
+      get rate() {
+        return handle.rate;
+      },
+      set rate(rate) {
+        handle.rate = rate;
+      },
+      get grid() {
+        return handle.grid ?? 0;
+      },
+      set grid(grid) {
+        handle.grid = grid;
+      },
+      step: handle.step,
+      seek: handle.seek,
+      free: handle.free,
+    };
+    return legacy;
+  });
+  try {
+    const { a, last, holdOn } = setup();
+    holdOn('legacy-grid');
+    expect(last('hold')?.hold).toMatchObject({ grid: 40, canSetGrid: false });
+    a.send({ kind: 'grid', grid: 0 });
+    expect(m.grid).toBe(40);
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
+it('delivers a dropped mix’s pending sample before a wake callback switches the plot', () => {
+  const show = transport();
+  const old = on(show, 'pending-frame');
+  const sibling = on(show, 'waking-sibling');
+  const next = made('new-plot');
+  for (const [m, x] of [
+    [old, 10],
+    [next, 20],
+  ] as const)
+    m.cue({
+      patch: patch<unknown, { x: number }>(1000, () => ({ x }), { writes: ['x'] }),
+      subjects: ['shared'],
+    });
+  show.sync(0);
+  next.sync(1);
+  const { a, events, last, idOf, holdOn } = setup();
+  const subject = () =>
+    a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
+  holdOn('pending-frame');
+  subject();
+  const shared = last('picked')?.subject as number;
+  old.probe('shared');
+  show.drop(old);
+  const nextId = idOf('new-plot');
+  const off = sibling.onWake(() => {
+    a.send({ kind: 'mix', id: nextId });
+    a.send({ kind: 'subject', id: shared });
+  });
+  events.length = 0;
+  show.sync(16);
+  off();
+  const switchAt = events.findIndex((e) => e.kind === 'picked' && e.mix === nextId);
+  const sampleAt = events.findIndex(
+    (e) => e.kind === 'samples' && !e.reset && e.samples.length > 0,
+  );
+  expect(sampleAt).toBeGreaterThanOrEqual(0);
+  expect(events[sampleAt]).toMatchObject({ samples: [{ values: { x: 11 } }] });
+  expect(switchAt).toBeGreaterThan(sampleAt);
+});
+
+it('retries freeing a clock when an unlisted member is being read', async () => {
+  const show = transport();
+  const listed = on(show, 'listed');
+  const hidden = mix<string, { x: number }>(K, { transport: show, listed: false });
+  disposers.push(() => hidden.close());
+  let release = () => {};
+  hidden.cue({
+    patch: patch<string, { x: number }>(
+      1000,
+      () => {
+        release();
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+    subjects: ['s'],
+  });
+  show.sync(0);
+  const { a, holdOn } = setup();
+  holdOn('listed');
+  show.drop(listed);
+  release = () => a.send({ kind: 'hold', on: false });
+  expect(messages(thrownLater(() => hidden.probe('s')))).toEqual([]);
+  await settle();
+  show.sync(100);
+  show.sync(200);
+  expect(hidden.now).toBe(100);
+});
+
+it('keeps a subject picked on the sole replacement before its hold is restored', async () => {
+  const old = made('again');
+  const { a, last, holdOn } = setup();
+  holdOn('again');
+  old.close();
+  const next = mix<string, { x: number }>(K, { name: 'again' });
+  disposers.push(() => next.close());
+  next.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['replacement'],
+  });
+  const off = a.subscribe((event) => {
+    if (event.kind === 'subjects' && event.subjects[0] !== undefined)
+      a.send({ kind: 'subject', id: event.subjects[0].id });
+  });
+  off();
+  const subject = last('picked')?.subject;
+  expect(subject).toEqual(expect.any(Number));
+  await settle();
+  expect(last('hold')?.hold.state).toBe('held');
+  expect(last('picked')?.subject).toBe(subject);
+});
+
+it.each([false, true])(
+  'restores a hold to a mix rebuilt during close with an older namesake present: %s',
+  async (namesake) => {
+    const show = transport();
+    const old = on(show, 'wake-rebuild');
+    show.sync(0);
+    const { a, last, idOf, holdOn } = setup();
+    holdOn('wake-rebuild');
+    a.send({ kind: 'rate', rate: 0.5 });
+    const original = idOf('wake-rebuild');
+    if (namesake) made('wake-rebuild');
+    const off = show.onWake(() => {
+      off();
+      made('wake-rebuild');
+    });
+    old.close();
+    await settle();
+    const replacement = last('mixes')
+      ?.mixes.filter((m) => m.name === 'wake-rebuild' && m.id !== original)
+      .at(-1)?.id;
+    expect(replacement).toBeDefined();
+    expect(last('picked')?.mix).toBe(replacement);
+    expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0.5 });
   },
 );

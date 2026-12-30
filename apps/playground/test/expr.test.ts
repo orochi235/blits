@@ -142,3 +142,11 @@ it('locates a syntax error after a valid new.target', () => {
   const code = '() => {\n  const target = new.target;\n  return 1 + ;\n}';
   expect(compileExpr({ code }, scope, 0)).toMatchObject({ line: 3 });
 });
+
+it('refuses an async initializer without letting its rejection escape', async () => {
+  expect(compileExpr({ code: '(async () => { throw Error("setup"); })()' }, scope, 0)).toEqual({
+    error: 'must be a function',
+    line: null,
+  });
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+});

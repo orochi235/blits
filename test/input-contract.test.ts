@@ -40,6 +40,7 @@ import {
 import { play } from '../src/show.js';
 import type { Anchor, Channel, Kit } from '../src/types.js';
 import { motionOf } from '../src/values/motion/motion.js';
+import { memoryStore } from './store.js';
 
 // Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
 // per constructor and option refused, with the message it throws.
@@ -484,10 +485,15 @@ it('refuses a channel whose scale could never run, having no rest to fade toward
   // Stock channels with no rest have no scale, and a bare color rule says what it is for.
   for (const v of [last<number[]>(), vec(2, last<number>()), vec([sum(), last<number>()])])
     expect(v.scale).toBeUndefined();
-  // @ts-expect-error: the rule's type keeps it out of a kit as well.
-  expect(() => kit<Loose>({ x: overlay(), v: last<number[]>() })).toThrow(
-    'overlay() is a rule for color() or ink()',
-  );
+  for (const rule of [overlay(), { ...overlay({ layers: 2 }) }]) {
+    const refusal = 'overlay() is a rule for color() or ink()';
+    // @ts-expect-error: the rule's type keeps it out of a kit as well.
+    expect(() => kit<Loose>({ x: rule, v: last<number[]>() })).toThrow(refusal);
+    // @ts-expect-error: the rule's type keeps it out of a vec.
+    expect(() => vec(2, rule)).toThrow(refusal);
+    // @ts-expect-error: the rule cannot be a member of a vec.
+    expect(() => vec([sum(), rule])).toThrow(refusal);
+  }
 });
 
 it('refuses an anchor that lists no anchors, on any side and nested, leaving nothing playing', () => {
@@ -574,6 +580,8 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
     [Object.assign(sum(), { merge: Math.max }), sum()],
     [Object.assign(sum(), { lerp: Math.max }), sum()],
     [Object.assign(mean(), { lerp: Math.max }), mean()],
+    [Object.assign(sum(), { rest: -100 }), sum()],
+    [Object.assign(sum(), { equals: () => true }), sum()],
   ];
   const axis = sum();
   const vector = vec(1, axis);
@@ -594,6 +602,16 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
   };
   for (const [changed, stock] of pairs) verify(changed, stock);
   verify(vector, vec(1, sum()));
+  const member = sum();
+  const packed = vec(2, member);
+  member.rest = 2;
+  verify(packed, vec(2, sum()));
+  const replaced = vec(2, sum());
+  replaced.rest = [1, 2];
+  verify(replaced, vec(2, sum()));
+  const mutated = vec(2, sum());
+  if (mutated.rest !== undefined) mutated.rest[1] = 2;
+  verify(mutated, vec(2, sum()));
 });
 
 it('refuses a replacement whole when removing its span child makes fit throw', () => {
@@ -678,4 +696,282 @@ it('refuses a paging store as the history default for independent clocks', () =>
   } finally {
     registry.history = undefined;
   }
+});
+
+it('refuses a direct read of a subject field outside a shader patch’s declarations', () => {
+  expect(() =>
+    shaderPatch<{ x: number; y: number }, { v: number }>(1, {
+      fields: { x: 'f32' },
+      wgsl: 'out.v = (subject).y;',
+      at: (_phase, subject) => ({ v: subject.y }),
+      writes: ['v'],
+    }),
+  ).toThrow(/subject field y is not declared/);
+});
+
+it.each([100, 200])('uses the next cutoff when checking an anchor cycle (mark at %i)', (at) => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }), {
+    history: { ms: 1000, tape: createHistory },
+  });
+  const hold = patch<object, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.announce('beat', { at });
+  m.sync(150);
+  const lead = m.cue({
+    patch: hold,
+    name: 'lead',
+    anchor: { start: { with: { name: 'beat', resolver: 'next' } } },
+  });
+  const cue = () => m.cue({ patch: hold, name: 'beat', anchor: { start: { with: 'lead' } } });
+  if (at < 150) expect(cue).toThrow(/placement waits on itself/);
+  else {
+    const follower = cue();
+    m.sync(210);
+    expect([lead.state, follower.state]).toEqual(['live', 'live']);
+  }
+});
+
+it.each([false, true])(
+  'lets a next anchor follow a namesake that left after a start in the past (numeric anchor: %s)',
+  (anchored) => {
+    const m = mix<object, { x: number }>(kit({ x: sum() }), {
+      history: { ms: 5, every: 1, tape: createHistory, store: memoryStore() },
+    });
+    const hold = patch<object, { x: number }>(10, () => ({ x: 1 }), { writes: ['x'] });
+    m.sync(0);
+    m.cue({ patch: hold, start: 10, name: 'source' });
+    for (const t of [10, 20, 30, 40, 50]) m.sync(t);
+    const out = { of: { name: 'source', resolver: 'next' as const }, mark: 'end' as const };
+    const cue = (start: number) =>
+      m.cue({
+        patch: hold,
+        loop: true,
+        name: 'source',
+        ...(anchored ? { anchor: { start, out } } : { start, anchor: { out } }),
+      });
+    expect(() => cue(25)).toThrow(/placement waits on itself/);
+    expect(() => cue(15)).not.toThrow();
+  },
+);
+
+it('accepts a cycle broken by a next announcement its pending anchor still holds', () => {
+  const m = mix<object, { x: number }>(kit({ x: sum() }));
+  const hold = patch<object, { x: number }>(100, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.announce('beat', { at: 100 });
+  const lead = m.cue({
+    patch: hold,
+    name: 'lead',
+    anchor: { start: { with: { name: 'beat', resolver: 'next' }, by: 100 } },
+  });
+  m.sync(150);
+  const follower = m.cue({ patch: hold, name: 'beat', anchor: { start: { with: 'lead' } } });
+  m.sync(210);
+  expect([lead.state, follower.state]).toEqual(['live', 'live']);
+});
+
+it('refuses a stock min patch on a channel whose arithmetic changed', () => {
+  const changed = min();
+  changed.merge = Math.max;
+  const m = mix(kit({ v: changed }));
+  const authored = patch(0, () => ({ v: 0.4 }), { writes: ['v'], kit: kit({ v: min() }) });
+  expect(() => m.cue({ patch: authored })).toThrow(/custom channel.*written for min/);
+  m.close();
+});
+
+it('refuses a replacement on an open arc exit that can play after release', () => {
+  const m = mix<string, Pose>(K);
+  m.sync(0);
+  expect(() =>
+    m.arc({
+      hold: 'open',
+      exit: {
+        patch: spring<string, Pose>('x', { to: 1 }),
+        subjects: ['subject'],
+        replaces: 'donor',
+        duration: 100,
+      },
+    }),
+  ).toThrow(/starts at its cue/);
+});
+
+it('refuses shared mutable data nested in a mutating channel rest', () => {
+  const gain = Object.assign(() => {}, { count: 0 });
+  const rest = { gain };
+  const channel: Channel<typeof rest> = {
+    rest,
+    merge: (_a, b) => b,
+    scale: (v) => v,
+    lerp: (_a, b) => b,
+    fold: (into) => {
+      into.gain.count++;
+      return into;
+    },
+  };
+  const channels = kit({ value: channel });
+  const p = patch<Part, { value: typeof rest }>(0, () => ({ value: rest }), { writes: ['value'] });
+  expect(() => mix<Part, { value: typeof rest }>(channels).cue({ patch: p })).toThrow(
+    /give the channel a copy/,
+  );
+  expect(() => fold(channels, [])).toThrow(/give the channel a copy/);
+  channel.copy = ({ gain: callback }) => ({
+    gain: Object.assign(() => callback(), { count: callback.count }),
+  });
+  expect(() => mix<Part, { value: typeof rest }>(channels).cue({ patch: p })).not.toThrow();
+  const code = { gain: () => {} };
+  expect(() =>
+    fold(
+      kit({
+        value: {
+          rest: code,
+          merge: (_a, b) => b,
+          scale: (v) => v,
+          lerp: (_a, b) => b,
+          fold: (v) => v,
+        },
+      }),
+      [],
+    ),
+  ).not.toThrow();
+});
+
+it('refuses an own hidden handle without a value in a replacement stop list', () => {
+  type Pose = { x: number[]; y: number[] };
+  const delta = { x: [0, 0] };
+  const p = keys<null, Pose>(100, [{ at: 0, delta }]);
+  const handles = Object.defineProperty({}, 'y', { value: { out: [0, 1] } });
+  const replaced = { ...p, keys: [{ at: 0, delta, handles }] };
+  expect(() => replaced.at(0, null, {} as never)).toThrow(/without a value/);
+  const m = mix<null, Pose>(kit({ x: vec(2, sum()), y: vec(2, sum()) }));
+  expect(() => m.cue({ patch: replaced })).toThrow(/without a value/);
+});
+
+it.each(['seek', 'reverse', 'tape'] as const)(
+  'refuses a member grid incompatible with a future transport grid after %s',
+  (move) => {
+    const t = transport(move === 'tape' ? { history: { ms: 10_000, tape: createHistory } } : {});
+    t.sync(0);
+    t.sync(200);
+    t.grid = 100;
+    t.sync(250);
+    if (move === 'reverse') {
+      t.rate = -1;
+      t.sync(400);
+      t.rate = 1;
+    } else t.seek(100);
+    expect(t.grid).toBe(0);
+    expect(() => mix(K, { transport: t, grid: 50 })).toThrow(/asks for a grid/);
+    const member = mix(K, { transport: t, grid: 100 });
+    if (move !== 'tape') {
+      expect(() => {
+        member.grid = 50;
+      }).toThrow(/asks for a grid/);
+    }
+  },
+);
+
+it.each(['together', 'queue'] as const)('refuses a cycle through span floors under %s', (order) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 1000, order });
+  m.cue({ owner, patch: one, name: 'A', earliest: { with: 'B' } });
+  expect(() => m.cue({ owner, patch: one, name: 'B', earliest: { with: 'A' } })).toThrow(/itself/);
+});
+
+it.each([false, true])('refuses a cycle through an owner’s opening, nested %s', (nested) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const top = m.owns({ anchor: { start: { with: { score: 's', name: 'child' } } } });
+  const owner = nested ? m.owns({ owner: top, start: 10 }) : top;
+  expect(() => m.cue({ owner, score: 's', name: 'child', patch: one, start: 50 })).toThrow(
+    /itself/,
+  );
+});
+
+it('refuses a child waiting for its owner’s coast even with a fixed out', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ name: 'group', score: 's', anchor: { out: 1000 } });
+  expect(() =>
+    m.cue({
+      owner,
+      patch: one,
+      anchor: { start: { of: { name: 'group', score: 's' }, mark: 'coast' } },
+    }),
+  ).toThrow(/itself/);
+});
+
+it.each([false, true])('refuses a contradictory in and out placement, swapped %s', (swapped) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const a = {
+    patch: one,
+    name: 'A',
+    loop: true,
+    fade: { in: 100 },
+    anchor: { out: { with: 'B', by: -50 } },
+  } as const;
+  const b = { patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'in' } } } as const;
+  m.cue(swapped ? b : a);
+  expect(() => m.cue(swapped ? a : b)).toThrow(/itself/);
+});
+
+it('refuses a start that keeps pushing the out it needs later', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: one, name: 'A', loop: true, anchor: { start: { with: 'B' }, out: 500 } });
+  expect(() =>
+    m.cue({ patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'out', by: 50 } } }),
+  ).toThrow(/itself/);
+});
+
+it('refuses a blend member that closes a cycle through its owner’s start', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ anchor: { start: { with: { score: 's', name: 'child' } } } });
+  expect(() =>
+    m.blend([{ patch: one, name: 'child' }, one], () => 0, { owner, score: 's' }),
+  ).toThrow(/itself/);
+});
+
+it('refuses a child whose rank puts it behind a span floor waiting for it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 1000, order: 'queue' });
+  m.cue({ owner, patch: one, name: 'A', earliest: { with: 'B' } });
+  expect(() => m.cue({ owner, patch: one, name: 'B' })).toThrow(/itself/);
+});
+
+it('refuses an out that would cut off the coast its target needs', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: one, name: 'A', freeze: 'after', anchor: { out: { with: 'B' } } });
+  expect(() =>
+    m.cue({ patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'coast', by: -50 } } }),
+  ).toThrow(/itself/);
+});
+
+it('refuses an end at an inner mark that determines it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: one, name: 'A', marks: { hit: 50 }, anchor: { out: { with: 'B' } } });
+  expect(() =>
+    m.cue({ patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'hit' } } }),
+  ).toThrow(/itself/);
+});
+
+it('checks a long queue whose voices follow one another without walking every way through', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 1000, order: 'queue' });
+  for (let i = 0; i < 40; i++)
+    m.cue({
+      owner,
+      patch: one,
+      name: `v${i}`,
+      ...(i > 0 && { earliest: { with: `v${i - 1}` } }),
+    });
+  expect(() =>
+    m.cue({ owner, patch: one, name: 'last', rank: -1, earliest: { with: 'v39' } }),
+  ).toThrow(/itself/);
 });

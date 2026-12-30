@@ -1,0 +1,344 @@
+{
+ "run": 965,
+ "areas": [
+  {
+   "area": "core.types.voice",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+     "defects": [
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/fold/contribution.ts",
+        "src/values/motion/easing/velocity.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Owned voice start clock (scour) | fixed 5d173c9db",
+       "sha": "5d173c9db"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Remapped phase and source elapsed time (scour) | fixed 1d25c1030",
+       "sha": "1d25c1030"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Resuming an after-frozen voice (scour) | fixed 9ae729971",
+       "sha": "9ae729971"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] First-frame replacement velocity (scour) | fixed 3ad3dca7d",
+       "sha": "3ad3dca7d"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Owner playback completion (scour) | fixed b741c39d9",
+       "sha": "b741c39d9"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Reverse stagger playback completion (scour) | fixed b741c39d9",
+       "sha": "b741c39d9"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Elapsed time past a staggered subject’s final frame (scour) | fixed f5a839955. Is the clock-history search for held samples of stepping patches an acceptable cost?",
+       "sha": "f5a839955"
+      },
+      {
+       "id": "D61",
+       "verdict": "not a defect",
+       "line": "[D61] Velocity on a held final frame (scour) | not a defect (no longer applies). Function-patch reads already report zero velocity at the forward endpoint and beyond it.",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour965-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 516,
+       "total": 516
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6152624,
+     "minutes": 16.424419047619047
+    }
+   ]
+  },
+  {
+   "area": "core.types.mix",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+     "defects": [
+      {
+       "id": "D129",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D122",
+       "recurrent": false,
+       "files": [
+        "test/strict-types.test.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D134",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D126",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D123",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D124",
+       "recurrent": false,
+       "files": [
+        "test/strict-types.test.ts"
+       ]
+      },
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D127",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D125",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      },
+      {
+       "id": "D128",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/doubt.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D129",
+       "verdict": "not a defect",
+       "line": "[D129] History on unlisted mixes (scour) | not a defect (no longer applies). The docs distinguish standalone registry defaults from inherited transport history.",
+       "sha": null
+      },
+      {
+       "id": "D122",
+       "verdict": "not a defect",
+       "line": "[D122] Nullable fields in reusable pull buffers (scour) | not a defect (no longer applies). `Columns` explicitly forbids nullable keys, including on reused objects.",
+       "sha": null
+      },
+      {
+       "id": "D130",
+       "verdict": "not a defect",
+       "line": "[D130] Mixed pull layouts across pose variants (scour) | not a defect (no longer applies). `Columns` evaluates each key across every pose variant.",
+       "sha": null
+      },
+      {
+       "id": "D134",
+       "verdict": "not a defect",
+       "line": "[D134] Pull fields with conflicting tuple widths (scour) | not a defect (no longer applies). `Columns` rejects unions of distinct fixed widths.",
+       "sha": null
+      },
+      {
+       "id": "D131",
+       "verdict": "not a defect",
+       "line": "[D131] Mean gain when a patch reads weight (scour) | not a defect (no longer applies). The gain guarantee already requires contributions to stay the same.",
+       "sha": null
+      },
+      {
+       "id": "D126",
+       "verdict": "not a defect",
+       "line": "[D126] Same-frame changes in current projections (scour) | not a defect (no longer applies). The docs already say current projections see changes such as gain on the next read.",
+       "sha": null
+      },
+      {
+       "id": "D123",
+       "verdict": "not a defect",
+       "line": "[D123] GPU teardown on close (scour) | not a defect (no longer applies). `close` already documents permanent GPU teardown.",
+       "sha": null
+      },
+      {
+       "id": "D124",
+       "verdict": "not a defect",
+       "line": "[D124] Optional subjects passed to touch (scour) | not a defect (no longer applies). The signature distinguishes omission from an explicit subject and rejects `undefined` unless the subject type admits it.",
+       "sha": null
+      },
+      {
+       "id": "D132",
+       "verdict": "not a defect",
+       "line": "[D132] Placement indices reserved by history (scour) | not a defect (no longer applies). `place` explains the reservation and `plot` explains the need for spare rows.",
+       "sha": null
+      },
+      {
+       "id": "D127",
+       "verdict": "not a defect",
+       "line": "[D127] Custom easing at an around signal’s center (scour) | not a defect (no longer applies). The docs already specify the clamped result of `ease(1)`.",
+       "sha": null
+      },
+      {
+       "id": "D125",
+       "verdict": "not a defect",
+       "line": "[D125] First blend alternative outside the ball (scour) | not a defect (no longer applies). The docs limit implicit bounds to members that receive zero share when the selector reads zero.",
+       "sha": null
+      },
+      {
+       "id": "D133",
+       "verdict": "not a defect",
+       "line": "[D133] Around signals used on a different mix (scour) | not a defect (no longer applies). The docs limit implicit bounds to the source mix and explain which positions cross-mix signals use.",
+       "sha": null
+      },
+      {
+       "id": "D128",
+       "verdict": "not a defect",
+       "line": "[D128] Projection confidence for moving balls (scour) | not a defect (no longer applies). Projection assessment already marks unrecorded spatial weights as held.",
+       "sha": null
+      }
+     ],
+     "commits": 6,
+     "branch": "scour965-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 516,
+       "total": 516
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9998014,
+     "minutes": 26.689680952380954
+    }
+   ]
+  }
+ ],
+ "commit": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T01:32:45.098Z"
+}

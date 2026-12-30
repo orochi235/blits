@@ -4,6 +4,7 @@
  "files": [
   "packages/panel/src/ui/Side.tsx",
   "packages/panel/src/ui/arm.ts",
+  "packages/panel/src/ui/panel.css",
   "packages/panel/src/ui/state.ts"
  ],
  "occasions": [
@@ -65,6 +66,66 @@
    "at": "2026-12-28T00:09:26.154Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2432226,
+   "minutes": 1.84035,
+   "at": "2026-12-29T07:01:06.121Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2602122,
+   "minutes": 1.5144000000000002,
+   "at": "2026-12-29T07:02:39.574Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2797462,
+   "minutes": 2.0860000000000003,
+   "at": "2026-12-29T07:04:47.212Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.2120916,
+   "minutes": 1.3976833333333332,
+   "at": "2026-12-29T07:06:14.252Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.269969,
+   "minutes": 1.6398000000000001,
+   "at": "2026-12-29T07:07:54.745Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -238,16 +299,274 @@
      4
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "Clearing one hover can strand every later pointer outline",
+   "where": "packages/panel/src/ui/Side.tsx:29 (useOutline)",
+   "severity": "medium",
+   "scenario": "A mouse and pen hover separate rows. The app's agent outline callback throws when clearing the mouse exposes the pen's outline. Filtering both rows out aborts the loop before clearing the pen, and the mouse remains in the hover map even though the agent removed it. On unmount the cleanup loop can similarly stop at the first exception, leaving a later viewer's outline active.",
+   "size": "function",
+   "cause": "hover bookkeeping and later clears depend on each send returning normally",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A collapse off is missing from the pick button's pending state",
+   "where": "packages/panel/src/ui/arm.ts:53 (publish)",
+   "severity": "medium",
+   "scenario": "Press pick over a delayed connection, collapse, then reopen before the page answers. The collapse has already sent an off after the original on, but the reopened button still shows pressed and the next press sends another off. The UI should show the outstanding off and let that next press arm picking again.",
+   "size": "function",
+   "cause": "the closing map affects ownership only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A lost collapse acknowledgment can prevent disarming on later collapses",
+   "where": "packages/panel/src/ui/arm.ts:59 (publish)",
+   "severity": "medium",
+   "scenario": "Arm picking, collapse while the connection drops the named off, then reopen. Press pick to cancel and press again to arm, and let both regular commands receive their modern acknowledgments. The old closing entry still excludes the viewer even after its new on is confirmed. Collapse again and the page stays armed, so clicks can still be intercepted while the panel is closed.",
+   "size": "function",
+   "cause": "an old closing sequence masks newer confirmed ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Leaving one panel hides its in-flight circles toggle from the other panels",
+   "where": "packages/panel/src/ui/arm.ts:139 (leave)",
+   "severity": "medium",
+   "scenario": "With two panels sharing a delayed source, turn circles on from the first and unmount it before the reply. The second panel's button falls back to off even though the on is still in flight and teardown sends no circles command. A press on the second panel sends a duplicate on instead of canceling the outstanding request.",
+   "size": "function",
+   "cause": "leaving drops circles requests along with teardown-owned arms",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A refreshed wire can leave a stationary hover without an outline",
+   "where": "packages/panel/src/ui/Side.tsx:39 (useOutline)",
+   "severity": "medium",
+   "scenario": "Use a wire whose refresh delivers renewed and the replacement agent's snapshot in one batch. The new agent lists the same row ID under a stationary pointer. React keeps the row and the hook sees the same Source and listed ID, so it sends no outline to the new agent until the pointer leaves and re-enters.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "design",
+   "cause": "outline transfer tracks source identity but misses connection renewal",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A new wire subscriber can display the previous subject's voice weights",
+   "where": "packages/panel/src/ui/state.ts:54 (reduce)",
+   "severity": "low",
+   "scenario": "Pick another subject through a delayed wire and open a second panel on that source after the picked event arrives but before its voices event. The existing panel clears the old weights. The wire snapshot sends the new pick followed by the cached voices for the old subject, and the new panel displays their weights as the new subject's.",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "function",
+   "cause": "wire replay retains subject-specific weights that live reduction invalidates",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A newer toggle acknowledgment can bring a lost older request back to the button",
+   "where": "packages/panel/src/ui/arm.ts:178 (heard)",
+   "severity": "medium",
+   "scenario": "Use an ordered wire that drops one outgoing command, as the panel's delayed-pick test harness can. The user presses pick on and then off before any answer. If the wire drops the on and delivers the off, the agent answers off with the second request's sequence. Removing only that request puts the older on back in charge of the button even though the agent confirmed picking is off and there is no earlier command still on its way. The same sequence works for circles.",
+   "size": "function",
+   "cause": "exact acknowledgment removes only the matched request on an ordered connection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The circles control overflows its sidebar in a narrow dock",
+   "where": "packages/panel/src/ui/panel.css:218 (.bp-row:has(> .bp-head))",
+   "severity": "low",
+   "scenario": "Narrow the DevTools dock to roughly 240 CSS pixels and open a mix with a drawable circular bound. The sidebar has at most 96 pixels before its padding, border and possible vertical scrollbar. The voices heading and circles button have a combined minimum width larger than the available space. Their flex row cannot wrap, so the end of the circles control requires horizontal scrolling inside the narrow sidebar.",
+   "size": "line",
+   "cause": "voices heading and control have a nonwrapping flex row",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A failed outline transfer can leave an outline on the replacement page after unmount",
+   "where": "packages/panel/src/ui/Side.tsx:45 (useOutline)",
+   "severity": "low",
+   "scenario": "Switch sources while a pointer is still over a row both sources list. The replacement agent stores the hover before invoking the app's outline callback. If that callback throws once and the panel unmounts before its next render, the transfer has skipped setting the attached source and the cleanup sends no clear. The agent can draw the abandoned outline on its next frame.",
+   "size": "function",
+   "cause": "attachment recorded only after the fallible transfer",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Long subject labels can render as indistinguishable buttons",
+   "where": "packages/panel/src/ui/panel.css:197 (.bp-root .bp-item)",
+   "severity": "low",
+   "scenario": "List “Customer support dashboard — desktop” and “Customer support dashboard — mobile” in a floating panel narrow enough that the distinguishing suffixes are clipped. Both buttons show the same prefix with an ellipsis. The sidebar gives a sighted user no way to reveal either full label in place before choosing, since neither button has a title or another expansion affordance.",
+   "fix": [
+    "packages/panel/src/ui/Side.tsx"
+   ],
+   "size": "line",
+   "cause": "subject ellipsis has no full-label affordance",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
   }
  ],
  "lines": 336,
- "reviewAt": "6a15dc2864825bfcc02f8209205794b176188fba",
+ "reviewAt": "28949191c029107e833a2ec01cb0022bf8b5931f",
  "drifts": [
   {
    "after": 4,
    "from": "fdd2de27db9305e231e8445f86abe20b1463fb21",
    "to": "6a15dc2864825bfcc02f8209205794b176188fba",
    "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "b94241468c778f050c4b6ce44fd2ba64945189c9",
+   "to": "28949191c029107e833a2ec01cb0022bf8b5931f",
+   "kept": 1
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 793,
+   "after": 5,
+   "from": "6a15dc2864825bfcc02f8209205794b176188fba",
+   "to": "1cf0d0324b95712e69f0d4c9301354a0b62cb574",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "1cf0d0324b95712e69f0d4c9301354a0b62cb574",
+   "to": "b94241468c778f050c4b6ce44fd2ba64945189c9",
+   "changed": false
   }
  ]
 }

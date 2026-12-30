@@ -19,6 +19,7 @@ const NONE: readonly GpuReason[] = Object.freeze([]);
 export class Reasons {
   /** Each channel's reason for staying on the CPU, said once. */
   private readonly told = new Set<string>();
+  private readonly warnings = new Map<string, string>();
   private why = NONE;
   private pending: readonly GpuReason[] | null = null;
 
@@ -34,6 +35,8 @@ export class Reasons {
   finish(publish: boolean): void {
     if (publish && this.pending !== null) this.why = this.pending;
     this.pending = null;
+    if (publish) for (const [key, message] of this.warnings) this.warn(key, message);
+    this.warnings.clear();
   }
 
   private record(reasons: readonly GpuReason[]): void {
@@ -54,13 +57,7 @@ export class Reasons {
     if (production()) return;
     for (const r of entries) {
       const key = JSON.stringify(['voice', [...new Set(r.channels)].sort(), r.why]);
-      if (this.told.has(key)) continue;
-      this.told.add(key);
-      warnOnce(
-        {},
-        `${r.channels.join(',')}: ${r.why}, so the gpu engine leaves it on the CPU`,
-        'left on the CPU',
-      );
+      this.warn(key, `${r.channels.join(',')}: ${r.why}, so the gpu engine leaves it on the CPU`);
     }
   }
 
@@ -74,13 +71,21 @@ export class Reasons {
     this.unavailable(channels, why);
     if (production()) return;
     const key = JSON.stringify(['frame', why]);
+    this.warn(key, why);
+  }
+
+  private warn(key: string, message: string): void {
     if (this.told.has(key)) return;
-    this.told.add(key);
-    warnOnce({}, why, 'left on the CPU');
+    if (this.pending !== null) this.warnings.set(key, message);
+    else {
+      this.told.add(key);
+      warnOnce({}, message, 'left on the CPU');
+    }
   }
 
   clear(): void {
     this.why = NONE;
+    this.warnings.clear();
     if (this.pending !== null) this.pending = NONE;
   }
 }

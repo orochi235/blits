@@ -54,7 +54,7 @@ export function Timeline({
       tracks.map((tr) => ({
         area: area(tr.weights, tr.at, duration),
         line: tr.values ? curve(spread(tr.values), tr.at, duration) : '',
-        colors: tr.colors && stops(tr.colors, tr.at, duration, 1),
+        colors: tr.colors && stops(tr.colors, tr.at, duration),
       })),
     [tracks, duration],
   );
@@ -77,8 +77,19 @@ export function Timeline({
     };
     // Pointer capture keeps moves on the slider. Canceling the touch move keeps native scrolling
     // from taking over an accepted scrub.
+    const anotherTouch = (event: globalThis.PointerEvent) => {
+      const press = pointer.current;
+      if (press?.touch && event.pointerType === 'touch' && press.id !== event.pointerId) {
+        pointer.current = null;
+      }
+    };
+    const doc = slider.ownerDocument;
+    doc.addEventListener('pointerdown', anotherTouch, true);
     slider.addEventListener('touchmove', keepScrubbing, { passive: false });
-    return () => slider.removeEventListener('touchmove', keepScrubbing);
+    return () => {
+      doc.removeEventListener('pointerdown', anotherTouch, true);
+      slider.removeEventListener('touchmove', keepScrubbing);
+    };
   }, []);
 
   const msAt = (e: PointerEvent<HTMLDivElement>) => {
@@ -125,10 +136,7 @@ export function Timeline({
         }}
         onPointerDown={(e) => {
           const touch = e.pointerType === 'touch';
-          if (touch && !e.isPrimary) {
-            if (pointer.current?.touch) pointer.current = null;
-            return;
-          }
+          if (touch && !e.isPrimary) return;
           if (e.button !== 0 || pointer.current !== null) return;
           const dragging = !touch;
           pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, touch, dragging };
@@ -207,8 +215,9 @@ export function Timeline({
                 {band && tr.colors && (
                   <defs>
                     <linearGradient id={band}>
-                      {paths[i]?.colors?.map((s) => (
-                        <stop key={s.at} offset={s.at} stopColor={s.color} />
+                      {paths[i]?.colors?.map((s, i) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional and may share a time
+                        <stop key={i} offset={s.at} stopColor={s.color} stopOpacity={s.opacity} />
                       ))}
                     </linearGradient>
                   </defs>

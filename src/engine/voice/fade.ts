@@ -1,5 +1,5 @@
 import { leave, noteControls, noted, releasing } from '../history/history.js';
-import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
+import { beforeRead, type Cut, doneEarly, noteDone, within } from '../history/seek/cut.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
@@ -16,7 +16,6 @@ import {
   rampTime,
   riseWeight,
 } from '../time/clock.js';
-import { boundsCue } from '../time/cue-layer.js';
 import { mixTime } from '../time/map.js';
 import { nowFor, nowSoFar } from '../time/now.js';
 import {
@@ -33,7 +32,9 @@ import { leftAt, lingers, refit } from '../time/spans.js';
 import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
+import { drivePoint } from '../time/transport/drive.js';
 import { paceUpTo } from '../time/transport/pace.js';
+import { releaseMotion } from './drop.js';
 import { refile, schedule } from './due.js';
 import type { Fade } from './fade-options.js';
 import { PartedSubjects } from './parted.js';
@@ -43,6 +44,7 @@ import { begin, unkey, unmeet } from './records/held.js';
 import { isRested } from './records/record.js';
 import { unreach } from './records/unreached.js';
 import { reservedDelay } from './stagger/delay.js';
+import { freshAheadRun } from './stagger/strays.js';
 import type { Ramp, Voice } from './voice.js';
 
 /** Fades a voice, or one subject out of it. */
@@ -53,6 +55,10 @@ export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade
     return;
   }
   if (voice.outSet) return;
+  if (voice.state !== 'done' && voice.state !== 'fading') {
+    if (fade.onDrive === undefined) fade.onDrive = drivePoint(mix.clock.drive) ?? null;
+    voice.outOnDrive = fade.onDrive ?? undefined;
+  }
   forkStaggers(mix);
   if (fade.kind === 'rest') beginFade(mix, voice, { ...fade, at: 'rest' });
   else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);
@@ -78,7 +84,9 @@ export function fadeSubject<I, O>(
   mix.stir();
   // An immediate fade belongs to the mix's current frame, even before the voice starts.
   if (immediate) {
-    part(mix, voice, subject, nowSoFar(mix));
+    const at = nowSoFar(mix);
+    if (mix.projecting) partAhead(mix, voice, subject, at);
+    else part(mix, voice, subject, at);
     return;
   }
   voice.parts ??= new Map();
@@ -155,7 +163,34 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
-  if (release) motion.release(subject, ...releasing(mix));
+  if (release) releaseMotion(mix, motion, subject, releasing(mix));
+}
+
+/** A projection parts a voice on its copy and ends the run if no voice can still read it. */
+export function partAhead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  at: number,
+): void {
+  part(mix, voice, subject, at);
+  const motion = voice.motion;
+  const clock = mix.playedBy?.clock();
+  if (motion === undefined || (motion.owner !== null && motion.owner.clock() !== clock)) return;
+  if (motion.playedAwayFrom(subject, clock)) return;
+  const retained = mix.transport.members.some((member) => {
+    const copy = member as unknown as Mixer<I, O>;
+    return copy.cued.some((other) => {
+      const ramp = other.parts?.get(subject);
+      return (
+        other.motion === motion &&
+        other.state !== 'done' &&
+        (ramp === undefined || copy.sampled - ramp.at < ramp.over) &&
+        copy.aims(other, subject)
+      );
+    });
+  });
+  if (!retained) freshAheadRun(mix, motion, subject);
 }
 
 /** Brings a subject faded out of a voice back, to be met afresh on its next probe. */
@@ -182,11 +217,19 @@ export function leaveVoice<I, O>(
   subject: I,
   held = voice.subjects.get(subject) as Subject<unknown> | undefined,
   departing = true,
+  drop = false,
 ): void {
   if (held !== undefined || voice.parted?.has(subject) !== true)
-    leave(mix, voice, subject, held, departing);
+    leave(mix, voice, subject, held, departing, drop);
   else
-    leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.sampled), departing);
+    leave(
+      mix,
+      voice,
+      subject,
+      voice.unreached ?? mix.unreachedOf(voice, mix.sampled),
+      departing,
+      drop,
+    );
 }
 
 /**
@@ -221,6 +264,7 @@ export function unrecord<I, O>(
   held: Subject<unknown>,
 ): void {
   voice.subjects.delete(subject);
+  if (voice.followersRebuilt === held.rebuilt) voice.followersMoving -= held.followersMoving ?? 0;
   if (voice.keepOn === held) {
     voice.keepOn = null;
     voice.setting.state = undefined;
@@ -367,6 +411,7 @@ export function beginFade<I, O>(
  */
 export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   voice.state = 'live';
+  voice.returnFrom = Infinity;
   mix.lanes?.refill();
   const owner = voice.owner as Voice<I, O>;
   if (owner.state === 'done') return;
@@ -562,8 +607,8 @@ function cameBack<I, O>(voice: Voice<I, O>, now: number): number {
 /** What a child leaving tells its owner of when the owner coasts. */
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
-  if (!boundsCue(child))
-    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+  if (!child.cueBoundary)
+    h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq, doneEarly(child));
   // Without history nothing seeks back; with it, nothing seeks behind the oldest frame it keeps.
   const t = mix.transport;
   h.trim(

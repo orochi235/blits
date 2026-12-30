@@ -1,11 +1,11 @@
 # apps.playground.blits.load: saturation
 
-Repeated blind reviews of the area `apps.playground.blits.load` (7 files, 617 lines) at the frozen commit
+Repeated blind reviews of the area `apps.playground.blits.load` (4 files, 617 lines) at the frozen commit
 `fdef09c2b0`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D176 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.81. `skulkr scour report apps.playground.blits.load` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D184 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr ledger report apps.playground.blits.load` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        3 |   0 |       30 |  17 |   5 |       56.3 |   26.3 |    29.2% | $0.33 |    $0.16 |     1.5 |
 |  12 | codex  |        5 |   0 |       30 |  16 |   4 |       59.3 |   29.3 |    25.5% | $0.38 |    $0.17 |     2.0 |
 |  13 | codex  |        4 |   0 |       31 |  17 |   4 |       64.3 |   33.3 |    25.6% | $0.47 |    $0.18 |     2.4 |
+|  14 | codex  |        5 |   5 |       36 |  22 |   4 |       92.2 |   56.2 |    31.0% | $0.38 |    $0.17 |     1.6 |
+|  15 | codex  |        5 |   1 |       37 |  19 |   8 |       58.1 |   21.1 |    24.2% | $0.60 |    $0.18 |     2.8 |
+|  16 | codex  |        5 |   4 |       41 |  23 |   7 |       76.4 |   35.4 |    28.0% | $0.47 |    $0.17 |     2.3 |
+|  17 | codex  |        4 |   1 |       42 |  23 |   7 |       77.6 |   35.6 |    26.7% | $0.43 |    $0.18 |     2.3 |
+|  18 | codex  |        5 |   2 |       44 |  25 |   6 |       93.2 |   49.2 |    27.6% | $0.44 |    $0.18 |     2.3 |
 
 ## Estimates
 
@@ -36,8 +41,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        9 |       11.4 |    2.4 |    15.5% |       – |
-| all sources | Chao2     |        13 |       31 |       13.0 |   33.3 |    25.6% |       – |
+| codex       | Chao2     |         5 |       13 |       25.8 |   12.8 |    29.6% |       – |
+| all sources | Chao2     |        18 |       44 |       18.0 |   49.2 |    27.6% |       – |
 
 ## Defects
 
@@ -227,3 +232,24 @@ Each source's column counts the occasions that found the defect.
 | D180 | A zero-duration keys patch plays but cannot be reopened from a file or link                                       | apps/playground/src/blits/load.ts:66 (patch)                                                                 |     9 |     1 | low      |
 | D181 | File loading accepts linear easing points that the engine refuses                                                 | apps/playground/src/blits/easing.ts:26 (inputsOf)                                                            |    10 |     3 | medium   |
 | D182 | The loader admits malformed vector handles that disable the voice                                                 | apps/playground/src/blits/load.ts:55 (stop)                                                                  |    10 |     1 | medium   |
+| D183 | The ease-in-out editor previews a different curve from the one playback uses                                      | apps/playground/src/blits/easing.ts:12 (toWeasel)                                                            |    14 |     1 | medium   |
+| D184 | A fully delayed lane can show its final value before playback does                                                | apps/playground/src/blits/keys.ts:101 (tracksOf)                                                             |    14 |     5 | medium   |
+| D185 | A fully delayed lane can hold the wrong stop when the input stops are out of order                                | apps/playground/src/blits/keys.ts:88 (tracksOf)                                                              |    14 |     4 | medium   |
+| D186 | The delayed graph shows its plateau at the wrong scale                                                            | apps/playground/src/blits/keys.ts:43 (holdAt)                                                                |    14 |     2 | low      |
+| D187 | Filename sanitization breaks joined text before grapheme segmentation                                             | apps/playground/src/blits/file.ts:11 (fileName)                                                              |    14 |     3 | low      |
+| D188 | The timeline drops color path handles when sampling between keys                                                  | apps/playground/src/blits/keys.ts:103 (tracksOf)                                                             |    15 |     1 | low      |
+| D189 | The scale, opacity, and glow timelines interpolate through the Last rule's midpoint jump                          | apps/playground/src/blits/keys.ts:12 (interpolateOf)                                                         |    16 |     1 | medium   |
+| D190 | A held segment between equal interior values cannot graph the value held by the engine                            | apps/playground/src/blits/keys.ts:43 (holdAt)                                                                |    16 |     2 | low      |
+| D191 | The README's announced-mark example produces a score the loader rejects                                           | apps/playground/src/blits/load.ts:152 (voice)                                                                |    16 |     1 | low      |
+| D192 | The README says named bounce and elastic are refused, but the easing adapter saves them                           | apps/playground/src/blits/easing.ts:75 (toBlits)                                                             |    16 |     1 | low      |
+| D193 | Setting a keys patch's period to zero stacks all of its key markers                                               | apps/playground/src/blits/keys.ts:30 (timeOf)                                                                |    17 |     1 | low      |
+| D194 | The type for saved offset keys permits values the loader cannot reopen                                            | apps/playground/src/blits/load.ts:49 (pair)                                                                  |    18 |     1 | low      |
+| D195 | The rule types permit bounds that disappear in playback and prevent the composition from reopening                | apps/playground/src/blits/load.ts:242 (numberRule)                                                           |    18 |     1 | low      |
+| D196 | A cyclic ownership error is dropped from the score and the cue list instead of being shown                        | apps/playground/src/blits/groups.ts:59 (rowsOf)                                                              |     – |     0 | low      |
+| D197 | The mixer desk can report no color for an active subtract layer                                                   | apps/playground/src/blits/desk.ts:84 (readoutOf)                                                             |     – |     0 | medium   |
+| D198 | The mixer desk shows empty ordered color stacks as active.                                                        | apps/playground/src/blits/desk.ts:82 (readoutOf)                                                             |     – |     0 | low      |
+| D199 | Anchor presets can select a voice outside the asker's group                                                       | apps/playground/src/blits/groups.ts:39 (waitableOf)                                                          |     – |     0 | medium   |
+| D200 | An empty imported group ID bypasses cycle detection                                                               | apps/playground/src/blits/groups.ts:53 (treeFault)                                                           |     – |     0 | low      |
+| D201 | The ancestor walk stops before an owner with an empty ID                                                          | apps/playground/src/blits/groups.ts:30 (ancestorsOf)                                                         |     – |     0 | low      |
+| D202 | Group-only branches can leave empty groups ahead of groups with members                                           | apps/playground/src/blits/groups.ts:73 (rowsOf)                                                              |     – |     0 | low      |
+| D203 | The color bus swatch averages stacked colors instead of applying their blend mode.                                | apps/playground/src/blits/desk.ts:85 (readoutOf)                                                             |     – |     0 | medium   |

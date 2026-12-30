@@ -221,7 +221,37 @@ describe('history with a store', () => {
       expect(voice?.staggers.size).toBeLessThan(40);
     });
 
-  it('replays a stagger past memory, asked again, as the live mix played it', async () => {
+  // docs/schema.html, "History behind a store": the answers page with the rest and come back with them.
+  for (const lanes of [true, false])
+    it(`replays a stagger that never answers twice alike${lanes ? '' : ', without lanes'}`, async () => {
+      const frames = every(0, 1200, 16);
+      for (const seeks of [[96], [400], [656], [656, 96], [96, 400]]) {
+        let calls = 0;
+        const stagger = () => 30 * ++calls;
+        const run = play(
+          (m, t) => {
+            if (t === 0) m.cue({ patch: wave, loop: true, stagger, fade: { in: 100 } });
+            if (t === 304) m.drop(b);
+            if (t === 608) m.drop(a);
+          },
+          frames,
+          paged(memoryStore(), { lanes }),
+        );
+        const asked = calls;
+        expect(asked).toBe(4);
+        for (const t of seeks) {
+          await run.m.prepare(t);
+          const ahead = run.m.project(t);
+          expect([a, b].map((s) => ({ ...ahead.probe(s) }))).toEqual(run.poses.get(t));
+          run.m.seek(t);
+          expect(probes(run.m)).toEqual(run.poses.get(t));
+        }
+        replays(run, frames, seeks[seeks.length - 1] as number);
+        expect(calls).toBe(asked);
+      }
+    });
+
+  it('replays a stagger past memory as the live mix played it', async () => {
     const frames = every(0, 1200, 16);
     const later = (p: Part) => (p.id === 'a' ? 0 : 150);
     const scene: Scene = (m, t) => {
@@ -807,7 +837,7 @@ describe('a read back and a seek to before a rate change, once a mark after it h
   // What the voice's anchor answers there, which `place` puts its fade out by.
   const outOf = (m: Mixer<string, { x: number }>) => {
     const voice = m.cued.find((v) => v.spec.name === 'until the hit') as (typeof m.cued)[number];
-    return outTarget(m, voice, voice.spec.anchor as Placed, false);
+    return outTarget(m, voice, voice.spec.anchor as Placed, false).time;
   };
 
   it.each(['time', 'frame'])('answers the mark alike, by %s', async (by) => {
@@ -957,6 +987,29 @@ it.each([true, false])(
   },
 );
 
+it('keeps a paged announcement selected by a pending span floor', () => {
+  const t = transport({ history: { ms: 20, tape, store: memoryStore() } });
+  const m = mix<string, P>(K, { name: 'listener', grid: 200, transport: t }) as Mixer<string, P>;
+  t.sync(0);
+  t.sync(200);
+  for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+  t.sync(220);
+  const span = m.span({ order: 'together' });
+  m.cue({
+    owner: span,
+    patch: ramp(1000),
+    earliest: {
+      all: [
+        { with: { name: 'beat', score: 's', resolver: 'next' } },
+        { with: { name: 'ready', score: 's' } },
+      ],
+    },
+  });
+  t.sync(380);
+  t.sync(400);
+  expect(m.announced.filter((a) => a.name === 'beat').map((a) => a.at)).toContain(250);
+});
+
 it('exposes only the latest row when a prepared frame is paged again', async () => {
   const m = mix<string, P>(K, { history: { ms: 100, tape, store: memoryStore() } }) as Mixer<
     string,
@@ -1029,3 +1082,23 @@ it.each([false, true])(
     expect(names(a.transport.pager?.loaded?.records ?? [])).toEqual(['before']);
   },
 );
+
+it.each([false, true])('keeps a playing voice’s next out across paging (%s)', (paged) => {
+  const m = mix<string, P>(K, {
+    grid: 200,
+    history: { ms: paged ? 20 : 10000, tape, ...(paged && { store: memoryStore() }) },
+  }) as Mixer<string, P>;
+  m.sync(0);
+  const voice = m.cue({
+    patch: ramp(1000),
+    loop: true,
+    anchor: { out: { with: { name: 'beat', score: 's', resolver: 'next' } } },
+  });
+  m.sync(200);
+  for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+  for (const at of [200, 220, 380, 390]) m.sync(at);
+  expect(m.announced.map((mark) => mark.at)).toContain(250);
+  m.announce('unrelated');
+  m.sync(395);
+  expect(m.cued.find((v) => v.id === voice.id)?.outAt).toBe(250);
+});

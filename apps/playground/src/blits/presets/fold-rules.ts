@@ -1,8 +1,7 @@
-import type { Composition, Voice } from '../composition';
-import type { Pose } from '../kit';
+import type { Composition, Stop, Voice } from '../composition';
 
 // Each column folds one channel: two voices on it, the second entering a second later.
-const v = (id: string, hue: number, col: number, start: number, delta: Partial<Pose>): Voice => ({
+const v = (id: string, hue: number, col: number, start: number, delta: Stop['delta']): Voice => ({
   id,
   name: id,
   hue,

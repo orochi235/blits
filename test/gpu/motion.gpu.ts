@@ -853,3 +853,43 @@ test('motion: a staggered linear jump keeps its edge as rows move between anchor
     setLeast(was);
   }
 });
+
+test('motion: tween ramps interpolate with the release and duration residuals', (device) =>
+  agree(
+    device,
+    'x',
+    () =>
+      tween<C, P>('x', {
+        from: 0,
+        to: 0,
+        ms: 1000.00001,
+        ease: {
+          linear: [
+            [0, 0],
+            [0, 0.5],
+            [1, 0.5005],
+            [1, 1],
+          ],
+        },
+      }),
+    [500.000075],
+    {
+      acts: [{ at: 0.00005, act: (patch, cells) => patch.to?.(cells[0] as C, 1000, 0.00005) }],
+      cells: cellsOf(1),
+    },
+  ));
+
+test('motion: a steep Bézier keeps the fraction residual near a zero crossing', (device) =>
+  agree(
+    device,
+    'x',
+    () =>
+      tween<C, P>('x', {
+        from: -64,
+        to: 64,
+        ms: 1000,
+        ease: { bezier: [0.96875, 0, 0.03125, 1] },
+      }),
+    [500.000024],
+    { cells: cellsOf(1) },
+  ));

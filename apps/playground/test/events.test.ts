@@ -199,7 +199,7 @@ describe('a placement typed as JSON', () => {
   it.each([
     ['{"start": 1, "in": 2}', 'one of start and in'],
     ['{"begin": 1}', '"begin"'],
-    ['{"start": {"of": "a", "mark": ""}}', 'mark is one of'],
+    ['{"start": {"of": "a", "mark": 0}}', 'mark is one of'],
     ['{"start": {"after": "a", "with": "b"}}', 'takes one of'],
     ['{"start": {"after": {"tagged": "x"}}}', '"tagged"'],
     ['{"start": {"all": []}}', 'a list of anchors'],

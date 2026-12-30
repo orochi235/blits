@@ -935,19 +935,18 @@ function rolePull<T extends number | [number, number]>(
   return [...out];
 }
 
-it('travels a lane role by the changed interpolation of a scalar channel', () => {
-  const make = () => {
-    const x = sum();
-    const lerp = x.lerp;
-    x.lerp = (a, b, u) => lerp(a, b, u * u);
-    return x;
-  };
+it('travels a qualified lane role by the current scalar interpolation', () => {
   const run = (lanes: boolean) => {
-    const m = mix<Part, { p: number }>(kit({ p: make() }), { lanes });
+    const p = sum();
+    const lerp = p.lerp;
+    const m = mix<Part, { p: number }>(kit({ p }), { lanes });
     return rolePull(
       m,
       (v) => v,
-      (parts, out) => m.pull(parts, { p: out }),
+      (parts, out) => {
+        m.pull(parts, { p: out });
+        p.lerp = (a, b, u) => lerp(a, b, u * u);
+      },
     );
   };
   const general = run(false);

@@ -27,6 +27,27 @@ export function lastIndex<T extends { at: number }>(
   return found;
 }
 
+/** The newest frame entry by the cut whose sampled time has been reached. */
+export function sampledIndex<T extends { at: number; seq: number }>(
+  list: readonly T[],
+  t: number,
+  seq = Infinity,
+): number {
+  let end = list.length - 1;
+  if (end >= 0 && (list[end] as T).seq > seq) {
+    let lo = 0;
+    let hi = end;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] as T).seq <= seq) lo = mid + 1;
+      else hi = mid;
+    }
+    end = lo - 1;
+  }
+  for (let i = end; i >= 0; i--) if ((list[i] as T).at <= t) return i;
+  return -1;
+}
+
 /** Past this many voices the built-in sort, which makes working arrays however few it is given. */
 const SHORT = 8;
 

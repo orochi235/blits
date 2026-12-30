@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { same } from '../../../src/engine/history/host-equal.js';
+import { same, sameOutput } from '../../../src/engine/history/host-equal.js';
 import { cloneApart } from '../../../src/engine/mix/debug/clone.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -90,6 +90,31 @@ describe('host fields kept for history', () => {
     expect(same(was, cloneApart(host))).toBe(false);
     view[0] = 0;
     expect(same(was, cloneApart(host))).toBe(true);
+  });
+
+  it('compares plain output fields without calling their serializers', () => {
+    const toJSON = vi.fn(() => ({ x: 0 }));
+    expect(sameOutput({ x: 1, toJSON }, { x: 2, toJSON })).toBe(false);
+    expect(toJSON).not.toHaveBeenCalled();
+  });
+
+  it('compares detached storage without reading inaccessible view extents', () => {
+    const detached = () => {
+      const buffer = new ArrayBuffer(4);
+      const output = { buffer, view: new DataView(buffer), array: new Uint8Array(buffer) };
+      structuredClone(buffer, { transfer: [buffer] });
+      return output;
+    };
+    expect(sameOutput(detached(), detached())).toBe(true);
+    expect(sameOutput(detached().view, new DataView(new ArrayBuffer(0)))).toBe(false);
+  });
+
+  it('distinguishes fixed and length-tracking resizable views with equal current extents', () => {
+    const buffer = new Resizable(4, { maxByteLength: 8 });
+    const fixed = new Uint8Array(buffer, 0, 4);
+    const tracking = new Uint8Array(buffer);
+    expect(same(fixed, structuredClone(fixed))).toBe(true);
+    expect(same(fixed, structuredClone(tracking))).toBe(false);
   });
 
   it('tells platform geometry apart by the fields it lists', () => {

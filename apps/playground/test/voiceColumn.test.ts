@@ -238,7 +238,7 @@ it.each([
   expect(item('fade out when it starts').offered).toBe(true);
   item('fade out when it starts').pick();
   expect([...now().voices, ...(now().groups ?? [])].find((x) => x.id === 'a')?.anchor).toEqual({
-    out: { with: 'b' },
+    out: { with: { name: 'b', resolver: 'first' } },
   });
 });
 
@@ -253,7 +253,7 @@ it('offers a blended voice only the anchors its blend can take', () => {
 
 it.each([
   ['under a span', { owner: 's' }, '{"out":{"with":"b"}}'],
-  ['under none', {}, '{"start":{"after":"b"}}'],
+  ['under none', {}, '{"start":{"after":{"name":"b","resolver":"first"}}}'],
 ] as const)('shows an example anchor the field takes %s', (_where, over, example) => {
   const c = comp([v('a', over), v('b', over)], [group({ id: 's', kind: 'span', span: {} })]);
   const { host, now } = column(c, 'a');
@@ -347,4 +347,101 @@ it.each(['voice', 'group'])('lets a loaded %s clear its start under a span', (ki
         );
   const { host } = column(c, 'a');
   expect(host.textContent).toContain('the span places it; set start to 0');
+});
+
+it('uses a numeric out example for the only child of a span', () => {
+  const c = comp([v('a', { owner: 's' })], [group({ id: 's', kind: 'span', span: {} })]);
+  const { host, now } = column(c, 'a');
+  const anchor = field(host, 'anchor');
+  expect(anchor.placeholder()).toBe('{"out":1000}');
+  anchor.enter(anchor.placeholder());
+  expect(now().voices[0]?.anchor).toEqual({ out: 1000 });
+});
+
+it('refuses a preset that keeps an imported start under a span and allows clearing it', () => {
+  const c = comp(
+    [v('a', { owner: 's', anchor: { start: 0 } }), v('b', { owner: 's' })],
+    [group({ id: 's', kind: 'span', span: {} })],
+  );
+  const { host, now } = column(c, 'a');
+  const clear = [...host.querySelectorAll('button')].find((b) => b.textContent === 'clear');
+  expect(clear?.disabled).toBe(false);
+  // No preset can keep that placement, so the menu itself is disabled.
+  expect(host.querySelector<HTMLButtonElement>('[aria-label="insert an anchor"]')?.disabled).toBe(
+    true,
+  );
+  field(host, 'anchor').enter('{"start":0,"out":{"with":"b"}}');
+  expect(host.textContent).toContain('a span places it, so it takes no start anchor');
+  act(() => clear?.click());
+  expect(now().voices[0]?.anchor).toBeUndefined();
+});
+
+it('shows the refusal for clearing a loop end its dependent anchor needs', () => {
+  const c = comp([
+    v('a', { loop: true, anchor: { end: 1000 } }),
+    v('b', { anchor: { start: { after: 'a' } } }),
+  ]);
+  const { host, now } = column(c, 'a');
+  const clear = [...host.querySelectorAll('button')].find((b) => b.textContent === 'clear');
+  expect(clear?.disabled).toBe(true);
+  expect(clear?.parentElement?.textContent).toContain('“b” would lose what its anchor waits on');
+  field(host, 'anchor').enter('');
+  expect(field(host, 'anchor').invalid()).toBe(true);
+  expect(now()).toBe(c);
+});
+
+it('offers motion freeze only to clear it or share it with a non-motion blend member', () => {
+  const spring = (freeze?: Voice['freeze']) =>
+    v('a', { freeze, patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } } });
+  for (const [composition, hint] of [
+    [comp([spring()]), 'Motion already holds its target'],
+    [comp([spring('both')]), 'Motion already holds its target'],
+    [{ ...comp([{ ...spring(), role: 'tone' }, tone('b')]), blends: byX }, 'Applies to b'],
+  ] as const) {
+    const { host } = column(composition, 'a');
+    expect(host.textContent).toContain(hint);
+    const hintText = [...host.querySelectorAll('span')].find(
+      (element) => element.childElementCount === 0 && element.textContent === hint,
+    );
+    let row = hintText?.parentElement;
+    let trigger: HTMLButtonElement | null | undefined;
+    while (row && !trigger) {
+      trigger = row.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]');
+      row = row.parentElement;
+    }
+    if (!trigger) throw new Error('no freeze selector');
+    expect(trigger.disabled || trigger.getAttribute('aria-disabled') === 'true').toBe(
+      composition.voices.length === 1 && !composition.voices[0]?.freeze,
+    );
+    if (composition.voices[0]?.freeze) {
+      const control = trigger;
+      act(() =>
+        control.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'ArrowDown' })),
+      );
+      const enabled = [...document.querySelectorAll('[role="option"]')]
+        .filter((option) => option.getAttribute('aria-disabled') !== 'true')
+        .map((option) => option.textContent);
+      expect(enabled).toEqual(['none']);
+    }
+    done();
+  }
+  done = () => {};
+});
+
+it('writes a preset query that survives a later announcement of the voice’s name', () => {
+  const { host, now } = column(comp([v('intro'), v('reply')]), 'reply');
+  inserts(host)('start after it ends').pick();
+  expect(now().voices[1]?.anchor).toEqual({
+    start: { after: { name: 'intro', resolver: 'first' } },
+  });
+});
+
+it('uses a later sibling when only it can place the preset’s custom mark', () => {
+  const { host, now } = column(comp([v('a'), v('b'), v('c', { marks: { peak: 250 } })]), 'a');
+  const peak = inserts(host)('start at the mark "peak"');
+  expect(peak.offered).toBe(true);
+  peak.pick();
+  expect(now().voices[0]?.anchor).toEqual({
+    start: { of: { name: 'c', resolver: 'first' }, mark: 'peak' },
+  });
 });

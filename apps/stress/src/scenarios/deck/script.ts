@@ -1,6 +1,6 @@
 import { watched } from '@msb235/blits';
 import { rng } from '@stress/rng';
-import { type Build, buildEnd, type Deck } from './build';
+import { type Build, buildEnd, type Deck, inEntrance } from './build';
 
 const RECENT = 5;
 const MAX_ERRORS = 40;
@@ -63,18 +63,22 @@ export function presenter(seed: number, d: Deck) {
         `${what} to slide ${b.slide} build ${b.build} ${how}; recent: ${recent.join('; ')}`,
       );
     };
+    const from = d.m.now;
+    const forget = () => {
+      if (pending && pending !== opening) superseded++;
+      pending = undefined;
+      latest = undefined;
+    };
     try {
       d.m.seek(b.start);
     } catch (e) {
-      // The mix is where it was, so the last press still stands.
+      if (d.m.now !== from) forget();
       miss(String(e), `threw ${String(e)}`);
       return false;
     }
     if (d.m.now !== b.start) {
       miss('landed', `landed at mix ${d.m.now}, not ${b.start}`);
-      if (pending && pending !== opening) superseded++;
-      pending = undefined;
-      latest = undefined;
+      forget();
       return false;
     }
     seeks++;
@@ -95,7 +99,7 @@ export function presenter(seed: number, d: Deck) {
       return;
     }
     if (f === second) {
-      if (press(f)) mids++;
+      if (latest && inEntrance(latest.build, d.m.now) && press(f)) mids++;
       second = -1;
     }
     if (f !== next) return;

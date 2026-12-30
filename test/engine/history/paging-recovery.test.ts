@@ -542,7 +542,7 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
   const m = mix<string, { x: number }, typeof host>(K, {
     host,
     history: { ms: 50, inputs: true },
-  }) as Mixer<string, { x: number }>;
+  });
   m.cue({
     patch: patch<string, { x: number }, unknown, typeof host>(
       1000,
@@ -550,6 +550,7 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
       { writes: ['x'], reads: ['x'] },
     ),
   });
+  const internal = m as Mixer<string, { x: number }>;
   m.sync(0);
   m.sync(100);
   if (probe) m.rate = 0;
@@ -559,7 +560,32 @@ it.each([true, false])('bounds scoped host touch frames with probing %s', (probe
     m.touch('a');
     if (probe) m.probe('a');
   }
-  expect(m.hostTouches.size).toBeLessThan(90);
+  expect(internal.hostTouches.size).toBeLessThan(90);
+});
+
+it('keeps scoped host reads for the frame that seeds the resident window', () => {
+  const host = { x: 0 };
+  const m = mix<string, { x: number }, typeof host>(K, {
+    host,
+    history: { ms: 100, inputs: true, tape, store: memoryStore() },
+  });
+  m.cue({
+    patch: patch<string, { x: number }, unknown, typeof host>(
+      0,
+      (_phase, _subject, st) => ({ x: st.host.x }),
+      { writes: ['x'], reads: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.probe('baseline');
+  m.sync(100);
+  host.x = 1;
+  m.touch('player');
+  expect(m.probe('player').x).toBe(1);
+  host.x = 0;
+  m.sync(200);
+  m.sync(250);
+  expect(m.project(160).probe('player').x).toBe(1);
 });
 
 it('archives distinct scoped snapshots and remembers the subject kind at the probe', () => {
@@ -570,7 +596,7 @@ it('archives distinct scoped snapshots and remembers the subject kind at the pro
     host,
     keyOf: (s) => s.id,
     history: { ms: 30, tape, store, inputs: true },
-  }) as Mixer<typeof subject, { x: number }>;
+  });
   m.cue({
     patch: patch<typeof subject, { x: number }, unknown, typeof host>(
       1000,
@@ -578,15 +604,16 @@ it('archives distinct scoped snapshots and remembers the subject kind at the pro
       { writes: ['x'], reads: ['x'] },
     ),
   });
+  const internal = m as Mixer<typeof subject, { x: number }>;
   m.sync(0);
   for (const value of [0, 1, 0]) {
     host.x = value;
     m.touch(subject);
     m.probe(subject);
   }
-  if (m.keys === null) throw new Error('expected keyed history');
+  if (internal.keys === null) throw new Error('expected keyed history');
   // The eviction-time identity index answers as if finalization dropped the key.
-  vi.spyOn(m.keys, 'weak').mockReturnValue(false);
+  vi.spyOn(internal.keys, 'weak').mockReturnValue(false);
   for (const stamp of [50, 100]) m.sync(stamp);
   const row = [...store.held.values()].find((r) => r.stream === 'host' && r.voice === 0);
   expect(row).toBeDefined();
@@ -635,7 +662,7 @@ it('restores writable pages and archives new scope seen after a seek', async () 
   const m = mix<string, { x: number }, typeof host>(K, {
     host,
     history: { ms: 30, tape, store, inputs: true },
-  }) as Mixer<string, { x: number }>;
+  });
   m.cue({
     patch: patch<string, { x: number }, unknown, typeof host>(
       1000,
@@ -643,6 +670,7 @@ it('restores writable pages and archives new scope seen after a seek', async () 
       { writes: ['x'], reads: ['x'] },
     ),
   });
+  const internal = m as Mixer<string, { x: number }>;
   m.sync(0);
   const frame = m.seq;
   m.touch('player');
@@ -650,7 +678,7 @@ it('restores writable pages and archives new scope seen after a seek', async () 
   m.sync(100);
   await m.prepare({ frame });
   m.seek({ frame });
-  expect(m.hostTouches.get(frame)?.pages?.has('player')).toBe(true);
+  expect(internal.hostTouches.get(frame)?.pages?.has('player')).toBe(true);
   const revisited = m.seq;
   host.x = 2;
   m.touch('player');
@@ -731,7 +759,10 @@ describe.each([
   );
 
   /** Plays to 50, `at30` in place of the frame at 30, and reads that frame and the one after back. */
-  async function played(at30: (m: Mix<string, { x: number }, Host>, host: Host) => void) {
+  async function played(
+    at30: (m: Mix<string, { x: number }, Host>, host: Host) => void,
+    onlyA = false,
+  ) {
     const host = { x: 0 };
     const history = { ms: paged ? 20 : 1000, every: 1000, tape, inputs: true };
     const m = mix<string, { x: number }, Host>(K, {
@@ -747,7 +778,7 @@ describe.each([
         at30(m, host);
       }
       m.probe('a');
-      m.probe('b');
+      if (t !== 30 || !onlyA) m.probe('b');
     }
     if (paged) await m.prepare(0);
     const watched = paged ? inspectPage(m as never, 'a', 30)?.pose : m.project(30).probe('a');
@@ -807,6 +838,17 @@ describe.each([
     });
     expect(read.probe('a').x).toBe(1);
     expect(read.probe('b').x).toBe(0);
+  });
+
+  it('records a whole-mix touch when the first probe had an older unread scoped touch', async () => {
+    const { read } = await played((m, host) => {
+      host.x = 1;
+      m.touch('a');
+      host.x = 2;
+      m.touch();
+      expect(m.probe('a').x).toBe(2);
+    }, true);
+    expect(read.probe('b').x).toBe(2);
   });
 
   it('reads the whole mix’s value where it was touched after one subject, another probed first', async () => {
@@ -938,4 +980,153 @@ it('prepares scoped input changes since a checkpoint with a minimal store', asyn
   expect(await run(undefined)).toBe('stepped');
   expect(await run(minimum)).toBe('stepped');
   expect(await run(minimum, true)).toBe('stepped');
+});
+
+it.each(['seek', 'drive'])(
+  'finishes a forward %s when deferred voice paging fails',
+  async (advance) => {
+    const disk = memoryStore();
+    const fault = new Error('voice page failed');
+    let failed = false;
+    const store = {
+      ...disk,
+      page(out: readonly Paged[]) {
+        if (!failed && out.some((r) => r.stream === 'voice')) {
+          failed = true;
+          throw fault;
+        }
+        disk.page(out);
+      },
+    };
+    const refused: unknown[] = [];
+    const finite = patch<string, { x: number }, number>(20, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => 1,
+      pack: (state) => {
+        try {
+          a.cue({ patch: finite });
+        } catch (error) {
+          refused.push(error);
+        }
+        return state;
+      },
+      unpack: (state) => state as number,
+    });
+    const t = transport({
+      history: { ms: 100, every: 0, tape, store, revive: () => ({ patch: finite }) },
+      seek: 'jump',
+    });
+    const a = mix<string, { x: number }>(K, { name: 'a', transport: t });
+    const b = mix<string, { x: number }>(K, { name: 'b', transport: t });
+    t.sync(0);
+    a.cue({ patch: finite, as: { kind: 'finite', data: null }, subjects: ['s'] });
+    a.probe('s');
+    t.sync(30);
+    const live = b.cue({ patch: patch(150, () => ({ x: 1 }), { writes: ['x'] }) });
+    t.sync(40);
+    let done = false;
+    void live.done.then(() => {
+      done = true;
+    });
+    const heard: number[] = [];
+    let timestamp = 40;
+    if (advance === 'drive') {
+      t.rate = -1;
+      t.sync(50);
+      expect(t.now).toBe(30);
+      t.rate = 1;
+      timestamp = 270;
+    }
+    const played = a.played;
+    t.onSeek(({ at }) => heard.push(at));
+    expect(() => (advance === 'drive' ? t.sync(timestamp) : t.seek(250))).toThrow(fault);
+    expect(a.played - played).toBe(advance === 'drive' ? 220 : 0);
+    await Promise.resolve();
+    expect([done, heard, t.now]).toEqual([true, [250], 250]);
+    expect(refused).toContainEqual(
+      expect.objectContaining({ message: expect.stringMatching(/cannot cue/) }),
+    );
+    t.sync(timestamp + 10);
+    expect(t.now).toBe(260);
+    expect([...disk.held.values()].some((r) => r.stream === 'voice' && r.mix === 'a')).toBe(true);
+  },
+);
+
+it('keeps the current frame when the store rejects a rewind cut', () => {
+  const disk = memoryStore();
+  let fail = false;
+  const fault = new Error('cut failed');
+  const store = {
+    ...disk,
+    cut(seq: number) {
+      if (fail) throw fault;
+      disk.cut(seq);
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  const frame = m.seq;
+  fail = true;
+  expect(() => m.seek(0)).toThrow(fault);
+  fail = false;
+  expect([m.seq, m.now]).toEqual([frame, 100]);
+  m.seek(200);
+  expect(m.now).toBe(200);
+});
+
+it('keeps the checkpoint for a cached probe when archiving an older checkpoint throws', () => {
+  const disk = memoryStore();
+  const fault = new Error('checkpoint page failed');
+  let fail = true;
+  const store = {
+    ...disk,
+    page(rows: readonly Paged[]) {
+      if (fail && rows.some((row) => row.stream === 'snap')) {
+        fail = false;
+        throw fault;
+      }
+      disk.page(rows);
+    },
+  };
+  const m = mix<string, { x: number }>(K, {
+    lanes: false,
+    history: { ms: 50, tape, every: 0, store },
+  }) as Mixer<string, { x: number }>;
+  m.cue({
+    patch: patch<string, { x: number }, { count: number }>(
+      0,
+      (_p, _s, st) => ({ x: st.state.count }),
+      {
+        writes: ['x'],
+        state: () => ({ count: 0 }),
+        step: (state) => {
+          state.count++;
+        },
+        pack: (state) => state.count,
+        unpack: (data) => ({ count: data as number }),
+      },
+    ),
+  });
+  m.sync(0);
+  m.probe('a');
+  m.sync(25);
+  m.probe('a');
+  m.sync(100);
+  expect(() => m.probe('a')).toThrow(fault);
+  expect(m.probe('a').x).toBe(2);
+  expect(m.cued[0]?.subjects.get('a')?.snaps?.at(-1)?.seq).toBe(m.seq);
+});
+
+it('loads scoped host rows at the checkpoint time for a numbered preparation', async () => {
+  const base = { mix: 'player', at: 100, subject: 'a' };
+  const snap: Paged = { ...base, stream: 'snap', voice: 1, seq: 1, data: { stepped: 100 } };
+  const touch: Paged = { ...base, stream: 'host', voice: 0, seq: 3, data: [{ x: 0 }] };
+  const earlier: Paged = { ...touch, seq: 2, data: [{ x: 1 }] };
+  const load = vi.fn(async (_time: number, frame?: number) =>
+    frame === undefined ? [snap, earlier, touch] : [snap, touch],
+  );
+  const t = transport({ history: { ms: 50, store: { ...memoryStore(), load } } });
+  await t.prepare({ frame: 4 });
+  expect(load).toHaveBeenLastCalledWith(100);
 });

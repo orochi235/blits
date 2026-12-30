@@ -33,6 +33,8 @@ export interface Output {
   readonly axes: number;
   /** The axes of the channels before it: its values start at `start × n` f32s over `n` subjects. */
   readonly start: number;
+  readonly bounds?: ChannelCode['bounds'];
+  readonly maskingRest?: ChannelCode['maskingRest'];
 }
 
 export interface Overflow {
@@ -84,7 +86,13 @@ export function kernel(
   const outputs: Output[] = [];
   let size = 0;
   for (const [name, c] of channels) {
-    outputs.push({ name, axes: c.axes, start: size });
+    outputs.push({
+      name,
+      axes: c.axes,
+      start: size,
+      ...(c.bounds === undefined ? {} : { bounds: c.bounds }),
+      ...(c.maskingRest === undefined ? {} : { maskingRest: c.maskingRest }),
+    });
     size += c.axes;
   }
   const overflow = production()
@@ -98,7 +106,7 @@ export function kernel(
   const lines: string[] = [];
   const add = (...l: string[]) => lines.push(...l);
   add(
-    `struct Subject { ${fields.length === 0 ? 'pad_: f32,' : fields.map((f) => `${memberOf(f)}: f32,`).join(' ')} }`,
+    `struct Subject { ${fields.length === 0 ? 'pad_: f32,' : fields.map((_, i) => `field_${i}: f32,`).join(' ')} }`,
   );
   add('@group(0) @binding(0) var<storage, read> subjects: array<Subject>;');
   add('@group(0) @binding(1) var<storage, read> table: array<f32>;');
@@ -156,36 +164,51 @@ export function kernel(
     ...[...scopes.values()].map((scope) => scope.helpers),
   ];
   for (const h of new Set(helpers.filter((h) => h !== ''))) add(h);
+  const running = outputs.map((o) => channels.get(o.name)?.finish !== undefined);
+  const accOf = (c: number, axes: number) => `array<${running[c] ? 'vec3f' : 'f32'}, ${axes}>`;
+  const foldFlags = (c: number) => (running[c] ? `, bitcast<u32>(table[o + ${Col.FLAGS}u])` : '');
   outputs.forEach((o, c) => {
     const code = channels.get(o.name) as ChannelCode;
     const flag = flags.get(c);
     add(
-      `fn fold_${c}(into: array<f32, ${o.axes}>, v: array<f32, ${inputOf(code)}>, w: f32) -> array<f32, ${o.axes}> {`,
+      `fn fold_${c}(into: ${accOf(c, o.axes)}, v: array<f32, ${inputOf(code)}>, w: f32${running[c] ? ', flags: u32' : ''}) -> ${accOf(c, o.axes)} {`,
       '  var acc = into;',
       flag === undefined || code.ordered === undefined
         ? ''
-        : `  if (w > 0.0 && (v[3] > 0.0 || blits_free_tag(v[3])) && u32(acc[1]) >= ${code.ordered.layers}u) { atomicStore(&outv[${flag}], 1u); }`,
+        : `  if (w > 0.0 && u32(acc[1]) >= ${code.ordered.layers}u && blits_coverage(v[3], blits_free_tag(v[3], vec3f(v[0], v[1], v[2]))) > 0.0) { atomicStore(&outv[${flag}], 1u); }`,
       `  ${code.fold}`,
       '  return acc;',
       '}',
     );
   });
+  const members = runners.map((r) => (name: string) => memberOf(name, r.authored?.memberPrefix));
+  const subjects = runners.map((r, i) => {
+    const member = members[i] as (name: string) => string;
+    const empty = `${r.authored?.memberPrefix ?? 'blits_'}pad: f32,`;
+    const fieldsOfRunner = r.fields.map((name) => `${member(name)}: f32,`).join(' ');
+    add(`struct Subject_${i} { ${fieldsOfRunner || empty} }`);
+    const args = r.fields.map((name) => `subject.field_${fields.indexOf(name)}`);
+    return `Subject_${i}(${args.join(', ') || '0.0'})`;
+  });
   runners.forEach((r, i) => {
+    const member = members[i] as (name: string) => string;
     const writes = r.writes.map((n) => ({ n, axes: inputOf(types.get(n)) }));
-    add(`struct Out_${i} { ${writes.map((w) => `${memberOf(w.n)}: ${ty(w.axes)},`).join(' ')} }`);
+    add(`struct Out_${i} { ${writes.map((w) => `${member(w.n)}: ${ty(w.axes)},`).join(' ')} }`);
     add(
-      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, blits_base: u32, blits_sub: u32, lag: ${r.motionLag ? 'vec2f' : 'f32'}) -> Out_${i} {`,
+      `fn run_${i}(phase: f32, pass_index: i32, subject: Subject_${i}, blits_base: u32, blits_sub: u32, lag: ${r.motionLag ? 'vec2f' : 'f32'}) -> Out_${i} {`,
     );
     add(`  var out: Out_${i};`, `  ${bodies[i]}`, '  return out;', '}');
   });
   const index = new Map(outputs.map((o, c) => [o.name, c]));
-  const arms = (body: (name: string, c: number, axes: number) => string) =>
+  const arms = (body: (name: string, c: number, axes: number, read: string) => string) =>
     runners
       .map((r, i) => {
         const inner = r.writes
           .map((n, j) => {
             if (!index.has(n)) return '';
-            const b = body(n, index.get(n) as number, inputOf(channels.get(n)));
+            const member = members[i] as (name: string) => string;
+            const axes = inputOf(channels.get(n));
+            const b = body(n, index.get(n) as number, axes, arr(axes, `d.${member(n)}`));
             const f = r.flags?.[j];
             return f === undefined
               ? b
@@ -195,7 +218,7 @@ export function kernel(
           .join(' ');
         const sub = r.stride ? `sub + i * ${r.stride}u` : '0u';
         const lag = r.motionLag ? 'tk.clock_lag' : 'tk.lag';
-        return `      case ${i}u: { let d = run_${i}(tk.phase, tk.pass_index, subject, base, ${sub}, ${lag}); ${inner} }`;
+        return `      case ${i}u: { let d = run_${i}(tk.phase, tk.pass_index, ${subjects[i]}, base, ${sub}, ${lag}); ${inner} }`;
       })
       .join('\n');
   add(
@@ -208,8 +231,10 @@ export function kernel(
     '  let subject = subjects[i];',
   );
   outputs.forEach((o, c) => {
-    const rest = (channels.get(o.name) as ChannelCode).rest.map((x) => literal(x));
-    add(`  var acc_${c} = array<f32, ${o.axes}>(${rest.join(', ')});`);
+    const rest = (channels.get(o.name) as ChannelCode).rest.map((x) =>
+      running[c] ? `vec3f(${literal(x)}, 0.0, 0.0)` : literal(x),
+    );
+    add(`  var acc_${c} = ${accOf(c, o.axes)}(${rest.join(', ')});`);
     add(
       `  var rv_${c}: array<array<f32, ${inputOf(channels.get(o.name))}>, ${MAX_ROLES}>;`,
       `  var rt_${c}: array<f32, ${MAX_ROLES}>;`,
@@ -237,8 +262,8 @@ export function kernel(
   );
   add(
     arms(
-      (n, c, axes) =>
-        `{ let v = ${arr(axes, `d.${memberOf(n)}`)}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
+      (n, c, axes, read) =>
+        `{ let v = ${read}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
     ),
   );
   add('      default: {}', '    }', '  }');
@@ -246,7 +271,7 @@ export function kernel(
   add('    if (role != 0u) {', '      let r = role - 1u;', '      if (lead[r] == k) {');
   outputs.forEach((_, c) => {
     add(
-      `        if (rt_${c}[r] > 0.0) { acc_${c} = fold_${c}(acc_${c}, rv_${c}[r], min(rt_${c}[r], table[o + ${Col.GAIN}u])); }`,
+      `        if (rt_${c}[r] > 0.0) { acc_${c} = fold_${c}(acc_${c}, rv_${c}[r], min(rt_${c}[r], table[o + ${Col.GAIN}u])${foldFlags(c)}); }`,
     );
   });
   add(
@@ -258,12 +283,14 @@ export function kernel(
     '    if (!tk.shows || !(w > 0.0)) { continue; }',
     `    switch u32(table[o + ${Col.SHADER}u]) {`,
   );
-  add(arms((n, c, axes) => `acc_${c} = fold_${c}(acc_${c}, ${arr(axes, `d.${memberOf(n)}`)}, w);`));
+  add(arms((_n, c, _axes, read) => `acc_${c} = fold_${c}(acc_${c}, ${read}, w${foldFlags(c)});`));
   add('      default: {}', '    }', '  }');
   outputs.forEach((o, c) => {
-    const b = (channels.get(o.name) as ChannelCode).bounds;
-    const v =
-      b === undefined ? `acc_${c}[a]` : `clamp(acc_${c}[a], ${literal(b[0])}, ${literal(b[1])})`;
+    const { bounds: b, finish } = channels.get(o.name) as ChannelCode;
+    if (finish !== undefined)
+      add(`  let finished_${c} = array<f32, ${o.axes}>(${finish(`acc_${c}`)});`);
+    const value = `${finish === undefined ? 'acc' : 'finished'}_${c}[a]`;
+    const v = b === undefined ? value : `clamp(${value}, ${literal(b[0])}, ${literal(b[1])})`;
     const at = `${o.start}u * frame.y + i * ${o.axes}u + a`;
     const store = atomic ? `atomicStore(&outv[${at}], bitcast<u32>(${v}));` : `outv[${at}] = ${v};`;
     add(`  for (var a = 0u; a < ${o.axes}u; a++) { ${store} }`);

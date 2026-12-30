@@ -1,6 +1,7 @@
 import R2 from '@dimforge/rapier2d-compat';
 import R3 from '@dimforge/rapier3d-compat';
 import { kit, level, patch, type Signal, share } from '@msb235/blits';
+import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { channels2, channels3, type Pose2, type Pose3, physics } from '../src/index.js';
 import { at } from './scenes.js';
@@ -93,6 +94,34 @@ it('carries the speed of an authored voice into the simulation it hands back to'
   // The slide's 6 a second, kept for the ten frames after.
   expect((b - a) / (10 / 60)).toBeCloseTo(6, 1);
 });
+
+it.each(['playing', 'after a seek', 'paused'] as const)(
+  'shows the last authored pose when a moving body is handed back %s',
+  (when) => {
+    const sim = physics<Pose2>(kit(channels2), {
+      rapier: R2,
+      history: { ms: 2000, tape },
+    });
+    const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+    sim.sync(at(0));
+    const slide = patch<object, Pose2>(10_000, (u) => ({ position: [u * 60, 0] }), {
+      writes: ['position'],
+    });
+    const voice = ball.cue({ patch: slide, role: sim.role });
+    ball.simulated.weight = 0;
+    for (let f = 1; f <= 30; f++) sim.sync(at(f));
+    if (when === 'after a seek') sim.mix.seek(at(15));
+    if (when === 'paused') {
+      sim.mix.rate = 0;
+      sim.sync(at(30) + 1);
+    }
+    const shown = sim.mix.probe(ball).position;
+    voice.fade({ over: 0 });
+    ball.simulated.weight = 1;
+    expect(sim.mix.probe(ball).position).toEqual(shown);
+    sim.close();
+  },
+);
 
 it('carries the spin of an authored voice into the simulation about the axis it turned on', () => {
   /** `b` then `a`, as Rapier's `[x, y, z, w]`: `a · b`. */

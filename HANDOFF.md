@@ -17,53 +17,86 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-28, latest — `weight-inputs` is rebased, made faster, and waits on Mike to merge
+## 2026-12-29, night — items 1 to 4 of the list are done; item 5 is next
 
-**Mike asked** (2026-12-27): "actually let's do some of the todos you filed"; then (2026-12-28), of what this one costs, "can we fix the
-slowdown?". The number the to-dos move is `grep -c '2026-12-27' docs/TODO.md`; this one took an entry out and filed another.
+The list is the 2026-12-28 section's. All of this is on local `main`, **not pushed**: each push needs its own go.
 
-**Built:** `apps.playground.blits.expr` D53, on `weight-inputs` in the worktree `.worktrees/filed-todos` (its name is from the last branch).
-A weight over an input and an `around` ball has each input recorded apart. Why it splits where it does is in `docs/decisions.md`.
-Rebased on `ea8ecdf6b`, where five engine files conflicted.
+- **Item 2, the placement cycle check, is done.** 916 had fixed all five `core.time.cue-layer` defects. The ruling's missing
+  cases are now in `check.test.ts`, and the cost 916 added is mostly gone (`bench/README.md`, `bench/placement.mjs`).
+- **Item 3, D22 is done** and recorded `fixed`. The drain's fix lost the answers a replay had still to give; `1aca46577` keeps them.
+- **Item 3, D109 is done** and recorded `fixed`. Mike chose (2026-12-29, "1") that a cue's `seek` skips the hits behind it, over
+  playing them late at the cue. The rule is in `docs/decisions.md`. It goes by where a voice was placed to start, so a voice that
+  starts a frame late still plays its hits late. Hits that a span's fit jumps a child past still play as they did: he was not asked about those.
+- **Item 4, `domutils`, reaches only the site's build.** It waits on `svgo`; see `docs/TODO.md`.
+- **Next: item 5, the filed to-dos,** starting with the inputs under a weight (`apps.playground.blits.expr` D53 in `docs/TODO.md`).
+  The order is in the 2026-12-27 section "building the to-dos triage filed". His request, word for word (2026-12-28, about
+  23:15, of the list below): "yes. work your way down that list".
+- **Before a release:** a plain cue costs about 1.6x what it did in 3.1.1 (`docs/TODO.md`, Speed), cause unknown.
+- **This Mac was overloaded** that night (load average over 500), so tests ran on the fleet with `onto test`. A hook refuses
+  `tsc` and more than one test file in one local command.
 
-**The slowdown is fixed:** a recorded level times a ball costs 1.06x `main`, from 1.6x, and a recorded level alone 0.88x (`bench/README.md`).
+## 2026-12-29 — the stranded scour runs are landed, and the drain is running
 
-**Gate, on the final code (2026-12-28):** lint, typecheck, bundles, and the suite pass, with lanes on and off. Two lane tests failed with
-`BLITS_LANES=off` on `main` too; the branch fixes them. **Hardening fails 20 tests, and plain `main` fails the same 20 on the same scenes**,
-so the branch is not the cause; see below. `BLITS_HARDENING=1` runs only the hardening files, so the plain suite is a run of its own.
+**Mike asked** (2026-12-29, about 17:35): "push. stop the landings and do them all here, then start the drain again". Done. The number it
+moved is the stranded runs, 9 when he asked: `skulkr fix ls --json | jq -c '[.stranded[].run]'` now prints `[]`.
 
-**`main`'s seek bugs are fixed (2026-12-28, merge `358856179` in local `main`, not pushed).** `origin/main` was pushed at 23:11 that night
-with the bugs in, and has them until the next push. Two causes: a `rate` write on a pending voice left the frame's earlier read standing
-(scour 794, `7462c52fa`), and a probe after a pull cost a retarget its speed (scour 822, `348b9d9c7`). Scour 791 broke nothing: it fixed
-callback seed 2297. Hardening, the suite, lint, typecheck, and bundles passed on `86b1bb65c`; with lanes off, two tests failed until this
-branch's `7f3312da0` was picked over.
+- **Landed by hand:** 938, 943, 945, then 916, 922, 928, 933, 937 and 940. The last six passed the full suite, types and lint together as
+  `fb7da6110`. **Local `main` is not pushed:** the push he asked for came before all of these, so the next needs its own go.
+- **The drain** was started detached, under his `msb` account (`skulkr fix drain --account ~/.claude-msb`), logging to
+  `~/.local/state/skulkr/blits/fix-drain-hand.log`. From a `pw` session, always name the account.
 
-**skulkr's blits fix runs are paused, on Mike's word (2026-12-28).** `skulkr fix resume` lifts it: his to say. The pause does not hold a run
-already landing (842 with 854, 852, 858), so run hardening again after any of them lands.
+**Calls made while merging,** which no doc holds:
+- A motion release or rewind goes by the clock it was made on, not its owner (938 over 945). A seek skips a patch only when another
+  mix on the same clock plays it now.
+- The debugger's detached transport shares the live one's clock (`shareClock`).
+- An enter an arc holds where it has no active stays held through a fade begun in the hold (a fix to 937).
+- `main`'s easing, remap, stretch and path code stands over 940's, which fixed the same defects.
+- 922: `main`'s code stands for every `answers`, `reads`, `mirror` and `met` defect both fixed; only its `core.gpu.side` D67 to D74 came
+  in. After a seek back, a GPU answer standing at that frame wins over a later CPU meeting. 922 dropped the CPU record for any
+  targeted voice on a GPU mix; here it goes only where the GPU holds an answer (`gpuAnswered`).
+- A fade set for the very time an arc ends never begins (`main`, `core.marks.arcs` D95), so 937's test now fades just before the end.
+- 916: a host timestamp already past goes by the pace's offset, one to come by the drive's (`hostTime`). `main`'s drive landing and
+  announcement dating stand. A held drive lands each numeric edge once.
+- 916 also ended a voice at once when its owner's clock turned back short of the voice's `out`. It now plays until that clock runs back
+  past its start, as `main` had it and `timing` says. An `out` dated by something the clock did read, as an announcement, keeps
+  916's date.
 
-**For Mike to know at the merge,** none ruled on by him:
-- `input(read)` returns a new signal and no longer marks `read` itself (`CHANGELOG.md`, Changed).
-- A `seek` still leaves a level where the host set it; only `project` replays one. The to-do's wording could be read as asking for both.
-- Filed, not fixed: a bounded weight that keeps state takes too long a step on the way back inside (`docs/TODO.md`).
+**Also found, not fixed:** `skulkr fix ls` says a queue is paused only on its last line, under the whole queue, so the drain looked broken.
 
-**Scour fix 754 is landed by hand** in local `main` and recorded, on his word (2026-12-28).
+## 2026-12-28 — a five-item list; the first is done
 
-**Next:**
-1. Ask Mike to push `main`, and whether skulkr's gate should run hardening for engine landings: the ordinary suite passed with these bugs in.
-2. Rebase `weight-inputs` (`weigh.ts`, `around.ts`, and `blend.ts` conflict; drop `7f3312da0`, which `main` has), run the whole gate, hardening
-   included, and merge once Mike says so: he has been asked and has not answered. Then rule D53 fixed (skill `skulkr-rule`). Merging is not
-   pushing: ask for each.
-3. Still to build, roughly in order: an idle subject's chain (`chain` D23), `muted` on a voice (`kit` D102), the exact step for
-   quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
+**Mike asked** (2026-12-28, about 23:15), of the list below: "yes. work your way down that list". It is kouhai `t-1614`. The number it
+moves is the open scour questions: `node ~/src/skulkr/bin/skulkr.mjs question ls | grep -cE '^  D[0-9]'`, 7 when the list was made.
 
-A reviewer's scratch tests in the tree go along with any `onto` job: launch the suite before it starts, or after it ends.
+1. **Done: skulkr's fix drain.** It stopped for hours because it pooled `core.gpu.table`, which holds no files. It now drops such an
+   area, and `skulkr fix ls` lists fix runs that ended without landing. Merged into skulkr's local `main`, not pushed. **A drain already
+   running keeps the old code until it is started again;** the runs it starts have the new.
+2. **Next: the placement cycle check,** `core.time.cue-layer` D30, D32, D37, D38, D40, in `src/engine/time/check.ts`. It refuses a valid
+   placement and misses real cycles, which leaves voices pending for good. The fixer's notes on all five (`question ls`) ask for one
+   thing: a shared dependency graph that holds the out clamp as an inequality, owner clocks and cue-time checks for children, the
+   order of span fits, a coast node of its own, and offsets through cuts. Take it as one design, not five patches.
+3. **Two rulings,** neither recorded yet (use the `skulkr-rule` skill):
+   - `core.voice.stagger.ledger` D22 is `fix`, option (b): page the answers. Asked "do you agree with paging the answers for D22?",
+     Mike said yes. It reverses the 2026-11-23 decision that a seek past memory asks `stagger` again, so `docs/decisions.md` changes too.
+   - `apps.playground.blits.clip` D109 is Mike's to make: what the score shows for a hit a voice's initial seek has already
+     passed. The clip and the group header disagree today. Bring it to him with a recommendation.
+4. **`domutils`:** GitHub lists two high alerts on it, as a runtime dependency. Not checked: whether it reaches a published package or
+   only the site.
+5. **The filed to-dos,** next the inputs under a weight (`expr` D53), in the order the section below gives.
+
+**Landed by hand that day, at Mike's word:** scour fix runs 763 and 791, stranded since their landings failed. For 763 a test in
+`apps/playground/test/scorePreview.test.ts` was changed, and Mike was told and has not objected: the score refuses a drag that leaves a
+clip too short to reach the `in` another clip waits on, since blits then gives no `in` and the waiting clip never starts.
+
+**Pushed** at Mike's word that night; commits since are not, and each push needs its own go. weasel has two stranded runs, 2413 and 2414,
+both `prefs-kernel`; Mike was told, and nobody has been asked to land them.
 
 ## 2026-12-27 — building the to-dos triage filed; the first three are in `main`
 
 **Mike asked** (2026-12-27, about 20:10): "actually let's do some of the todos you filed". The number it moves is the entries dated
 2026-12-27 in `docs/TODO.md`: `grep -c '2026-12-27' docs/TODO.md`.
 
-Branch `filed-todos` is merged and pushed. Three are built, ruled fixed, and
+Branch `filed-todos` is merged into local `main`, not pushed; its worktree `.worktrees/filed-todos` can go. Three are built, ruled fixed, and
 out of the to-do list:
 
 - `core.types.history` D56: a debugger's reads are handed over from inside `probe`, `pull` and `drain`. Unwatched reads cost the same
@@ -83,6 +116,11 @@ by scour fix run 696.
 
 **Gate:** passed. Lint, typecheck and the suite on `4bd7b9723`; bundles, the suite without lanes, and hardening just before a rebase that brought
 in site changes only. That commit also fixes a type error fix run 749 left in `main`, in a site test.
+
+**Next:**
+1. Push `main` once Mike says so: he agreed to the merge, not to a push. Fetch first.
+2. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
+   D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
 
 **This laptop refuses** a vitest run of more than one file and any `tsc`: send them with `onto do`.
 

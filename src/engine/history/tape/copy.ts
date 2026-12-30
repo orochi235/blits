@@ -20,9 +20,10 @@ import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
 import { reservedDelay } from '../../voice/stagger/delay.js';
 import type { Voice } from '../../voice/voice.js';
 import { copyHeld, unread } from '../history.js';
+import type { Cut } from '../seek/cut.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
-import { queuedOn } from './stagger-branches.js';
+import { placeOn, queuedOn } from './stagger-branches.js';
 
 /**
  * A projection's empty copy of `mix`, on the projection's own transport `on`. It joins in the mix's
@@ -57,6 +58,8 @@ export function copyMix<I, O>(
 function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
   copy.projecting = true;
+  copy.playedMotions = mix.playedMotions;
+  copy.playedBy = mix.playedBy ?? mix.owner;
   copy.unmoved = mix.unmoved;
   copy.owesFit = mix.owesFit;
   copy.gained = mix.gained;
@@ -103,9 +106,11 @@ export function copyAhead<I, O>(
     pins,
     undefined,
     current,
+    true,
   );
   c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
+  c.stirred = mix.stirred;
   if (mix.projecting) carryProjectedWakes(mix, c);
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
@@ -158,8 +163,9 @@ export function copyVoices<I, O>(
   voices: readonly Voice<I, O>[],
   each: (v: Voice<I, O>) => Voice<I, O>,
   pins: boolean,
-  seq?: number,
+  cut?: Cut,
   current = false,
+  ahead = false,
 ): void {
   mirror(mix, c);
   c.cued = voices.map((v) => {
@@ -169,8 +175,8 @@ export function copyVoices<I, O>(
     if (at !== undefined) pin(c, copy, at);
     return copy;
   });
-  ownBlends(c.cued, current ? { live: mix.frame, copy: c.frame } : undefined);
-  if (mix.owners !== null) rewire(c.cued, seq);
+  ownBlends(c.cued, current || ahead ? { live: mix, copy: c.frame, reuse: current } : undefined);
+  rewire(c.cued, cut);
 }
 
 /**
@@ -276,7 +282,7 @@ class Link implements Asked<unknown> {
         : live.staggers.next(
             subject,
             h?.reaches === true,
-            this.copy.sampled,
+            placeOn(this.copy.transport),
             branch === undefined
               ? undefined
               : queuedOn(live.staggers, subject, branch, this.mix.slot, live.id),

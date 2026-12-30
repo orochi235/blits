@@ -18,9 +18,9 @@ import { logHost, packLogged, pruneHostTouches, recordHostTouch } from './host-t
 import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
-import { beforeRead, type Cut, within } from './seek/cut.js';
+import { beforeRead, type Cut, clockOf, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
-import { last } from './sorted.js';
+import { sampledIndex } from './sorted.js';
 import { placeOn } from './tape/stagger-branches.js';
 
 /**
@@ -53,7 +53,7 @@ export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
 /** A voice's elapsed at an earlier mix time, by the controls it had then. */
 export function elapsedThen<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number {
   const log = voice.log;
-  const c = log === null ? undefined : last(log, t, true);
+  const c = log === null ? undefined : log[sampledIndex(log, t)];
   const on = voice.owner === null ? t : ownerThen(mix, voice.owner, t);
   return elapsedWith(c ?? voice, Math.min(on, (c ?? voice).stopsAt ?? Infinity));
 }
@@ -71,13 +71,45 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   noteControls(mix, voice);
 }
 
+const owedControls = new WeakMap<object, Set<Voice<never, never>>>();
+
 /** Records controls without moving the score or changing when the voice next wakes. */
 export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix));
   // A move can still be walking the entries appended since the one it saw on entry.
-  if (mix.moving) return;
+  if (!mix.moving) {
+    sweepControls(mix, voice);
+    return;
+  }
+  let owed = owedControls.get(mix);
+  if (owed === undefined) {
+    owed = new Set();
+    owedControls.set(mix, owed);
+  }
+  owed.add(voice as unknown as Voice<never, never>);
+}
+
+/** Compacts and archives controls after the move releases its view of them. */
+export function sweepMovedControls<I, O>(mix: Mixer<I, O>): void {
+  const owed = owedControls.get(mix);
+  if (owed === undefined) return;
+  const sweep = () => {
+    for (const voice of owed) {
+      sweepControls(mix, voice as unknown as Voice<I, O>);
+      owed.delete(voice);
+    }
+    owedControls.delete(mix);
+  };
+  const effects = mix.transport.seekEffects;
+  if (effects === null) sweep();
+  else effects.defer(sweep);
+}
+
+function sweepControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const log = voice.log;
+  if (log === null || log.length === 0) return;
   const latest = log[log.length - 1] as Controls;
   let keep = log.length - 1;
   while (keep > 0 && log[keep - 1]?.seq === latest.seq && log[keep - 1]?.sync === latest.sync)
@@ -195,7 +227,7 @@ export function restedBy(
   strict: boolean,
 ): void {
   h.rests = rests;
-  const wasRested = restedAt < t || (restedAt === t && restedSeq <= cutSeq);
+  const wasRested = restedSeq <= cutSeq && restedAt <= t;
   h.restedAt = wasRested ? restedAt : Number.NaN;
   h.restedSeq = wasRested ? restedSeq : Number.POSITIVE_INFINITY;
   if (wasRested || rests === undefined) return;
@@ -217,13 +249,12 @@ function restedIn(
     const r = rests[i] as NonNullable<Subject<unknown>['rests']>[number];
     const at = r[0];
     const until = r[1];
-    if (until < t || (until === t && within({ seq: cutSeq, strict }, r[2], r[3]))) break;
     const from = r[4] ?? Number.NEGATIVE_INFINITY;
-    if (at < t || (at === t && from <= cutSeq)) {
-      h.restedAt = at;
-      h.restedSeq = from;
-      break;
-    }
+    if (from > cutSeq || at > t) continue;
+    if (until <= t && within({ seq: cutSeq, strict }, r[2], r[3])) break;
+    h.restedAt = at;
+    h.restedSeq = from;
+    break;
   }
 }
 
@@ -297,6 +328,7 @@ export function copyHeld<I, O>(
     freed: h.freed,
     // In no store, so stamped by none: a store trusts its stamp to say a record is still its own.
     restored: null,
+    followersMoving: 0,
   } satisfies WholeRecord);
 }
 
@@ -367,6 +399,7 @@ export function copyHeldInto<I, O>(
   into.run = h.run;
   into.freed = h.freed;
   into.restored = null;
+  into.followersMoving = 0;
   // `probed`, `delta`, `phase`, `seeks`, `snaps`, `inputs`, `next`, `version` and `roles` as
   // `unread` leaves them.
   return unread(into);
@@ -433,6 +466,22 @@ function sameRead(a: number | Reads, b: number | Reads): boolean {
   return true;
 }
 
+/** Whether the newest entry already says a read of `value` at `at`: one of its own frame says when, too. */
+function standsAs(
+  prev: InputEntry | undefined,
+  seq: number,
+  at: number,
+  value: number | Reads,
+): boolean {
+  return prev !== undefined && sameRead(prev.value, value) && (prev.seq !== seq || prev.at === at);
+}
+
+/** Puts an entry in, over one of its own frame. Entries are shared among records, so never written to. */
+function putEntry(inputs: InputEntry[], entry: InputEntry): void {
+  if (inputs[inputs.length - 1]?.seq === entry.seq) inputs[inputs.length - 1] = entry;
+  else inputs.push(entry);
+}
+
 /** The last entry each mix made for a weight split into its inputs, which the next subject takes if it read the same. */
 const lastSplit = new WeakMap<object, InputEntry>();
 
@@ -461,12 +510,10 @@ export function recordInput<I, O>(
   held.inputs = inputs;
   const prev = inputs[inputs.length - 1];
   const seq = mix.transport.seq;
-  if (prev === undefined || !sameRead(prev.value, value)) {
-    const again = prev !== undefined && prev.seq === seq;
-    const at = again ? prev.at : mix.sampled;
+  if (!standsAs(prev, seq, mix.sampled, value)) {
+    const at = mix.sampled;
     const entry = typeof value === 'number' ? { at, seq, value } : splitEntry(mix, at, seq, value);
-    if (again) inputs[inputs.length - 1] = entry;
-    else inputs.push(entry);
+    putEntry(inputs, entry);
   }
   trimInputs(mix, voice, subject, held, inputs);
 }
@@ -481,11 +528,8 @@ export function recordEntry<I, O>(
 ): void {
   const inputs = held.inputs ?? [];
   held.inputs = inputs;
-  const prev = inputs[inputs.length - 1];
-  if (prev === undefined || !sameRead(prev.value, entry.value)) {
-    if (prev === undefined || prev.seq !== entry.seq) inputs.push(entry);
-    else inputs[inputs.length - 1] = prev.at === entry.at ? entry : { ...entry, at: prev.at };
-  }
+  if (!standsAs(inputs[inputs.length - 1], entry.seq, entry.at, entry.value))
+    putEntry(inputs, entry);
   trimInputs(mix, voice, subject, held, inputs);
 }
 
@@ -539,6 +583,7 @@ export function recordBands<I, O>(
   const kept = role === undefined ? (prev?.role ?? null) : role === null ? null : role.slice();
   const seq = mix.transport.seq;
   if (prev !== undefined && prev.seq === seq) {
+    prev.at = mix.sampled;
     prev.bands = bands;
     prev.role = kept;
   } else log.push({ at: mix.sampled, seq, bands, role: kept });
@@ -622,6 +667,7 @@ export function remember<I, O>(
   if (held.metSeq === Number.POSITIVE_INFINITY) held.metSeq = mix.transport.seq;
   if (
     voice.patch.step === undefined &&
+    voice.patch.state === undefined &&
     (held.kept === null || held.kept.size === 0) &&
     held.base === undefined
   )
@@ -629,15 +675,39 @@ export function remember<I, O>(
   const snaps = held.snaps ?? [];
   held.snaps = snaps;
   const prev = snaps[snaps.length - 1];
-  if (prev !== undefined && mix.sampled - prev.at < apart(history)) return;
+  if (prev !== undefined && mix.sampled >= prev.at && mix.sampled - prev.at < apart(history))
+    return;
   const frames = mix.transport.frames;
   let gone: Snap<unknown> | undefined;
-  if (journalChanged(snaps, frames))
-    trimJournal(snaps, frames, (from, to) => {
-      if (mix.transport.pager !== null)
-        pageSnaps(mix, voice, subject, held, from, to, mix.transport.memoryFrom());
-      gone ??= reusable(snaps, to, from);
-    });
+  if (journalChanged(snaps, frames)) {
+    try {
+      trimJournal(snaps, frames, (from, to) => {
+        if (mix.transport.pager !== null)
+          pageSnaps(mix, voice, subject, held, from, to, mix.transport.memoryFrom());
+        gone ??= reusable(snaps, to, from);
+      });
+    } catch (error) {
+      // The probe has already committed its sample. Keep its checkpoint even if an older
+      // checkpoint could not be archived, so reading the cached sample leaves the same history.
+      try {
+        keepSnap(mix, voice, held, snaps, prev, gone);
+      } catch {
+        // The archive error is the one that interrupted this probe.
+      }
+      throw error;
+    }
+  }
+  keepSnap(mix, voice, held, snaps, prev, gone);
+}
+
+function keepSnap<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  snaps: Snap<unknown>[],
+  prev: Snap<unknown> | undefined,
+  gone: Snap<unknown> | undefined,
+): void {
   if (prev?.seq === mix.transport.seq) {
     const index = snaps.length - 1;
     const spare = prev.shared ? gone : reusable(snaps, snaps.length, index);
@@ -699,6 +769,7 @@ export function leave<I, O>(
   subject: I,
   held: Subject<unknown> | undefined,
   departing = true,
+  drop = false,
 ): void {
   if (departing && !mix.projecting) {
     clearReserved(mix.transport, voice, subject);
@@ -709,10 +780,11 @@ export function leave<I, O>(
         subject,
         mix.sampled,
         transport.seq,
-        transport.memoryFrom(),
-        transport.frames.first?.seq,
+        transport.pager === null ? transport.memoryFrom() : -Infinity,
+        transport.pager === null ? transport.frames.first?.seq : undefined,
         held?.reaches === true,
         placeOn(transport),
+        drop,
       );
     }
   }
@@ -743,7 +815,7 @@ export function leave<I, O>(
  */
 export function releasing<I, O>(
   mix: Mixer<I, O>,
-): [at?: number, reach?: number, seq?: number, early?: boolean, frames?: Frames] {
+): [at?: number, reach?: number, seq?: number, early?: boolean, frames?: Frames, clock?: object] {
   const history = mix.opts.history;
   if (history === undefined || Number.isNaN(mix.sampled)) return [];
   return [
@@ -752,5 +824,6 @@ export function releasing<I, O>(
     mix.transport.seq,
     beforeRead(mix),
     mix.transport.frames,
+    clockOf(mix.transport),
   ];
 }

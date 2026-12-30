@@ -1,0 +1,3416 @@
+{
+ "area": "core.mix.debug.tap",
+ "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+ "files": [
+  "src/engine/mix/debug/hold.ts",
+  "src/engine/mix/debug/tap.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.35331029999999997,
+   "minutes": 2.1860833333333334,
+   "at": "2026-12-29T08:52:24.439Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4483399,
+   "minutes": 2.9204666666666665,
+   "at": "2026-12-29T08:55:21.949Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.40771599999999997,
+   "minutes": 2.2870833333333334,
+   "at": "2026-12-29T08:57:41.216Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.37759640000000005,
+   "minutes": 2.1117166666666667,
+   "at": "2026-12-29T08:59:49.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37089510000000003,
+   "minutes": 2.2940666666666667,
+   "at": "2026-12-29T09:02:09.076Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Watching a pull can throw after its output has already been written",
+   "where": "src/engine/mix/debug/tap.ts:113 (tap)",
+   "severity": "medium",
+   "scenario": "Pass an array of subjects with a custom iterator that throws. The engine reads arrays by index and writes the columns successfully. The watcher then spreads the same array, invokes the iterator, and throws back to the host. A custom iterator that yields different subjects instead produces a frame whose subject list disagrees with its columns.",
+   "size": "function",
+   "cause": "the tap snapshots indexed input through its iterator",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "late": [
+    2,
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D1",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Watched pulls can report a different buffer from the one the engine wrote",
+   "where": "src/engine/mix/debug/tap.ts:109 (tap)",
+   "severity": "medium",
+   "scenario": "Pass `{ get x() { return new Float64Array(1); } }` to a pull of one subject whose x is 7. The engine gets one buffer and writes 7. The tap reads the getter again and reports a different buffer containing 0. A getter that throws on the second access also turns the successful pull into a throwing call.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "the tap rereads column properties instead of capturing the buffers the engine used",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D2",
+    "sightings": [
+     1,
+     2
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D2",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A reentrant probe can be overwritten while the tap delivers the preceding frame",
+   "where": "src/engine/mix/debug/tap.ts:212 (readyFrame)",
+   "severity": "medium",
+   "scenario": "Probe at time 0, then use a hold to step without a host sync and probe again. The second probe flushes the frame from time 0. If its watcher probes a second subject during that callback, the nested probe starts and populates a frame at the new time. The outer probe then overwrites that frame, so the next delivery omits the nested probe.",
+   "size": "function",
+   "cause": "frame initialization is unconditional after invoking callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D3",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A second watch with the same callback replaces the first subscription",
+   "where": "src/engine/mix/debug/tap.ts:141 (tap)",
+   "severity": "medium",
+   "scenario": "Two debugger components watch the same mix using one shared callback. Stop the second subscription while the first is still active. Frame delivery stops and the tap is removed even though the first component still holds its subscription.",
+   "size": "function",
+   "cause": "subscription identity is keyed by callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D4",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A held frame seek accepts paged-out frames that have never been prepared",
+   "where": "src/engine/mix/debug/hold.ts:70 (pin)",
+   "severity": "medium",
+   "scenario": "On a transport with a history store, remember a frame number and let it fall out of memory. Take a hold and call the host's seek with that frame without calling prepare. An unheld seek throws immediately. The held call accepts the selector and only reports the error asynchronously during free.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "the frame check tests whether a frame could be loaded instead of whether it is loaded",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D5",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A step can overshoot when it replays a rate increase",
+   "where": "src/engine/mix/debug/hold.ts:171 (hold.step)",
+   "severity": "medium",
+   "scenario": "Record a run at rate 1 that changes to rate 2 at mix time 200. Under a hold seek back to 100, then step 200 ms. The step computes its endpoint using rate 1. Sync replays the rate increase on the way there, then evaluates the original endpoint at the new rate, passing the requested mix time of 300.",
+   "size": "design",
+   "cause": "host-time inversion happens before replay can change the rate",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D6",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D6",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A held sync reports virtual time as the host timestamp",
+   "where": "src/engine/mix/debug/hold.ts:122 (hold)",
+   "severity": "medium",
+   "scenario": "Sync at 100, hold at rate 0, then sync at host timestamp 200 and probe. The mixer and the watched frame both report timestamp 100 because the hold passed its stationary virtual timestamp into the transport. Both timestamp fields describe the host's last sync.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "design",
+   "cause": "the virtual clock input doubles as the public host timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D7",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D7",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Stepping or seeking does not deliver a pending watched frame",
+   "where": "src/engine/mix/debug/hold.ts:157 (hold.seek and hold.step)",
+   "severity": "medium",
+   "scenario": "Watch a mix and probe it, then advance its paused hold with step or seek without syncing or probing afterward. A new numbered frame begins, but the previous frame stays pending indefinitely. The watcher is documented to receive it when the next frame begins.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "debugger-driven advancement bypasses the tap's frame flush",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D12",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Watching can make a probe throw on an unrelated property of its output object",
+   "where": "src/engine/mix/debug/tap.ts:247 (copy)",
+   "severity": "low",
+   "scenario": "Probe an x-only kit into an object with writable x and an unrelated enumerable getter that throws. The mixer writes x and returns the object without reading the other property. With a watcher the clone hits the getter, and the fallback invokes it again through Object.entries and propagates the error to the host.",
+   "size": "function",
+   "cause": "the fallback enumerates property values without containing getter failures",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D13",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A step after a pending rebase advances two frame numbers",
+   "where": "src/engine/mix/debug/hold.ts:55 (at)",
+   "severity": "medium",
+   "scenario": "Sync a mix at 100, call rebase, take a hold, and step by 50 with no intervening sync. The first internal sync consumes the pending rebase and advances the frame number. The second advances to time 150 and increments it again. A caller requesting a single debugger step gets two numbered frames.",
+   "size": "function",
+   "cause": "consuming the pending rebase calls the full frame-entry path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D15",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Watching a pull can report subjects in the wrong order.",
+   "where": "src/engine/mix/debug/tap.ts:113 (tap)",
+   "severity": "medium",
+   "scenario": "Pass an array with a custom iterator that reverses its elements or throws. The engine reads the array by index and fills the columns successfully. The watch wrapper spreads the array afterward, so it pairs the columns with reversed subjects or throws. The `seen` loop also uses the iterator.",
+   "size": "function",
+   "cause": "watcher iterates arrays that pull indexes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D17",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Driving out of a reverse seek postpones the clock handoff until the hold is freed.",
+   "where": "src/engine/mix/debug/hold.ts:94 (hold)",
+   "severity": "medium",
+   "scenario": "Start at the default paced rate, enter reverse playback, then set a different positive rate while the reverse drive exists. Take a hold and let host syncs carry playback to the end of the tape. The drive clears itself and calls transport.ramp to hand its positive rate back to the normal clock. The hold queues that internal call as if it came from the host, so subsequent held frames run at the old paced rate.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "wrapped ramp intercepts the transport's internal drive handoff",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D18",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A paused hold accumulates an unbounded history of frames at the same timestamp.",
+   "where": "src/engine/mix/debug/hold.ts:120 (hold.sync)",
+   "severity": "high",
+   "scenario": "Attach a hold at rate 0 to an ordinary history-enabled mix and keep calling sync from requestAnimationFrame. Every call forwards the same virtual timestamp, and the normal transport still ticks and appends a frame. The stationary mix time and stationary recorded host time keep both history eviction paths from discarding those frames.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/frames.ts"
+   ],
+   "size": "design",
+   "cause": "hold stops the clock used to age frames but continues to append them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D19",
+    "sightings": [
+     1,
+     2
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D19",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Dropping a watched mix strands its last frame.",
+   "where": "src/engine/mix/debug/tap.ts:42 (fit)",
+   "severity": "medium",
+   "scenario": "Probe a watched mix, call transport.drop(mix) before the next sync, then continue syncing the transport. The pending frame is never delivered because the wrapper flushes only current members. If history later restores the mix, the stale frame can arrive much later.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "pending delivery is discovered only through current membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D20",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Taking a hold throws with a valid frozen tape.",
+   "where": "src/engine/mix/debug/hold.ts:83 (hold)",
+   "severity": "low",
+   "scenario": "Supply a TapeMaker that freezes an adapter whose methods operate on privately held mutable state. Normal recording works, but taking a debugger hold tries to overwrite recordEntry on that frozen object and throws.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "interception relies on mutating the supplied tape object",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D21",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Repeated reads within one frame discard the preceding frame's subjects.",
+   "where": "src/engine/mix/debug/tap.ts:212 (readyFrame)",
+   "severity": "medium",
+   "scenario": "With a taped mix running backward, watch it and probe A in the frame before the one it will stop on. Probe B on the stopping frame, then sync again while the reverse drive is stationary with no stirred members. The drive keeps the frame number but the sync flushes the tap. Another probe of B rotates the sets at the same frame number and drops A while its frame is still the preceding one.",
+   "size": "function",
+   "cause": "subject sets rotated on flush instead of sequence change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D22",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Taking a hold skips wake listeners on the held mixes.",
+   "where": "src/engine/mix/debug/hold.ts:207 (hold)",
+   "severity": "medium",
+   "scenario": "A host uses mix.onWake to schedule rendering when an inert mix changes. A debugger takes a hold while the host is asleep. Hold acquisition sets heldStill and calls only transport.woke(), which dispatches transport listeners. The mix listener is never called, despite the hold's wake contract.",
+   "size": "function",
+   "cause": "wake sent only to transport listeners",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D23",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A held transport accepts invalid negative rates that fail asynchronously on release.",
+   "where": "src/engine/mix/debug/hold.ts:94 (hold)",
+   "severity": "medium",
+   "scenario": "Sync a mix created without a tape, take a hold, then assign mix.rate = -1 inside a try/catch. The setter returns successfully because the wrapper validates only finiteness and ramp duration. Freeing the hold runs the queued rate change and posts its RangeError as an uncaught microtask. The same unsupported rate on the unheld, awake mix throws at the setter.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "queued ramp bypasses transport rate validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D24",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Editing a drained event changes the pending watched frame.",
+   "where": "src/engine/mix/debug/tap.ts:121 (tap)",
+   "severity": "medium",
+   "scenario": "The host drains an event and changes its writable timestamp or replaces its event payload before the next sync. The watcher receives that changed record because the frame and drain return value contain the same event object. The watch consequently reports a record different from the one drain gave the host.",
+   "size": "function",
+   "cause": "drained event records shared with pending frame",
+   "confidence": "sure",
+   "late": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D25",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D25",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A host ramp issued from an onSeek listener bypasses a hold.",
+   "where": "src/engine/mix/debug/hold.ts:47 (later)",
+   "severity": "medium",
+   "scenario": "Take a hold on a taped mix and have an onSeek listener assign mix.rate = 2 when the debugger calls hold.seek. The listener runs while quiet is true, so the host's rate change can take effect immediately and the tape wrapper suppresses its record. The hold contract defers the host's rate change until free.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/seek/entry.ts",
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "design",
+   "cause": "debugger seek suppression extends to host callbacks",
+   "confidence": "sure",
+   "late": [
+    3,
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D26",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D26",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An invalid sync delivers a watched frame before rejecting its timestamp.",
+   "where": "src/engine/mix/debug/tap.ts:42 (fit)",
+   "severity": "medium",
+   "scenario": "Sync and probe a watched mix, then call sync(NaN). The tap clears and delivers the pending frame before the transport rejects the time. A watch callback can therefore observe and act on a frame that should still be pending until the next successful frame boundary.",
+   "size": "line",
+   "cause": "frame flushed before timestamp validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D27",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A watcher can execute a seek or step after freeing the hold.",
+   "where": "src/engine/mix/debug/hold.ts:171 (hold, handle.seek and handle.step)",
+   "severity": "medium",
+   "scenario": "With a pending probe frame, subscribe a watcher that frees the current hold, then call its step or seek. The operation checks live before flushEach, which runs the watcher and frees the hold. It then advances the clock using the freed hold's state. It should stop after the callback has handed the clock back to the host.",
+   "size": "function",
+   "cause": "hold liveness checked only before observer callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D30",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A queued frame seek can lose its prepared paged frame target.",
+   "where": "src/engine/mix/debug/hold.ts:77 (hold, pin)",
+   "severity": "medium",
+   "scenario": "Prepare a history window containing a paged frame at 20 ms, then queue a host seek to that frame during a hold. Seek through the hold to 0 ms, loading the window and then cutting its later frame records. Free tries the discarded frame number and throws asynchronously even though it can still seek to 20 ms.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "validation resolves paged frames without returning the resolved frame to pin",
+   "confidence": "sure",
+   "late": [
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D31",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Watching mixes from two copies can disable frame delivery on a shared transport.",
+   "where": "src/engine/mix/debug/tap.ts:37 (fit)",
+   "severity": "medium",
+   "scenario": "Put a mix from copy A and one from copy B on the same transport and watch both through the shared registry. B installs a sync wrapper that invokes the prototype directly, bypassing A's wrapper, and B's flush only knows B's taps. Stopping A also restores the prototype sync over B's still-active wrapper. Both watches should continue receiving frames while subscribed.",
+   "size": "design",
+   "cause": "separate control and tap tables for the same transport",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/hold.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D32",
+    "sightings": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Two copies can take simultaneous holds on the same transport.",
+   "where": "src/engine/mix/debug/hold.ts:23 (hold)",
+   "severity": "medium",
+   "scenario": "With a mix from each of two copies on a common transport, hold through A's registry entry and then through B's. Both calls succeed because they consult different control tables. The second set of wrappers takes over, and freeing either hold can restore clock methods while the other still claims ownership.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/hold.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "transport ownership tracked per loaded copy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D33",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A dropped mix retains strong references to watched subjects after their frames expire.",
+   "where": "src/engine/mix/debug/tap.ts:69 (ageEach)",
+   "severity": "medium",
+   "scenario": "Probe an object on a watched mix, drop the mix from a shared transport, and let that transport continue syncing. The pending frame is delivered, but ageEach never visits the dropped mix. Once pending is cleared, its seen and was sets can still retain objects indefinitely while the dropped mix and its watch remain available.",
+   "size": "design",
+   "cause": "read aging visits only current transport members",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D34",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Finite debugger rates and timestamps can corrupt a hold's clock.",
+   "where": "src/engine/mix/debug/hold.ts:137 (hold, held.sync)",
+   "severity": "low",
+   "scenario": "Sync at zero, take a hold, set its rate to Number.MAX_VALUE and sync at 16. The accepted finite values multiply to Infinity, which is saved as line before transport sync rejects it. Setting the hold rate back to zero or one leaves line infinite, so ordinary syncs through that hold keep throwing.",
+   "size": "function",
+   "cause": "unchecked scaled timestamp committed before sync validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D37",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A running hold can write jump entries to the tape.",
+   "where": "src/engine/mix/debug/hold.ts:89 (hold)",
+   "severity": "medium",
+   "scenario": "On a taped shared transport configured with seek jump, run backwards, then set a positive rate so the drive turns forward. Take a running hold before the next sync, with no recorded host calls ahead. The next held sync drives forward via seekTo, which records a jump. The hold's mute condition allows that write because this is a sync rather than seekHeld and there is no future tape entry.",
+   "size": "function",
+   "cause": "hold tape suppression misses seeks made by driven sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D38",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A rejected debugger seek delivers the current watched frame prematurely.",
+   "where": "src/engine/mix/debug/hold.ts:174 (hold, handle.seek)",
+   "severity": "low",
+   "scenario": "Probe while watched on a taped mix, then ask its hold to seek below the history floor. checkSeek accepts the presence of tape, flushEach delivers the pending frame, and seekHeld rejects the out-of-range time before moving. A second probe at the unchanged clock starts another report for the same frame even though no next frame began.",
+   "size": "function",
+   "cause": "pending frames flushed before validating the seek target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D39",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A watched pull can report different subjects from those it sampled because it rereads the input array slots.",
+   "where": "src/engine/mix/debug/tap.ts:151 (tap)",
+   "severity": "low",
+   "scenario": "Before the first sync, pull a one-slot array whose index getter yields A on the first access and B thereafter. The pull folds A, but the watcher reports B beside A's output and adds B to its recent subjects. It should record the subject the pull actually folded.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "post-pull pass over the original array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D40",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A backward seek retains reads from the discarded frame.",
+   "where": "src/engine/mix/debug/tap.ts:208 (recent)",
+   "severity": "medium",
+   "scenario": "Probe A while watching at frame 11, then use a hold to seek back to frame 5. The seek cuts frame 11 and creates frame 12. The distance test still lists A as a read from the preceding frame even though that frame was discarded.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "sequence proximity ignores the seek's history cut",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D41",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A clock change pending before the hold can execute after later clock changes.",
+   "where": "src/engine/mix/debug/hold.ts:56 (later)",
+   "severity": "medium",
+   "scenario": "Sync an empty mix and read inert so it sleeps. Set rate to 2, which already waits in the transport for that sleep to end. Take a hold, set rate to 3, then sync during the hold. The sync consumes the earlier sleeping rate and the patched ramp enqueues it behind rate 3. Free runs the two in the wrong order, leaving rate 2.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "pending pre-hold ramp is routed into the end of the hold queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D42",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A host seek starts a new frame without delivering the previous watched frame.",
+   "where": "src/engine/mix/debug/tap.ts:37 (fit)",
+   "severity": "medium",
+   "scenario": "Watch a mix with taped history, sync and probe, then call the host's mix.seek directly and stop watching. The seek starts a new frame, but only sync and hold operations flush the read frame. Stopping after the seek discards the undelivered frame, even though the watcher was active when the next frame began.",
+   "fix": [
+    "src/engine/history/seek/entry.ts",
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "flush is absent from the ordinary seek entry point",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D43",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A probe snapshot can capture a pose written by the previous frame's watcher.",
+   "where": "src/engine/mix/debug/tap.ts:134 (tap)",
+   "severity": "low",
+   "scenario": "The host reuses its probe output object and seeks directly between reads. On the first probe after seeking, the tap obtains the new pose, then readyFrame delivers the previous frame before copying the pose. A watcher that independently holds the host output object can change it during delivery, and the new record captures those changes instead of the pose computed by the probe.",
+   "size": "line",
+   "cause": "pose copied after invoking user callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D44",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Suppressing a tape entry still overwrites the next recorded call's stamp",
+   "where": "src/engine/mix/debug/hold.ts:92 (hold)",
+   "severity": "medium",
+   "scenario": "Record a host call in a frame after a previous call at the same host time, then hold and seek to the preceding frame. Make a host call there while the tape still has the later entry. The guard discards the entry only after record has minted its stamp. When both calls mint the same predecessor and next stamp, the discarded call replaces the saved entry's frame and timing metadata, so replay can land the saved call in the wrong frame.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "tape guard runs after stamp mutation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Watched pull can throw after writing a valid output column",
+   "where": "src/engine/mix/debug/tap.ts:132 (tap)",
+   "severity": "medium",
+   "scenario": "Supply a Float64Array whose slice method throws, for example a typed-array subclass with a throwing species constructor. Unwatched pull fills the buffer without calling slice. Watched pull fills it and then throws from the debugger's copy.",
+   "size": "function",
+   "cause": "snapshot calls overridable typed-array method",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D2",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Watched pull reads an accessor-backed output column twice",
+   "where": "src/engine/mix/debug/tap.ts:133 (tap)",
+   "severity": "medium",
+   "scenario": "Give pull an enumerable column getter that returns a fresh Float64Array each time. The engine fills the first buffer, then the tap reads the getter again and reports the untouched second buffer. A stateful getter that refuses a second access instead makes the watched host call throw.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "tap rereads the output mapping after pull",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Watched pull can report subjects that were never sampled",
+   "where": "src/engine/mix/debug/tap.ts:139 (tap)",
+   "severity": "medium",
+   "scenario": "Pull an array containing A. During A's pose callback replace that array slot with B while leaving the length unchanged. The engine already captured A for its fold, but the tap rereads the array afterward, attributes A's output to B, and lists B as recently read.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/lanes/pull/columns.ts"
+   ],
+   "size": "design",
+   "cause": "tap reconstructs subject order after sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A held step can overshoot when the tape replays a rate change",
+   "where": "src/engine/mix/debug/hold.ts:132 (stepBy)",
+   "severity": "medium",
+   "scenario": "At rate 1, record a change to rate 2 at mix time 100. Seek back with a hold to mix time 50 and step 100 ms. The hold computes a 100 ms host gap at rate 1, then sync replays the rate change halfway through that gap and lands at mix time 200. The requested destination was 150.",
+   "size": "design",
+   "cause": "step inverts the current pace before replay changes it",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D66",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A hold can silently discard a rate change requested before it was taken",
+   "where": "src/engine/mix/debug/hold.ts:54 (later)",
+   "severity": "medium",
+   "scenario": "While a mix sleeps, set its rate so Transport.ramp defers it to the next sync. Take a hold and seek or sync while held. Transport.unheld clears the deferred ramp and invokes the swapped ramp method. A held seek applies the ramp in its hush before restoring historical state, so a seek to before the rate request can undo it with no queued request left to apply on free.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/seek/entry.ts",
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "held seek drains the pending host ramp into historical state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D67",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D6",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Invalid negative rates are deferred until free",
+   "where": "src/engine/mix/debug/hold.ts:103 (hold)",
+   "severity": "medium",
+   "scenario": "Hold a mix with no history and set its rate to -1. The held path accepts it and returns. Free later raises the error on a microtask. Without the hold the rate setter rejects the call synchronously, where the caller can catch it. The same occurs for a taped mix that has never synced.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "held ramp omits state-dependent rate validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D68",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A frame seek beyond memory can be queued before its data is prepared",
+   "where": "src/engine/mix/debug/hold.ts:79 (pin)",
+   "severity": "medium",
+   "scenario": "On a held transport with a history store, request a frame older than the first in-memory frame without preparing it. The guard accepts the number based on the presence of the store alone. If no preparation happens before free, free sends the missing-frame error to a microtask, while the equivalent unheld seek throws at the call site.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "queued seek checks potential reach instead of loaded frame availability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D8",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A watcher can free a hold and the old step still moves the clock",
+   "where": "src/engine/mix/debug/hold.ts:193 (step)",
+   "severity": "medium",
+   "scenario": "After a watched probe, call step on a hold. The flush invokes the watcher, which frees the hold and returns. The old step proceeds with its synthetic timestamp and can consume the rebase free had just set for the host's next sync. The same reentrancy lets seek move the mix after its hold was freed.",
+   "size": "function",
+   "cause": "hold liveness checked before a user callback only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D70",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D9",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A paused hold can lose its synthetic clock with finite timestamps",
+   "where": "src/engine/mix/debug/hold.ts:145 (hold)",
+   "severity": "low",
+   "scenario": "Sync at -Number.MAX_VALUE, take a paused hold, then sync at Number.MAX_VALUE. Subtracting the two finite times overflows, and multiplying by the hold rate of zero produces NaN. The wrapped sync throws and the stored synthetic clock is lost. The held time should stand still.",
+   "size": "function",
+   "cause": "gap arithmetic overflows before the pause is applied",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D71",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A dropped mix's watched frame is stranded at the next transport sync",
+   "where": "src/engine/mix/debug/tap.ts:59 (flushEach)",
+   "severity": "medium",
+   "scenario": "Watch a mix on a shared transport, probe it, drop it, and keep syncing the transport. The flush walks current members only, so the watch never receives the pending frame and the snapshot stays retained by the tap until another read or teardown. A watcher should receive the already-read frame when the next transport frame begins.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "pending frame delivery depends on current transport membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A paused hold grows frame history without bound while the host keeps syncing",
+   "where": "src/engine/mix/debug/hold.ts:147 (hold)",
+   "severity": "medium",
+   "scenario": "Keep calling sync from an animation loop on a mix with bounded in-memory history while its debugger hold is paused. The hold passes the same synthetic timestamp each time. The forward transport still ticks and appends a frame every sync. Frame retention advances neither its host-time cutoff nor its mix-time cutoff, so all paused frames accumulate for the duration of the hold.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/frames.ts"
+   ],
+   "size": "design",
+   "cause": "history ages on two clocks that the hold freezes while still appending frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D13",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Dropping one held mix in its wake callback skips the next mix's wake",
+   "where": "src/engine/mix/debug/hold.ts:176 (hold)",
+   "severity": "medium",
+   "scenario": "Hold a shared transport with mixes A and B. In A's onWake callback, drop A from the transport. Change the hold rate from zero to one. Waking A splices the same member array the rate setter is iterating, so B shifts into the index already visited and its own listener never hears the resume.",
+   "size": "line",
+   "cause": "wake callbacks mutate the iterated member array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D14",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A reentrant watcher read can cause the same frame to be delivered on two successive syncs",
+   "where": "src/engine/mix/debug/tap.ts:263 (flush)",
+   "severity": "medium",
+   "scenario": "Buffer a probe at frame F. From the watcher receiving F at the next sync, probe the same mix once. The clock has not advanced and flush has cleared the old buffer, so the probe creates a second buffer tagged F. The subsequent sync delivers F again even though both reads took place before a new frame began. The watch should deliver each frame once.",
+   "size": "design",
+   "cause": "clearing the frame and notifying watchers before advancing its clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D15",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A live Mix.call callback can change the clock during a hold",
+   "where": "src/engine/mix/debug/hold.ts:57 (later)",
+   "severity": "medium",
+   "scenario": "Take a hold and have the host group an ordinary rate change in mix.call('speed', () => { mix.rate = 2 }). Mix.call sets the calling flag while executing its callback, so the held wrapper immediately applies the rate instead of waiting for free. Holding should defer a live host clock call even when the caller groups it with other work.",
+   "size": "design",
+   "cause": "treating a live grouped host call as a replayed call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D16",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A probe can be attributed to a frame that began after the probe sampled",
+   "where": "src/engine/mix/debug/tap.ts:121 (tap)",
+   "severity": "medium",
+   "scenario": "Probe at 100, seek to 50 directly, and probe again. The second probe samples at 50, then readyFrame flushes the pending frame from 100. If the watcher seeks to 75 while handling that frame, readyFrame uses the latest sequence and time and stores the pose sampled at 50 under the frame at 75. The recorded read should retain the frame it sampled.",
+   "size": "function",
+   "cause": "resolving frame identity after a callback can move the clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D17",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A hold cannot step a mix whose host has paused it at rate zero",
+   "where": "src/engine/mix/debug/hold.ts:133 (stepBy)",
+   "severity": "medium",
+   "scenario": "On a taped mix, sync at a positive time, set the mix's own rate to 0, and take a hold. Calling step(16) throws because the rate-zero clock has no host timestamp for a later mix time. Hold.step promises a move of 16 ms of mix time, which is supported by a hold seek even on this paused clock.",
+   "size": "function",
+   "cause": "requiring a finite host-time inverse for a mix-time step",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D18",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Watched frames report the hold's synthetic timestamp as the host timestamp",
+   "where": "src/engine/mix/debug/tap.ts:250 (readyFrame)",
+   "severity": "medium",
+   "scenario": "Sync at 100, hold at rate 0, then sync from the host at 116, probe, and sync again → the delivered frame's timestamp is 100. The documented host timestamp for that frame is 116.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "frame reads the transport's synthetic clock input",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D19",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A held transport with no members rejects valid backward clock seeks",
+   "where": "src/engine/mix/debug/hold.ts:100 (pin)",
+   "severity": "low",
+   "scenario": "Sync a history-free shared transport at 100, take a hold through its only mix, and drop the mix. The hold stays active. A host call to transport.seek(50) now throws from seekable because 50 precedes born. The same seek is valid on an unheld empty transport, and while held it should be accepted and deferred until free. Using the hold's own seek(50) already takes the empty-clock path.",
+   "size": "function",
+   "cause": "pin ignores the clock-only result of checkSeek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D83",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A sync made by a deferred seek listener uses up the rebase meant for release, leaving the clock on the hold's time",
+   "where": "src/engine/mix/debug/hold.ts:253 (free)",
+   "severity": "medium",
+   "scenario": "Sync a taped mix to host time 100, hold it paused, and sync the host to 200. Queue mix.seek(50) and have an onSeek listener sync at host time 200. Free rebases and runs the queued seek before clearing the held sync route. The listener's sync still uses held time 100 and consumes the rebase there. A subsequent ordinary sync at 216 then advances by about 116 ms instead of the 16 ms since the listener synced.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "a hold marked freed remains the active sync target during deferred callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D84",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A step that crosses the host boundary of a taped jump can overshoot the requested mix time",
+   "where": "src/engine/mix/debug/hold.ts:171 (stepBy)",
+   "severity": "medium",
+   "scenario": "Use a taped transport with seek set to jump, sync at 0, 50, and 100, then make a host seek to 1000 that records a jump at the host-time boundary near 100. Take a hold, seek back to 50, and step by 100. The next stamp's mix time of 1000 fails the boundary branch's at <= target check. The fallback still syncs through host time 150, where normal replay sees the jump's host boundary as due and applies it. The step ends beyond 150 instead of stopping at that mix time with the jump still ahead.",
+   "size": "function",
+   "cause": "fallback sync crosses tape boundaries rejected by the step's mix-time check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D85",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A prepared page can be seeked to below the reach the hold advertises",
+   "where": "src/engine/mix/debug/hold.ts:16 (reachOf)",
+   "severity": "low",
+   "scenario": "With a tape and store, sync at 0, 20, 500 and 1000 with a 100 ms history window. Prepare time 20 and take a hold. Hold.seek(20) can use the prepared page immediately, but Hold.reach still reports the later in-memory floor. A scrubber that uses reach as its minimum bars the caller from the prepared time.",
+   "size": "function",
+   "cause": "reach calculation ignores a loaded page",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D86",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A step that cannot be taken still delivers the watched frame before any new frame begins",
+   "where": "src/engine/mix/debug/hold.ts:243 (step)",
+   "severity": "low",
+   "scenario": "Stop the underlying mix with rate 0 on a mix without a tape, take a hold, and probe a watched subject. A positive Hold.step flushes the frame before stepBy discovers that the mix clock cannot advance and throws. Probing again and then syncing delivers a second partial record for what was still the original frame. The failed step should leave the pending frame intact.",
+   "size": "function",
+   "cause": "step delivers pending reads before testing whether the operation can begin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D87",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "An exception thrown while a pending rebase settles can leave a newly acquired hold stranded",
+   "where": "src/engine/mix/debug/hold.ts:282 (hold)",
+   "severity": "medium",
+   "scenario": "Install a booker whose clock callback throws after setup, call rebase on the synced mix, and take a hold. The initial sync runs the booker's clock after the hold published c.held and installed its swaps. The exception escapes before hold returns a handle or rolls back. The caller cannot free the hold and subsequent hold attempts report that it is already held.",
+   "size": "function",
+   "cause": "hold published before a fallible initialization sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D88",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A booker clock that throws leaves the watched frame labeled with the previous host time",
+   "where": "src/engine/mix/debug/tap.ts:54 (fit)",
+   "severity": "low",
+   "scenario": "Watch a mix synced at 100 and let a booker's clock throw during sync(200). Transport.syncAt has already moved the mix and numbered its new frame before Transport.book calls that clock. When the host catches the error and probes that frame, the watcher records now at 200 but timestamp at 100 because fit restored the prior timestamp. The frame reached by the sync should carry its own host input timestamp.",
+   "size": "function",
+   "cause": "unconditional timestamp rollback after partial sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D90",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Holding a mix postpones mutations made inside a read callback that the engine must refuse",
+   "where": "src/engine/mix/debug/hold.ts:135 (hold)",
+   "severity": "medium",
+   "scenario": "A patch callback calls its own mix's ramp or seek while a debugger holds the clock. The swapped ramp only calls checkRamp, and the swapped solo seek only validates the destination. Both enqueue valid arguments without reaching the original read guard. The callback returns successfully and freeing the hold makes the mutation. A read callback must receive the refusal at the call site, with no mutation queued.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "deferral precedes the read guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D91",
+    "sightings": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Watching a mix drops the probe's role options",
+   "where": "src/engine/mix/debug/tap.ts:151 (tap)",
+   "severity": "high",
+   "scenario": "A caller probes a mix with `probe(subject, out, { role, roleWeights })`. After a debugger starts watching, the same call returns the full fold and leaves the role weights untouched because the wrapper forwards only the subject and output. Both the host and the watcher should receive the requested role's pose.",
+   "size": "line",
+   "cause": "probe wrapper omits its third argument",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D92",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Reads of a dropped mix are numbered with the advancing transport's frames",
+   "where": "src/engine/mix/debug/tap.ts:278 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Watch a mix on a shared transport, drop it, advance the transport with another mix, and probe the dropped mix. The record uses the later transport sequence with the dropped mix's frozen timestamp and sample time. The frame number should identify the same stopped frame as the other fields, as mix.seq does.",
+   "size": "function",
+   "cause": "frame recording uses the live transport sequence",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D93",
+    "sightings": [
+     6,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A sync refused inside a read can publish a watched frame and move the hold's clock inputs",
+   "where": "src/engine/mix/debug/tap.ts:47 (fit)",
+   "severity": "medium",
+   "scenario": "With a pending watched frame, a patch tries to sync its own mix and catches the documented read-time refusal. The tap publishes the pending frame before the original sync checks the read guard. Under a running hold, the attempt also updates line and host before the refusal, so a later valid host sync can count a different gap. The refusal should leave the pending frame and held clock intact.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "frame flush and hold arithmetic run before sync guards",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D94",
+    "sightings": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Wake listeners can make immediate host clock changes during a held grid edit",
+   "where": "src/engine/mix/debug/hold.ts:264 (hold)",
+   "severity": "medium",
+   "scenario": "A host's onWake listener writes a rate after a debugger changes the held grid. setGrid stirs the mix and delivers its wake before returning. The hold is still quiet, so the listener's rate write runs immediately and can advance or stop the underlying clock during the hold. That host write should wait for free, just like a rate write from an onSeek listener.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "function",
+   "cause": "hush covers host listener dispatch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D95",
+    "sightings": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A watch reports nested patch reads as host reads",
+   "where": "src/engine/mix/debug/tap.ts:151 (tap)",
+   "severity": "low",
+   "scenario": "A patch reads a second subject through mix.probe while the host probes the first subject. The nested read is allowed, but the tap records its pose and adds its subject to the host's recent reads. A debugger sees two host probes for the one call, including a pose the host never received. The normal probe already distinguishes reads made inside a callback from host reads.",
+   "size": "function",
+   "cause": "tap records nested reads unconditionally",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D97",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Tag edits after drain change the event the watcher receives",
+   "where": "src/engine/mix/debug/tap.ts:175 (tap)",
+   "severity": "medium",
+   "scenario": "Cue a voice with a mutable string array as its tags. Drain one of its events on a watched mix, then edit the original array before the next sync. The watch snapshot copies the event record but retains the tags array, so the watcher gets edited tags instead of those present when drain returned. The per-watcher copies are made only at delivery.",
+   "size": "line",
+   "cause": "shallow event snapshot",
+   "confidence": "sure",
+   "recurs": "D25",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D98",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Closing a held mix from a wake listener can wake other members twice",
+   "where": "src/engine/mix/debug/hold.ts:333 (hold)",
+   "severity": "low",
+   "scenario": "Use a shared transport with a listed mix followed by an unlisted mix. Have the listed mix's onWake listener close it during hold acquisition. Closing the last listed member frees the hold and wakes the remaining transport members. The acquisition loop then continues and wakes the unlisted mix again, so its host callback runs twice despite the hold already being freed.",
+   "size": "line",
+   "cause": "wake loop checks hold liveness only before iteration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D99",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A refused release still destroys the hold and its queued calls",
+   "where": "src/engine/mix/debug/hold.ts:284 (free)",
+   "severity": "medium",
+   "scenario": "Queue a host rate write while a hold is active. During a later probe, a patch calls free and catches the error from the transport's read guard. The hold has already been marked freed, and the finally block removes it and empties its queue. The host loses both the pause and the rate write even though rebase rejected the operation.",
+   "size": "function",
+   "cause": "release mutates state before the read guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D100",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Ordinary forward seeks retain subjects older than the watched frame window",
+   "where": "src/engine/mix/debug/tap.ts:85 (ageEach)",
+   "severity": "low",
+   "scenario": "On a watched mix with a tape, read an object subject during one frame, seek forward twice using the mix's own seek, and leave playback stopped. The first seek delivers the pending frame. Neither seek ages the tap sets, so the old subject remains strongly referenced by the watcher even after it is too old to appear in subjects(). A later sync would clear it, but a debugger can leave the mix at the sought position indefinitely.",
+   "fix": [
+    "src/engine/history/seek/entry.ts"
+   ],
+   "size": "line",
+   "cause": "ordinary seeks flush deliveries without aging reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D102",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A debugger grid change made through a hold can be written into the host tape",
+   "where": "src/engine/mix/debug/hold.ts:264 (hold.setGrid)",
+   "severity": "medium",
+   "scenario": "On a taped mix, seek back with the hold to leave calls ahead, then set a debugger grid and step or run past the last recorded call. The grid write first takes the overlay path in setGrid. The sync later commits the overlay through commitGrids after the last call plays. During that commit the hold still wraps setGrid, so it queues the commit as a host call. The temporary overlay is released, and free plays the queued grid write with no future left to mute it, recording the debugger's grid on the tape. The debugger's grid write should stay off the tape.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "design",
+   "cause": "debugger and host grid overlays share the same deferred commit path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D103",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A paused hold on a mix with history retains watched subjects across arbitrarily many host frames",
+   "where": "src/engine/mix/debug/tap.ts:281 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Leave a watched mix with history paused in a debugger hold. Let the host keep syncing and probe an object for the current selection each frame as the user changes selections. The idle hold reuses the history sequence number. Each sync delivers and clears the pending frame, but each new read adds to the same seen set because seenAt still matches seq, and age never expires it. The debugger keeps every selection strongly reachable and lists them all as recent instead of retaining only subjects from the last two watched host frames.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "watched frame lifetime uses the idle history sequence instead of the host frame boundary",
+   "confidence": "sure",
+   "recurs": "D48",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D104",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Held seeks bypass the guard against seeking inside Mix.call",
+   "where": "src/engine/mix/debug/hold.ts:245 (hold, handle.seek)",
+   "severity": "medium",
+   "scenario": "Start a mix with a tape and sync it to 100 with 50 still in history. Inside a Mix.call callback, acquire the hold and call hold.seek(50). The outer call has already entered its callback before the hold can defer future calls. The ordinary seek entry rejects this sequence before moving because a host call is being recorded. The hold validates only the target and calls seekUntold directly, allowing the callback to rewind the clock and tape during its own recorded call.",
+   "fix": [
+    "src/engine/history/seek/entry.ts"
+   ],
+   "size": "function",
+   "cause": "held seek skips the seek entry's call guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D105",
+    "sightings": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Hold.seek can change a mix while its patch is sampling",
+   "where": "src/engine/mix/debug/hold.ts:245 (Hold.seek)",
+   "severity": "medium",
+   "scenario": "A patch or weight callback holding a debugger handle calls hold.seek with a reachable history time. The hold enters seekUntold, which rewinds and replays while the callback still has a live sampling stack on the same mix. The ordinary seek methods reject a seek from this context before changing anything.",
+   "size": "function",
+   "cause": "hold path bypasses the read mutation guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D106",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Host rate writes from onWake during a held seek escape the hold's queue and take effect immediately",
+   "where": "src/engine/mix/debug/hold.ts:63 (seekHeld)",
+   "severity": "medium",
+   "scenario": "Let a held mix finish a sync so it can be stirred again, then register an onWake listener that sets mix.rate to 0.5. Seek with the debugger handle. The seek stirs the mix and seekUntold calls unhush, which runs the listener while quiet is still true. The rate write changes the underlying clock immediately instead of waiting for free.",
+   "fix": [
+    "src/engine/history/seek/entry.ts"
+   ],
+   "size": "function",
+   "cause": "seek delivers wake callbacks inside the hold's internal bypass",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D107",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A freed hold keeps former transport members alive",
+   "where": "src/engine/mix/debug/hold.ts:301 (Hold.free)",
+   "severity": "low",
+   "scenario": "Hold a shared transport, drop a member from a transport without history, free the hold, and keep the handle to read its now or mixes. The handle retains the puts array, including swap's restoration closure that strongly references the dropped mix even though it was restored and is absent from the transport. Releasing the hold should release these restoration closures.",
+   "size": "line",
+   "cause": "restoration closures survive teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D108",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A queued numbered seek can fail on release even though its frame is still in memory",
+   "where": "src/engine/mix/debug/hold.ts:120 (pin)",
+   "severity": "medium",
+   "scenario": "With 100 ms of history and no store, sync at 0 and 100, take a hold, and queue a host seek to the numbered frame at 0. Step the hold to 190 and free it. The earliest reachable time is now 90, but Frames.shed retains the frame at 0 as the anchor for seeks between 90 and 100. The identity check keeps the numbered selector, which fails reach validation and surfaces a deferred error. The queued seek should fall back to mix time 90.",
+   "size": "line",
+   "cause": "retained anchor frame treated as a reachable exact destination",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D109",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A held step ages reads made by its wake listeners as if they came from the preceding frame",
+   "where": "src/engine/mix/debug/hold.ts:301 (hold)",
+   "severity": "medium",
+   "scenario": "Watch a live mix, take a hold, and register an onWake painter that probes an otherwise unnamed subject when step(16) moves the mix. The step stirs the mix and invokes the painter before ageEach advances the watcher frame counter, so the probe is filed under the preceding frame. At the next host sync the subject disappears from subjects(), even though that probe was only one frame ago.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "watcher frame advance follows synchronous wake notification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D110",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The first watched read after a drop can report the held clock as the host timestamp",
+   "where": "src/engine/mix/debug/tap.ts:305 (recordFrame)",
+   "severity": "low",
+   "scenario": "Watch two mixes on one transport, hold it at rate zero after a sync at 100, and let the host sync at 200. Drop one mix before its first probe of that frame, then probe it where it stopped. The next sync delivers a watched frame stamped 100 from the dropped mix's stopped clock. The same probe made immediately before the drop would have been stamped 200, the actual host timestamp for that frame.",
+   "fix": [
+    "src/engine/time/transport/joined.ts"
+   ],
+   "size": "function",
+   "cause": "stopped mix retains only the virtual timestamp used by the hold",
+   "confidence": "sure",
+   "recurs": "D80",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D111",
+    "sightings": [
+     11,
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A second hold counts time from the first hold's synthetic clock instead of the host's",
+   "where": "src/engine/mix/debug/hold.ts:54 (hold)",
+   "severity": "medium",
+   "scenario": "Sync at host timestamp 100, hold at rate 0, receive another host sync at 200, and free the hold. Take a second hold before the next host sync, set its rate to 1, and sync at 216. The second hold initializes its host baseline from the transport's held timestamp of 100, so it advances 116 ms instead of the 16 ms host frame gap.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic timestamp used as host baseline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D113",
+    "sightings": [
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Subjects read by a booker's take callback expire from the watched frame window one frame early",
+   "where": "src/engine/mix/debug/tap.ts:62 (fit)",
+   "severity": "medium",
+   "scenario": "Watch a mix and have a booker's take callback probe a subject that no voice names explicitly. Transport.syncChecked has already advanced to the new frame when it calls the booker, but recordFrame still stamps the subject with the previous watch frame counter. When the following host sync starts and does not read the subject again, subjects() drops it even though it was read in the immediately preceding frame.",
+   "size": "design",
+   "cause": "frame age advanced after in-frame callbacks",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D114",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A booking canceled by a held seek can change the host rate immediately instead of having the change queued by the hold",
+   "where": "src/engine/mix/debug/hold.ts:75 (defer)",
+   "severity": "medium",
+   "scenario": "Book a future event whose cancellation callback sets the mix rate to 0, take a hold, then seek while the booking is still ahead. seekTo calls the booker's sought method, which cancels the booking synchronously inside the hold's quiet scope. The rate write bypasses the queue and changes the underlying rate before free, although host rate writes during a hold are supposed to wait.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/transport/book.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "hold bypass remains enabled during host callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D115",
+    "sightings": [
+     12,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Watching drops reads made after a watcher callback seeks back to the frame being delivered",
+   "where": "src/engine/mix/debug/tap.ts:288 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Watch a mix with a tape, then probe a subject after syncing. On delivery of that frame, have the watcher advance the mix with a sync, seek back to the delivered frame by number, and probe a second subject. The second probe is a fresh read after a successful clock move and seek, but it is silently discarded because the restored sequence number matches the delivery still on the stack. A subsequent sync should deliver the fresh read.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "delivery guard identifies a frame visit by reusable history sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D117",
+    "sightings": [
+     13,
+     16,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A first sync that fails still latches the paused hold's clock origin",
+   "where": "src/engine/mix/debug/hold.ts:222 (held.sync)",
+   "severity": "medium",
+   "scenario": "Acquire a rate-0 hold before the first sync on a mix whose reduce callback throws once. Call sync(100), catch the error, then sync(116). The engine rolls back its host time when reduce throws before the mix moves, but the hold has already latched line=100. The next successful sync initializes the unsynced mix at 100 instead of seeding the hold's clock at 116.",
+   "size": "function",
+   "cause": "held clock origin is committed before the first move succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D118",
+    "sightings": [
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Dropping an unwatched mix throws halfway through detachment",
+   "where": "src/engine/mix/debug/tap.ts:252 (retireTap)",
+   "severity": "high",
+   "scenario": "Drop a mix that has never had a watcher, or stop its last watcher before dropping it. The transport removes and detaches the mix, then retireTap throws reading seen from undefined and skips the remaining cleanup, including unwait. Dropping should complete with or without a watcher.",
+   "size": "line",
+   "cause": "optional chaining produces undefined, which passes the null-only check",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D119",
+    "sightings": [
+     14,
+     19
+    ]
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D85",
+   "claim": "A watcher can reopen a frame another mix already delivered",
+   "where": "src/engine/mix/debug/tap.ts:82 (flushEach)",
+   "severity": "medium",
+   "scenario": "Watch two mixes on one transport and probe both after sync(0). When the second mix's watcher runs during sync(16), have it probe the first mix. The first mix has already delivered sequence 1 and cleared its pending frame, yet the transport still stands at sequence 1 and its delivery guard has ended. The probe opens a second sequence-1 frame, which remains pending after sync(16) and can be published as an extra frame at sync(32). Delivery should close the old frame for both mixes across the whole handoff.",
+   "size": "design",
+   "cause": "frame closure covers only the active delivery for each mix",
+   "confidence": "sure",
+   "recurs": "D76",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D120",
+    "sightings": [
+     14,
+     17,
+     19,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Stopping the last watcher during delivery can seed stale timestamps for a later watch",
+   "where": "src/engine/mix/debug/tap.ts:49 (fit)",
+   "severity": "medium",
+   "scenario": "Watch and probe a mix, then stop the only subscription from its callback on sync(100) → stopping removes the sync wrapper and clears its timestamp, but the wrapper still on the stack writes 100 back. Sync the unwatched mix at 200, subscribe again, and probe before the next sync → the frame reports 100 where the sync that produced it was at 200.",
+   "size": "function",
+   "cause": "in-flight wrapper writes to the controller after teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D121",
+    "sightings": [
+     15,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A pending frame watcher can change an in-flight held seek's selector",
+   "where": "src/engine/mix/debug/hold.ts:263 (hold)",
+   "severity": "low",
+   "scenario": "Keep an ordinary mutable frame selector object, set it to the number of an earlier retained frame, and call hold.seek(selector) with a watched read pending. The watcher reuses the selector for another retained frame while the pending read is delivered. The hold seeks to that second frame → the call should use the frame it accepted before delivery, as the deferred host seek path does.",
+   "size": "line",
+   "cause": "mutable selector reread after a listener runs",
+   "confidence": "sure",
+   "recurs": "D54",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D122",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A transport sync callback bound before a hold keeps advancing the paused clock",
+   "where": "src/engine/mix/debug/tap.ts:44 (fit)",
+   "severity": "medium",
+   "scenario": "Give a driver transport.sync.bind(transport) before opening the debugger, as the transport setup in apps/playground/test/groups-compile.test.ts does with its saved sync. Take a hold at rate 0, then let the driver send the next timestamp through its saved callback → the original sync advances the transport because only subsequent property lookups find the hold wrapper.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "hold dispatch depends on replacing the public method",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D123",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Starting a watch bypasses an existing transport sync wrapper",
+   "where": "src/engine/mix/debug/tap.ts:53 (fit)",
+   "severity": "medium",
+   "scenario": "Use the setup in apps/playground/test/groups-compile.test.ts, which wraps transport.sync to update the host clock used by the booker before forwarding. Watch a mix on that transport and call transport.sync with a new timestamp → the watcher wrapper calls syncChecked directly, so the booker sees the old external clock. An observational watch should preserve the driver's clock update.",
+   "size": "design",
+   "cause": "watch installation replaces the prior dispatch path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D124",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Seeking a hold to the frame it is already on publishes that frame's reads and then expires them",
+   "where": "src/engine/mix/debug/hold.ts:263 (Hold.seek)",
+   "severity": "low",
+   "scenario": "With a taped mix held on a synced frame, watch it and probe a subject that no voice names. Call `hold.seek({ frame: mix.seq })` twice. The numbered seek to the current frame returns without moving or ticking, but the first call delivers the pending record and both calls age the watch. The subject disappears from `subjects()` even though the mix stayed on the frame where it was read. A same-frame seek should preserve the pending record and recent reads until a new frame begins.",
+   "fix": [
+    "src/engine/history/seek/entry.ts"
+   ],
+   "size": "function",
+   "cause": "watch frame transitions run for a no-op numbered seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D126",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Probing a dropped mix can leave a watched frame pending forever",
+   "where": "src/engine/mix/debug/tap.ts:280 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Watch a mix on a shared transport, sync and drop it, then have the host probe its stopped pose for a static display. The next transport sync delivers that read, but a probe after the last transport sync leaves a frame pending. If the debugger keeps the entry and the host continues reading distinct subjects on the stopped mix, its sequence never changes and the frame and subject set keep growing. The retired tap should stop accumulating new reads after the drop.",
+   "size": "design",
+   "cause": "retirement clears existing reads but leaves recording enabled",
+   "confidence": "sure",
+   "recurs": "D72",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D127",
+    "sightings": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A shorter retry of a failed hold step overshoots",
+   "where": "src/engine/mix/debug/hold.ts:205 (stepBy)",
+   "severity": "medium",
+   "scenario": "Sync at 100 and hold an ordinary rate-1 mix. Have its reducer throw once before the mix moves during a 100 ms step. Transport sync restores its previous clock, but the hold keeps the attempted host time of 200. After the reducer recovers, step 20 ms. The Math.max against the stale line syncs at 200 and moves the mix to 200 instead of 120.",
+   "size": "function",
+   "cause": "hold clock is not reconciled with transport rollback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D128",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A sync leaves behind, undelivered, the watched frame begun by a reentrant watcher during its flush",
+   "where": "src/engine/mix/debug/tap.ts:47 (fit)",
+   "severity": "medium",
+   "scenario": "After a probe at host time 100, call sync(120). In the watcher for frame 100, call sync(110) and probe again. The outer sync then advances to 120 without delivering the pending frame from 110, because its only flush already visited this mix. Without another probe, the watcher hears about 110 only at a third sync. The watch contract delivers it when the frame at 120 begins.",
+   "size": "design",
+   "cause": "frame delivery can begin another frame during a single-pass flush",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D129",
+    "sightings": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A watched frame begun by a held step is labeled with the timestamp of an earlier host sync",
+   "where": "src/engine/mix/debug/tap.ts:305 (recordFrame)",
+   "severity": "medium",
+   "scenario": "Start watching an ordinary mix, sync at 100, then hold and step 50 ms with the underlying clock running at 1. The step syncs the mix in a new frame at 150. Probe it and step again to deliver that frame. The watcher reports timestamp 100 because it still uses the last intercepted sync, although the stepped frame's sync was at 150. Starting the same watch just after the sync at 100 reports 150.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "function",
+   "cause": "host timestamp override survives debugger-generated frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D130",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A held sync suppresses tape entries for host actions made by bookers",
+   "where": "src/engine/mix/debug/hold.ts:144 (hold)",
+   "severity": "medium",
+   "scenario": "At the live end of a taped mix, take a hold and run it at rate 1. When a booking comes due during a host sync, have its take callback cue a voice. The cue happens immediately, but record skips it because the held sync is running even though the host made the cue. Seeking back before the cue and replaying the tape cannot reproduce that call.",
+   "size": "design",
+   "cause": "the tape mute covers host callbacks along with debugger clock work",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D131",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A hold seek can lose its validated frame while handing watchers the previous one",
+   "where": "src/engine/mix/debug/hold.ts:263 (seek)",
+   "severity": "medium",
+   "scenario": "On a held taped mix, read a frame and seek to a kept numbered frame through the hold. Have the pending frame's watcher seek the hold further back, removing the original target frame. The outer call validates the target before notifying the watcher, then passes the now-obsolete number into seekUntold, where it throws or seeks a replacement frame if the number was reused. The original target should retain its meaning across the notification, as with a queued host frame seek.",
+   "size": "function",
+   "cause": "numbered seek target resolved again after a reentrant notification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D133",
+    "sightings": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Watching a mix bypasses, and can discard, host wrappers installed on its read methods",
+   "where": "src/engine/mix/debug/tap.ts:166 (tap)",
+   "severity": "medium",
+   "scenario": "Apply the host wrapper pattern from the sync-wrapper test in test/engine/mix/debug/hold.test.ts to a mix's public probe method, for example to count reads. While watched, probe calls the prototype directly and the counter stops advancing. If the host instead installs its wrapper while watched, unsubscribing restores the earlier method over the host's wrapper, so subsequent calls lose it.",
+   "size": "design",
+   "cause": "prototype calls and unconditional restoration",
+   "confidence": "sure",
+   "fix": [
+    "test/engine/mix/debug/tap.test.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D134",
+    "sightings": [
+     23,
+     24,
+     25,
+     26,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A sync that fails loses later reads of the frame it left in place",
+   "where": "src/engine/mix/debug/tap.ts:41 (Ctl.frame)",
+   "severity": "medium",
+   "scenario": "Use the throwing reduce option from failing() in test/engine/mix/debug/hold.test.ts on a solo mix. Sync successfully, probe while watched, then enable the failure and sync again. The pending frame is handed off before reduce throws. The transport restores its old time without beginning a visit, so a probe after catching the exception is discarded by recordFrame. The next successful sync cannot deliver that read.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "delivery committed before the next frame exists",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D135",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A failed hold acquisition silently drops clock writes a watcher made during it",
+   "where": "src/engine/mix/debug/hold.ts:233 (hold)",
+   "severity": "medium",
+   "scenario": "Extend the pending-rebase failure case in test/engine/mix/debug/hold.test.ts with a pending watched probe and a watcher that sets mix.rate to 0.5. Taking the hold installs deferral before flushing the probe, so the setter succeeds and queues the change. The book clock then throws during the rebase sync. Acquisition releases the hold and empties the queue, leaving the mix at rate 1 despite the accepted host write.",
+   "size": "function",
+   "cause": "rollback clears accepted host calls",
+   "confidence": "sure",
+   "fix": [
+    "test/engine/mix/debug/hold.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D136",
+    "sightings": [
+     23,
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "Watched poses drop symbol-keyed data that the copy contract promises to keep",
+   "where": "src/engine/mix/debug/tap.ts:186 (tap)",
+   "severity": "low",
+   "scenario": "Use the plain object channel value in test/engine/mix/debug/tap.test.ts's symbol-key test, which returns a record with an enumerable symbol field and a nested record with another. The host's probe returns both fields. The watch snapshot drops both, as the test currently expects, although docs/decisions.md and Cloned explicitly say plain record symbol keys survive the watch copy.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "src/engine/mix/debug/clone.ts",
+    "test/engine/mix/debug/tap.test.ts"
+   ],
+   "size": "function",
+   "cause": "watch snapshot uses symbol-dropping clone mode",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D138",
+    "sightings": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Replacing the last watcher can hide a frame that began in its callback",
+   "where": "src/engine/mix/debug/tap.ts:335 (recordFrame)",
+   "severity": "medium",
+   "scenario": "After sync(0) and a probe, let sync(100) deliver that pending frame to the sole watcher. In that callback, stop the watch, sync(50), subscribe its replacement, and probe. The nested sync advanced the mix with debug detached, so its visit still matches delivery.handed. The replacement's read is dropped and the sync at 100 has no frame at 50 to deliver. Only reads of the already-delivered frame at 0 should be closed out.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "test/engine/mix/debug/tap.test.ts"
+   ],
+   "size": "function",
+   "cause": "visit counting stops mid-delivery when the last watcher leaves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D139",
+    "sightings": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "A hold's playback rate is missing from the ticker's grid deadline",
+   "where": "src/engine/mix/debug/hold.ts:133 (hold)",
+   "severity": "medium",
+   "scenario": "Put a mix with an active voice and a 100 ms grid on ticker(), hold it at rate 2, and sync at a cell boundary. The next cell becomes due 50 ms later in host time. The ticker asks Mix.next for the deadline, which uses the transport's unscaled clock and can sleep until 100 ms later. Its next actual sync then advances 200 ms and skips displaying the intervening cell.",
+   "fix": [
+    "src/engine/time/grid-set.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "held clock conversion exists only on sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D142",
+    "sightings": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Changing between positive hold rates leaves a sleeping host on the old schedule",
+   "where": "src/engine/mix/debug/hold.ts:162 (hold)",
+   "severity": "medium",
+   "scenario": "A ticker has a gridded mix on hold at rate 1 and has gone to sleep until the next cell. Change the hold rate to 2 before that wake. The setter only calls the wake path when crossing zero, so the sleeping host keeps its original wake even though the next cell is now due earlier. Hold documents that each change wakes a sleeping host.",
+   "size": "function",
+   "cause": "wake gated on crossing zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D143",
+    "sightings": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Resubscribing after a failed sync reopens the frame already delivered",
+   "where": "src/engine/mix/debug/tap.ts:146 (deliveryOf)",
+   "severity": "medium",
+   "scenario": "Two mixes share a transport. A debugger watches both. After a probe on the first, an ordinary next sync hands over its pending frame but then throws from a reduce callback before either mix moves. Stop and restart watching the first mix while the second is still watched. Probe the first again and retry the sync. Resubscribing cleared the handed marker even though the transport is still in the same visit, so the retry delivers another record for that visit. The frame rule closes a handed visit even when the sync that handed it over threw.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "function",
+   "cause": "resubscription clears visit closure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D144",
+    "sightings": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "A held step can skip waking a sibling when the first mix drops itself",
+   "where": "src/engine/mix/debug/hold.ts:125 (stepBy)",
+   "severity": "medium",
+   "scenario": "Hold a shared transport with two mixes whose wake listeners repaint them. Have the first listener drop its own mix when the debugger steps. The final stir loop calls that listener synchronously, and dropping the first mix splices the member array. The loop skips the second mix, so its listener misses the step even though its clock advanced.",
+   "size": "line",
+   "cause": "iterating a live member array across wake callbacks",
+   "confidence": "sure",
+   "recurs": "D75",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D145",
+    "sightings": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Freeing a paused hold can leave a shared transport's wake listeners asleep",
+   "where": "src/engine/mix/debug/hold.ts:262 (free)",
+   "severity": "medium",
+   "scenario": "A host schedules a shared, gridded transport from its onWake listener by asking next() and setting a timer for the answer. Taking a paused hold notifies the listener, which sees Infinity and cancels its timer. Free the hold before any further sync. The transport still has its wake flag set from taking the hold, so free's notification and the notifications forwarded by the member wakes are suppressed. The host never learns that it needs to schedule a sync again.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "line",
+   "cause": "wake coalescing survives the change of clock ownership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Release callbacks compute frame deadlines on the retired hold",
+   "where": "src/engine/mix/debug/hold.ts:251 (free)",
+   "severity": "medium",
+   "scenario": "On a running gridded mix with taped history, take a paused hold, call the host's seek to queue a seek, then free the hold. An onSeek listener that asks mix.next() with the latest host timestamp sees Infinity for a future grid boundary because the released hold still translates deadlines at rate zero. A sync from the same callback advances on the real host clock because Ctl.sync already sees the hold as inactive.",
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ],
+   "size": "function",
+   "cause": "deadline lookup still uses an inactive hold",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "A shared transport can hand over a watcher-created frame before the outer sync moves",
+   "where": "src/engine/mix/debug/tap.ts:99 (flushEach)",
+   "severity": "medium",
+   "scenario": "Put watched mix A before watched mix B on a shared transport. Probe A, then call transport.sync(16). While receiving A's pending frame, its watcher calls transport.sync(16) and probes B. The nested sync finishes before that probe, so B's new frame is still open when A's watcher returns. The outer sync's opening flush then reaches B and delivers and closes that new frame before the outer sync moves. The frame created by the watcher should be delivered in the pass after the outer move, as it would be if B had already been visited by the opening flush.",
+   "size": "function",
+   "cause": "opening flush checks each mix's live pending frame without a visit cutoff",
+   "confidence": "sure",
+   "recurs": "D85",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A watch callback's reads on another mix lose their watcher origin",
+   "where": "src/engine/mix/debug/tap.ts:316 (recordFrame)",
+   "severity": "low",
+   "scenario": "Watch A and B on one transport. Let A's watcher begin a frame by syncing and probing A, then, when that watcher-created A frame is delivered, have the callback sync and probe B twice. Both B visits were begun while a watcher-created frame was being delivered. Only the newest should wait under the documented echo rule. B's delivery object has no callback on the stack, so both visits are classified as host frames and both are delivered.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "frame origin follows the target mix's delivery instead of the active watch callback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Releasing a running hold leaves a mix ticker waiting on the old grid deadline",
+   "where": "src/engine/mix/debug/hold.ts:263 (hold.free)",
+   "severity": "medium",
+   "scenario": "A ticker is attached to a mix with a 100 ms grid. Run the hold at 0.5 and let the ticker settle for the next held grid boundary, then free the hold with no queued writes. The ticker listens to the mix's onWake. Rebase does not wake it, and free only calls the mix listeners when the hold rate was zero. The ticker continues waiting for the old half-speed deadline before it can sync and rebase to the host.",
+   "size": "function",
+   "cause": "release wakes mix listeners only when the held clock was stopped",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Stepping a forward-running drive seeks without playing the interval",
+   "where": "src/engine/mix/debug/hold.ts:110 (stepBy)",
+   "severity": "medium",
+   "scenario": "Use a taped mix, sync forward, reverse briefly, then switch the mix rate to 2. Take a hold before the next sync hands forward playback back to the ordinary clock. A 20 ms step can play 20 ms by advancing the drive 10 ms. With any drive present, step bypasses sync and seeks directly, leaving Mix.played unchanged and skipping the drive's normal sync handoff and booking pass.",
+   "size": "function",
+   "cause": "an active drive is treated as unable to advance toward the target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Stepping across a recorded grouped rebase switches to seek before the replay gap is spent",
+   "where": "src/engine/mix/debug/hold.ts:120 (stepBy)",
+   "severity": "low",
+   "scenario": "Record a grouped rebase with a positive host gap and a call on the landing frame, then seek back before that frame, hold, and step beyond it. The first boundary sync reaches the start of the recorded gap. Replay leaves the call pending until the gap is spent, so the tape cursor stays put. The step treats that as no progress and seeks to the target, clearing the replay gap and skipping the remaining interval's normal playback accounting.",
+   "size": "function",
+   "cause": "the replay-boundary sync omits the grouped rebase gap and equates tape cursor progress with clock progress",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A held step blocks otherwise valid history-free projections",
+   "where": "src/engine/mix/debug/hold.ts:139 (stepBy)",
+   "severity": "medium",
+   "scenario": "Sync an untaped mix at 0 with a long stateless voice, then step a hold to 100 while the voice remains active. A projection at 50 now throws that a mix changed at 100. Advancing to 100 by sync alone with the same voice leaves that projection available.",
+   "size": "line",
+   "cause": "step's wake uses the settling form of stir",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Syncs of sibling mixes on a shared transport reopen watched frames for a dropped mix",
+   "where": "src/engine/mix/debug/tap.ts:312 (recordFrame)",
+   "severity": "low",
+   "scenario": "Watch one mix on a shared transport, drop it, and let its last pending frame deliver. Keep probing the dropped mix for its stopped pose while the host syncs a sibling. The watcher keeps receiving new records with the dropped mix's same frozen frame number and timestamp. Its last frame should stay closed until a seek puts the mix back on the transport.",
+   "size": "function",
+   "cause": "frame ownership follows the former transport's visit after detachment",
+   "confidence": "sure",
+   "recurs": "D62",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.mix.debug.watch",
+  "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+  "reviewAt": "147d42168afb7952296a74deecbf8d17b05acd75",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.33602279999999995,
+    "minutes": 3.92495,
+    "at": "2026-12-07T17:39:04.324Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.322434,
+    "minutes": 2.87075,
+    "at": "2026-12-07T17:41:57.188Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2852992,
+    "minutes": 2.0426333333333333,
+    "at": "2026-12-07T17:44:00.613Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.6033336,
+    "minutes": 3.7618166666666664,
+    "at": "2026-12-08T17:57:59.780Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.49032739999999997,
+    "minutes": 2.5739,
+    "at": "2026-12-08T18:00:36.582Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.33798429999999996,
+    "minutes": 1.9254666666666667,
+    "at": "2026-12-22T01:04:37.661Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.4342629,
+    "minutes": 2.6295166666666665,
+    "at": "2026-12-22T01:07:16.559Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3484471,
+    "minutes": 1.9046166666666666,
+    "at": "2026-12-22T01:09:12.834Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.373406,
+    "minutes": 2.2120166666666665,
+    "at": "2026-12-22T01:11:26.777Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.45146359999999996,
+    "minutes": 2.6993666666666667,
+    "at": "2026-12-22T01:14:09.915Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.45224870000000006,
+    "minutes": 2.7897666666666665,
+    "at": "2026-12-23T04:18:48.235Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.42228029999999994,
+    "minutes": 2.51655,
+    "at": "2026-12-23T04:21:26.497Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.4369415,
+    "minutes": 2.9693666666666667,
+    "at": "2026-12-23T04:24:26.836Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3360927,
+    "minutes": 2.0854,
+    "at": "2026-12-23T04:26:42.591Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.4330808,
+    "minutes": 2.6298,
+    "at": "2026-12-23T04:29:27.902Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.3430201,
+    "minutes": 2.053166666666667,
+    "at": "2026-12-23T04:31:37.553Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.3182029,
+    "minutes": 1.6799,
+    "at": "2026-12-23T04:33:22.533Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.4699765,
+    "minutes": 2.611816666666667,
+    "at": "2026-12-23T04:36:02.017Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.2778056,
+    "minutes": 1.2348666666666666,
+    "at": "2026-12-23T04:37:18.046Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.40653459999999997,
+    "minutes": 2.36075,
+    "at": "2026-12-23T04:39:41.386Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.30702189999999996,
+    "minutes": 1.6490833333333335,
+    "at": "2026-12-23T04:41:22.399Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 22,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/22-codex.md",
+    "costUsd": 0.35069340000000004,
+    "minutes": 2.0302333333333333,
+    "at": "2026-12-23T04:43:25.973Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 23,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/23-codex.md",
+    "costUsd": 0.38736160000000003,
+    "minutes": 2.2465333333333333,
+    "at": "2026-12-27T05:33:15.114Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 24,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/24-codex.md",
+    "costUsd": 0.5343716000000001,
+    "minutes": 2.96965,
+    "at": "2026-12-27T05:36:18.412Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 25,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/25-codex.md",
+    "costUsd": 0.5153811,
+    "minutes": 3.4461833333333334,
+    "at": "2026-12-27T05:39:51.818Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 26,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/26-codex.md",
+    "costUsd": 0.5715259,
+    "minutes": 3.49725,
+    "at": "2026-12-27T05:43:28.339Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 27,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/27-codex.md",
+    "costUsd": 0.5139507,
+    "minutes": 3.217783333333333,
+    "at": "2026-12-27T05:46:45.853Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 27,
+  "lines": 782,
+  "earlier": [
+   {
+    "area": "core.mix.debug.tap",
+    "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3314952,
+      "minutes": 2.3856,
+      "at": "2026-12-07T14:13:03.219Z",
+      "findings": 16
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2788852,
+      "minutes": 2.4149833333333333,
+      "at": "2026-12-07T14:15:28.757Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 12
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.23311800000000002,
+      "minutes": 2.3259833333333333,
+      "at": "2026-12-07T14:17:49.104Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     }
+    ],
+    "after": 3,
+    "kept": 0.926
+   }
+  ]
+ },
+ "reviewAt": "d618a05808b6ad8fb9d3c6a09f39483e004cf5fb",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "to": "d618a05808b6ad8fb9d3c6a09f39483e004cf5fb",
+   "kept": 0.971
+  }
+ ],
+ "lines": 656
+}

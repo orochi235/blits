@@ -1,7 +1,6 @@
 import {
   type VoiceSpec as BlitsVoiceSpec,
   glide,
-  input,
   type Keyframe,
   type Kit,
   keys,
@@ -9,15 +8,28 @@ import {
   oklab,
   type Patch,
   patch,
-  type Signal,
   spring,
   tween,
   wave,
 } from '@msb235/blits';
 import { placesStart } from './anchor';
 import { isPackedRgb } from './color';
-import { type Expr, isExpr, type Motion, type PatchSource, type Voice } from './composition';
-import { type Compiled, compileExpr, compileNumberSignal, type Faults, type Scope } from './expr';
+import {
+  type Expr,
+  isExpr,
+  type Motion,
+  type PatchSource,
+  type Stop,
+  type Voice,
+} from './composition';
+import {
+  type Compiled,
+  compileExpr,
+  compileNumberSignal,
+  type Faults,
+  markInput,
+  type Scope,
+} from './expr';
 import { FRAME } from './frame';
 import { type ChannelName, COLOR_WRITTEN, KIT, type Mixed, type Pose } from './kit';
 import type { Subject } from './stage';
@@ -69,7 +81,7 @@ export function specOf(
       r.faults.first ??= `${field} ${wrong}`;
       return fallback;
     };
-    return input(checked as Signal<unknown>, [inner as Signal<unknown>]) as unknown as F;
+    return markInput(checked as unknown as F, [inner]);
   };
   const wrote: Faults = { count: 0, first: null };
   faults.push(wrote);
@@ -195,16 +207,18 @@ export function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): 
   return key === 'velocity' ? zero : 0;
 }
 
-/** An authored delta as the mix folds it: its 0xrrggbb color in OKLab. */
-function mixedDelta(d: Keyframe<Pose>['delta']): Keyframe<Mixed>['delta'] {
-  const { color, ...rest } = d;
-  return color === undefined ? rest : { ...rest, color: oklab(color) };
+/** An authored stop as the mix folds it: its 0xrrggbb color in OKLab. */
+export function mixedStop(k: Stop): Keyframe<Mixed> {
+  const { color, offset, ...rest } = k.delta;
+  return {
+    ...k,
+    delta: {
+      ...rest,
+      ...(offset === undefined ? {} : { offset: [...offset] }),
+      ...(color === undefined ? {} : { color: oklab(color) }),
+    },
+  };
 }
-
-export const mixedStop = (k: Keyframe<Pose>): Keyframe<Mixed> => ({
-  ...k,
-  delta: mixedDelta(k.delta),
-});
 
 export const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
 

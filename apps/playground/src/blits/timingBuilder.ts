@@ -122,12 +122,21 @@ export class Builder {
       ...heard.map((a) => this.mark(on, a.name, this.said(on, a.name).indexOf(a))),
       ...found.map(nodeOf),
     ];
-    for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
-    const lacking = found.filter((x) => !FIVE.has(mark) && !Object.hasOwn(x.marks ?? {}, mark));
+    const resolver = query.resolver ?? 'last';
+    const lacking = new Set(
+      found.filter((x) => !FIVE.has(mark) && !Object.hasOwn(x.marks ?? {}, mark)).map(nodeOf),
+    );
+    const candidates =
+      resolver === 'first'
+        ? from.slice(0, 1)
+        : resolver === 'last'
+          ? from.slice(-1)
+          : from.filter((f) => !lacking.has(f));
+    for (const f of candidates) this.edge({ from: f, to: id, mark, dashed: true });
     this.picks[id] = {
-      resolver: query.resolver ?? 'last',
-      from,
-      lacking: lacking.map(nodeOf),
+      resolver,
+      from: candidates,
+      lacking: candidates.filter((f) => lacking.has(f)),
       asker: nodeOf(asker),
       slot,
     };

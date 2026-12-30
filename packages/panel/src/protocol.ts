@@ -104,6 +104,10 @@ export interface HoldInfo {
    * write would reach other mixes, as one to a grid they share does. Older agents omit this.
    */
   canSetGrid?: boolean;
+  /** Why the grid command is unavailable. Older agents omit this. */
+  gridFixed?: 'dropped' | 'elsewhere' | 'transport' | 'no grid';
+  /** Whether this mix can be held when its clock is free. Older agents omit this. */
+  canHold?: boolean;
   /** The time the picked mix samples at: `now` rounded down onto its grid. Older agents omit this. */
   shown?: number;
   /** Whether a held clock can move on by what the step button sends. Older agents omit this. */
@@ -127,7 +131,7 @@ export type Event =
   | { kind: 'voices'; voices: VoiceInfo[] }
   /** `reset`: forget what was kept, as a new pick or a new mix does, before these. */
   | { kind: 'samples'; samples: Sample[]; reset: boolean }
-  | { kind: 'hold'; hold: HoldInfo }
+  | { kind: 'hold'; hold: HoldInfo; answer?: ToggleRequest | null }
   /** Every mark from as far back as the plots reach to `AHEAD_CAP_MS` ahead, earliest first. */
   | { kind: 'marks'; marks: MarkInfo[] }
   /**
@@ -154,7 +158,7 @@ export interface ToggleRequest {
 export type Command =
   | { kind: 'mix'; id: number | null }
   | { kind: 'subject'; id: number | null }
-  | { kind: 'hold'; on: boolean }
+  | { kind: 'hold'; on: boolean; request?: ToggleRequest }
   | { kind: 'rate'; rate: number }
   | { kind: 'step'; ms: number }
   /** Sets the picked mix's grid, ms; 0 turns it off. Does nothing where `canSetGrid` is false. */
@@ -176,6 +180,7 @@ export type Command =
 
 /** One side of the seam: events come up from the page, commands go down to it. */
 export interface Source {
-  subscribe(fn: (event: Event) => void): () => void;
+  /** The optional second argument says whether the event belongs to the opening snapshot. */
+  subscribe(fn: (event: Event, opening?: boolean) => void): () => void;
   send(command: Command): void;
 }

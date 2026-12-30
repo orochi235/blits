@@ -119,6 +119,78 @@
    "at": "2026-12-28T02:03:12.016Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.36942620000000004,
+   "minutes": 3.08985,
+   "at": "2026-12-29T04:43:47.511Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.45127429999999996,
+   "minutes": 4.032066666666667,
+   "at": "2026-12-29T04:48:05.251Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.44365400000000005,
+   "minutes": 3.5766166666666668,
+   "at": "2026-12-29T04:52:18.640Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3869513,
+   "minutes": 3.0767666666666664,
+   "at": "2026-12-29T04:55:45.472Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3945405,
+   "minutes": 4.008966666666667,
+   "at": "2026-12-29T05:00:21.136Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.33916999999999997,
+   "minutes": 3.049516666666667,
+   "at": "2026-12-29T05:03:51.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -517,12 +589,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    15
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     15
     ]
    }
   },
@@ -560,18 +634,22 @@
    "severity": "medium",
    "scenario": "Use a linear tween with a 100 ms history window and a tape. Make a retarget at mix time 20 for voice time 50. Probe enough to commit it and let its predecessor age out by mix time 200, so the retarget is now the oldest retained stretch. At 200, queue a set to a different position at voice time 25, then sample it. Insertion rebuilds the retained retarget from the set and overwrites the only copy of its original start. Seek back to a recorded frame at 150 within the history window. Even though that frame predates the set, the tween still starts its retarget at the rebuilt position. The seek should recover the original retarget trajectory.",
    "fix": [
-    "src/engine/voice/gone/lives.ts"
+    "src/engine/voice/gone/lives.ts",
+    "src/engine/history/then.ts",
+    "src/values/motion/laws/chain.ts"
    ],
    "size": "design",
    "cause": "backdated rebuild overwrites the retained rewind baseline",
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    12
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     12
     ]
    }
   },
@@ -1197,6 +1275,228 @@
      10
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "A sleeping write loses its pre-stagger time when recorded",
+   "where": "src/values/motion/laws/changes.ts:94 (change)",
+   "severity": "medium",
+   "scenario": "Use an unread staggered subject whose local time is -100 when an untimed set is made in a sleeping mix. Project the recorded call on a tape path before it has a recorded wake, then let it wake after 150 ms of voice advance. Live wake uses firstUnclamped and places the set at 50 ms. The recorded copy keeps only firstAt (0), so the projected wake places it at 150 ms. A read at voice time 75 sees the old value on that projected path.",
+   "size": "line",
+   "cause": "the tape copy drops firstUnclamped",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A later same-time set can lose to an earlier wake on another clock",
+   "where": "src/values/motion/laws/chain.ts:58 (wakeOrder)",
+   "severity": "medium",
+   "scenario": "Play a tween on two independent mixes with lanes disabled and the same subject. On A, after many frames, queue an untimed set to 10 while asleep and sync to wake it at voice ms 2000. Leave the change pending by omitting the probe. Now cue the patch on B and probe at voice ms 0 so B has met the subject, then set it to 20 explicitly at voice ms 2000. B has a lower frame number, so the queue puts the later set before A's wake and reads 10 at 2000. A's wake had already joined the queue when the new set was made, so the later set should win.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "tie ordering compares frame numbers from independent clocks",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A backdated release callback can read a later committed stretch instead of its predecessor",
+   "where": "src/values/motion/laws/changes.ts:143 (peekStretch)",
+   "severity": "medium",
+   "scenario": "With history keeping the initial stretch, land a linear tween's 200 ms retarget, then queue a set backdated to 80 ms. In that set's duration callback use p.read(subject, 250). The nested preview starts on the 200 ms stretch, then land stops at the releasing 80 ms set and returns the 200 ms stretch anyway. The callback sees the later retarget although the release callback rule gives it the stretch preceding the in-progress set.",
+   "size": "design",
+   "cause": "the guard stops pending releases without limiting the committed chain to the predecessor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13,
+     15
+    ]
+   },
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/chain.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "Repeated corrections of a current stretch keep every version in RAM with a history store",
+   "where": "src/values/motion/laws/chain.ts:30 (insertStretch)",
+   "severity": "low",
+   "scenario": "With a finite in-memory history window and a history store, commit a retarget at voice ms 1000, then repeatedly set its start earlier at 900 ms and probe, as a host issuing corrections can do. The 1000 ms stretch stays current. Each correction links another full version onto that current stretch. A store makes versionsFrom return negative infinity, so advance never removes those links, and the paging pass only emits stretches that leave the run. The live stretch accumulates versions indefinitely even after the frames that need them have left the in-memory window.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/engine/voice/gone/lives.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "version history is attached to a live stretch with no separate paging",
+   "confidence": "likely",
+   "recurs": "D18",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Nested reads can apply changes beyond the release whose callback is running",
+   "where": "src/values/motion/laws/chain.ts:120 (land)",
+   "severity": "medium",
+   "scenario": "Commit a tween retarget at 200 ms that starts from 0. Queue a backdated set to 50 at 100 ms and another set to 900 at 300 ms. Preview at 300 ms. The preview inserts the 100 ms set and rebuilds the 200 ms release, evaluating custom easing on the 100 ms stretch. Have that easing make a nested `patch.read(subject, 300)` at this point, with a guard around the nested call. The nested read applies the 100 ms set and truncates its scratch chain at the in-progress 200 ms release, but then continues its due loop and applies the 300 ms set. The callback sees 900 even though the 300 ms change should wait until the 200 ms release finishes.",
+   "size": "function",
+   "cause": "preview insertion truncates the chain without stopping the due loop",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Seeking one mix can undo a subject release on a separate mix",
+   "where": "src/values/motion/laws/changes.ts:200 (rewind)",
+   "severity": "medium",
+   "scenario": "Cue one tween patch on two independent history mixes with disjoint subject lists. Cue it on B first and on A second so A owns the patch. Advance A to a high frame number and fade out one of its subjects to completion while keeping another active, leaving the faded subject’s run in release history. Seek B backward to a lower frame number while B still plays the patch. `rewind` calls `unrelease` with B’s bare frame number, which consumes A’s release record and reinstalls the removed subject’s run. A’s subject should stay released, and A’s own history should retain the record.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "function",
+   "cause": "release rewind compares frame numbers across independent clocks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Rewinding one clock leaves its removed edit baked into another clock's tween",
+   "where": "src/values/motion/laws/changes.ts:235 (cut)",
+   "severity": "medium",
+   "scenario": "On mix A, play a zero-valued 100 ms linear tween and retain a frame at voice time 250. On a later frame use set(50, 100) and commit it. Play the same patch from voice time zero on independent mix B and commit to(200, 200), which starts from 50. Seek A to its retained frame at 250. The cut discards A's set and keeps B's foreign change, but keeps its original starting value of 50. It produces 125 at 250 instead of the 100 a tween from the restored zero baseline would produce.",
+   "size": "design",
+   "cause": "retained successors are never rebuilt after removing a predecessor",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/values/motion/laws/chain.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "Setting a moving packed ordered color to the channel rest drops its velocity",
+   "where": "src/values/motion/laws/changes.ts:359 (released)",
+   "severity": "medium",
+   "scenario": "Use the packed ordered color spring setup in test/engine/fold/vec-members.test.ts. Midflight, set the subject to the vector channel's rest, whose ordered member is an empty stack. The inherited landing velocity is already in compact color coordinates. prepare treats it as the tangent of the supplied stack and zeros all four color components because the stack has no layers. The spring starts from the requested value with zero color velocity despite set's promise to keep its velocity.",
+   "size": "line",
+   "cause": "stack preparation reinterprets inherited compact velocity",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A retry reuses callback answers from a discarded release",
+   "where": "src/values/motion/laws/changes.ts:371 (released)",
+   "severity": "medium",
+   "scenario": "Follow the standalone nested-sample sequence in test/callbacks.test.ts. Have the 200 ms retarget's duration callback capture 1000 ms, set a predecessor at 100 ms, sample to commit it, and switch the duration source to 500 ms. The outer commit sees the revision change and releases the retarget again from the new predecessor. The discarded attempt already stored 1000 ms in asked, so the retry skips the duration callback and takes twice as long as a release from the accepted predecessor.",
+   "size": "function",
+   "cause": "callback answers are published before revision validation and insertion succeed",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
   }
  ],
  "carried": {
@@ -1206,7 +1506,7 @@
   "after": 0
  },
  "lines": 610,
- "reviewAt": "4fc8aa7e0df940b6e928ac69a477ae097e8ed173",
+ "reviewAt": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
  "fixMoves": [
   {
    "run": 131,
@@ -1235,6 +1535,13 @@
    "from": "775435c6dc98c57b1b3a37aaa248b887abd9f8e3",
    "to": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "changed": true
+  },
+  {
+   "run": 819,
+   "after": 10,
+   "from": "4fc8aa7e0df940b6e928ac69a477ae097e8ed173",
+   "to": "9fa882a1ed2c1afa917d31087f54c60a00be24ab",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1250,6 +1557,12 @@
    "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
    "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "9fa882a1ed2c1afa917d31087f54c60a00be24ab",
+   "to": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "kept": 0.986
   }
  ],
  "spotFixes": [

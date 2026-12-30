@@ -13,6 +13,7 @@ import { copySample } from '../../mix/debug/clone.js';
 import { copyHeld as copyKept } from '../../mix/held-poses.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
+import { eachBall } from '../../mix/signals/around.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
@@ -36,13 +37,13 @@ import {
   within,
 } from '../seek/cut.js';
 import { Store } from '../seek/store.js';
-import { byId, lastIndex, upTo } from '../sorted.js';
+import { byId, sampledIndex } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
 import { outstand, type Settling } from './outstanding.js';
-import { projectionBranch } from './stagger-branches.js';
+import { placeOn, projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
 import { copyWakeClock } from './wakes.js';
@@ -60,6 +61,22 @@ function stillAsleep(stood: Transport, t: number): void {
     for (const [subject, list] of bySubject)
       if (!(list as Change[]).every(wakes))
         bySubject.set(subject, (list as Change[]).filter(wakes));
+  const runs = stood.aheadRuns;
+  if (runs === null) return;
+  let next: typeof runs | undefined;
+  for (const [motion, bySubject] of runs) {
+    let filtered: typeof bySubject | undefined;
+    for (const [subject, run] of bySubject) {
+      if (run.changes.every(wakes)) continue;
+      filtered ??= new Map(bySubject);
+      filtered.set(subject, { ...run, changes: run.changes.filter(wakes) });
+    }
+    if (filtered !== undefined) {
+      next ??= new Map(runs);
+      next.set(motion, filtered);
+    }
+  }
+  if (next !== undefined) stood.aheadRuns = next;
 }
 
 /**
@@ -147,8 +164,10 @@ export function projectAll(
   // Numbered on from the live frames, so a frame the copies play is none a copied voice was cued in.
   c.seq = ahead ? transport.seq : cut.seq;
   c.now = ahead ? transport.now : t;
+  c.projectedCall = placeOn(transport).k;
   if (ahead) c.branch = projectionBranch(transport);
   c.grids = transport.grids?.copy() ?? null;
+  if (!ahead && kept) c.grids?.cut(cut.seq, true);
   c.past = transport.past ?? transport.frames;
   c.pace =
     pace === null || !within(cut, transport.pacedSeq)
@@ -168,7 +187,10 @@ export function projectAll(
     ].sort((a, b) => a.slot - b.slot);
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c, undefined, stopped !== undefined);
-    if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
+    if (!ahead && kept) {
+      copy.places = mix.places?.backTo(cut) ?? null;
+      copy.grids?.cut(cut.seq, true);
+    }
     copies.set(mix, copy);
     // Read back, the copy stands where the mix sampled at `t`, which a grid rounds.
     const sampled = sampleOf(copy, t);
@@ -176,6 +198,7 @@ export function projectAll(
       // A grid can keep sampling this frame even while the transport moves to another time.
       const current = t === transport.now || copy.grids !== null || c.grids !== null;
       copyAhead(mix, copy, stopped === undefined, current);
+      copy.asleep = t !== transport.now && mix.asleep;
     } else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
   };
@@ -193,8 +216,9 @@ export function projectAll(
   let stood = c;
   let earlier: Map<Mixer<unknown, unknown>, Stages> | null = null;
   if (ahead && t !== transport.now) {
-    earlier = new Map();
-    stood = playAhead(transport, c, copies, t, earlier);
+    const stages = new Map<Mixer<unknown, unknown>, Stages>();
+    stood = readingEach(members, () => playAhead(transport, c, copies, t, stages));
+    earlier = stages;
   }
   stillAsleep(stood, t);
   stand?.(copies);
@@ -272,24 +296,65 @@ export function projectAll(
       reading.retimed = outerRetimed;
     }
   };
+  function warm<I>(key: Mixer<unknown, unknown>, subject: I): void {
+    const stages = earlier?.get(key);
+    if (stages === undefined) return;
+    // Count each stop as it is read, so a read that throws leaves the rest for a retry.
+    for (let i = stages.met.get(subject) ?? 0; i < stages.at.length; i++) {
+      const stage = stages.at[i];
+      if (stage !== undefined && !stages.skipped?.has(stage)) {
+        const pose = fold(stage, subject);
+        if (playedThrough === undefined || stage.now > playedThrough)
+          stage.keep(subject, pose, undefined);
+      }
+      stages.met.set(subject, i + 1);
+    }
+  }
+
+  function dependsOnPlaces(
+    live: Mixer<unknown, unknown>,
+    source: Mixer<unknown, unknown>,
+  ): boolean {
+    const reads = (copy: Mixer<unknown, unknown>): boolean => {
+      let found = false;
+      for (const voice of copy.cued) {
+        if (voice.state === 'done' || typeof voice.spec.weight !== 'function') continue;
+        eachBall(voice.spec.weight, (_ball, input) => {
+          if (input.mix === source) found = true;
+        });
+        if (found) return true;
+      }
+      return false;
+    };
+    const final = copies.get(live);
+    return (final !== undefined && reads(final)) || (earlier?.get(live)?.at.some(reads) ?? false);
+  }
+
   // Read by `probe` and `assess`, so it lasts as long as anything the host can ask.
   const settling: Settling & {
     answers: Map<Mixer<unknown, unknown>, Store<unknown, Settled>> | null;
+    keep(mix: Mixer<unknown, unknown>, subject: unknown): void;
   } = {
     answers: null,
-    settle(mix, subject) {
+    settle(source, subject) {
+      for (const live of copies.keys())
+        if (live === source || dependsOnPlaces(live, source)) this.keep(live, subject);
+    },
+    keep(mix: Mixer<unknown, unknown>, subject: unknown) {
       const copy = copies.get(mix);
       let of = this.answers?.get(mix);
       if (copy === undefined || of?.get(subject) !== undefined) return;
       let answer: Settled;
       try {
-        const p = projection.of(mix);
-        const pose = p.probe(subject) as Record<string, unknown>;
-        const kept = copy.names.map((name, i) => {
-          const v = pose[name];
-          return v === undefined ? undefined : owned(copy.channels[i] as Channel<unknown>, v);
+        answer = read(mix, () => {
+          warm(mix, subject);
+          const pose = fold(copy, subject) as Record<string, unknown>;
+          const kept = copy.names.map((name, i) => {
+            const v = pose[name];
+            return v === undefined ? undefined : owned(copy.channels[i] as Channel<unknown>, v);
+          });
+          return { kept, doubts: doubts(copy, subject, earlier !== null) };
         });
-        answer = { kept, doubts: p.assess(subject) as Record<string, Doubt> };
       } catch (threw) {
         // The host's to meet where it asks, not in its drop.
         answer = { threw };
@@ -309,35 +374,13 @@ export function projectAll(
       const copy = copies.get(key) as Mixer<I, O> | undefined;
       if (copy === undefined)
         throw new Error('blits: that mix is not on this transport at the time read');
-      const stages = earlier?.get(key);
-      // A subject asked about is read at every stop first, in order, so the state it carries
-      // crosses each event as a frame there would carry it.
-      const warm =
-        stages === undefined
-          ? null
-          : (subject: I) => {
-              // Counted as each stop is read, so a read that throws leaves the rest for a retry.
-              const at = stages.at;
-              for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                const stage = at[i];
-                if (stage === undefined || stages.skipped?.has(stage)) {
-                  stages.met.set(subject, i + 1);
-                  continue;
-                }
-                const pose = fold(stage, subject);
-                // A replayed cue can still take its base from probes on the recorded run.
-                if (playedThrough === undefined || stage.now > playedThrough)
-                  stage.keep(subject, pose, undefined);
-                stages.met.set(subject, i + 1);
-              }
-            };
       return {
         timestamp: t,
         probe: (subject, out) => {
           const was = settling.answers?.get(key)?.get(subject);
           if (was !== undefined) return copyKept(copy, keptBy(was).kept, out ?? copy.pose());
           return read(key, () => {
-            warm?.(subject);
+            warm(key, subject);
             return fold(copy, subject, out);
           });
         },
@@ -345,7 +388,7 @@ export function projectAll(
           const was = settling.answers?.get(key)?.get(subject);
           if (was !== undefined) return { ...keptBy(was).doubts } as { [K in keyof O]-?: Doubt };
           return read(key, () => {
-            warm?.(subject);
+            warm(key, subject);
             fold(copy, subject);
             return doubts(copy, subject, earlier !== null);
           });
@@ -372,7 +415,7 @@ function keptBy(was: Settled): Extract<Settled, { kept: unknown[] }> {
 /** A mix's copy for a read back to `t`, cut at `cut`: its voices then, from the controls and copies kept. */
 function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): void {
   c.backward = true;
-  assessHostChanges(mix, c, cut.seq);
+  const touched = assessHostChanges(mix, c, cut.seq);
   // Copied as the frame's first probe began, so its own frame shows it.
   const was = lastWithin(mix.hostLog, { seq: cut.seq, strict: false });
   const host = mix.opts.host;
@@ -381,7 +424,6 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       ? Object.create(host, ownFields(was.fields))
       : undefined;
   if (was) c.hostThen = was;
-  const touched = mix.hostTouches.get(cut.seq);
   if (touched !== undefined && typeof host === 'object' && host !== null) {
     const scoped = new Store<I, object>();
     c.hostFor = (subject) => {
@@ -395,10 +437,23 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       return view;
     };
   }
+  // Children adopted after the cut contribute neither an adoption nor a completion.
+  const unadopted = new Map<number, { kids: number; played: number }>();
   const voices = byId(
-    [...mix.cued, ...mix.gone].filter(
-      (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
-    ),
+    [...mix.cued, ...mix.gone].filter((v) => {
+      if (within(cut, v.cuedSeq, cuedEarly(v))) return !within(cut, v.doneSeq, doneEarly(v));
+      if (v.owner !== null && !v.cueBoundary) {
+        const id = v.owner.id;
+        let count = unadopted.get(id);
+        if (count === undefined) {
+          count = { kids: 0, played: 0 };
+          unadopted.set(id, count);
+        }
+        count.kids++;
+        if (v.passed) count.played++;
+      }
+      return false;
+    }),
   );
   c.owesFit = false;
   // A child that played after the cut no longer counts toward its copied owner's completion.
@@ -434,10 +489,16 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       return copy;
     },
     false,
-    cut.seq,
+    cut,
   );
-  for (const voice of c.cued)
+  for (const voice of c.cued) {
     if (unplayed.has(voice.id) && voice.owner?.holding) voice.owner.holding.played--;
+    const count = unadopted.get(voice.id);
+    if (count !== undefined && voice.holding !== null) {
+      voice.holding.kids -= count.kids;
+      voice.holding.played -= count.played;
+    }
+  }
   stateAt(c, t, cut);
   recount(c);
 }
@@ -488,8 +549,7 @@ export function recall<I, O>(
       ? inputs.filter((entry) => entry.seq <= cut.seq)
       : inputs;
   const snaps = live.snaps;
-  const snap =
-    snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
+  const snap = snaps === undefined ? undefined : snaps[sampledIndex(snaps, t, cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
     h.seeks = snap.held.seeks;

@@ -1,6 +1,6 @@
 import type { Setting, Signal } from '../../types.js';
 import { copyState, recordEntry, recordInput, remember } from '../history/history.js';
-import { last } from '../history/sorted.js';
+import { sampledIndex } from '../history/sorted.js';
 import { Arg, Per } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
 import { inputsUnder, type Split } from '../mix/signals/around.js';
@@ -267,6 +267,7 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   if (held.rebuilt !== owner.rebuilds) {
     held.rebuilt = owner.rebuilds;
     held.kept = null;
+    held.followersMoving = 0;
     held.unkept = undefined;
     held.keepSpans = undefined;
     held.unkeptSpans = undefined;
@@ -372,18 +373,25 @@ export function base<I, O>(
   const steadyStep = voice.patch.step !== undefined && !signal.input && voice.blend === null;
   if (steadyStep && held.stepWeightAt === now && held.probed === now && held.seeks === voice.seeks)
     return held.stepWeight;
-  const was = held.replay && last(held.replay, now, true);
+  const was = held.replay?.[sampledIndex(held.replay, now)];
   if (was && typeof was.value === 'number') return was.value;
   const records = this.keepsInputs && !was && signal.input === true;
-  if (was || records) {
-    const split = inputsUnder(signal);
-    if (split !== null)
-      return splitBase(this, voice, subject, held, slot, split, was?.value as Reads | undefined);
+  let base: number;
+  const outer = reading.weight;
+  reading.weight = this.aside ? null : (voice as unknown as Voice<unknown, unknown>);
+  try {
+    if (was || records) {
+      const split = inputsUnder(signal);
+      if (split !== null)
+        return splitBase(this, voice, subject, held, slot, split, was?.value as Reads | undefined);
+    }
+    base =
+      voice.blend === null
+        ? signal(subject, voice.setting as Setting)
+        : this.blended(voice, subject, held, slot);
+  } finally {
+    reading.weight = outer;
   }
-  const base =
-    voice.blend === null
-      ? signal(subject, voice.setting as Setting)
-      : this.blended(voice, subject, held, slot);
   if (steadyStep) {
     held.stepWeightAt = now;
     held.stepWeight = base;
@@ -662,7 +670,7 @@ function baseAhead<I, O>(
   const signal = voice.spec.weight;
   if (typeof signal !== 'function') return 1;
   const now = setting.timestamp;
-  const was = held?.replay && last(held.replay, now, true);
+  const was = held?.replay?.[sampledIndex(held.replay, now)];
   if (was && typeof was.value === 'number') return was.value;
   setting.dt = mix.capped(Math.max(0, now - from));
   const read = () =>
@@ -670,7 +678,15 @@ function baseAhead<I, O>(
       ? signal(subject, setting as never)
       : blendedAhead(mix, voice, subject, setting);
   const split = was ? inputsUnder(signal) : null;
-  return split === null
-    ? read()
-    : tapping(replaying(split.inputs, subject, was?.value as Reads), read);
+  const { quietMix, quietDepth } = reading;
+  reading.quietMix = reading.mix;
+  reading.quietDepth = reading.mix?.readDepth ?? 0;
+  try {
+    return split === null
+      ? read()
+      : tapping(replaying(split.inputs, subject, was?.value as Reads), read);
+  } finally {
+    reading.quietMix = quietMix;
+    reading.quietDepth = quietDepth;
+  }
 }

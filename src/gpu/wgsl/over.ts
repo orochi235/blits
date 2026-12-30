@@ -1,12 +1,13 @@
 import { type FreeMode, MODES } from '../../values/color/blend-modes.js';
 import { type OrderedMode, STACKED } from '../../values/color/stack-blends.js';
-import { LINEAR_WGSL, SHOWN_WGSL } from './channels.js';
-import { LAB_WGSL } from './lab.js';
+import { ADD_ALPHA_WGSL, LINEAR_WGSL, SHOWN_WGSL } from './channels.js';
+import { LAB_WGSL, LIGHT_DELTA_WGSL } from './lab.js';
 
 /** Each commuting mode's layer `p` laid over `under`, before it is clipped. */
 const FREE: Record<FreeMode, string> = {
   multiply: 'under * (vec3f(1.0) - p)',
-  screen: 'under + p - under * p',
+  screen:
+    'select(select(under + p - under * p, vec3f(1.0), under == vec3f(1.0)), vec3f(1.0), p == vec3f(1.0))',
   add: 'under + p',
   lighten: 'max(under, p)',
   darken: 'min(under, vec3f(1.0) - p)',
@@ -32,16 +33,15 @@ const AXES: Record<Exclude<OrderedMode, WholeMode>, string> = {
   hardMix: 'select(0.0, 1.0, min(b, s) - (1.0 - max(b, s)) >= -2.98023223876953125e-8)',
 };
 
-type WholeMode = 'hue' | 'saturation' | 'colorMode' | 'luminosity' | 'darkerColor' | 'lighterColor';
+type LightMode = 'darkerColor' | 'lighterColor';
+type WholeMode = 'hue' | 'saturation' | 'colorMode' | 'luminosity' | LightMode;
 
 /** Each ordered mode that reads the whole color: layer `s` over `base`, `l` and `b` the two in OKLab. */
-const WHOLES: Record<WholeMode, string> = {
+const WHOLES: Record<Exclude<WholeMode, LightMode>, string> = {
   hue: 'blits_hued(b.x, l.y, l.z, b.y, b.z)',
   saturation: 'blits_hued(b.x, b.y, b.z, l.y, l.z)',
   colorMode: 'blits_put(b.x, l.y, l.z)',
   luminosity: 'blits_put(l.x, b.y, b.z)',
-  darkerColor: 'select(base, s, l.x < b.x)',
-  lighterColor: 'select(base, s, l.x > b.x)',
 };
 
 /** A switch's arms on a tag less its sign, one a mode. */
@@ -55,7 +55,7 @@ function cases<K extends string>(
     .join('\n    ');
 }
 
-const WHOLE_TAGS = (Object.keys(WHOLES) as WholeMode[])
+const WHOLE_TAGS = ([...Object.keys(WHOLES), 'darkerColor', 'lighterColor'] as WholeMode[])
   .map((mode) => `t == ${STACKED[mode].tag}.0`)
   .join(' || ');
 
@@ -69,14 +69,16 @@ const WHOLE_TAGS = (Object.keys(WHOLES) as WholeMode[])
  * - `blits_over_free(pose: vec4f, under: vec3f) -> vec3f` for `multiply`, `screen`, `add`,
  *   `lighten`, and `darken`, the pose `[x, y, z, tag]`.
  * - `blits_lay(tag: f32, base: vec3f, layer: vec4f) -> vec3f` lays one layer `(r, g, b, α)` of an
- *   ordered mode's stack `[tag, n, r, g, b, α, …]` over `base`; lay layers `0..n` in order over the
+ *   ordered mode's stack `[tag, n, r, g, b, α, …]` over `base`; lay the `n` layers in index order, starting at 0, over the
  *   decoded base, then `clamp` to 0..1.
  *
  * @category gpu
  */
 export const OVER_WGSL = `${LINEAR_WGSL}
 ${LAB_WGSL}
+${LIGHT_DELTA_WGSL}
 ${SHOWN_WGSL}
+${ADD_ALPHA_WGSL}
 fn blits_decode(c: vec3f) -> vec3f {
   return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045));
 }
@@ -97,7 +99,8 @@ fn blits_over_color(pose: vec4f, under: vec3f) -> vec3f {
 
 fn blits_over_free(pose: vec4f, under: vec3f) -> vec3f {
   let p = pose.xyz;
-  switch i32(-pose.w) {
+  let mode = select(i32(-pose.w), 3, blits_partial_add(pose.w));
+  switch mode {
     ${cases(
       FREE,
       (mode) => MODES[mode].tag,
@@ -208,6 +211,8 @@ fn blits_hued(L: f32, hA: f32, hB: f32, cA: f32, cB: f32) -> vec3f {
   return blits_put(L, hA * c / h, hB * c / h);
 }
 fn blits_whole(t: f32, base: vec3f, s: vec3f) -> vec3f {
+  if (t == ${STACKED.darkerColor.tag}.0) { return select(base, s, blits_light_delta(s, base) < 0.0); }
+  if (t == ${STACKED.lighterColor.tag}.0) { return select(base, s, blits_light_delta(s, base) > 0.0); }
   let b = blits_lab(base);
   let l = blits_lab(s);
   switch i32(-t) {

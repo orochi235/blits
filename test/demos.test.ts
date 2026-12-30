@@ -126,6 +126,12 @@ const keepReasons: Record<string, string[]> = {
     'live/guides/status-lights.ts: fails',
   ],
   'where a choice made before the GPU is ready waits for its mix': [
+    'live/examples/blend-modes.ts: chosen',
+    'live/examples/blend-modes.ts: select',
+    'live/examples/hit-flash.ts: chosen',
+    'live/examples/hit-flash.ts: select',
+    'live/examples/number-rules.ts: chosen',
+    'live/examples/number-rules.ts: select',
     'live/examples/light-board.ts: looks',
     'live/examples/stack-order.ts: choose',
     'live/examples/threshold-wipe.ts: remix',
@@ -158,7 +164,6 @@ const keepReasons: Record<string, string[]> = {
     'explainers/score/stage.ts: ball',
     'explainers/score/stage.ts: x',
     'live/examples/light-board-looks.ts: ordered',
-    'live/guides/physics.ts: gone',
     'live/guides/three-fit.ts: fitted',
     'live/guides/three-fit.ts: query',
     'live/guides/three.ts: pickingOwner',
@@ -166,6 +171,8 @@ const keepReasons: Record<string, string[]> = {
   ],
   "the capped lane's next frame, taken by the sync it was asked in": [
     'live/guides/frame-loop-grid.ts: queued',
+    'live/guides/frame-loop-grid.ts: cappedTicked',
+    'live/guides/frame-loop-grid.ts: playback',
   ],
 };
 const listed = (reasons: Record<string, string[]>) => Object.values(reasons).flat().sort();

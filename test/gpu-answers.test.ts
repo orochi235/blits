@@ -1,9 +1,11 @@
 import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import type { Answers } from '../src/gpu/answers.js';
+import { Answers } from '../src/gpu/answers.js';
+import { Col } from '../src/gpu/columns.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, mix, spring, sum } from '../src/index.js';
+import { NONE } from '../src/gpu/wgsl/timing.js';
+import { input, kit, mix, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -187,5 +189,324 @@ it('gives back the answer that stood before a subject faded out and was brought 
   m.seek({ frame: stood });
   await fold(0);
   expect(answered(m)).toEqual([0]);
+  m.close();
+});
+
+it('asks target in the first frame that can fold after compilation', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, side } = made([a, b]);
+  let included = false;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  expect(side.channel('y')).toBeNull();
+  included = true;
+  await side.ready;
+  m.sync(16);
+  expect(side.channel('y')).not.toBeNull();
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('asks target again after seeking before the first GPU answer', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, fold } = made([a, b]);
+  let included = false;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  m.sync(1);
+  const before = m.seq;
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: before });
+  included = true;
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('restores a target answer across unregistering and registering a dropped subject', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, side, fold } = made([a, b]);
+  let included = true;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  await fold();
+  const before = m.seq;
+  await fold();
+  m.drop(a);
+  side.subjects([b], () => ({}));
+  included = false;
+  side.subjects([a, b], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: before });
+  expect(side.channel('y')).not.toBeNull();
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('restores the GPU target when the CPU met the subject in a later frame', async () => {
+  const a = { id: 0 };
+  const b = { id: 1 };
+  const { m, side, fold } = made([a, b]);
+  let included = false;
+  m.cue({ patch: one(), target: (c) => c === b || included });
+  await fold();
+  const before = m.seq;
+  await fold();
+  side.subjects([b], () => ({}));
+  included = true;
+  expect(m.probe(a).y).toBe(1);
+  side.subjects([a, b], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: before });
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.close();
+});
+
+it('releases expired target history for dropped string subjects', () => {
+  const m = mix<string, P>(kit<P>({ y: sum() }), { history: { ms: 20, tape: createHistory } });
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<string, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+    loop: true,
+    target: () => true,
+  });
+  const mixer = mixerOf(m);
+  const voice = mixer.cued[0] as never;
+  const answers = new Answers<string>(mixer as never);
+  for (let i = 1; i <= 256; i++) {
+    const id = String(i);
+    m.sync(i * 10);
+    answers.register([id]);
+    answers.install(voice);
+    m.sync(i * 10 + 5);
+    answers.forget(voice, id);
+  }
+  answers.register([]);
+  const { known } = answers as unknown as {
+    known: WeakMap<object, { runs: Map<string, unknown> }>;
+  };
+  const state = known.get(voice);
+  expect(state).toBeDefined();
+  expect(state?.runs.size).toBeLessThan(64);
+  m.close();
+});
+
+it.each(['target', 'weight', 'fields'] as const)(
+  'submits the CPU meeting made in a %s callback during the same fold',
+  async (source) => {
+    const d = fakeDevice();
+    const a = { id: 0 };
+    const b = { id: 1 };
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+    const side = gpuOf(m);
+    const shader = shaderPatch<C, P>(1000, {
+      fields: { id: 'f32' },
+      wgsl: 'out.y = 1.0 + subject.id;',
+      at: (_phase, c) => ({ y: 1 + c.id }),
+      writes: ['y'],
+    });
+    m.sync(0);
+    const warm = m.cue({ patch: shader });
+    side.subjects([a, b], (c) => ({ id: c.id }));
+    side.channel('y');
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    warm.fade({ over: 0 });
+    let included = false;
+    const meet = () => {
+      if (included) return;
+      included = true;
+      m.probe(a);
+    };
+    m.cue({
+      patch: shader,
+      target: (c) => c === b || included,
+      ...(source === 'weight'
+        ? {
+            weight: input(() => {
+              meet();
+              return 1;
+            }),
+          }
+        : {}),
+    });
+    if (source === 'target')
+      m.cue({
+        patch: shader,
+        target: () => {
+          meet();
+          return true;
+        },
+      });
+    if (source === 'fields')
+      side.subjects([a, b], (c) => {
+        meet();
+        return { id: c.id };
+      });
+    m.sync(16);
+    expect(side.channel('y')).not.toBeNull();
+    expect(included).toBe(true);
+    const table = d.written('table') as Float32Array;
+    expect(new Uint32Array(table.buffer)[Col.MASK]).toBe(NONE);
+    m.close();
+  },
+);
+
+it.each(['target', 'field'] as const)(
+  'submits the reach established by a %s callback',
+  async (when) => {
+    const [cell, other] = [{ id: 0 }, { id: 1 }];
+    const device = fakeDevice();
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(device) });
+    const side = gpuOf(m);
+    let probing = false;
+    let reaches = false;
+    let armed = false;
+    const meet = () => {
+      if (!armed || reaches || probing) return;
+      probing = true;
+      reaches = true;
+      m.probe(cell);
+      probing = false;
+    };
+    const patch = shaderPatch<C, P>(1000, {
+      fields: { id: 'f32' },
+      wgsl: 'out.y = subject.id;',
+      at: (_, subject) => ({ y: subject.id }),
+      writes: ['y'],
+    });
+    side.subjects([cell, other], (s) => {
+      if (when === 'field') meet();
+      return { id: s.id };
+    });
+    m.sync(0);
+    m.cue({ patch, loop: true, target: (s) => s === other || reaches });
+    if (when === 'target')
+      m.cue({
+        patch,
+        loop: true,
+        target: () => {
+          meet();
+          return true;
+        },
+      });
+    try {
+      side.channel('y');
+      await side.ready;
+      m.sync(16);
+      armed = true;
+      expect(side.channel('y')).not.toBeNull();
+      expect(reaches).toBe(true);
+      const table = device.written('table') as Float32Array;
+      expect(new Uint32Array(table.buffer)[Col.MASK]).toBe(NONE);
+      expect(device.log.filter((line) => line === 'dispatch')).toHaveLength(1);
+    } finally {
+      m.close();
+    }
+  },
+);
+
+it('asks target again when a kernel first folds in a later frame', async () => {
+  const cell = { id: 0 };
+  const device = fakeDevice({ compile: 'held' });
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(device) });
+  const side = gpuOf(m);
+  let reaches = false;
+  let asks = 0;
+  side.subjects([cell], () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: one(),
+    loop: true,
+    target: () => {
+      asks++;
+      return reaches;
+    },
+  });
+  try {
+    expect(side.channel('y')).toBeNull();
+    expect(side.channel('y')).toBeNull();
+    expect(asks).toBe(1);
+    m.sync(16);
+    reaches = true;
+    device.compiled();
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    expect(asks).toBe(2);
+    expect(m.probe(cell).y).toBe(1);
+  } finally {
+    m.close();
+  }
+});
+
+it('forgets a first GPU target answer made after the sought frame', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, side, fold } = made([cell, other]);
+  let reaches = false;
+  m.cue({ patch: one(), loop: true, target: (c) => c === other || reaches });
+  m.sync(8);
+  const stood = m.seq;
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: stood });
+  reaches = true;
+  side.channel('y');
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('restores the GPU target answer across re-registration and a later CPU meeting', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, side, fold } = made([cell, other]);
+  let reaches = false;
+  m.cue({ patch: one(), loop: true, target: (c) => c === other || reaches });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  side.subjects([other], () => ({}));
+  reaches = true;
+  expect(m.probe(cell).y).toBe(1);
+  side.subjects([cell, other], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: stood });
+  await fold(0);
+  expect(answered(m)).toEqual([null, 0]);
+  expect(m.probe(cell).y).toBe(0);
+  m.close();
+});
+
+it('gives a CPU read the GPU target answer sought before the next fold', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, fold } = made([cell, other]);
+  let reaches = false;
+  let asks = 0;
+  m.cue({
+    patch: one(),
+    loop: true,
+    target: (c) => {
+      asks++;
+      return c === other || reaches;
+    },
+  });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  m.drop(cell);
+  reaches = true;
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: stood });
+  const before = asks;
+  expect(m.probe(cell).y).toBe(0);
+  expect(asks).toBe(before);
   m.close();
 });

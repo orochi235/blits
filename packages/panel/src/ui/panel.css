@@ -23,18 +23,6 @@
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
 }
 
-/* Starts each time the element is put on the page, which nothing else tells: `usePlace` hears it. */
-.bp-pill,
-.bp-window:not(.bp-docked) {
-  animation: bp-attached 1ms;
-}
-
-@keyframes bp-attached {
-  from {
-    outline-offset: 0;
-  }
-}
-
 .bp-pill {
   display: flex;
   align-items: center;
@@ -96,7 +84,12 @@
 }
 
 /* A long mix name would otherwise set the select's width and push the bar's other controls out. */
-.bp-bar > select {
+.bp-host-bar {
+  display: contents;
+}
+
+.bp-bar > select,
+.bp-host-bar > select {
   min-width: 0;
   max-width: 16em;
   text-overflow: ellipsis;
@@ -216,6 +209,7 @@
 }
 
 .bp-row:has(> .bp-head) {
+  flex-wrap: wrap;
   align-items: baseline;
   margin-top: 6px;
 }

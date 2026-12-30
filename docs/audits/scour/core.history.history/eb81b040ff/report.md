@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.history.history` (3 files, 913 lines) a
 `eb81b040ff`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: D65 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr ledger report core.history.history` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.34. `skulkr ledger report core.history.history` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -19,14 +19,18 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   2 | codex  |       10 |   4 |       14 |   8 |   6 |       16.7 |    2.7 |    16.0% | $0.29 |    $0.05 |     2.4 |
 |   3 | codex  |        9 |   1 |       16 |   8 |   2 |       26.7 |   10.7 |    21.3% | $0.41 |    $0.07 |     2.4 |
 |   4 | codex  |       10 |  10 |       25 |  17 |   2 |       79.2 |   54.2 |    40.4% | $0.73 |    $0.07 |     4.7 |
-|   5 | codex  |        8 |   2 |       27 |  14 |   7 |       38.2 |   11.2 |    24.3% | $0.63 |    $0.09 |     4.1 |
-|   6 | codex  |        6 |   2 |       29 |  15 |   5 |       47.8 |   18.8 |    25.5% | $0.46 |    $0.10 |     2.3 |
-|   7 | codex  |        8 |   2 |       32 |  17 |   4 |       63.0 |   31.0 |    26.3% | $0.51 |    $0.11 |     2.8 |
-|   8 | codex  |        6 |   6 |       38 |  23 |   4 |       95.9 |   57.9 |    33.2% | $0.60 |    $0.11 |     3.4 |
-|   9 | codex  |        5 |   3 |       41 |  24 |   6 |       83.7 |   42.7 |    31.8% | $0.34 |    $0.11 |     2.0 |
-|  10 | codex  |        7 |   3 |       44 |  24 |   8 |       76.4 |   32.4 |    28.6% | $0.42 |    $0.11 |     2.4 |
-|  11 | codex  |        6 |   2 |       46 |  26 |   6 |       97.2 |   51.2 |    29.9% | $0.38 |    $0.11 |     2.2 |
-|  12 | codex  |        5 |   0 |       46 |  25 |   6 |       93.7 |   47.7 |    27.2% | $0.44 |    $0.12 |     2.8 |
+|   5 | codex  |        8 |   2 |       26 |  13 |   7 |       35.7 |    9.7 |    22.8% | $0.63 |    $0.09 |     4.1 |
+|   6 | codex  |        6 |   2 |       28 |  14 |   5 |       44.3 |   16.3 |    24.0% | $0.46 |    $0.10 |     2.3 |
+|   7 | codex  |        8 |   2 |       31 |  17 |   3 |       72.3 |   41.3 |    27.7% | $0.51 |    $0.11 |     2.8 |
+|   8 | codex  |        6 |   6 |       37 |  23 |   3 |      114.1 |   77.1 |    34.6% | $0.60 |    $0.11 |     3.4 |
+|   9 | codex  |        5 |   3 |       40 |  24 |   5 |       91.2 |   51.2 |    33.1% | $0.34 |    $0.11 |     2.0 |
+|  10 | codex  |        7 |   3 |       43 |  24 |   7 |       80.0 |   37.0 |    29.7% | $0.42 |    $0.11 |     2.4 |
+|  11 | codex  |        6 |   2 |       45 |  26 |   5 |      106.5 |   61.5 |    30.9% | $0.38 |    $0.12 |     2.2 |
+|  12 | codex  |        5 |   0 |       45 |  25 |   5 |      102.3 |   57.3 |    28.0% | $0.44 |    $0.12 |     2.8 |
+|  13 | codex  |        3 |   3 |       48 |  28 |   5 |      120.4 |   72.4 |    30.6% | $0.36 |    $0.12 |     3.4 |
+|  14 | codex  |        4 |   1 |       49 |  28 |   6 |      109.7 |   60.7 |    29.5% | $0.66 |    $0.14 |     6.2 |
+|  15 | codex  |        5 |   2 |       51 |  28 |   7 |      103.3 |   52.3 |    27.9% | $0.66 |    $0.14 |     6.1 |
+|  16 | codex  |        3 |   2 |       53 |  30 |   7 |      113.3 |   60.3 |    29.1% | $0.42 |    $0.15 |     4.4 |
 
 ## Estimates
 
@@ -35,8 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       14 |       26.8 |   12.8 |    25.4% |       – |
-| all sources | Chao2     |        15 |       50 |       12.0 |   36.5 |    22.6% |       – |
+| codex       | Chao2     |         4 |        9 |       12.1 |    3.1 |    25.5% |       – |
+| all sources | Chao2     |        19 |       57 |       16.0 |   47.4 |    24.6% |       – |
 
 ## Defects
 
@@ -88,7 +92,7 @@ Each source's column counts the occasions that found the defect.
 | D42 | A seek during an async prepare makes it resolve without preparing the requested time                            | src/engine/history/paging.ts:229 (prepare)               |     4 |     1 | medium   |
 | D43 | Driver replay comparisons treat -0 and +0 as equal                                                              | src/engine/history/history.ts:55 (equal)                 |     4 |     1 | low      |
 | D44 | Pruning control history during a pause removes the control value that the oldest retained frame shows           | src/engine/history/history.ts:129 (prunePaused)          |     5 |     3 | medium   |
-| D45 | Repeated syncs at an unchanged host time discard recent frame numbers                                           | src/engine/history/frames.ts:45 (Frames.push)            |     5 |     2 | low      |
+| D45 | Repeated syncs at an unchanged host time discard recent frame numbers                                           | src/engine/history/frames.ts:45 (Frames.push)            |     5 |     3 | low      |
 | D46 | A valid keyOf callback cannot page boolean subjects                                                             | src/engine/history/paging.ts:68 (Keys.key)               |     6 |     1 | low      |
 | D47 | Touching host data after a probe overwrites the frame's first host snapshot                                     | src/engine/history/history.ts:293 (recordHost)           |     6 |     1 | medium   |
 | D48 | With an every-frame history interval, remembered snapshots pile up for the whole pause instead of being bounded | src/engine/history/history.ts:431 (remember)             |     7 |     1 | medium   |
@@ -113,10 +117,18 @@ Each source's column counts the occasions that found the defect.
 | D67 | Handle writes accumulate control records without bound while sync is stopped                                    | src/engine/history/history.ts:104 (noteControls)         |     8 |     4 | medium   |
 | D68 | History snapshots throw on callable pose values accepted by replacement channels                                | src/engine/history/history.ts:494 (snapOf)               |     8 |     1 | medium   |
 | D69 | The driver checker treats different Date, Map, and Set values as equal                                          | src/engine/history/history.ts:55 (equal)                 |     9 |     1 | medium   |
-| D70 | Paused frames removed from the middle of memory never reach the history store                                   | src/engine/history/frames.ts:48 (Frames.push)            |     9 |     3 | medium   |
+| D70 | Paused frames removed from the middle of memory never reach the history store                                   | src/engine/history/frames.ts:48 (Frames.push)            |     9 |     5 | medium   |
 | D71 | Replaying a weight write can move it before the frame's recorded read                                           | src/engine/history/history.ts:104 (noteControls)         |     9 |     2 | medium   |
 | D72 | Paused input, host and band changes can be pruned before their numbered frames are paged to the store           | src/engine/history/history.ts:132 (prunePaused)          |    10 |     1 | medium   |
 | D73 | A seek keeps rest spells from the discarded future                                                              | src/engine/history/history.ts:158 (restedBy)             |    10 |     1 | medium   |
 | D74 | Driver checks miss changes in shared references inside plain output                                             | src/engine/history/history.ts:63 (equal)                 |    10 |     1 | low      |
 | D75 | Grid sampling drops journals for frames still in the history window                                             | src/engine/history/history.ts:132 (past)                 |    11 |     1 | medium   |
 | D76 | The first scoped host refresh in a paused frame can become the mix-wide snapshot                                | src/engine/history/history.ts:357 (recordHost)           |    11 |     1 | medium   |
+| D77 | A second input sample in one frame inherits the first sample's timestamp                                        | src/engine/history/history.ts:444 (recordInput)          |    13 |     1 | medium   |
+| D78 | A grid change can make a later rest silence an earlier frame                                                    | src/engine/history/history.ts:197 (restedBy)             |    13 |     3 | medium   |
+| D79 | Recorded input lookup misses the sample after a grid moves sampling backward                                    | src/engine/history/history.ts:445 (recordInput)          |    13 |     2 | medium   |
+| D80 | Controls written during sync can accumulate beyond the history window                                           | src/engine/history/history.ts:79 (noteControls)          |    14 |     2 | medium   |
+| D81 | A backward grid change skips the checkpoint even with history.every set to zero                                 | src/engine/history/history.ts:571 (remember)             |    15 |     1 | medium   |
+| D82 | Projection reinitializes a patch's state when it declares no step callback                                      | src/engine/history/history.ts:563 (remember)             |    15 |     1 | medium   |
+| D83 | Retrying a probe after snapshot paging fails skips the checkpoint                                               | src/engine/history/history.ts:574 (remember)             |    16 |     1 | medium   |
+| D84 | The patch clone hook cannot copy values saved by setting.keep                                                   | src/engine/history/history.ts:308 (keepsOf)              |    16 |     1 | medium   |

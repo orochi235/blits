@@ -1,4 +1,5 @@
-import { fillTiles, hex } from '@stress/paint';
+import { toHex } from '@msb235/blits';
+import { fillTiles } from '@stress/paint';
 
 /** Cells as a grid, each colored by its heat; `heat` is `HEAT` numbers per cell. */
 export function draw(
@@ -9,5 +10,5 @@ export function draw(
   heat: Float64Array,
   per: number,
 ): void {
-  fillTiles(ctx, n, w, h, (i) => hex(heat.subarray(i * per, (i + 1) * per)));
+  fillTiles(ctx, n, w, h, (i) => toHex(heat.subarray(i * per, (i + 1) * per), 0x14161a));
 }

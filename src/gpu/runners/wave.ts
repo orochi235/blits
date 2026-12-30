@@ -1,4 +1,4 @@
-import { type WaveShape, wavePlanOf } from '../../values/motion/easing/wave.js';
+import { cycleAt, type WaveShape, wavePlanOf } from '../../values/motion/easing/wave.js';
 import { type ChannelLookup, cachedRunner, type Packed, type Runner } from '../runner.js';
 
 /** Each shape as `waveAt` in `wave.ts` gives it at `u`, 0 to 1 through its cycle. */
@@ -8,13 +8,14 @@ const SHAPES: Record<WaveShape, string> = {
   saw: 'select(2.0 * u - 2.0, 2.0 * u, u < 0.5)',
   square: 'select(-1.0, 1.0, u < 0.5)',
 };
+const SNAP_NOISE = 4.76837158203125e-7;
 const NUMBERS = Object.keys(SHAPES) as WaveShape[];
 
 /** `waveAt` in `wave.ts`, with the shape as its place in `SHAPES`. */
 const HELPERS = `fn blits_wave_cycle(travel: f32, start: f32) -> f32 {
   let position = fract(travel) + start;
   let quarter = round(position * 4.0) * 0.25;
-  let noise = 4.76837158203125e-7 * (abs(travel) + abs(start));
+  let noise = ${SNAP_NOISE} * (abs(travel) + abs(start));
   return select(position, quarter, abs(position - quarter) <= noise);
 }
 fn blits_wave_at(shape: f32, x: f32) -> f32 {
@@ -49,8 +50,19 @@ export function wavePack(patch: object, channels: ChannelLookup): Packed | undef
   const packed = Math.fround(start);
   if (plan.shape === 'square' || plan.shape === 'saw') {
     const half = (u: number) => u - Math.floor(u) >= 0.5;
-    if (half(start) !== half(packed))
-      return { why: 'its initial phase rounds across a wave discontinuity' };
+    const quarter = Math.round(packed * 4) / 4;
+    const snapped =
+      Math.abs(packed - quarter) <= Math.fround(SNAP_NOISE * packed) ? quarter : packed;
+    const cpu = cycleAt(plan, 0);
+    const gpu = snapped;
+    // A saw stays continuous at the wrap. Its jump is at the middle of the cycle.
+    const crosses =
+      plan.shape === 'square'
+        ? half(cpu) !== half(gpu)
+        : Math.abs(cpu - Math.floor(cpu) - (gpu - Math.floor(gpu))) > 0.5
+          ? false
+          : half(cpu) !== half(gpu);
+    if (crosses) return { why: 'its initial phase rounds across a wave discontinuity' };
   }
   const writes = [...plan.writes].sort();
   const indexes = new Map(plan.writes.map((name, i) => [name, i]));

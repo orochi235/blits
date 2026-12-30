@@ -1,13 +1,15 @@
 import type { Doubt } from '../../../types.js';
 import { catchUpOf, framesCover } from '../../fold/catch-up.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { eachBall } from '../../mix/signals/around.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
+import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
 import { same as sameHostValue } from '../host-equal.js';
-import { type HostFields, touchedFields } from '../host-touches.js';
-import { last } from '../sorted.js';
+import { captureTouches, type HostFields, touchedFields } from '../host-touches.js';
+import { sampledIndex } from '../sorted.js';
 
 type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
 const hostReads = new WeakMap<
@@ -24,17 +26,21 @@ export function noteSavedSample(held: Subject<unknown>, delta: Record<string, un
 }
 
 /** The field snapshots cannot tell which subject's probe took each step in a historical gap. */
-export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number): void {
+export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number) {
   if (source.hostLog.length === 0 && source.hostTouches.size === 0) return;
   const log = source.hostLog.filter((entry) => entry.seq <= seq).map((entry) => ({ ...entry }));
   const touches = [...source.hostTouches.values()]
     .filter((frame) => frame.seq <= seq)
-    .map(({ at, subjects }) => ({ at, subjects }));
+    .map(captureTouches);
   const changed: HostChange<I> = (subject, from, reads) => {
-    const base = last(log, from, true)?.fields;
+    const base = log[sampledIndex(log, from)]?.fields;
     if (base === undefined) return true;
-    const differs = (fields: Record<string, unknown>) =>
-      reads.some((name) => !sameHostValue(base[name], fields[name]));
+    const values = reads.map((name) => base[name]);
+    const differs = (fields: HostFields) =>
+      !sameHostValue(
+        values,
+        reads.map((name) => fields[name]),
+      );
     for (const entry of log) {
       if (entry.at < from) continue;
       // Those of the frame it starts from were read before it.
@@ -46,11 +52,12 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
     }
     return false;
   };
-  const frame = source.hostTouches.get(seq);
+  const frame = touches.find((entry) => entry.seq === seq);
   hostReads.set(copy, {
     changed: changed as HostChange<never>,
     scoped: (subject) => (frame === undefined ? undefined : touchedFields(frame, subject)),
   });
+  return frame;
 }
 
 /**
@@ -79,9 +86,13 @@ export function doubts<I, O>(
     for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
   }
   if (skipped)
-    for (const voice of mix.cued)
-      if (voice.out?.rest === true && voice.state !== 'done' && mix.aims(voice, subject))
-        for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
+    for (const voice of mix.cued) {
+      if (voice.out?.rest !== true || voice.state === 'done' || !mix.aims(voice, subject)) continue;
+      const held = voice.everyone ?? voice.subjects.get(subject);
+      if (held !== undefined && isRested(held)) continue;
+      if (voice.parted?.has(subject)) continue;
+      for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
+    }
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;
@@ -116,12 +127,24 @@ export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean 
   return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
 }
 
-/** What a recording says of the weight a record reads back: all of it, or each input under it. */
-function knownBy<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): 'whole' | 'inputs' | undefined {
-  const was = held.replay && last(held.replay, mix.sampled, true)?.value;
-  if (was === undefined) return undefined;
-  if (typeof was === 'number') return 'whole';
-  return was.includes(null) ? undefined : 'inputs';
+/**
+ * Whether a record reads its weight back whole. One whose inputs alone were recorded reads its ball
+ * where it is now, which may move, so it is no surer than the ball read by itself.
+ */
+function replaysWhole<I, O>(mix: Mixer<I, O>, held: Subject<unknown> | undefined): boolean {
+  const replay = held?.replay;
+  return typeof replay?.[sampledIndex(replay, mix.sampled)]?.value === 'number';
+}
+
+/** Whether a weight depends on an external value that a projection cannot predict. */
+function readsLiveInput(weight: unknown): boolean {
+  if (typeof weight !== 'function') return false;
+  if ('input' in weight && weight.input) return true;
+  let spatial = false;
+  eachBall(weight, () => {
+    spatial = true;
+  });
+  return spatial;
 }
 
 function doubtOf<I, O>(
@@ -132,19 +155,12 @@ function doubtOf<I, O>(
 ): Doubt {
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
-  const known = knownBy(mix, held);
   // A weight read back whole is what the mix used then, so its signal's state is moot.
-  const replayed = known === 'whole';
-  if (typeof weight === 'function' && weight.input && known === undefined) return 'held';
-  let ownedStepped = false;
+  const replayed = replaysWhole(mix, held);
+  if (!replayed && readsLiveInput(weight)) return 'held';
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     const signal = owner.spec.weight;
-    if (typeof signal !== 'function' || !signal.input) continue;
-    const record = owner.subjects.get(subject);
-    const was = record && knownBy(mix, record);
-    if (was === undefined) return 'held';
-    // Worked out again from its inputs, it goes by state stepped on from a copy.
-    if (was === 'inputs' && record?.kept != null && record.kept.size > 0) ownedStepped = true;
+    if (readsLiveInput(signal) && !replaysWhole(mix, owner.subjects.get(subject))) return 'held';
   }
   const reads = voice.patch.reads;
   const host = hostReads.get(mix);
@@ -152,7 +168,6 @@ function doubtOf<I, O>(
     const then = host?.scoped(subject as never) ?? mix.hostThen?.fields;
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }
-  if (ownedStepped) return 'stepped';
   if (mix.sampled > (held.from ?? mix.sampled)) {
     const fixed =
       fixedSteps(mix, voice) || (catchUpOf(mix, voice) === 'frames' && framesCover(mix, held));

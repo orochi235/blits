@@ -1,0 +1,404 @@
+{
+ "run": 943,
+ "areas": [
+  {
+   "area": "site.src.explainers.kit.Ledger",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/draw.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/Time.tsx"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/frameStore.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/ledger-rows.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/prefs.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/player.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/hold.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/space.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Missing narrow-scale ticks · scour · fixed 9a3957697",
+       "sha": "9a3957697"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Multiple unread windows · scour · fixed 0133d1b8b",
+       "sha": "0133d1b8b"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Sweep trace ends before the tab returns · scour · fixed 0133d1b8b",
+       "sha": "0133d1b8b"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Shared frame subscription lifetime · scour · fixed 46600040f",
+       "sha": "46600040f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Wrong grouped voice colors · scour · fixed 61ea0608e",
+       "sha": "61ea0608e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Stale storage event erases a preference · scour · fixed fc1c1f4d7",
+       "sha": "fc1c1f4d7"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Conflicting scene voice names · scour · fixed 77e52f0c8",
+       "sha": "77e52f0c8"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Held settle fade jumps on resume · scour · fixed 1c86aad70",
+       "sha": "1c86aad70"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Space repeats scroll after Shift · scour · fixed a2f6114d1",
+       "sha": "a2f6114d1"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour943-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 43,
+       "total": 43
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5175174789473683,
+     "minutes": 5.607607894736842
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.kit.Timeline",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Timeline.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Curves follow the previous subject · scour · fixed 28a7bfbcc",
+       "sha": "28a7bfbcc"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] A second touch outside the slider keeps scrubbing · scour · fixed 0a700d5e4",
+       "sha": "0a700d5e4"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour943-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 43,
+       "total": 43
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.11500388421052629,
+     "minutes": 1.2461350877192983
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.demo",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "site/src/live/demo.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "site/src/components/Live.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "site/src/live/gpu-demo.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "site/src/live/gpu-demo.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "site/src/live/demo.ts",
+        "site/src/live/examples/stack-order.ts",
+        "site/src/live/gpu-demo.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Demo mounts share a repaint loop · scour · fixed 4f6089670",
+       "sha": "4f6089670"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Async setup outlives its mount · scour · fixed 710a3c6d8",
+       "sha": "710a3c6d8"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Rejected GPU controls setup stalls loading · scour · fixed 710a3c6d8",
+       "sha": "710a3c6d8"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Missing GPU creation errors · scour · fixed 19cc24c32",
+       "sha": "19cc24c32"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] GPU error waits for another paint · scour · fixed 19cc24c32",
+       "sha": "19cc24c32"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Stopped demo retains click claims · scour · fixed dbfce3541",
+       "sha": "dbfce3541"
+      }
+     ],
+     "commits": 18,
+     "branch": "scour943-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 43,
+       "total": 43
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.3450116526315789,
+     "minutes": 3.738405263157895
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.examples.light-board",
+   "ledgerCommit": "4654ccb7d3ebad13a983ce57f907441c1b5a44e9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/burst.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "site/src/live/examples/burst.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Auto burst timing hidden inside the patch · scour · fixed 0eec3132e",
+       "sha": "0eec3132e"
+      },
+      {
+       "id": "D109",
+       "verdict": "not a defect",
+       "line": "[D109] Burst clicks bypass the debugger guard · scour · not a defect (no longer applies). The burst handler already uses `unrecorded(m)` to decline clicks behind recorded calls.",
+       "sha": null
+      }
+     ],
+     "commits": 18,
+     "branch": "scour943-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 0,
+       "passed": 43,
+       "total": 43
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.11500388421052629,
+     "minutes": 1.2461350877192983
+    }
+   ]
+  }
+ ],
+ "commit": "36f7b292dbb77fe81730963f44385f039c6353e9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:17:36.240Z",
+ "landing": "main merged f2df8f3db6 by hand",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": false,
+   "why": "its repair's verify failed",
+   "verify": {
+    "ok": false,
+    "why": "1 of 469 tests failed, in 1 of 44 test files",
+    "files": 40,
+    "testFiles": {
+     "failed": 1,
+     "passed": 43,
+     "total": 44
+    },
+    "failedFiles": [
+     "test/demos.test.ts"
+    ]
+   },
+   "costUsd": 0,
+   "at": "2026-12-29T20:33:35.149Z"
+  }
+ ],
+ "finished": "2026-12-29T20:33:35.207Z",
+ "landedAt": "2026-12-29T20:29:27.000Z"
+}

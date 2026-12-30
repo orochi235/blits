@@ -1,3 +1,4 @@
+import { tiling } from '@stress/paint';
 import { scenarios } from '@stress/registry';
 import { draw } from '@stress/scenarios/heatmap/view';
 import { expect, test, vi } from 'vitest';
@@ -150,7 +151,8 @@ test('the page draws the current heatmap frame, whoever last read it', () => {
   }
 });
 
-test.each([1, 2])('every cell of a dense heatmap is drawn at pixel ratio %s', (ratio) => {
+test('every cell of a dense heatmap is drawn at pixel ratio 2', () => {
+  const ratio = 2;
   const n = 100_000;
   const lefts = new Set<number>();
   const rights = new Set<number>();
@@ -176,4 +178,51 @@ test.each([1, 2])('every cell of a dense heatmap is drawn at pixel ratio %s', (r
   tops.delete(0);
   expect(rights).toEqual(lefts);
   expect(bottoms).toEqual(tops);
+});
+
+test('every cell of a dense heatmap is drawn at pixel ratio 1', () => {
+  const [n, w, h, per] = [100_000, 240, 400, 5];
+  const { cols, rows } = tiling(n, w, h);
+  // More cells than pixels on each axis, so cells share pixels and none has a rect of its own.
+  expect(cols).toBeGreaterThan(w);
+  expect(rows).toBeGreaterThan(h);
+  const raster = (heat: Float64Array) => {
+    const images: Uint8ClampedArray[] = [];
+    const ctx = {
+      getTransform: () => ({ a: 1, d: 1 }),
+      createImageData: (iw: number, ih: number) => ({
+        width: iw,
+        height: ih,
+        data: new Uint8ClampedArray(iw * ih * 4),
+      }),
+      putImageData(image: ImageData, x: number, y: number) {
+        expect([image.width, image.height, x, y]).toEqual([w, h, 0, 0]);
+        images.push(image.data);
+      },
+    } as unknown as CanvasRenderingContext2D;
+    draw(ctx, w, h, n, heat, per);
+    expect(images).toHaveLength(1);
+    return images[0] as Uint8ClampedArray;
+  };
+  const cold = raster(new Float64Array(n * per));
+  const missing = new Set<number>();
+  // Cells lit three apart never share a pixel, so a change at a cell's center is its own.
+  for (let phase = 0; phase < 9; phase++) {
+    const lit: number[] = [];
+    const heat = new Float64Array(n * per);
+    for (let i = 0; i < n; i++) {
+      if ((i % cols) % 3 !== phase % 3) continue;
+      if (Math.floor(i / cols) % 3 !== Math.floor(phase / 3)) continue;
+      lit.push(i);
+      heat.set([1, 0, 0, 1, 1], i * per);
+    }
+    const image = raster(heat);
+    for (const i of lit) {
+      const x = Math.floor((((i % cols) + 0.5) * w) / cols);
+      const y = Math.floor(((Math.floor(i / cols) + 0.5) * h) / rows);
+      const p = (y * w + x) * 4;
+      if (image[p] === cold[p]) missing.add(i);
+    }
+  }
+  expect(missing.size).toBe(0);
 });

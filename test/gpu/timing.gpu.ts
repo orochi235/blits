@@ -46,7 +46,6 @@ function reference(c: Case, raw: number) {
     rateAt: { value: () => 1 },
     beginless: { value: has(Flag.BEGINLESS) },
     span: { value: span },
-    freezesAfter: { value: has(Flag.FREEZES_AFTER) },
     holdsFirst: { value: has(Flag.HOLDS_FIRST) },
     hidesPastAt: { value: () => has(Flag.HIDES_PAST) },
     unstarted: { value: () => has(Flag.UNSTARTED) },
@@ -75,19 +74,16 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
         (B, k, all) => all.indexOf(B) === k && (!finite || B <= (passes - 1) * duration),
       );
       for (const B of Bs)
-        for (let bits = 0; bits < 64; bits++) {
+        for (let bits = 0; bits < 32; bits++) {
           const beginless = (bits & 1) !== 0;
-          const freezes = (bits & 2) !== 0;
-          const hides = (bits & 4) !== 0;
+          const hides = (bits & 2) !== 0;
           if (beginless && finite) continue;
-          if (freezes && hides) continue;
           const flags =
             (beginless ? Flag.BEGINLESS : 0) |
-            (freezes ? Flag.FREEZES_AFTER : 0) |
             (hides ? Flag.HIDES_PAST : 0) |
-            (bits & 8 ? Flag.HOLDS_FIRST : 0) |
-            (bits & 16 ? Flag.UNSTARTED : 0) |
-            (bits & 32 ? Flag.HELD_CLOCK : 0) |
+            (bits & 4 ? Flag.HOLDS_FIRST : 0) |
+            (bits & 8 ? Flag.UNSTARTED : 0) |
+            (bits & 16 ? Flag.HELD_CLOCK : 0) |
             (finite ? Flag.FINITE : 0);
           cases.push({ duration, passes, B, flags });
         }

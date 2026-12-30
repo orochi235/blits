@@ -1,0 +1,336 @@
+{
+ "run": 858,
+ "areas": [
+  {
+   "area": "apps.stress.scenario",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8cf92062ccc79a1ff00e98aaa5ee37d87e12dd6b",
+     "defects": [
+      {
+       "id": "D13",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/scenario.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenario.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenario.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenario.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Nominal frame interval (scour) | fixed 3980316b0",
+       "sha": "3980316b0"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Promise checkpoint between frames (scour) | fixed 40f06a75a",
+       "sha": "40f06a75a"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Headless-only final check (scour) | fixed d44aaa697",
+       "sha": "d44aaa697"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] CLI lane switch documentation (scour) | fixed 3f138f95c",
+       "sha": "3f138f95c"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour858-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 13,
+       "total": 13
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.32179888888888886,
+     "minutes": 6.022303703703703
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.main",
+   "ledgerCommit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8cf92062ccc79a1ff00e98aaa5ee37d87e12dd6b",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/run.ts",
+        "apps/stress/src/play.ts",
+        "apps/stress/src/dirs.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/run.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/run.ts",
+        "apps/stress/src/dirs.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/records.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/play.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/records.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/main.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": true,
+       "files": [
+        "apps/stress/src/main.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/digest.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/paint.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/cues/script.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Stale foreign run markers (scour) | fixed 362dddb10",
+       "sha": "362dddb10"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Concurrent starts exceed retention (scour) | fixed eaa9ddb90",
+       "sha": "eaa9ddb90"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Failed claim deletes a capture (scour) | fixed eaa9ddb90",
+       "sha": "eaa9ddb90"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Windowed capture stalls file I/O (scour) | fixed e3df5200b",
+       "sha": "e3df5200b"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Slow stderr queues progress output (scour) | fixed e3df5200b",
+       "sha": "e3df5200b"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Duplex recorder completion hangs (scour) | fixed c3eecff98",
+       "sha": "c3eecff98"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Browser laps lose frame deadlines (scour) | fixed 4f67e0f33",
+       "sha": "4f67e0f33"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Canceled Restart discards edits (scour) | fixed b22e748b5",
+       "sha": "b22e748b5"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Even-window timing medians (scour) | fixed abe8f89ed",
+       "sha": "abe8f89ed"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Dense tiles leak background (scour) | fixed f471278fc. Is the extra pixel-coverage work and temporary buffer on each dense draw acceptable?",
+       "sha": "f471278fc"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Oversized cue desks exhaust memory (scour) | fixed 7d3f06f91",
+       "sha": "7d3f06f91"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour858-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 13,
+       "total": 13
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.8849469444444443,
+     "minutes": 16.561335185185182
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios.rig",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8cf92062ccc79a1ff00e98aaa5ee37d87e12dd6b",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/gait.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Held clock causes false blend failures (scour) | fixed ddee3f885",
+       "sha": "ddee3f885"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Capped findings miscount bones (scour) | fixed 666994d4a",
+       "sha": "666994d4a"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Gait fade leaves residual weights (scour) | fixed 4f7fa031e",
+       "sha": "4f7fa031e"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour858-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 13,
+       "total": 13
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.24134916666666661,
+     "minutes": 4.516727777777777
+    }
+   ]
+  }
+ ],
+ "commit": "8cf92062ccc79a1ff00e98aaa5ee37d87e12dd6b",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T03:55:28.058Z"
+}

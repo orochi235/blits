@@ -13,6 +13,7 @@ import {
   type Numeric,
   numericOf,
   type Replacement,
+  refuseBareOrderedRule,
   type Vec,
   vouch,
   widen,
@@ -45,6 +46,7 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 /** `vec(n, of)`: `n` numbers, each by `of`. */
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
   checkArrayWidth('vec', n);
+  refuseBareOrderedRule(of);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
   const fill = of.rest ?? 0;
   const lerpTo = (out: number[] | undefined, a: number[], b: number[], u: number): number[] => {
@@ -173,6 +175,7 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  * A packed member’s copier can initialize its fold accumulator. Only the resulting numbers
  * are stored, so any extra state attached to the accumulator lasts for that fold call.
  *
+ * A custom array member without a rest must declare its stored width in `Channel.width`.
  * Use `vec(n, last<number>())` for a replacement array member of width `n`.
  *
  * An angle axis answers unwrapped, as `angle` does: in no fixed range, continuing from where its
@@ -186,7 +189,13 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
       ? V extends readonly number[]
         ? never
         : A[K]
-      : A[K];
+      : A[K] extends Channel<number[]>
+        ? 'rest' extends keyof A[K]
+          ? A[K]
+          : 'width' extends keyof A[K]
+            ? A[K]
+            : never
+        : A[K];
   },
 ): Extract<A[number], Omissible<unknown>> extends never ? Channel<VecOf<A>> : Omissible<VecOf<A>>;
 /**
@@ -202,6 +211,10 @@ export function vec(
   of?: Channel<number>,
 ): Channel<number[]> {
   if (typeof n === 'number') return vecOf(n, of as Channel<number>) as Channel<number[]>;
+  for (const member of n) {
+    refuseBareOrderedRule(member);
+    if (member.width !== undefined) checkArrayWidth('channel', member.width);
+  }
   const means = n.filter((m) => isMean(m as Channel<unknown>)).length;
   if (means > 0 && means < n.length)
     throw new Error('blits: a vec with a mean member takes means on every axis');

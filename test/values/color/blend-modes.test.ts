@@ -11,7 +11,13 @@ import {
   screen,
 } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, layHex, oklab, toHex } from '../../../src/values/color/color.js';
-import { divide, hue, overlay } from '../../../src/values/color/stack-rules.js';
+import {
+  difference,
+  divide,
+  hardMix,
+  hue,
+  overlay,
+} from '../../../src/values/color/stack-rules.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -291,4 +297,45 @@ it('shows a layer a motion holds on lanes though another motion has more axes', 
   }
   wide.close();
   m.close();
+});
+
+it('preserves folded stops and travels from their shown color in replacement keys', () => {
+  const layer = color(multiply()).scale?.(oklab(0x0000ff), 1) as number[];
+  for (const channel of [color(last()), ink(last())]) {
+    expect(channel.lerp(layer, oklab(0xff0000), 0)).toEqual(layer);
+    expect(channel.lerp(layer, oklab(0xff0000), 0.01)[3]).toBe(1);
+  }
+});
+
+it('keeps a folded ink hue vector continuous when leaving its stop', () => {
+  const channel = ink();
+  const folded = channel.merge(oklab(0xff0000), oklab(0x0000ff));
+  const near = channel.lerp(folded, oklab(0xff0000), 1e-8);
+  expect(Math.hypot(near[1] ?? 0, near[2] ?? 0)).toBeCloseTo(
+    Math.hypot(folded[1] ?? 0, folded[2] ?? 0),
+    6,
+  );
+});
+
+it('travels from a transparent ink pose without its residual axes', () => {
+  const hidden = ink().merge(oklab(0xffffff), [0, 0, 0, -1]);
+  for (const channel of [color(screen()), color(difference())]) {
+    expect(toHex(channel.lerp(hidden, oklab(0), 0.5))).toBe(0);
+  }
+});
+
+it('draws traveled additive white at full intensity despite partial coverage', () => {
+  const channel = color(add());
+  const white = oklab(0xffffff);
+  const key = channel.merge(white, white);
+  const sample = channel.lerp(key, channel.rest as number[], 0.5);
+  expect(toHex(sample)).toBe(0xffffff);
+  expect(css(sample)).toMatch(/^oklab\(1 0 0\)$/);
+});
+
+it('holds identical additive stops exactly through a later hard mix layer', () => {
+  const channel = color(add());
+  const key = channel.merge(oklab(0xffffff), oklab(0xff0000));
+  const above = color(hardMix()).scale?.(oklab(0), 1) as number[];
+  expect(layHex([channel.lerp(key, key.slice(), 0.5), above])).toBe(0xffffff);
 });

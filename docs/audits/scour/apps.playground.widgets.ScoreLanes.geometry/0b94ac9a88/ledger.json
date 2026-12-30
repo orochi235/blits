@@ -1,0 +1,1286 @@
+{
+ "area": "apps.playground.widgets.ScoreLanes.geometry",
+ "commit": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+ "files": [
+  "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+  "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3204249,
+   "minutes": 2.3040000000000003,
+   "at": "2026-12-29T07:02:25.084Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.27674509999999997,
+   "minutes": 1.852,
+   "at": "2026-12-29T07:04:18.987Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31939740000000005,
+   "minutes": 2.1053,
+   "at": "2026-12-29T07:06:27.263Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4198392,
+   "minutes": 2.5478166666666664,
+   "at": "2026-12-29T07:09:03.705Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3304069,
+   "minutes": 2.0296,
+   "at": "2026-12-29T07:11:08.503Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A temporary pass reduction permanently shortens the story clip's fade",
+   "where": "apps/playground/src/widgets/ScoreLanes/story-clip-edit.ts:12 (clipEdit)",
+   "severity": "medium",
+   "scenario": "In Arrangement, extend wave's fade-in to 1500 ms, step from two passes to one, then step back to two. The fade remains 1000 ms after the original room returns. The pass edit should preserve the configured fade, as applyEdit does in the playground, while the handle can display the amount that fits.",
+   "size": "line",
+   "cause": "pass edit writes the display clamp into editable state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.story-edits",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D19",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A viewport ending during fade-in produces a polygon that doubles back",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:69 (slopePolygon)",
+   "severity": "medium",
+   "scenario": "A clip starts at 4500 ms, fades in for 1000 ms and is viewed through 5000 ms. The polygon reaches full height at 5500 ms, then runs back to full height at 5000 ms. This creates a crossing outline instead of closing at half height at the viewport edge.",
+   "size": "function",
+   "cause": "The viewport clips the end and fade-out but leaves the fade-in vertex beyond it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A group cut can draw a clip before it starts",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:79 (clipPolygon)",
+   "severity": "medium",
+   "scenario": "A clip planned for 3000 ms belongs to a group cut at 2000 ms. The generated polygon runs backward from the start to the cut and fills part of the 2000–3000 ms interval, even though the clip has no visible active interval.",
+   "size": "function",
+   "cause": "Polygon construction assumes the effective end follows the start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D14",
+     "sightings": [
+      1,
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Group fade can make a clip outline cross itself",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:82 (clipPolygon)",
+   "severity": "medium",
+   "scenario": "A clip starts at 0 with an 800 ms fade-in, and its group cuts it at 1000 ms with a 500 ms fade. The polygon runs up to full height at 800 ms, backwards to 500 ms, then down to the cut. The two slopes cross and display a spurious lobe during the overlap.",
+   "size": "function",
+   "cause": "Independent fade vertices are joined as though the fade intervals cannot overlap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D15",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Nonoverlapping brackets use separate columns when clips arrive out of lane order",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:130 (groupBrackets)",
+   "severity": "low",
+   "scenario": "Pass clips for a group in lanes 4 and 5 first, followed by a group in lanes 0 and 1. The second bracket uses a new column even though the spans are disjoint. This consumes label and menu space despite the documented sharing rule.",
+   "size": "function",
+   "cause": "Column reuse only checks intervals after the most recently assigned end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D16",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A label column wider than the score removes the entire ruler",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:38 (rulerTicks)",
+   "severity": "low",
+   "scenario": "Pass labelWidth=1050 on a 5000 ms score. The ruler rectangle has a negative width, and the tick-step calculation produces negative zero and therefore an empty tick array. The score exposes a ruler slider with no visible pointer target.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+   ],
+   "size": "function",
+   "cause": "Tick spacing uses a raw span while the scale uses a positive minimum",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D17",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A blank lane truncates a header's block before deeper rows.",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:141 (blockEnd)",
+   "severity": "low",
+   "scenario": "Give a depth-0 header lane 0, a depth-1 member lane 2, and the next depth-0 row lane 3. The budget line stops at lane 0 because lane 1 has no row. The documented block includes the deeper member up to the next row whose depth is no greater.",
+   "size": "function",
+   "cause": "a missing lane is treated as the end of the block",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D20",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A clip starting before zero can draw into the label column.",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:64 (slopePolygon)",
+   "severity": "medium",
+   "scenario": "A clip anchored before another lands at -500 ms and runs past zero. Its outline and untracked fallback are drawn from the negative start, which maps left of the label boundary. At default scale on a 6000 ms score they intrude about 72 units into the labels.",
+   "size": "function",
+   "cause": "the polygon has no left-hand time clipping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D24",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A header entering partway through its fade redraws the fade from zero",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:126 (headerExtent)",
+   "severity": "medium",
+   "scenario": "A nested header cued at 1000 ms has a 400 ms fade-in and first becomes visible at 1200 ms. The header extent starts at entry but omits fadeFrom, so the polygon starts at zero weight at 1200 ms and reaches full weight at 1600 ms. The visible portion of a linear fade should start halfway up and finish at 1400 ms.",
+   "size": "line",
+   "cause": "visible entry is used as the fade origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D45",
+     "sightings": [
+      6,
+      7,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Pass dividers before time zero can draw through the lane label",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:227 (passLines)",
+   "severity": "low",
+   "scenario": "Pass a pre-roll clip like those in scoreLanes.test.ts with start -2000 ms, a 1000 ms period, and three passes. Its polygon starts at score time zero, but passLines emits a divider at -1000 ms and ClipLane draws it without a lane clip path. With a 300-unit label column and a 4 s viewport, that divider lands inside the label column. Only dividers inside the score should render.",
+   "size": "function",
+   "cause": "upper viewport bound applied without a lower bound",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D60",
+     "sightings": [
+      11,
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A clip entering during its group's fade-out draws at full height",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:116 (fallStart)",
+   "severity": "low",
+   "scenario": "In a composition like owner fade, with a group fading from 2.4 s to 2.8 s, set a finite-period member to enter at 2.6 s and run past the group end. Its clip begins at full height and fades over the remaining 200 ms because the fall onset is clamped to the member's entry. The drawing should enter halfway down the group's fade.",
+   "size": "function",
+   "cause": "moving the fade onset instead of clipping an existing slope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D61",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A group cut before an interrupted fade-in makes the clip appear too loud",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:218 (clipPolygon)",
+   "severity": "medium",
+   "scenario": "Give a linear fade-in 1000 ms, place the clip's own out at 400 ms and use a nonzero fade-out. The producer records a peak of 0.4 at 400 ms and rewrites the shown fade-in length to 400 ms. Put that clip under a group ending abruptly at 300 ms. Dropping the peak makes the bar reach height 0.75 just before the cut, although the original fade has reached only 0.30 there.",
+   "size": "function",
+   "cause": "cutting away the peak discards the incoming slope's weight",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D65",
+     "sightings": [
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Wide announced mark labels can overprint ruler ticks",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:75 (clearTicks)",
+   "severity": "low",
+   "scenario": "In a 6000 ms score with the default label width, use the announced-marks editor to place 開始時刻 at 1330 ms. The fixed 6.2 units per character puts the estimated label start near x=303 and retains the 1s label ending near x=299. At ordinary UI font sizes the four full-width glyphs extend left into the tick label. Collision checks should use the mark's rendered width or a width estimate that accounts for full-width text.",
+   "size": "function",
+   "cause": "uniform character widths in collision checks",
+   "confidence": "likely",
+   "recurs": "D11",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.index",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D69",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Link drops can choose a clip end that is outside the viewport",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:129 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag from wave's body to the right half of pulse's open-ended bar. The drop emits an end dependency because the viewport boundary is treated as the target's end. Pulse has no finite end, so its start is the only available edge. The same mismatch occurs for an open header, whose source gesture explicitly excludes its infinite end.",
+   "size": "function",
+   "cause": "clipped hit bounds used to choose the dependency edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D55",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Dragging an open-loop arrow can leave several passes instead of one",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:150 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement at its default six-second duration, drag pulse's arrow left by about 300 ms on the ruler. The viewport is 8⅓ passes past its start, so the edit snaps to eight passes. The playground README promises that dragging the arrow, like pressing Enter, ends the loop at one pass. A stationary click and Enter already take that path.",
+   "size": "function",
+   "cause": "the loop arrow's motion uses viewport-relative pass editing",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D57",
+      "sightings": [
+       10,
+       11,
+       12,
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Alt-dragging from an open group's right edge writes its start anchor",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:84 (beginHeaderLink)",
+   "severity": "medium",
+   "scenario": "In the playground, Alt-drag from the right side of a group bar that extends to the viewport edge because the group is still open. Even when the press is right against that edge, the gesture emits `from.edge: 'start'`. Dropping on another bar can reposition the group when the documented nearer-edge gesture calls for ending it there. A drop onto the same right side of an open bar already selects its end.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "the source-side nearer-edge rule excludes an open header's end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D63",
+      "sightings": [
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Releasing an open-loop arrow far above or below its lane can count as a click",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:147 (onUp)",
+   "severity": "low",
+   "scenario": "Press pulse's loop arrow, move vertically onto another lane and release with the same x coordinate. The score captures the pointer, the horizontal-only movement test classifies this as a press without a drag, and pulse becomes finite even though the arrow was released outside its hit area.",
+   "size": "function",
+   "cause": "click detection ignores vertical pointer travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D65",
+      "sightings": [
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A mouse drag stays active after its initiating button is released during a chord",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:106 (onMove)",
+   "severity": "low",
+   "scenario": "Start moving wave with the left mouse button, press and hold the right button, release the left button, and move again with only the right button held. Pointer Events report button changes during a chord as pointermove, and send pointerup only for the last button. The widget keeps previewing and commits when the right button is released, at a different position from where the left button was released.",
+   "size": "function",
+   "cause": "movement and commit track pointer ID without tracking the initiating button",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D66",
+      "sightings": [
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Dropping a group link can target an open group header's fabricated right edge, an end the group does not have",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:131 (useGesture)",
+   "severity": "medium",
+   "scenario": "Drag a link from another lane and release in the right half of a group header with end Infinity. barOf clips the open bar to the viewport, and onUp emits a link to the group's end based on that artificial boundary. Starting an Alt-drag in the same half correctly chooses the start because the header has no finite end. Target picking should likewise use the start for an open header.",
+   "size": "line",
+   "cause": "drop picking treats the viewport boundary as a finite end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D67",
+      "sightings": [
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Dropping a link on the right half of an open loop anchors to an end that never occurs",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:131 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In Arrangement, Alt-drag wave's body onto the right half of pulse's bar. The hit test uses the visible score boundary as pulse's end and emits a link waiting on pulse.end. Pulse loops forever. The equivalent header gesture already excludes an open end when picking the source edge.",
+   "size": "function",
+   "cause": "clipped bar boundary treated as an available end mark",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D69",
+      "sightings": [
+       14,
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A locked score clip captures a touch it cannot use",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:64 (useGesture)",
+   "severity": "low",
+   "scenario": "On a touch device, start scrolling on spin's locked body in Arrangement. The CSS deliberately leaves scrolling enabled on locked bodies, but the press starts a captured body drag until the browser cancels it. During that interval, another touch on the ruler is ignored as an existing drag, even though the first press could only select spin. Locked body presses should leave the gesture available for actual edits and scrubs.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+   ],
+   "size": "line",
+   "cause": "start guard covers skipped clips but leaves ordinary locked body drags enabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+      "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+      "id": "D73",
+      "sightings": [
+       15
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The score retains pointer capture after a chorded gesture ends",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:149 (onMove), apps/playground/src/widgets/ScoreLanes/Strips.tsx:71 (Strips)",
+   "severity": "low",
+   "scenario": "Start a mouse scrub, hold the secondary button too, then let go of the primary button first. The score commits the scrub on the resulting pointermove and clears its own gesture state, but it still owns browser pointer capture. Moving across nearby controls while the secondary button remains down keeps pointer events retargeted to the score until the last button goes up. The score should release capture when it finishes the scrub. Open-score clip edits and link drags follow the same path.",
+   "size": "function",
+   "cause": "gesture cleanup relies on implicit capture release at pointerup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D33",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Releasing a link drag over blank lane space creates a link",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:174 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "In the Arrangement story, Alt-drag from Wave's body and release in the bottom margin of the “settle · keys” lane at the 3.5-second position, clear of its handles. The drop writes a link to Settle even though the pointer never landed on its clip. The README describes dropping onto another clip or header, so a release in the margin should leave the anchor alone.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/gesture.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "link hit testing uses a whole lane's height",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D37",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A finite end beyond the score is offered as a visible link target",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:179 (useGesture.onUp)",
+   "severity": "medium",
+   "scenario": "Extend a target clip past the score duration, then Alt-drag another clip to the target near the right edge. The drop writes an end dependency on a time beyond the score. The right edge is a viewport cut, so only the start is available there, as for an open-ended target.",
+   "size": "function",
+   "cause": "end eligibility checks finiteness against a viewport-clamped bar",
+   "confidence": "sure",
+   "recurs": "D18",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.index",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.Strips",
+     "commit": "1a5c4bedc0c2955028785522d78285274ff33936",
+     "id": "D39",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cropped announcements can extend past the edge of the score",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:100 (markLabels)",
+   "severity": "low",
+   "scenario": "Give the score an announcement with a long run of wide letters followed by a longer run of narrow letters, as the ruler's ScoreMark input allows. When the measured label exceeds the row, the proportional character cut can retain a prefix whose rendered width alone exceeds the row. The appended ellipsis extends it farther, but placement and tick suppression use the row width as if the text fit. The rendered prefix and ellipsis should fit the space reserved for them.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/widths.ts",
+    "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+   ],
+   "size": "design",
+   "cause": "proportional character truncation of measured text",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A repeated announcement can appear twice in a merged label",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:118 (markLabels)",
+   "severity": "low",
+   "scenario": "On the default ruler, pass three announcements at 0 ms in the order “beat”, a name wider than the 137 units to the left of the mark, and “beat” again. The long name fits to the right and becomes the last entry. The next “beat” checks only that entry for duplicates, overlaps the first “beat”, then merges the suffix into a label containing “beat” twice. MarkLines draws only one line for the repeated announcement and the label should name it once.",
+   "size": "function",
+   "cause": "deduplication limited to the last placed cluster",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A group fade can start late when its header is widened",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:206 (headerExtent)",
+   "severity": "low",
+   "scenario": "In the story with a 12-second visible score, a group whose last 30 ms are a fade can be narrower than the four-unit minimum for its entire lifetime. Widening the header moves Extent.end and slopePolygon uses that value as the fade endpoint. The group can still look fully on at its real end and fade beyond it. The minimum display width should keep the group discoverable while leaving its fade anchored to its actual end.",
+   "size": "function",
+   "cause": "padded display endpoint reused as fade endpoint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Resolving a mark-label collision absorbs a label that never overlapped",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:124 (markLabels)",
+   "severity": "low",
+   "scenario": "On the default ruler, put three announcements at score x positions 140, 145 and 150. Use “beat” for the first, a name too wide for the 142 units to the left of the second, and “count” for the third. The middle name flips right and starts at 148, clear of the two short names. The other names overlap on the left, but resolving that collision removes the entire suffix of placed labels and pulls in the middle name too. The middle name should stay separate when the merged short names also fit to its left.",
+   "size": "function",
+   "cause": "removing a suffix instead of the intersecting cluster",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Starting and dropping a link at the same header midpoint choose different edges",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:124 (useGesture)",
+   "severity": "low",
+   "scenario": "In the open score, use a finite group with an unfaded bar spanning 1 to 3 seconds. Alt-press the header at 2 seconds to start a link and the drag takes its start. Drop a link from another row at that same point and the drag takes its end. The two interactions use the same visible bar and should resolve an exact tie the same way.",
+   "size": "line",
+   "cause": "strict comparison on press and inclusive comparison on release",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A group that ended before the score still gets a header bar and accepts link drops",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:203 (headerExtent)",
+   "severity": "medium",
+   "scenario": "A group starts at -1000 ms and ends at -100 ms. The header clamps its start to zero before adding its four-unit minimum, so it draws at the beginning of the score and can receive an Alt-drag link there. A group wholly outside the score has no visible bar to drop on.",
+   "size": "function",
+   "cause": "minimum display width applied after clipping the start",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Long ruler tick labels can overlap each other away from the endpoint",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:151 (clearTicks)",
+   "severity": "low",
+   "scenario": "A 12000-second score using a 724-unit time axis gets ticks 600 seconds apart, or 36.2 score units. With the built-in estimated widths, 10200s and 10800s each take 37.2 units and overlap. Neither is the final tick, so both survive the collision pass.",
+   "size": "function",
+   "cause": "tick-to-tick collision checks limited to the final right-aligned label",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Dropping a link on a clip's visible outline can miss the clip",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:179 (useGesture)",
+   "severity": "low",
+   "scenario": "Alt-drag a link onto the outer half of the target clip's bottom outline. The clip's SVG polygon has a centered stroke, which can receive a pointer press in that strip, but link drop tests only the polygon fill and its mathematical boundary. Releasing on the painted stroke therefore produces no link.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "function",
+   "cause": "link hit testing omits the target stroke",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Shortening a mark label can split an emoji",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:100 (markLabels)",
+   "severity": "low",
+   "scenario": "Before measurement, a ruler announcement with 159 ASCII characters followed by an emoji and six more ASCII characters is truncated to 160 UTF-16 code units for the 1000-unit ruler. That leaves the emoji's leading surrogate by itself, producing a replacement glyph before the ellipsis. The shortening should keep whole characters.",
+   "size": "line",
+   "cause": "truncation at UTF-16 code-unit boundaries",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A member loses its group's fade when both are anchored to end together",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:295 (clipPolygon)",
+   "severity": "medium",
+   "scenario": "Give a looping voice and its owner independent end anchors at 600 ms and 200 ms linear fade-outs. At 500 ms both fades are halfway down. The engine multiplies them to one-quarter weight, but the clip polygon shows half height because its own anchored end and the owner's cut have equal time and fade. The same loss occurs when the owner's fade is shorter but ends together with the voice's.",
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "equal-time owner cuts and the voice's own end share a record",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A nested clip drops overlapping fade-outs of its other owners",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:295 (clipPolygon)",
+   "severity": "medium",
+   "scenario": "Anchor an outer owner to end at 1000 ms with a 400 ms linear fade-out and its nested owner to end at 900 ms with a 200 ms linear fade-out. A looping member's outline at 800 ms shows one-half height from the inner owner alone. Both owners are halfway through independent fades there, so their product is one-quarter. The engine's owner weight folds both and the clip geometry receives only the earliest cut from cutUnder.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts"
+   ],
+   "size": "design",
+   "cause": "one owner envelope represents the entire owner chain",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A group that starts after its owner has ended gets a visible bar",
+   "where": "apps/playground/src/widgets/ScoreLanes/geometry.ts:206 (headerExtent)",
+   "severity": "low",
+   "scenario": "An owner ends at 600 ms and its nested group is placed to start at 900 ms in a 2000 ms score. When timing has a placed start but no shown stretch, headerOf falls back to the nested start for entry, clamps the end to the owner, and leaves the row placed. The four-unit width floor fabricates a selectable, linkable bar at 900 ms for a group with no extent. The width floor should preserve genuine instantaneous groups.",
+   "size": "function",
+   "cause": "minimum display width also applies to inverted extents",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Dragging an open loop's arrow to the right never sets an end",
+   "where": "apps/playground/src/widgets/ScoreLanes/gesture.ts:165 (editAt)",
+   "severity": "medium",
+   "scenario": "Set an ordinary voice at 0 to loop every 1000 ms on a 4000 ms score. Drag its arrow right by 1000 ms worth of pixels and release. The README describes snapping to the nearest pass in either direction, which here is five passes. The gesture passes the viewport end as the edit limit, and endEdit starts from the clipped endpoint and rejects every finite stop as smaller than the existing infinite pass count. No edit is emitted.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/drag.ts"
+   ],
+   "size": "function",
+   "cause": "the finite-end direction filter and viewport limit also govern an infinite pass count",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+  "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+  "reviewAt": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.191826,
+    "minutes": 2.05215,
+    "at": "2026-12-07T23:59:54.064Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2300044,
+    "minutes": 2.1945666666666668,
+    "at": "2026-12-08T00:02:07.214Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1757244,
+    "minutes": 1.6562333333333334,
+    "at": "2026-12-08T00:03:47.931Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4416238,
+    "minutes": 2.0881333333333334,
+    "at": "2026-12-11T19:16:54.711Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.44504699999999997,
+    "minutes": 2.4317333333333333,
+    "at": "2026-12-11T19:19:23.332Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.449903,
+    "minutes": 2.5586333333333333,
+    "at": "2026-12-11T19:21:59.226Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.38276140000000003,
+    "minutes": 1.8542166666666666,
+    "at": "2026-12-11T19:23:52.754Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.38938419999999996,
+    "minutes": 2.25275,
+    "at": "2026-12-11T19:26:10.080Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 9
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.4291266,
+    "minutes": 2.779716666666667,
+    "at": "2026-12-11T19:57:59.542Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3001813,
+    "minutes": 1.59925,
+    "at": "2026-12-27T10:09:21.846Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.349933,
+    "minutes": 2.3039,
+    "at": "2026-12-27T10:11:43.202Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3262387,
+    "minutes": 1.9485333333333332,
+    "at": "2026-12-27T10:13:43.437Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.2832443,
+    "minutes": 1.5565666666666667,
+    "at": "2026-12-27T10:15:18.875Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3852639,
+    "minutes": 2.18005,
+    "at": "2026-12-27T10:17:35.404Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.3469859,
+    "minutes": 2.09395,
+    "at": "2026-12-27T10:19:43.927Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 15,
+  "lines": 703
+ },
+ "reviewAt": "28949191c029107e833a2ec01cb0022bf8b5931f",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+   "to": "28949191c029107e833a2ec01cb0022bf8b5931f",
+   "kept": 1
+  }
+ ],
+ "lines": 664
+}

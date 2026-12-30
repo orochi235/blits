@@ -1,0 +1,377 @@
+{
+ "run": 835,
+ "areas": [
+  {
+   "area": "core.gpu.twins",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/gpu/facing.ts",
+        "src/gpu/eligible.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/gpu/eligible.ts",
+        "src/gpu/facing.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/gpu/facing.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/gpu/twins.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "src/gpu/twins.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": true,
+       "files": [
+        "src/gpu/strays.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Held angles cross the half-turn cut at close weights (scour) | fixed 22a1bcbe0. Pairs with several risky arcs stay on the CPU to avoid scanning stops every frame.",
+       "sha": "22a1bcbe0"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Staggered fade-ins change role weights by subject (scour) | fixed 22a1bcbe0",
+       "sha": "22a1bcbe0"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Packed gray cutoff changes held ink hue (scour) | fixed 94d0234c3",
+       "sha": "94d0234c3"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Matching shader parameters suppress later twin checks (scour) | fixed 231b92c39",
+       "sha": "231b92c39"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Long-lived runners retain transient twin checks (scour) | fixed 231b92c39",
+       "sha": "231b92c39"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Packed progress skips steep linear ramps (scour) | fixed 4c5f5ce67",
+       "sha": "4c5f5ce67"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour835-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 44,
+       "total": 44
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1816311894736842,
+     "minutes": 11.226157894736843
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.wgsl.authored",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts",
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/authored.ts",
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts",
+        "docs/schema.html"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/gpu/row-clock.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/gpu/columns.ts",
+        "src/gpu/row-clock.ts",
+        "src/gpu/kernel.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/members.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Shaders can read another patch’s subject field (scour) | fixed d29904b0c",
+       "sha": "d29904b0c"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Copied subjects lose valid `blits_` fields (scour) | fixed d29904b0c",
+       "sha": "d29904b0c"
+      },
+      {
+       "id": "D63",
+       "verdict": "not a defect",
+       "line": "[D63] Rounded table coordinates select another cell (scour) | not a defect (no longer applies) CPU lookups already round both coordinates to f32 before flooring.",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "not a defect",
+       "line": "[D74] A beginless staggered child contributes before its owner opens (scour) | not a defect (no longer applies) Row packing marks the missing clock, and WGSL hides the beginless child.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "not a defect",
+       "line": "[D73] Rebasing changes authored stagger lag (scour) | not a defect (no longer applies) The GPU already receives the original delay for authored `lag`.",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "not a defect",
+       "line": "[D65] `binding_array` is rejected as a member (scour) | not a defect (valid WGSL member) Dawn compiled it as both a subject field and an output member. The current specification omits it from the reserved words. [WGSL reserved words](https://www.w3.org/TR/WGSL/#reserved-words)",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour835-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 44,
+       "total": 44
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1816311894736842,
+     "minutes": 11.226157894736843
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.wgsl.channels",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/gpu/facing.ts",
+        "src/gpu/eligible.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernel.ts",
+        "src/gpu/eligible.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/gpu/facing.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys.ts",
+        "src/gpu/runners/keys-pack.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/gpu/runners/keys-pack.ts",
+        "src/gpu/runners/keys.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/lab.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/over.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Rounded weights tie opposite angles (scour) | not a defect (no longer applies) The baseline already compares each fold’s weights against the CPU and f32 tie rules.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Strong voices erase a weak norm contribution before canceling (scour) | fixed 810f8ba60, with scale follow-ups 0732dc0eb and a6398974f",
+       "sha": "810f8ba60"
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Folded ink colors bypass the hue antipode check (scour) | not a defect (no longer applies) Facing checks already decode folded poses before reading hue.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Interpolated angles flip sides at partial weight (scour) | fixed 59b83a42f",
+       "sha": "59b83a42f"
+      },
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "[D40] Nearly neutral ink keys borrow the wrong hue (scour) | not a defect (no longer applies) Key segments already carry both gray-end decisions into WGSL.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Nearly equal lightness selects the wrong whole color (scour) | fixed b7c496459",
+       "sha": "b7c496459"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Compositing instructions include an unused layer (scour) | fixed 37a55e9e4",
+       "sha": "37a55e9e4"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour835-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 28,
+      "testFiles": {
+       "failed": 0,
+       "passed": 44,
+       "total": 44
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3785697210526315,
+     "minutes": 13.097184210526317
+    }
+   ]
+  }
+ ],
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T01:55:33.422Z",
+ "landing": "left out: scour835-group-b1 is not in main; red: batch/2026-12-29-scour835 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-29-scour835; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-835",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 45,
+     "total": 45
+    }
+   },
+   "costUsd": 0.2502268,
+   "at": "2026-12-29T02:40:37.916Z"
+  }
+ ]
+}

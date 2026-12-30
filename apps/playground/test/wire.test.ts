@@ -1,6 +1,6 @@
 import { parsePlacement } from '@pg/blits/anchor';
 import { waitsOnSelf } from '@pg/blits/anchorFaults';
-import { compile } from '@pg/blits/compile';
+import { close, compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
@@ -476,7 +476,7 @@ it('names an announcement as the last of its tag, past a voice of its name too',
   }
 });
 
-it("draws a wire's anchor as one link to the voice it came from", () => {
+it("draws a wire's anchor as one link to its voice until an announcement answers first", () => {
   const c = comp([voice({ id: 'a', patch: keys, loop: false }), voice({ id: 'b', patch: keys })]);
   const next = wired(c, new Map(), end('voice:a', 'e'), end('voice:b', 'w'));
   if (next === null) throw new Error('expected the wire');
@@ -484,6 +484,66 @@ it("draws a wire's anchor as one link to the voice it came from", () => {
   const link = { from: { clip: 'b', edge: 'start' }, to: { clip: 'a', edge: 'end' } };
   expect(linksOf(next)).toEqual([link]);
   const rival = { ...next, announced: [{ name: 'a', at: 100 }] };
-  expect(timingOf(rival).nodes.some((n) => n.kind === 'query')).toBe(true);
-  expect(linksOf(rival)).toEqual([{ ...link, join: 'any' }]);
+  const mark = markId(undefined, 'a');
+  // `first` picks the announcement made before the voice was cued, so no link reaches the voice.
+  expect(Object.values(timingOf(rival).picks).map((p) => p.from)).toEqual([[mark]]);
+  expect(linksOf(rival)).toEqual([]);
+  expectPlacement(rival, 'b', 100);
+});
+
+it('references a blank custom mark but still requires a mark field', () => {
+  const placement = { start: { of: 'intro', mark: '' } };
+  expect(parsePlacement(JSON.stringify(placement))).toEqual({ placement });
+  expect(parsePlacement('{"start":{"of":"intro"}}')).toHaveProperty('error');
+  const c = comp([
+    voice({ id: 'intro', patch: keys, marks: { '': 250 } }),
+    voice({ id: 'follower', patch: keys, anchor: placement }),
+  ]);
+  const built = compile(c, subjects);
+  built.transport.sync(0);
+  const follower = built.handles.get('follower');
+  expect(follower && built.mix.timing(follower).plays?.from).toBe(250);
+  close(built);
+});
+
+it.each([undefined, 'song'])('wires tagged time extremes on score %s', (score) => {
+  const scope = score === undefined ? {} : { score };
+  const reply = voice({ id: 'reply', patch: keys, ...scope });
+  const c = {
+    ...comp([reply]),
+    announced: [50, 300, 100, 500, 400, 600].map((at) => ({
+      name: 'beat',
+      at,
+      ...scope,
+      ...([300, 100, 500, 400].includes(at) ? { tags: ['accent'] } : {}),
+    })),
+  };
+  for (const [rank, resolver] of [
+    [2, 'earliest'],
+    [3, 'latest'],
+  ] as const) {
+    const next = wired(
+      c,
+      new Map(),
+      end(markId(score, 'beat', rank), 's'),
+      end('voice:reply', 'w'),
+    );
+    expect(next?.voices[0]?.anchor).toEqual({
+      start: { with: { name: 'beat', tag: 'accent', resolver } },
+    });
+  }
+});
+
+it('wires the latest authored beat when a same-named voice starts earlier', () => {
+  const c = {
+    ...comp([voice({ id: 'beat', patch: keys, start: 100 }), voice({ id: 'reply', patch: keys })]),
+    announced: [
+      { name: 'beat', at: 200 },
+      { name: 'beat', at: 300 },
+    ],
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'beat', 1), 's'), end('voice:reply', 'w'));
+  expect(next?.voices[1]?.anchor).toEqual({
+    start: { with: { name: 'beat', resolver: 'latest' } },
+  });
 });

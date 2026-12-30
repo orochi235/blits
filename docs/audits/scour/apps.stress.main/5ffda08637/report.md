@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.stress.main` (10 files, 774 lines) at t
 `5ffda08637`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D50 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report apps.stress.main` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.43, or 40 occasions have run.
+Stopped: D61 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr ledger report apps.stress.main` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,14 +15,19 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |       13 |  11 |       13 |  13 |   0 |          – |      – |        – | $0.17 |    $0.01 |     2.2 |
-|   2 | codex  |       19 |  10 |       23 |  14 |   9 |       28.4 |    5.4 |    19.1% | $0.25 |    $0.02 |     2.2 |
-|   3 | codex  |       11 |   1 |       24 |  11 |   7 |       29.8 |    5.8 |    15.6% | $0.13 |    $0.02 |     1.3 |
-|   4 | codex  |        5 |   5 |       29 |  16 |   7 |       42.7 |   13.7 |    25.8% | $0.35 |    $0.03 |     1.9 |
-|   5 | codex  |        5 |   2 |       31 |  15 |  10 |       40.0 |    9.0 |    21.2% | $0.31 |    $0.04 |     1.1 |
-|   6 | codex  |        7 |   3 |       34 |  17 |   8 |       49.1 |   15.1 |    23.8% | $0.40 |    $0.05 |     1.9 |
-|   7 | codex  |        4 |   0 |       34 |  17 |   7 |       51.7 |   17.7 |    23.4% | $0.32 |    $0.06 |     1.2 |
-|   8 | codex  |        4 |   0 |       34 |  16 |   8 |       48.0 |   14.0 |    20.6% | $0.30 |    $0.07 |     1.4 |
+|   1 | codex  |       13 |  11 |       12 |  12 |   0 |          – |      – |        – | $0.17 |    $0.01 |     2.2 |
+|   2 | codex  |       19 |  10 |       22 |  14 |   8 |       28.1 |    6.1 |    21.8% | $0.25 |    $0.02 |     2.2 |
+|   3 | codex  |       11 |   1 |       23 |  11 |   6 |       29.7 |    6.7 |    17.4% | $0.13 |    $0.02 |     1.3 |
+|   4 | codex  |        5 |   5 |       28 |  16 |   6 |       44.0 |   16.0 |    27.8% | $0.35 |    $0.03 |     1.9 |
+|   5 | codex  |        5 |   2 |       30 |  15 |   9 |       40.0 |   10.0 |    22.6% | $0.31 |    $0.04 |     1.1 |
+|   6 | codex  |        7 |   3 |       33 |  17 |   7 |       50.2 |   17.2 |    25.2% | $0.40 |    $0.05 |     1.9 |
+|   7 | codex  |        4 |   0 |       33 |  17 |   7 |       50.7 |   17.7 |    24.5% | $0.32 |    $0.06 |     1.2 |
+|   8 | codex  |        4 |   0 |       33 |  16 |   8 |       47.0 |   14.0 |    21.5% | $0.30 |    $0.07 |     1.4 |
+|   9 | codex  |        5 |   5 |       38 |  21 |   8 |       62.5 |   24.5 |    27.4% | $0.26 |    $0.07 |     1.8 |
+|  10 | codex  |        4 |   2 |       40 |  21 |  10 |       59.8 |   19.8 |    25.7% | $0.29 |    $0.07 |     1.6 |
+|  11 | codex  |        5 |   2 |       42 |  22 |   9 |       66.4 |   24.4 |    25.7% | $0.28 |    $0.07 |     2.0 |
+|  12 | codex  |        4 |   0 |       42 |  20 |  11 |       58.7 |   16.7 |    21.9% | $0.26 |    $0.08 |     1.6 |
+|  13 | codex  |        7 |   3 |       45 |  22 |  11 |       65.3 |   20.3 |    22.6% | $0.29 |    $0.08 |     2.1 |
 
 ## Estimates
 
@@ -31,8 +36,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       18.2 |    7.2 |    20.6% |       – |
-| all sources | Chao2     |         8 |       34 |        8.0 |   14.0 |    20.6% |       – |
+| codex       | Chao2     |         5 |       12 |       16.8 |    4.8 |    19.2% |       – |
+| all sources | Chao2     |        16 |       65 |       13.0 |   32.9 |    20.2% |       – |
 
 ## Defects
 
@@ -43,7 +48,7 @@ Each source's column counts the occasions that found the defect.
 | D1  | Prototype properties are accepted as CLI flags                                              | apps/stress/src/flags.ts:44 (parse)                  |     – |     0 | medium   |
 | D2  | Inherited registry properties are accepted as scenario names                                | apps/stress/src/run.ts:200 (main)                    |     – |     0 | medium   |
 | D3  | Same-second runs overwrite each other's results                                             | apps/stress/src/run.ts:85 (run)                      |     – |     0 | medium   |
-| D4  | Pruning can delete an active soak                                                           | apps/stress/src/run.ts:60 (prune)                    |     1 |     3 | medium   |
+| D4  | Pruning can delete an active soak                                                           | apps/stress/src/run.ts:60 (prune)                    |     1 |     1 | medium   |
 | D5  | Concurrent pruning can abort a new run                                                      | apps/stress/src/run.ts:60 (prune)                    |     – |     0 | medium   |
 | D6  | Frame writes queue in memory until the workload finishes                                    | apps/stress/src/run.ts:102 (run)                     |     – |     0 | medium   |
 | D7  | A failed workload can leave its scenario and log stream open                                | apps/stress/src/run.ts:124 (run)                     |     – |     0 | medium   |
@@ -99,3 +104,16 @@ Each source's column counts the occasions that found the defect.
 | D57 | A custom output directory inside the source tree makes a clean tree record as dirty         | apps/stress/src/run.ts:73 (run)                      |     6 |     1 | low      |
 | D58 | Clicking Restart after editing a field starts the workload twice                            | apps/stress/src/main.ts:163 (event listeners)        |     6 |     1 | low      |
 | D59 | Catch-up rebases playback to a frame it never stepped                                       | apps/stress/src/main.ts:142 (tick)                   |     6 |     1 | low      |
+| D60 | Tiling can turn a near-square grid into thin strips                                         | apps/stress/src/paint.ts:10 (tiling)                 |     – |     0 | low      |
+| D61 | A killed run on a shared root stays exempt from retention forever                           | apps/stress/src/dirs.ts:45 (active)                  |     9 |     5 | medium   |
+| D62 | Canceling Restart can silently discard a committed edit                                     | apps/stress/src/main.ts:175 (edited)                 |     9 |     5 | medium   |
+| D63 | The cue desk accepts sizes that can exhaust the tab before playback                         | apps/stress/src/registry.ts:59 (scenarios.cues)      |     9 |     2 | medium   |
+| D64 | Recorder completion can hang after the writable side has flushed                            | apps/stress/src/records.ts:22 (createRecorder)       |     9 |     2 | low      |
+| D65 | Dense tile views can show background through fully covered areas                            | apps/stress/src/paint.ts:37 (edges)                  |     9 |     2 | low      |
+| D66 | Heatmap tiling leaves part of the canvas unpainted                                          | apps/stress/src/paint.ts:58 (fillTiles)              |    10 |     3 | low      |
+| D67 | A slow stderr consumer can inflate the heap measured by a long run                          | apps/stress/src/play.ts:89 (play)                    |    10 |     1 | low      |
+| D68 | A failed directory claim can prune an existing capture without a new run replacing it       | apps/stress/src/run.ts:50 (run)                      |    11 |     1 | low      |
+| D69 | The digest reports the upper middle window as the median instead of the true median         | apps/stress/src/digest.ts:76 (digest)                |    11 |     1 | low      |
+| D70 | Concurrent starts can retain a sixth expired run slot                                       | apps/stress/src/dirs.ts:68 (prune)                   |    13 |     1 | low      |
+| D71 | Windowed playback can keep capture writes pending for the entire run                        | apps/stress/src/play.ts:78 (play)                    |    13 |     1 | medium   |
+| D72 | Browser loop boundaries depend on the display refresh rate                                  | apps/stress/src/main.ts:151 (tick)                   |    13 |     1 | low      |

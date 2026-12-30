@@ -6,6 +6,7 @@ import { crossingWith } from '../../../src/engine/time/clock.js';
 import { endReached } from '../../../src/engine/time/map.js';
 import { clockAt } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Handle, MixOptions, OwnerHandle } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { a, b, clock, drift, K, type Part, type Pose, ramp, ten, x } from '../../owner-fixtures.js';
@@ -614,6 +615,197 @@ it('starts a child on a backward owner remap plateau after its sibling leaves', 
   expect(first.state).toBe('done');
   expect(owner.state).toBe('live');
   expect(child.state).toBe('live');
+});
+
+it.each([false, true])('keeps an unresolved child on a backward clock (history: %s)', (history) => {
+  const t = transport(history ? { history: { ms: 1000, tape } } : {});
+  const m = mix<Part, Pose>(K, { transport: t });
+  const other = mix<Part, Pose>(K, { transport: t });
+  t.sync(0);
+  const owner = m.owns({});
+  const sibling = m.cue({ owner, patch: clock });
+  const child = m.cue({
+    owner,
+    patch: clock,
+    anchor: { start: { with: { name: 'go', score: 's' } } },
+  });
+  t.sync(200);
+  owner.rate = -1;
+  sibling.fade({ over: 0 });
+  t.sync(210);
+  expect(child.state).toBe('pending');
+  other.announce('go', { at: 280, score: 's' });
+  t.sync(260);
+  expect(child.state).toBe('live');
+});
+
+it('keeps an unresolved start while its owner is scheduled to reopen', () => {
+  const t = transport();
+  const m = mix<Part, Pose>(K, { transport: t });
+  const other = mix<Part, Pose>(K, { transport: t });
+  t.sync(0);
+  const owner = m.owns({});
+  const sibling = m.cue({ owner, patch: clock });
+  const child = m.cue({
+    owner,
+    patch: clock,
+    anchor: { start: { with: { name: 'go', score: 's' } } },
+  });
+  t.sync(50);
+  owner.rate = -1;
+  owner.ramp(1, 400);
+  sibling.fade({ over: 0 });
+  t.sync(200);
+  expect([owner.state, child.state]).toEqual(['live', 'pending']);
+  other.announce('go', { at: 450, score: 's' });
+  t.sync(460);
+  expect(child.state).toBe('live');
+});
+
+it.each([410, 450])(
+  'dates an unstarted child’s exit at a remapped opening, read at %i',
+  (frame) => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({ remap: { window: [100, 500], length: 400 } });
+    m.cue({ patch: clock, owner, start: 100, freeze: 'before' });
+    const child = m.cue({ patch: clock, owner, start: 400 });
+    const voice = m.cued.find((v) => v.id === child.id);
+    m.sync(200);
+    owner.rate = -1;
+    m.sync(frame);
+    expect(voice?.doneAt).toBe(400);
+  },
+);
+
+it('keeps a waiting child during a backward remap plateau at zero', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({
+    remap: { window: [0, 400], length: 400, curve: (u) => Math.max(0, (4 * u - 1) / 3) },
+  });
+  m.cue({ patch: clock, owner, loop: true });
+  const child = m.cue({ patch: clock, owner, start: 50 });
+  m.sync(60);
+  owner.rate = -1;
+  m.sync(70);
+  expect(child.state).toBe('pending');
+  owner.rate = 1;
+  m.sync(220);
+  expect(child.state).toBe('live');
+});
+
+it('keeps a child cued below remapped zero until its owner actually closes', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({ remap: { window: [-100, 300], length: 400 } });
+  m.cue({ patch: clock, owner, start: -100, freeze: 'before' });
+  m.sync(200);
+  owner.rate = -1;
+  m.sync(350);
+  const child = m.cue({ patch: clock, owner, start: 100 });
+  const voice = m.cued.find((v) => v.id === child.id);
+  m.sync(375);
+  expect(child.state).toBe('pending');
+  m.sync(450);
+  expect(voice?.doneAt).toBe(400);
+});
+
+it.each([300, 350])(
+  'dates a pending owner’s fade from its first eligible crossing (cue at %i)',
+  (cuedAt) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const outer = m.owns({});
+    m.cue({ owner: outer, patch: clock, freeze: 'before' });
+    m.sync(200);
+    outer.rate = -1;
+    m.sync(cuedAt);
+    const inner = m.owns({ owner: outer, start: 100, fade: { in: 100 } });
+    m.cue({ owner: inner, patch: ten });
+    m.sync(350);
+    outer.rate = 1;
+    m.sync(400);
+    expect(inner.state).toBe('live');
+    expect(m.probe(a).y).toBe(0);
+    m.sync(450);
+    expect(m.probe(a).y).toBeCloseTo(5);
+  },
+);
+
+it('keeps a quiet child for its owner’s scheduled turn', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(50), loop: false });
+  owner.ramp(-1, 400);
+  m.sync(100);
+  expect(child.state).toBe('live');
+  expect(m.project(350).probe(a).x).toBeGreaterThan(0);
+  m.sync(350);
+  expect(m.probe(a).x).toBeGreaterThan(0);
+});
+
+it('keeps a quiet child while the reversing owner crosses a plateau', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({ remap: plateau });
+  const child = m.cue({ owner, patch: counted(50), loop: false });
+  const sibling = m.cue({ owner, patch: clock });
+  m.sync(250);
+  owner.rate = -1;
+  sibling.fade({ over: 0 });
+  m.sync(470);
+  expect(child.state).toBe('live');
+  expect(m.probe(a).x).toBeGreaterThan(0);
+});
+
+it('keeps a quiet child whose clock runs forward toward its start', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({
+    owner,
+    patch: patch<Part, Pose>(1000, () => ({ y: 10 }), { writes: ['y'] }),
+    loop: false,
+    start: 100,
+  });
+  const sibling = m.cue({ owner, patch: clock });
+  m.sync(150);
+  owner.rate = -1;
+  m.sync(220);
+  owner.rate = 1;
+  sibling.fade({ over: 0 });
+  m.sync(250);
+  expect(child.state).toBe('live');
+  expect(m.probe(a).y).toBeGreaterThan(0);
+});
+
+it('releases an owner when its last quiet child’s ramp turns short', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(100), loop: false });
+  const sibling = m.cue({ owner, patch: clock });
+  m.sync(150);
+  child.rate = -1;
+  child.ramp(1, 80);
+  m.sync(160);
+  sibling.fade({ over: 0 });
+  m.sync(250);
+  expect(owner.state).toBe('done');
+});
+
+it('releases an owner when a clock write cancels its quiet child’s return', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: counted(50), loop: false });
+  owner.ramp(-1, 400);
+  m.sync(100);
+  expect(owner.state).toBe('live');
+  owner.rate = 1;
+  expect(owner.state).toBe('done');
 });
 
 it('replaces a later rate after writing at a restored owner anchor', () => {

@@ -1,4 +1,9 @@
-import { childSpeed, childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
+import {
+  childSpeed,
+  childStands,
+  childTimeFor,
+  ownTimeFor,
+} from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import {
   backsWith,
@@ -39,6 +44,16 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number, marked = false): nu
   return through(owner, t, marked, false);
 }
 
+/** A child’s start projected through its owner clocks and their absolute opening floors. */
+export function mixStart<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  marked: boolean,
+  floor: number,
+): number {
+  return through(owner, t, marked, false, floor);
+}
+
 /**
  * The mix time a voice's clock reads `elapsed`, by its controls now, through every owner above it;
  * Infinity where it never will. `back` reads its own clock as one running back.
@@ -62,7 +77,13 @@ export function firstLegReach<I, O>(voice: Voice<I, O>, elapsed: number, back: b
 }
 
 /** `mixTime`, or with `next`, when each owner next reads what the one below it is to. */
-function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boolean): number {
+function through<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  marked: boolean,
+  next: boolean,
+  floor?: number,
+): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.
   if (t === Number.POSITIVE_INFINITY) return t;
   // Where its remap holds `t`, the edge its clock meets first in mix time, which the owners above it
@@ -71,6 +92,7 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
   const own = ownTimeFor(owner, t, owner.backs !== flipped);
   const turned = ownTimeFor(owner, t, !flipped);
   const above = owner.owner;
+  if (floor !== undefined) floor = Math.max(floor, owner.startFloor);
   const ramp = rampForProjection(owner);
   if (
     above !== null &&
@@ -79,7 +101,7 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
     (next || marked || owner.remap !== null)
   ) {
     const opening = ramp === owner ? own : ownTimeFor(owner, t, backsWith(ramp) !== flipped);
-    const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned);
+    const at = mappedTurn(ramp, owner.stopsAt, above, opening, turned, floor);
     if (Number.isFinite(at)) return at;
   }
   const up = next
@@ -89,7 +111,9 @@ function through<I, O>(owner: Voice<I, O>, t: number, marked: boolean, next: boo
       : owner.backs
         ? backWith(owner, own)
         : timeWith(owner, own);
-  return above === null ? up : through(above, up, marked, next);
+  return above === null
+    ? Math.max(floor ?? -Infinity, up)
+    : through(above, up, marked, next, floor);
 }
 
 /** A split ramp can reach its opening leg again only through an owner that can run back. */
@@ -109,31 +133,33 @@ function mappedTurn<I, O>(
   above: Voice<I, O>,
   own: number,
   turned: number,
+  floor?: number,
 ): number {
   const first = crossingWith(clock, own, 1);
   const second = crossingWith(clock, turned, -1);
   return Math.min(
-    first <= stopsAt ? reachableThrough(above, first) : Infinity,
-    second <= stopsAt ? reachableThrough(above, second) : Infinity,
+    first <= stopsAt ? reachableThrough(above, first, floor) : Infinity,
+    second <= stopsAt ? reachableThrough(above, second, floor) : Infinity,
   );
 }
 
 /** A crossing that every clock above reaches after its own anchor. */
-function reachableThrough<I, O>(owner: Voice<I, O>, t: number): number {
+function reachableThrough<I, O>(owner: Voice<I, O>, t: number, floor?: number): number {
   if (t === Infinity) return t;
   const above = owner.owner;
+  if (floor !== undefined) floor = Math.max(floor, owner.startFloor);
   const flipped = owner.remap !== null && turnedBack(owner);
   const clock = rampForProjection(owner);
   const own = ownTimeFor(owner, t, (clock === owner ? owner.backs : backsWith(clock)) !== flipped);
   if (clock.ramp !== null && turnsAround(clock.ramp)) {
     const turned = ownTimeFor(owner, t, !flipped);
-    if (above !== null) return mappedTurn(clock, owner.stopsAt, above, own, turned);
+    if (above !== null) return mappedTurn(clock, owner.stopsAt, above, own, turned, floor);
     const at = Math.min(crossingWith(clock, own, 1), crossingWith(clock, turned, -1));
-    return at <= owner.stopsAt ? at : Infinity;
+    return at <= owner.stopsAt ? Math.max(at, floor ?? -Infinity) : Infinity;
   }
   const at = crossingWith(owner, own, owner.backs ? -1 : 1);
   if (at > owner.stopsAt) return Infinity;
-  return above === null ? at : reachableThrough(above, at);
+  return above === null ? Math.max(at, floor ?? -Infinity) : reachableThrough(above, at, floor);
 }
 
 /**
@@ -321,6 +347,11 @@ const LAST_ARRIVED: Sought = { first: false, jumps: true, shuts: false, arrives:
 /** Asked only of a voice running back, which is the way to -Infinity. */
 const LAST_OR_JUMPED: Sought = { first: false, jumps: true, shuts: true };
 
+/** An owner only reads for its children while the clock above it is at its start or beyond. */
+export function clockVisible<I, O>(voice: Voice<I, O>, at: number): boolean {
+  return voice.holding === null || !(at < voice.start);
+}
+
 /**
  * The first or last mix time from `lo` to `hi` a voice's clock runs through `elapsed` in `direction`
  * of mix time, through its owners' clocks, or `got` where none beats it. With `leaves`, where a remap
@@ -340,12 +371,13 @@ function search<I, O>(
   // What an owner holds reads -Infinity from where it runs back past its start, whichever way it ran.
   const shuts = by.shuts && voice.holding !== null;
   // And before it, so nothing it runs through there is read, but where a clock is dated. A voice itself plays on once begun.
-  const hides = voice.holding !== null && by.dates !== true;
+  const hides = by.dates !== true;
   let best = got;
   if (stints === null) {
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
       const at = readAt(voice, voice, elapsed, way);
-      if (!(hides && at < start)) best = met(voice, at, direction * way, lo, hi, by, best, leaves);
+      if (!hides || clockVisible(voice, at))
+        best = met(voice, at, direction * way, lo, hi, by, best, leaves);
     }
     if (shuts && (elapsedWith(voice, start) - elapsed) * direction < 0)
       best = met(voice, start, -1, lo, hi, by, best, true);
@@ -391,7 +423,7 @@ function search<I, O>(
       // Sought back to just here, it was already past it.
       if (by.arrives && stint.sought && at === from && backTo(stints, i, elapsed, direction))
         continue;
-      if (at >= from && !(hides && at < start))
+      if (at >= from && (!hides || clockVisible(voice, at)))
         best = metOn(voice, i, at, direction * way, lo, hi, by, best, alone, false, leaves);
     }
     if (shuts && start >= from && (elapsedWith(clock, start) - elapsed) * direction < 0)
@@ -506,6 +538,11 @@ function readAt<I, O>(
   const rate = clock.ramp === null ? clock.rate : clock.ramp.from;
   const before = clock.anchorNow + (elapsed - clock.anchorElapsed) / rate;
   return rate * direction > 0 && before < clock.anchorNow ? before : Infinity;
+}
+
+/** A seek crosses an edge strictly after departure and through landing in its direction. */
+export function jumpsThrough(left: number, landed: number, at: number, way: number): boolean {
+  return (left - at) * way < 0 && (landed - at) * way >= 0;
 }
 
 /**
@@ -633,9 +670,9 @@ function lastJump<I, O>(
       const order = orderOf(s);
       if (since === now && before !== false && (before === true || order > before)) continue;
       if (stays(v, stints, i, own, direction)) continue;
-      const left = (elapsedAt(voice, since, order - 1) - elapsed) * direction;
-      const landed = (elapsedAt(voice, since, order) - elapsed) * direction;
-      if (left < 0 && landed >= 0) best = since;
+      const left = elapsedAt(voice, since, order - 1);
+      const landed = elapsedAt(voice, since, order);
+      if (jumpsThrough(left, landed, elapsed, direction)) best = since;
     }
   }
   return best;
@@ -902,9 +939,39 @@ export function openedAt<I, O>(voice: Voice<I, O>): number {
     return Math.max(startFloor, firstPast(owner, ownTimeFor(owner, start), under, 'before'));
   // It was cued playing, though a call in that frame may have moved its owner since.
   if (voice.begunSeq === voice.cuedSeq) return cuedAt;
-  const from = Math.max(startFloor, cuedAt);
-  if (ownerReadingAt(owner, from) >= start) return from;
-  return firstPast(owner, ownTimeFor(owner, start), from, 'after');
+  return openingFrom(owner, start, Math.max(startFloor, cuedAt));
+}
+
+/** The first eligible start on an owner clock, measured from when the child can start. */
+export function openingFrom<I, O>(owner: Voice<I, O>, start: number, from: number): number {
+  if (!Number.isFinite(from)) return from;
+  const reading = ownerReadingAt(owner, from);
+  if (reading > start || (reading === start && openingWay(owner, from) >= 0)) return from;
+  const elapsed = ownTimeFor(owner, start);
+  const run = search(owner, elapsed, 1, from, Infinity, FIRST, Infinity);
+  return firstReturn(owner, elapsed, from, firstJump(owner, elapsed, from, run));
+}
+
+/** Direction of the clock that children actually saw, including a remap holding it still. */
+function openingWay<I, O>(owner: Voice<I, O>, at: number): number {
+  const above = owner.owner;
+  const way = above === null ? 1 : openingWay(above, at);
+  if (way === 0) return 0;
+  const t = above === null ? at : ownerReadingAt(above, at);
+  const clock = clockAt(owner, t, at);
+  if (t > owner.stopsAt || (t === owner.stopsAt && way >= 0)) return 0;
+  const heading = Math.sign(rateWith(clock, t)) * way;
+  return owner.remap !== null && childStands(owner.remap, elapsedWith(clock, t), heading < 0)
+    ? 0
+    : heading;
+}
+
+/** Direction a voice actually ran at a historical mix time. */
+export function historicalWay<I, O>(voice: Voice<I, O>, at: number): number {
+  const owner = voice.owner;
+  const t = owner === null ? at : ownerReadingAt(owner, at);
+  const way = owner === null ? 1 : openingWay(owner, at);
+  return way * Math.sign(rateWith(clockAt(voice, t, at), t));
 }
 
 /** A moment past `t`, where what began at `t` has begun whichever way `t` was rounded. */
@@ -931,7 +998,9 @@ function firstJump<I, O>(voice: Voice<I, O>, elapsed: number, after: number, bes
       if (since >= first) break;
       if (!soughtThen(s)) continue;
       const order = orderOf(s);
-      if (elapsedAt(voice, since, order - 1) < elapsed && elapsedAt(voice, since, order) >= elapsed)
+      if (
+        jumpsThrough(elapsedAt(voice, since, order - 1), elapsedAt(voice, since, order), elapsed, 1)
+      )
         first = since;
     }
   }
@@ -1037,6 +1106,15 @@ export function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: numb
   return jumped < ran
     ? datedOn(voice, elapsed, jumped, momentAt(voice, elapsed, jumped, false))
     : ran;
+}
+
+/** The next crossing into a quiet voice's passes, through its full clock chain. */
+export function passReturn<I, O>(voice: Voice<I, O>, now: number): number {
+  const at = voice.elapsedAt(now);
+  const end = voice.span + (voice.out?.late ?? voice.latest);
+  if (at >= end) return plain(voice) ? Infinity : nextBackward(voice, end, now);
+  const start = voice.out?.soon ?? voice.soonest;
+  return !voice.beginless && at <= start ? nextForward(voice, start, now) : Infinity;
 }
 
 /**
@@ -1205,10 +1283,11 @@ export function changesOf<I, O>(voice: Voice<I, O>): Change[] {
 }
 
 /** A mix time from which a voice's clock, and each above it, only runs on: -Infinity for always, Infinity for none known. */
-function ranOnFrom<I, O>(voice: Voice<I, O>): number {
-  const above = voice.owner === null ? -Infinity : ranOnFrom(voice.owner);
+export function ranOnFrom<I, O>(voice: Voice<I, O>, from = -Infinity): number {
+  const above = voice.owner === null ? -Infinity : ranOnFrom(voice.owner, from);
   const stints = voice.stints;
   for (let i = (stints?.length ?? 1) - 1; i >= 0; i--) {
+    if (above <= from && (stints?.[i + 1]?.since ?? Infinity) <= from) break;
     const s = stints?.[i];
     const { rate, ramp } = s === undefined ? voice : clockOf(voice, s);
     const back = ramp === null ? rate < 0 : ramp.from < 0 || ramp.to < 0;
@@ -1222,7 +1301,7 @@ function ranOnFrom<I, O>(voice: Voice<I, O>): number {
 
 /**
  * The mix time by `now` a voice's clock last got past `elapsed`, since a seek rebuilt its records: where
- * a subject `elapsed` into it steps to, frozen after. A seek past it counts when it was made. A clock
+ * a subject `elapsed` into it steps to when held after its last pass. A seek past it counts when it was made. A clock
  * never short of it is dated as `originOf` has it, and one yet to reach it answers when it will.
  */
 export function endReached<I, O>(voice: Voice<I, O>, elapsed: number, now: number): number {

@@ -1,7 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { orderedRole } from '../../../values/color/stacked-modes.js';
 import { memberValue } from '../vec/member-value.js';
-import { membersOf } from '../vec/members.js';
+import { customVecLerp, membersOf } from '../vec/members.js';
 
 /** How a channel's roles take their members, where its own `lerp` alone would not do. */
 export interface RoleTravel {
@@ -18,6 +18,7 @@ export interface RoleTravel {
 export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined {
   const ordered = orderedRole(channel);
   if (ordered !== undefined) return ordered;
+  if (customVecLerp(channel)) return undefined;
   const members = membersOf(channel) ?? [];
   const held = members.filter((m) => m.role !== undefined);
   if (held.length === 0) return undefined;
@@ -34,25 +35,23 @@ export function roleTravelOf(channel: Channel<unknown>): RoleTravel | undefined 
       return out;
     },
     // The `vec`'s own `lerp` would lay an ordered member's layer at every step, clipping each one.
-    travel: held.every((m) => m.role?.travel === undefined)
-      ? undefined
-      : (a, b, u) => {
-          const out: number[] = [];
-          for (const m of members) {
-            const { of } = m;
-            if (!m.array) {
-              const rest = (of.rest as number | undefined) ?? 0;
-              out[m.at] = of.lerp(a[m.at] ?? rest, b[m.at] ?? rest, u) as number;
-              continue;
-            }
-            const from = memberValue(m, a);
-            const to = memberValue(m, b);
-            const part = m.role?.travel
-              ? m.role.travel(from, to, u)
-              : (of as Channel<number[]>).lerp(from, to, u);
-            for (let i = 0; i < m.axes; i++) out[m.at + i] = part[i] ?? 0;
-          }
-          return out;
-        },
+    travel: (a, b, u) => {
+      const out: number[] = [];
+      for (const m of members) {
+        const { of } = m;
+        if (!m.array) {
+          const rest = (of.rest as number | undefined) ?? 0;
+          out[m.at] = of.lerp(a[m.at] ?? rest, b[m.at] ?? rest, u) as number;
+          continue;
+        }
+        const from = memberValue(m, a);
+        const to = memberValue(m, b);
+        const part = m.role?.travel
+          ? m.role.travel(from, to, u)
+          : (of as Channel<number[]>).lerp(from, to, u);
+        for (let i = 0; i < m.axes; i++) out[m.at + i] = part[i] ?? 0;
+      }
+      return out;
+    },
   };
 }

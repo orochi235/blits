@@ -80,3 +80,12 @@ it('is a fixed element of the page in a browser without popovers', () => {
   expect(el?.style.position).toBe('fixed');
   expect(el?.style.left).toBe('1px');
 });
+
+it('reopens an outline that the page hid while it is still being drawn', () => {
+  outline.show(rect);
+  const element = document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  element?.hidePopover();
+  expect(names()).toEqual([]);
+  element?.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
+  expect(names()).toEqual(['outline']);
+});

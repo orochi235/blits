@@ -5,6 +5,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
+import { picking } from '../src/picking.js';
 import { flatten } from '../src/pose.js';
 import type { Event } from '../src/protocol.js';
 import { Samples } from '../src/store.js';
@@ -378,6 +379,7 @@ describe('the agent', () => {
       { kind: 'arming', on: true, seq: 1 },
       { kind: 'arming', on: false, seq: 1 },
       { kind: 'arming', on: true, seq: 2 },
+      { kind: 'arming', on: true, seq: 3 },
       { kind: 'arming', on: false, seq: 3 },
     ]);
   });
@@ -1040,4 +1042,156 @@ it('reports the mix clock direction while free and while held at rate zero', () 
   expect(read()?.backward).toBe(true);
   m.rate = 1;
   expect(read()?.backward).toBeUndefined();
+});
+
+it.each(['frame', 'poll'])('refreshes shared history metadata on a %s', (when) => {
+  vi.useFakeTimers();
+  const t = transport({ history: { ms: 10_000, tape } });
+  const first = mix<unknown, Pose>(K, { name: 'history-first', transport: t });
+  const second = mix<unknown, Pose>(K, { name: 'history-second', transport: t });
+  const subject = document.body.appendChild(document.createElement('div'));
+  first.cue({ patch: clock, subjects: [subject] });
+  const { a, last } = setup();
+  try {
+    const history = () =>
+      last('mixes')
+        ?.mixes.filter((m) => m.name.startsWith('history-'))
+        .map((m) => m.history?.ms);
+    t.sync(0);
+    expect(history()).toEqual([10_000, 10_000]);
+    const selected = last('mixes')?.mixes.find((m) => m.name === 'history-first');
+    if (selected === undefined) throw new Error('missing mix');
+    a.send({ kind: 'mix', id: selected.id });
+    const target = last('subjects')?.subjects[0];
+    if (target === undefined) throw new Error('missing subject');
+    a.send({ kind: 'subject', id: target.id });
+    first.probe(subject);
+    t.historyMs = 2000;
+    if (when === 'frame') {
+      t.sync(16);
+      first.probe(subject);
+      t.sync(32);
+    } else vi.advanceTimersByTime(500);
+    expect(history()).toEqual([2000, 2000]);
+  } finally {
+    a.dispose();
+    first.close();
+    second.close();
+    vi.useRealTimers();
+  }
+});
+
+it('completes a page pick when refreshing another subject’s label throws', () => {
+  const button = document.createElement('button');
+  document.body.appendChild(button);
+  const m = mix<unknown, Pose>(K, {
+    name: 'label-failure-pick',
+    labelOf: (subject) => {
+      if (broken && subject !== button) throw new Error('label failed');
+      return subject === button ? 'button' : 'other';
+    },
+  });
+  let broken = false;
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [button, {}] });
+  const { a, last } = setup();
+  const entry = last('mixes')?.mixes.find((mix) => mix.name === 'label-failure-pick');
+  a.send({ kind: 'mix', id: entry?.id as number });
+  a.send({ kind: 'arm', on: true });
+  const id = last('subjects')?.subjects.find((s) => s.label === 'button')?.id;
+  expect(id).toBeDefined();
+  broken = true;
+  try {
+    const errors = thrownLater(() => button.click());
+    expect(last('arming')?.on).toBe(false);
+    expect(last('picked')?.subject).toBe(id);
+    expect(messages(errors)).toEqual(['label failed']);
+  } finally {
+    button.remove();
+  }
+});
+
+it('keeps the unreported clock position in the frontier when seeking back', () => {
+  const m = mix<unknown, Pose>(K, { name: 'unreported-frontier', history: { ms: 1000, tape } });
+  disposers.push(() => m.close());
+  m.sync(0);
+  const { a, last } = setup();
+  const entry = last('mixes')?.mixes.find((mix) => mix.name === 'unreported-frontier');
+  a.send({ kind: 'mix', id: entry?.id as number });
+  a.send({ kind: 'hold', on: true });
+  a.send({ kind: 'rate', rate: 1 });
+  m.sync(100);
+  a.send({ kind: 'rate', rate: 1 });
+  expect(last('hold')?.hold.frontier).toBe(100);
+  m.sync(200);
+  expect(last('hold')?.hold.frontier).toBe(100);
+  a.send({ kind: 'seek', to: 50 });
+  expect(last('hold')?.hold).toMatchObject({ now: 50, frontier: 200 });
+});
+
+describe('page picking hover ownership', () => {
+  function picker() {
+    const left = document.body.appendChild(document.createElement('button'));
+    const right = document.body.appendChild(document.createElement('button'));
+    document.elementFromPoint = (x) => (x < 10 ? left : right);
+    const listed = new Set<unknown>([left, right]);
+    const page = picking(
+      { outline: (subject) => new DOMRect(subject === left ? 1 : 11, 2, 4, 8) },
+      {
+        owner: (subject) => (listed.has(subject) ? 1 : undefined),
+        lists: (subject) => listed.has(subject),
+        arming: () => {},
+        picked: () => {},
+        follow: () => {},
+        unit: (fn) => fn,
+      },
+    );
+    disposers.push(() => {
+      page.arm(false);
+      page.outline(null, undefined);
+    });
+    const location = () =>
+      document.querySelector<HTMLElement>('[data-blits-panel="outline"]')?.style.left;
+    return { page, left, right, listed, location };
+  }
+
+  it('consumes an armed Escape before the page can dismiss a dialog', () => {
+    const { page } = picker();
+    page.arm(true);
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    expect(document.dispatchEvent(event)).toBe(false);
+    expect(page.armed()).toBe(false);
+  });
+
+  it('keeps the newest pointer on other exits and falls back when that pointer leaves', () => {
+    const { page, location } = picker();
+    const pointer = (type: string, pointerId: number, clientX = 0) =>
+      document.dispatchEvent(new PointerEvent(type, { pointerId, clientX }));
+    page.arm(true);
+    pointer('pointermove', 1, 5);
+    pointer('pointermove', 2, 15);
+    pointer('pointerout', 1);
+    expect(location()).toBe('11px');
+    pointer('pointermove', 1, 5);
+    pointer('pointercancel', 1);
+    expect(location()).toBe('11px');
+    pointer('pointerout', 2);
+    expect(page.following()).toBe(false);
+    expect(location()).toBeUndefined();
+  });
+
+  it.each(['refresh', 'background exit'])('releases a dropped foreground row on %s', (action) => {
+    const { page, left, right, listed, location } = picker();
+    page.outline({ subject: left }, 'left');
+    page.outline({ subject: right }, 'right');
+    expect(location()).toBe('11px');
+    listed.delete(right);
+    if (action === 'refresh') {
+      page.refresh();
+      expect(location()).toBe('1px');
+      page.outline(null, 'left');
+    } else page.outline(null, 'left');
+    expect(page.following()).toBe(false);
+    expect(location()).toBeUndefined();
+  });
 });

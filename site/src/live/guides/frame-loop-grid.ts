@@ -1,6 +1,7 @@
 import { kit, type Mix, mix, patch, sum, ticker, transport } from '@msb235/blits';
 import { demo } from '../demo';
-import { frameTime } from '../loop';
+import { type Clock, frameTime } from '../loop';
+import { heldBy } from '../play';
 
 interface Bar {
   el: HTMLElement;
@@ -105,29 +106,78 @@ export default demo((d) => {
   const start = frameTime();
   for (const c of clocks) c.sync(start);
   for (const l of all) l.mix.cue({ patch: sweep, subjects: [l.bar], loop: true, name: 'sweep' });
+  let cappedTicked = false;
   frames.add(capped.mix);
+  frames.after(() => {
+    cappedTicked = true;
+  });
   d.stops(() => frames.close());
 
-  d.on(rate, 'input', () => {
-    for (const c of clocks) c.rate = Number(rate.value);
+  const rawHeld = heldBy(raw.mix);
+  const cappedHeld = heldBy(capped.mix);
+  const catchUp = () => {
+    if (rawHeld() || cappedHeld()) return;
+    if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
+  };
+  const cappedClock: Clock = {
+    sync: (now) => capped.mix.sync(now),
+    rebase: () => {
+      catchUp();
+      capped.mix.rebase();
+    },
+    get timestamp() {
+      return capped.mix.timestamp;
+    },
+    get inert() {
+      return capped.mix.inert;
+    },
+    onWake: capped.mix.onWake.bind(capped.mix),
+    onSeek: capped.mix.onSeek.bind(capped.mix),
+  };
+  const applyRate = () => {
+    const next = Number(rate.value);
+    if (clocks.every((clock) => clock.rate === next)) return;
+    catchUp();
+    for (const clock of clocks) if (clock.rate !== next) clock.rate = next;
+  };
+  d.on(rate, 'input', applyRate);
+  d.on(rate, 'click', applyRate);
+  d.on(rate, 'keyup', ({ key }) => {
+    if (
+      [
+        'Home',
+        'End',
+        'PageUp',
+        'PageDown',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+      ].includes(key)
+    )
+      applyRate();
   });
 
   const pose = { x: 0 };
-  // What each lane drew is counted in wall time, so a seek back leaves the count alone.
-  const count = (now: number) => {
-    for (const l of all) {
-      l.mix.probe(l.bar, pose);
-      if (pose.x !== l.shown) {
-        l.shown = pose.x;
-        l.changes.push(now);
-      }
-      while ((l.changes[0] ?? now) <= now - WINDOW) l.changes.shift();
-    }
+  const draw = (lane: Lane, now?: number) => {
+    lane.mix.probe(lane.bar, pose);
+    if (now !== undefined && pose.x !== lane.shown) lane.changes.push(now);
+    lane.shown = pose.x;
+    lane.bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
   };
+  let playback: number | undefined;
   const paint = () => {
-    for (const l of all) {
-      l.mix.probe(l.bar, pose);
-      l.bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
+    const now = playback;
+    playback = undefined;
+    for (const lane of all) {
+      if (
+        now === undefined ||
+        lane !== capped ||
+        cappedTicked ||
+        (capped.mix.gain === 0 && lane.shown !== 0)
+      )
+        draw(lane, now);
+      if (now !== undefined) while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
     }
     // The panel seeks one clock at a time, so their rates can differ.
     const rates = [...new Set(clocks.map((c) => c.rate))];
@@ -141,13 +191,14 @@ export default demo((d) => {
   // At rate 0 frames keep coming until every pose counted is a `WINDOW` old, so the readout ends at 0.
   const sleep = () => all.every((l) => l.changes.length === 0);
   d.frame(
-    clocks,
+    [cappedClock, show],
     (now) => {
       show.sync(now);
       const tick = queued;
       queued = null;
+      cappedTicked = false;
       tick?.(now);
-      count(now);
+      playback = now;
     },
     paint,
     { sleep, settle: all.map((l) => l.mix) },

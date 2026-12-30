@@ -307,12 +307,19 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     cued.push({ voice, origin, after });
   };
 
+  let heldAt = Number.NaN;
   const simulated = patch<object, O>(
     0,
     (_p, subject, setting) => {
       // A read at another time sees the world as it stands; see the README.
-      if (setting.timestamp === time()) fresh();
-      const handle = live?.handles.get((subject as Body<O, H>).key);
+      const key = (subject as Body<O, H>).key;
+      if (setting.timestamp === time()) {
+        fresh();
+        // The latest authored pose is already on screen, but the world applies it on its next step.
+        const held = setting.timestamp === heldAt ? authored.holding[key] : undefined;
+        if (held !== undefined) return held.now as Partial<O>;
+      }
+      const handle = live?.handles.get(key);
       if (live === undefined || handle === undefined) return {};
       const b = worlds.of(live).getRigidBody(handle);
       return { position: dims.position(b), rotation: dims.rotation(b) } as Partial<O>;
@@ -405,8 +412,15 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     const after = list[n];
     // With no frame after it, the seek is to the last frame, whose holds stand as they are.
     const held = frames.holdsAt(s.frame);
-    if (held !== undefined) authored.adopt(held.holds, held.at);
-    else if (after !== undefined) authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? at, at));
+    heldAt = Number.NaN;
+    if (held !== undefined) {
+      authored.adopt(held.holds, held.at);
+      heldAt = held.at;
+    } else if (after !== undefined) {
+      const before = Math.min(list[n - 1]?.at ?? at, at);
+      authored.adopt(after.holds, before);
+      heldAt = before;
+    }
     stale = m.seq !== readSeq;
     if (stale) read();
   });
@@ -540,6 +554,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   };
 
   const step = () => {
+    heldAt = Number.NaN;
     // Before the first sync there is no frame to read controls in, and a world cued then would catch
     // up from mix time 0 on its first step.
     if (closed || Number.isNaN(m.now)) return;
@@ -571,6 +586,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // The frame after logged the holds as they stood before the calls the tape has made again.
     const after = first === undefined ? undefined : frames.list[frames.list.indexOf(first) + 1];
     if (after !== undefined) authored.adopt(after.holds, at);
+    heldAt = at;
     if (history !== undefined) frames.hold(seq, at, authored.holding, m.timestamp);
     // Last, since a store's write can throw, which leaves only the paging for the next frame.
     frames.forgetBefore(at - keep(), store?.page);

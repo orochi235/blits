@@ -1,5 +1,6 @@
 import type { Channel } from '../../types.js';
-import { clearAbsent, overwrite, owned } from '../fold/blank.js';
+import { clearAbsent, overwrite, owned, writeField } from '../fold/blank.js';
+import { reusesHeld } from '../fold/channels.js';
 import type { Subject } from '../subject/subject.js';
 import type { Mixer } from './mixer.js';
 import { eachBall } from './signals/around.js';
@@ -53,15 +54,16 @@ export class HeldPoses {
     for (let i = 0; i < names.length; i++) {
       const v = pose[names[i] as string];
       const was = kept[i];
+      const channel = mix.channels[i] as Channel<unknown>;
       if (
         mix.reuses[i] &&
+        reusesHeld(channel) &&
         Array.isArray(v) &&
         Array.isArray(was) &&
         was.length === v.length &&
         overwrite(was, v, v.length)
       )
         continue;
-      const channel = mix.channels[i] as Channel<unknown>;
       kept[i] = v === undefined ? undefined : owned(channel, v);
     }
     head.heldEpoch = epoch;
@@ -128,7 +130,8 @@ export function copyHeld<I, O>(mix: Mixer<I, O>, kept: unknown[], out: O): O {
     const key = names[i] as string;
     const v = kept[i];
     if (v !== undefined) {
-      const held = mix.reuses[i] ? pose[key] : undefined;
+      const channel = mix.channels[i] as Channel<unknown>;
+      const held = mix.reuses[i] && reusesHeld(channel) ? pose[key] : undefined;
       if (
         !(
           mix.exclusive(pose, key, held) &&
@@ -136,8 +139,7 @@ export function copyHeld<I, O>(mix: Mixer<I, O>, kept: unknown[], out: O): O {
           overwrite(held, v as unknown[], held.length)
         )
       ) {
-        const channel = mix.channels[i] as Channel<unknown>;
-        pose[key] = owned(channel, v);
+        writeField(pose, key, owned(channel, v));
       }
       continue;
     }

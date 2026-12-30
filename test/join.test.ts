@@ -166,6 +166,23 @@ describe('joins', () => {
     expect(starts(m, 'c')).toEqual([100]);
   });
 
+  it.each([false, true])('uses the latest bound of a paused all (reverse: %s)', (reverse) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.rate = 0;
+    m.announce('ready');
+    m.announce('beat', { at: 500 });
+    m.announce('later', { at: 600 });
+    const members = [{ before: 'beat', by: 100 }, { with: 'later' }];
+    if (reverse) members.reverse();
+    const c = m.cue({
+      patch: hold(100),
+      anchor: { start: { any: [{ with: 'ready' }, { all: members }] } },
+    });
+    m.sync(10);
+    expect(c.state).toBe('live');
+  });
+
   it('refuses a join that waits on the voice itself', () => {
     const m = mix<Row, Pose>(K);
     expect(() =>
@@ -176,4 +193,22 @@ describe('joins', () => {
       }),
     ).toThrow(/waits on itself/);
   });
+});
+
+it.each([undefined, 's'])('captures anchor queries at cue time on score %s', (score) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const query = { name: 'intro' };
+  const direct = m.cue({ patch: hold(100), score, anchor: { start: { with: query } } });
+  const joined = m.cue({
+    patch: hold(100),
+    score,
+    anchor: { start: { all: [{ with: query }] } },
+  });
+  query.name = 'verse';
+  const later = m.cue({ patch: hold(100), score, anchor: { start: { with: query } } });
+  m.cue({ name: 'intro', patch: hold(100), score, start: 50 });
+  m.cue({ name: 'verse', patch: hold(100), score, start: 100 });
+  m.sync(75);
+  expect([direct.state, joined.state, later.state]).toEqual(['live', 'live', 'pending']);
 });

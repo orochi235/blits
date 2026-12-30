@@ -8,6 +8,70 @@ section here.
 
 ## Unreleased
 
+- Keep live plot channels and weights tied to the watched visit, including when other watchers move the mix or the host never probes the picked subject.
+
+- Discard hover outlines for subjects the selected mix has dropped.
+
+- Keep the active page hover when a different pointer exits, and restore the latest remaining pointer when needed.
+
+- Consume Escape when it cancels page picking so the key does not also dismiss a page dialog.
+
+- Omit untimed pre-sync reads from the time series.
+
+- Keep one-component custom channels on the same plot when older engines omit pull shapes.
+
+- Use engine-placed plan marks and keep canceled cues visible beside paged-out announcements. Older engines without the marks query show no plan marks.
+
+- Fit the outline within the bounds of thin subjects.
+
+- Keep page backdrop styles from dimming the page under panel outlines and circles.
+
+- Restore active overlays to the top layer when the page hides their popovers.
+
+- Preserve opening error handling when wire traffic is already in flight at subscription.
+
+- Report opening state through the optional second `Source.subscribe` callback argument, including deferred wire snapshots.
+
+- Release a wire listener when a buffered hello fails during connection setup.
+
+- Deliver wire renewals in order after queued state, including during opening callbacks.
+
+- Keep unfinished subscription snapshots silent when a label callback disposes the agent.
+
+- Plot numeric pose values nested in maps with string keys.
+
+- Preserve signed zero in values sent across the panel wire.
+
+- Fit wide lane names and compact emoji tick labels to the available plot space.
+
+- Start plan shading at the raw mix clock and leave room ahead during reverse playback.
+
+- Refresh the history duration in the mix notes when the host changes it.
+
+- Restore the floating panel after its host moves and end drags when it detaches.
+
+- Keep the floating window above fullscreen content and preserve its size across modal dialogs.
+
+- Let the clock button take back a hold request while its response is in flight.
+
+- Explain disabled clock controls and prevent grid edits while another debugger holds the clock.
+
+- Keep picks, clock controls, and pointer outlines aligned with the current page connection.
+
+- Clear stale voice weights when another panel joins between a pick and its voice reading.
+
+- Keep pick and circles controls in sync with outstanding commands across collapse and unmount.
+
+- Show overlapping trace names when traces move beneath a stationary pointer.
+
+- Keep custom top-bar controls clickable in floating panels.
+
+- Keep the color playhead from jumping backward as it leaves the newest swatch.
+
+- Keep the circles control within narrow sidebars.
+
+- Reveal the full subject label when hovering over a clipped subject button.
+
 - Plot watched reads at their own sample time and keep channels sampled at different times out of the same point.
 
 - Only offer held grid writes when the loaded blits release supports them.
@@ -18,6 +82,32 @@ section here.
   ahead of that state.
 
 ### Fixed
+
+- Restore the hold and playback rate when a wake callback rebuilds a mix during close.
+
+- Keep the subject and plot already selected on a rebuilt mix when restoring its hold.
+
+- Keep the last reached clock position available when scrubbing back between panel updates.
+
+- Complete a page pick on the current mix even if refreshing another subject’s label fails.
+
+- Preserve the current selection and hold when the target mix closes during labeling.
+
+- Release a held clock after a read even when its remaining mixes are unlisted.
+
+- Let an unselected mix be collected when its subjects refer back to it.
+
+- Drop outlines for subjects that leave the selected mix, falling back to another hovered row.
+
+- Finish publishing each pick, sample, snapshot and circle update before applying changes requested by app callbacks.
+
+- Omit subjects removed by a label callback and release subject IDs when the agent is disposed.
+
+- Keep a newer page-picking arm when it is claimed during a click.
+
+- Disable held grid editing on older blits releases when the hold cannot write the mix’s grid.
+
+- Draw bounded voices as circles only after the mix has two-dimensional positions.
 
 - Adjacent color-strip swatches meet without seams at fractional browser zoom.
 

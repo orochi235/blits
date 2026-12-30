@@ -169,7 +169,7 @@ export function startSlope(c: Curve): number {
     // A start at rest shrinks faster than the distance, and as fast again further out, where one
     // settling to a slope shrinks more slowly the nearer it is. Too small to tell near 0, it is told
     // from further out alone.
-    const far = c(1e-6) * Math.sign(v);
+    const far = Math.abs(c(1e-6));
     const rests =
       1e-3 * size > 2 * NOISE
         ? near < 0.99e-3 * size - NOISE && near * far <= 1.01 * size * size
@@ -202,7 +202,14 @@ export function valueBelow(c: Curve, u: number): number {
     const k = Math.round(u * n);
     if (k / n === u) return (k - 1 + (data[2] as number)) / (n + (data[3] as number));
   }
-  return c(u);
+  const value = c(u);
+  if (data === undefined && u > 0) {
+    const near = c(u - Math.min(u, 0.6 * Number.EPSILON * u || Number.MIN_VALUE));
+    const change = Math.abs(near - value);
+    if (change > NOISE && change >= 0.5 * Math.abs(c(u - Math.min(u, NEAREST)) - value))
+      return near;
+  }
+  return value;
 }
 
 /**
@@ -217,14 +224,7 @@ export function slopeAt(c: Curve | null, u: number, back = false): number {
   if (c === null || data?.[0] === CURVES.straight) return 1;
   if (data?.[0] === CURVES.steps) return 0;
   if (data?.[0] === CURVES.points) return pointsSlope(data, u, u >= 1 || (back && u > 0));
-  if (data === undefined) {
-    if (u <= 0 && c(0) === 0) {
-      const start = startSlope(c);
-      if (start !== 0 && Number.isFinite(start)) return start;
-      if (start === 0) return resting(c(NEAREST));
-    }
-    return sideSlope(c, u, back);
-  }
+  if (data === undefined) return sideSlope(c, u, back);
   return bezierSlope(c, data, u, back);
 }
 
@@ -264,6 +264,14 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
   if ((way > 0 ? 1 - u : u) < NEAREST) way = -way;
   const room = way > 0 ? 1 - u : u;
   const start = c(u);
+  const beside = u + way * Math.min(NEAREST, room);
+  const near = (c(beside) - start) / (beside - u);
+  if (u === 0 && start === 0 && near !== 0) {
+    const initial = startSlope(c);
+    if (Number.isFinite(initial)) return initial === 0 ? resting(near) : initial;
+  }
+  const rounding = Number.EPSILON * Math.max(1, Math.abs(start));
+  const noise = NOISE * Math.max(1, Math.abs(start));
   let whole = Number.NaN;
   let last = Number.NaN;
   let change = 0;
@@ -280,7 +288,7 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
     if (first === 0 && second === 0) {
       // Too near to read a curve resting here at a value its change is lost beside, though it shows
       // further out.
-      const lost = span <= 1.5e-8 && Math.abs(change) * 1e-4 < Number.EPSILON * Math.abs(start);
+      const lost = shrinks && ratio > 0 && Math.abs(change) * ratio * 0.01 <= noise;
       return lost ? resting(change * way) + 0 : 0;
     }
     const slope = (3 * first - second) / 2;
@@ -288,12 +296,15 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
       first !== 0 &&
       second !== 0 &&
       (slope * first > 0 || slope * second > 0) &&
-      Math.abs(first - second) <= 0.01 * (1 + Math.abs(first))
+      (near !== 0 ||
+        (Math.abs(slope * (beside - u)) <= noise && Math.abs(end - start) > rounding)) &&
+      Math.abs(near - slope) <= 0.01 * Math.abs(slope) + noise / Math.abs(beside - u) &&
+      Math.abs(first - second) <= 0.01 * Math.abs(first) + noise / Math.abs(mid - u)
     )
       return slope;
     const over = (end - start) / (far - u);
     if (Number.isNaN(whole)) whole = over;
-    else {
+    else if (Math.abs(end - start) > noise) {
       const now = over / last;
       shrinks &&= now > 0 && now < 0.99 && (ratio === 0 || now <= 1.01 * ratio);
       if (ratio === 0) ratio = now;
@@ -301,7 +312,7 @@ function sideSlope(c: Curve, u: number, back: boolean): number {
     last = over;
     change = end - start;
     if (span > NEAREST * 1.5) continue;
-    if (first === 0 && !(shrinks && start !== 0)) return 0;
+    if (first === 0 && !(shrinks && ratio > 0 && Math.abs(change) <= noise)) return 0;
     // A vertical curve never agrees either, but goes on rising past the first reading.
     if (Math.abs(second) <= 0.01 * Math.abs(first)) return second + 0;
     return shrinks ? resting(whole) : whole;
@@ -430,12 +441,19 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [CURVES.points, CURVE_WIDTH, n, 0, 0, ...points]);
   piecewise.set(made, xs);
-  if (ys[n - 1] === 1) {
-    let first = n - 1;
-    while (first > 0 && ys[first - 1] === 1) first--;
-    if (first < n - 1 || xs[first] === xs[first - 1] || xs[n - 1] === 1)
-      plateaus.set(made, xs[first] as number);
+  // Walk the same intervals as the evaluator, including continuations and excluding jumps
+  // at the forced end of the tween.
+  let first = 1;
+  for (let i = n - 1; i >= -1; i--) {
+    const lo = i < 0 ? 0 : Math.max(0, xs[i] as number);
+    const hi = i === n - 1 ? 1 : Math.min(1, xs[i + 1] as number);
+    if (lo >= hi) continue;
+    const a = Math.min(Math.max(i, 0), n - 2);
+    const flat = xs[a] === xs[a + 1] ? ys[i < 0 ? a : a + 1] === 1 : ys[a] === 1 && ys[a + 1] === 1;
+    if (!flat) break;
+    first = lo;
   }
+  if (first < 1) plateaus.set(made, first);
   const initial = made(0);
   starts.set(
     made,

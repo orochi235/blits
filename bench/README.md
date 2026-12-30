@@ -44,6 +44,11 @@ the machine being used.
   sides in a `--kind build` job and runs them interleaved; `bench/places.mjs` times building a
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
+- `bench/placement.mjs <N> <repeats> <shape>...` times cueing N voices in the shapes that reach the placement cycle
+  check, under `LINEAGE_BENCH`. Walking every loop for every cue took 88 ms for 100 cues into a queue beside one
+  follower, against 3.1.1's 3.9 (2026-12-29, `runs/2026-12-29-placement-before.txt`). Skipping the walk where nothing
+  leads back to the cue takes 4.5 against 3.2, and a chain of anchored starts 11.2 against 17.9
+  (`runs/2026-12-29-placement-shortcut.txt`).
 - `bench/owned.mjs [form...]` times stepped voices under two owners, where a frame looks up when a
   clock reached a start or an end (`meet`, `ends`, `turns`, `written`, and `still` for comparison). Run it with
   `AB_BENCH=bench/owned.mjs bench/ab.sh`. Moving every inverse of a clock into `time/map.ts` (2026-12-17,

@@ -1,4 +1,5 @@
 import type { Anchor, MarkName, Placement, Query, VoiceSpec } from '../../types.js';
+import { type CueLayer, cueLayer } from './cue-layer.js';
 
 /**
  * An anchor as the engine reads it, its form told once, where the host gave it. `shift` is how far
@@ -26,6 +27,26 @@ export type Cued<I, O> = Omit<VoiceSpec<I, O>, 'anchor' | 'earliest'> & {
 
 const FORMS = ['of', 'after', 'with', 'before', 'all', 'any'] as const;
 const SIDES = ['start', 'in', 'out', 'end'] as const;
+
+/** The public fields of a query, each read by name so one a prototype getter gives is copied too. */
+export function copyQuery(query: string | Query): string | Query {
+  if (typeof query === 'string') return query;
+  const { score, name, tag, writes, resolver } = query;
+  return {
+    ...(score === undefined ? {} : { score }),
+    ...(name === undefined ? {} : { name }),
+    ...(tag === undefined ? {} : { tag }),
+    ...(writes === undefined ? {} : { writes }),
+    ...(resolver === undefined ? {} : { resolver }),
+  };
+}
+
+/** A query's copy for the engine, with the cue layer it is private to. */
+function captured(query: string | Query): string | Query {
+  const copy = copyQuery(query);
+  const layer = typeof query === 'string' ? undefined : (query as Query & CueLayer)[cueLayer];
+  return layer === undefined ? copy : Object.assign(copy, { [cueLayer]: layer });
+}
 
 /**
  * Reads the form of an anchor the host gave as `side`, and refuses one that has none, has two, sets a
@@ -67,7 +88,7 @@ export function readAnchor(a: Anchor, side: string): Target {
     throw new RangeError(`blits: a placement's ${side} is offset by a finite ms, not ${by}`);
   return {
     form,
-    query: a[form] as string | Query,
+    query: captured(a[form] as string | Query),
     mark: form === 'of' ? (mark as MarkName) : form === 'after' ? 'end' : 'start',
     by,
     shift: form === 'before' ? -(by ?? 0) : (by ?? 0),
@@ -87,11 +108,48 @@ export function anchorOf(t: Target): Anchor {
     return { [t.form]: t.members.map(anchorOf) } as unknown as Anchor;
   const { form, by } = t;
   return {
-    [form]: t.query,
+    [form]: captured(t.query),
     ...(form === 'of' && { mark: t.mark }),
     ...(by !== undefined && { by }),
   } as unknown as Anchor;
 }
+
+/** Public fields a voice spec may supply through non-enumerable properties. */
+const VOICE_FIELDS = [
+  'patch',
+  'as',
+  'target',
+  'subjects',
+  'start',
+  'rate',
+  'seek',
+  'stepMs',
+  'catchUp',
+  'loop',
+  'remap',
+  'stagger',
+  'freeze',
+  'weight',
+  'axes',
+  'within',
+  'fade',
+  'role',
+  'from',
+  'tags',
+  'replaces',
+  'track',
+  'name',
+  'score',
+  'hits',
+  'marks',
+  'owner',
+  'faster',
+  'slower',
+  'overlap',
+  'ballast',
+  'priority',
+  'rank',
+] as const satisfies readonly (keyof VoiceSpec<unknown, unknown>)[];
 
 /**
  * Reads what a spec's host gave it: the anchors of its placement and its `earliest`, refusing two
@@ -102,7 +160,6 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
   const { anchor, earliest } = given;
   if (given.subjects !== undefined && given.target !== undefined)
     throw new Error('blits: a voice takes target or subjects, not both');
-  if (anchor === undefined && earliest === undefined) return given as Cued<I, O>;
   let placed: Placed | undefined;
   if (anchor !== undefined) {
     if (anchor.start !== undefined && anchor.in !== undefined)
@@ -119,9 +176,15 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
       (placed as Record<string, unknown>)[side] = readTime(a, side);
     }
   }
-  return {
+  const spec: Cued<I, O> = {
     ...given,
     anchor: placed,
     earliest: earliest === undefined ? undefined : readTime(earliest, 'earliest'),
   };
+  for (const key of VOICE_FIELDS) {
+    if (Object.hasOwn(spec, key)) continue;
+    const value = given[key];
+    if (value !== undefined) Reflect.set(spec, key, value);
+  }
+  return spec;
 }

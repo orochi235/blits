@@ -2,8 +2,8 @@
  "area": "site.src.live.guides.physics",
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
+  "site/src/live/guides/debugging.ts",
   "site/src/live/guides/frame-loop-grid.ts",
-  "site/src/live/guides/in-order.ts",
   "site/src/live/guides/patch-library.ts",
   "site/src/live/guides/physics-spots.ts",
   "site/src/live/guides/physics.ts",
@@ -42,6 +42,90 @@
    "at": "2026-12-20T01:28:38.868Z",
    "matcher": "gpt-6.2-sol",
    "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.281128,
+   "minutes": 1.59195,
+   "at": "2026-12-27T06:01:40.950Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.345844,
+   "minutes": 2.1571666666666665,
+   "at": "2026-12-27T06:03:55.014Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.39146119999999995,
+   "minutes": 2.441966666666667,
+   "at": "2026-12-27T06:06:25.497Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3628888,
+   "minutes": 2.3914333333333335,
+   "at": "2026-12-27T06:08:53.916Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3784819,
+   "minutes": 2.5348,
+   "at": "2026-12-27T06:11:30.072Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.43179999999999996,
+   "minutes": 2.690933333333333,
+   "at": "2026-12-27T06:14:14.819Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.321771,
+   "minutes": 1.8274166666666667,
+   "at": "2026-12-27T06:16:08.690Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -344,6 +428,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D14"
    }
   },
   {
@@ -372,6 +460,10 @@
       9
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D15"
    }
   },
   {
@@ -401,6 +493,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D16"
    }
   },
   {
@@ -830,6 +926,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D169"
    }
   },
   {
@@ -851,6 +951,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D170"
    }
   },
   {
@@ -870,6 +974,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D171"
    }
   },
   {
@@ -899,7 +1007,7 @@
    "id": "D29",
    "claim": "Physics skips the demo's focus-loss settle",
    "where": "site/src/live/guides/physics.ts:167 (demo setup)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Change window focus while a gust or tidy transition is in progress → the demo stops at once. The repository requires the mix to settle over 400 ms before stopping on focus loss.",
    "size": "design",
    "cause": "settle disabled to keep gain from affecting the simulation",
@@ -908,15 +1016,20 @@
    "sightings": [
     1,
     2,
-    3
+    3,
+    4
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3
+     3,
+     4
     ]
-   }
+   },
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ]
   },
   {
    "id": "D30",
@@ -973,12 +1086,21 @@
    "confidence": "sure",
    "firstOccasion": 2,
    "sightings": [
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4
     ]
+   },
+   "fix": [
+    "site/src/live/guides/patch-library.ts"
+   ],
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D172"
    }
   },
   {
@@ -998,6 +1120,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D173"
    }
   },
   {
@@ -1058,6 +1184,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D28"
    }
   },
   {
@@ -1080,6 +1210,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D29"
    }
   },
   {
@@ -1090,13 +1224,20 @@
    "scenario": "Pause the demo and seek a lane in the panel. The loop calls paint, which draws the sought pose without updating the counter's last-drawn baseline. That pose never enters the readout when drawn, and the next sync can credit a pose change that already appeared during the seek. CLAUDE.md also requires probes to live on the drawing side of the frame boundary.",
    "fix": [
     "site/src/live/loop.ts",
-    "site/src/live/demo.ts"
+    "site/src/live/demo.ts",
+    "site/src/live/guides/frame-loop-grid.ts"
    ],
    "size": "design",
    "cause": "separate sampling path bypasses paint-only frames",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "site.src.live.guides.frame-loop-grid",
     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
@@ -1104,6 +1245,11 @@
     "sightings": [
      3
     ]
+   },
+   "firstOccasion": 4,
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D30"
    }
   },
   {
@@ -1216,13 +1362,19 @@
    "id": "D43",
    "claim": "Teardown overwrites connectivity changes made after the demo's last toggle",
    "where": "site/src/live/guides/status-lights.ts:135 (client teardown in demo setup)",
-   "severity": "low",
+   "severity": "medium",
    "scenario": "Use Offline once, then let another consumer set the shared online manager to offline while the browser is online → stopping this demo forces the manager online and can resume that consumer's paused fetches. Teardown should leave the later connectivity decision in effect.",
    "size": "design",
    "cause": "sticky override flag with unconditional browser-state reset",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
    "carried": {
     "area": "site.src.live.guides.status-lights",
     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
@@ -1230,7 +1382,8 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 5
   },
   {
    "id": "D44",
@@ -1598,6 +1751,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D174"
    }
   },
   {
@@ -1632,6 +1789,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D175"
    }
   },
   {
@@ -1669,6 +1830,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D176"
    }
   },
   {
@@ -1695,6 +1860,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D177"
    }
   },
   {
@@ -1721,6 +1890,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D17"
    }
   },
   {
@@ -1750,6 +1923,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D18"
    }
   },
   {
@@ -1783,6 +1960,10 @@
       11
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D19"
    }
   },
   {
@@ -1813,6 +1994,10 @@
       9
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D20"
    }
   },
   {
@@ -1842,6 +2027,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D21"
    }
   },
   {
@@ -1868,6 +2057,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D22"
    }
   },
   {
@@ -1897,6 +2090,10 @@
       10
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D23"
    }
   },
   {
@@ -1923,6 +2120,2034 @@
       11
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The panel button can keep offering to open an already mounted panel",
+   "where": "site/src/live/guides/debugging.ts:141 (demo setup)",
+   "severity": "low",
+   "scenario": "Load with the panel enabled on a slow connection. If its async import finishes after the one-second check, the button stays enabled and says Open the debug panel until clicked. The panel is already present and the button should show that as soon as it mounts.",
+   "size": "function",
+   "cause": "a single timeout samples an asynchronous mount",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D106",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+       "id": "D1",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.react-stage",
+        "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+        "id": "D25",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.physics",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D2",
+         "sightings": [
+          1,
+          2
+         ],
+         "from": {
+          "area": "site.src.live.guides.patch-library",
+          "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+          "id": "D2",
+          "sightings": [
+           1,
+           2
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The debugging readout clips its weight column on narrow screens.",
+   "where": "site/src/live/guides/debugging.ts:154 (demo frame)",
+   "severity": "medium",
+   "scenario": "Open the guide on a 320 px phone and select a lamp. The fixed-width monospace readout puts the weight column beyond the stage's clipped edge, and the stage has no horizontal scrolling. The selected lamp's weights should remain readable.",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "size": "line",
+   "cause": "unwrapped readout inside an overflow-hidden stage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D107",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.react-stage",
+        "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+        "id": "D26",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.physics",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D22",
+         "sightings": [
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Stopping the debugging demo leaves its lamps and controls in the root",
+   "where": "site/src/live/guides/debugging.ts:59 (demo setup)",
+   "severity": "low",
+   "scenario": "Use the shared live-demo runner contract to mount, stop, and mount again in the same root. The first set of lamps and controls stays visible with its listeners disconnected, and another set is appended. Register removal of the wrapper with the other teardown callbacks.",
+   "size": "line",
+   "cause": "missing wrapper teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D108",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.react-stage",
+        "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+        "id": "D29",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A panel seek while paused leaves the debugging guide's lamps and readout stale",
+   "where": "site/src/live/guides/debugging.ts:146 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let a hop or idle animation play, press the demo's Pause, and then scrub to an earlier pose in the debug panel. The mix seeks, but the paused demo loop has no frame scheduled and the guide has no seek-triggered paint. The lamps, voice rows, and idle button should reflect the sought state while the demo stays paused.",
+   "size": "function",
+   "cause": "painting only from the playback loop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D109",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.react-stage",
+        "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+        "id": "D30",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The voice readout can omit a newly queued Hop throughout its pending phase",
+   "where": "site/src/live/guides/debugging.ts:160 (paint)",
+   "severity": "low",
+   "scenario": "With both idle voices running, press Hop four times within 400 ms. The readout switches from five detailed rows to four and a summary. The last two hops are hidden, so the fourth press never shows the newly cued voice as pending. Keep a detailed row for the newest hop so repeated presses still demonstrate the pending state.",
+   "size": "function",
+   "cause": "capped cue-order display drops the newest voices",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/debugging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D18",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The debugging demo never recognizes the mounted panel",
+   "where": "site/src/live/guides/debugging.ts:129 (panelOn)",
+   "severity": "medium",
+   "scenario": "Open the panel using the demo button. The reload enables the panel, whose mount appends the host directly to document.documentElement. The demo searches and observes direct children of document.body, so it still offers “Open the debug panel” and another click reloads the page. It should show “The debug panel is on” and disable the button.",
+   "size": "function",
+   "cause": "wrong panel host parent",
+   "confidence": "sure",
+   "recurs": "D14",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D19",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "The lamp controls can change the held pose without recording the change",
+   "where": "site/src/live/guides/debugging.ts:108 (Hop handler and idleButton handler)",
+   "severity": "medium",
+   "scenario": "Stop idle with the panel released, let it finish, then hold the mix in the panel and seek back before that stop. Press Hop or Stop idle in the demo. The handlers call cue or fade directly while the old stop still lies ahead, so the hold mutes their tape records. An idle fade can appear in the lamps and readout but disappear on a reseek, and a hop can be lost on a reseek. These actions should be recorded from the position where the panel gives the mix back, or the controls should be unavailable during the hold.",
+   "size": "function",
+   "cause": "direct voice mutations bypass hold deferral",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/debugging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D20",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Frame updates rewrite the debugging readout and clear any text selection in it",
+   "where": "site/src/live/guides/debugging.ts:171 (paint)",
+   "severity": "low",
+   "scenario": "With the lamps idling, select a voice row to copy it. The next animation frame replaces the text node and collapses the selection, even on frames where the text is identical. The focusable readout should let readers select and copy its diagnostics while the demo runs.",
+   "fix": [
+    "site/src/live/guides/debugging.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional replacement of the readout text node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.debugging",
+    "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+    "id": "D21",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "The frame-loop comparison changes its two clocks at different timestamps, so the compared lanes can drift apart",
+   "where": "site/src/live/guides/frame-loop-grid.ts:58 (demo setup and rate input)",
+   "severity": "medium",
+   "scenario": "move the rate slider between capped ticks → the raw and gridded lanes apply the new rate from the last display frame, while the capped lane applies it from its older sync timestamp. That changes the phase offset even after both clocks are running at the same rate. The lanes should share elapsed mix time, as required by CLAUDE.md, and differ in when they display a pose.",
+   "fix": [
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "design",
+   "cause": "separately advanced mix clocks",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     4,
+     7,
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D31"
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "The capped lane still does drawing work at the display frame rate instead of at its capped rate",
+   "where": "site/src/live/guides/frame-loop-grid.ts:117 (count and paint)",
+   "severity": "medium",
+   "scenario": "run the comparison at rate 1 on a 60 Hz screen → the ticker skips most capped syncs, but the outer frame still probes the capped bar in count, probes it again in paint and assigns its CSS position on every display frame. The guide describes the cap as a way to skip this work between capped updates.",
+   "fix": [
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "function",
+   "cause": "rendering independent of ticker callbacks",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D32"
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A Fetch on the same query can be swallowed by a request parked in the recorded future",
+   "where": "site/src/live/guides/status-lights.ts:74 (fetchIt)",
+   "severity": "medium",
+   "scenario": "fetch builds after the first builds request completed, hold the mix before the refetch completes, then seek to a frame before the refetch. The row shows success and idle. Press Fetch builds at that point → QueryClient deduplicates against the existing in-flight builds request, whose reply voice is parked in the future. The button creates no new cue and leaves the row idle, although Fetch for an idle row should start a request from its present state. Branch cleanup runs only after a cue has been made or when a reply is done.",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "size": "function",
+   "cause": "live query deduplication against a parked reply",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The grid readout can credit a seek as a playback pose at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:117 (count)",
+   "severity": "low",
+   "scenario": "Stop the raw lane at rate 0, seek its transport back to a different pose in the panel, and let the panel resume at a time where the recorded rate is still 0. The seek paint shows the new pose without updating the last sampled x. When the next sync runs at the same mix time, count credits that already-drawn pose as a new playback pose for a second, even though the lane stayed still throughout playback.",
+   "size": "function",
+   "cause": "seek paints leave the playback comparison baseline stale",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D33"
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Fault changes made behind a panel hold disappear on the next seek",
+   "where": "site/src/live/guides/patch-library.ts:184 (fault toggle handler)",
+   "severity": "medium",
+   "scenario": "Turn on a fault, hold the lamps in the panel and seek to before that click. Turn on a different fault while held. The button and checker show the new selection, but the fade and cue behind recorded calls are unrecorded. Seek away and back and the new fault vanishes. The toggle should either be disabled for that hold or make a recorded change.",
+   "size": "function",
+   "cause": "fault controls accept edits behind a debugger hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D178"
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The physics keyboard control sends a gust on Space release without a press",
+   "where": "site/src/live/guides/physics.ts:132 (canvas keyup handler)",
+   "severity": "low",
+   "scenario": "Hold Space with focus elsewhere, move focus to the canvas using Tab, then release Space. The canvas sends a gust despite never receiving the Space press. A Space activation should require a press on the focused canvas.",
+   "size": "function",
+   "cause": "Space release is accepted without tracking activation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Physics controls accept changes that the panel cannot replay",
+   "where": "site/src/live/guides/physics.ts:118 (Tidy click handler)",
+   "severity": "medium",
+   "scenario": "Tidy, let go, hold the physics mix in the panel and seek back between those actions. Press Let go again, or click the canvas to cue a gust. The handler changes the held mix while the panel suppresses tape writes behind its recorded future. The next seek restores the old tape with none of those new actions. The controls should guard such edits so that a visible action can be replayed as the guide promises.",
+   "size": "function",
+   "cause": "physics controls accept edits behind a debugger hold",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A rewind combines the current lamp positions with the recorded pointer, so the glow after a layout change does not match what was recorded",
+   "where": "site/src/live/guides/patch-library.ts:119 (measure)",
+   "severity": "medium",
+   "scenario": "Move the pointer over an outer lamp on a wide viewport, narrow the viewport enough to change lamp spacing, then seek back in the panel to the hover. The mix records the host pointer, but measure overwrites each subject's x and y in place. The near patch combines the recorded pointer with the new spacing, so the old hover can light a different lamp.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/glow.ts"
+   ],
+   "size": "design",
+   "cause": "patch inputs split between recorded host fields and mutable subjects",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D179"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Once the two clocks' rates have split, the rate slider cannot apply its displayed rate to both of them",
+   "where": "site/src/live/guides/frame-loop-grid.ts:111 (rate input handler)",
+   "severity": "low",
+   "scenario": "Run both clocks at rate 1, set the slider to 0, then use the panel to seek just the capped mix to before the rate change. Raw and grid stay at 0 and the capped mix restores rate 1. The slider shows 0. Clicking its zero end or pressing Home on it leaves the input value unchanged and fires no input event, so the capped lane keeps its separate rate. Applying 0 to both requires moving through another rate first.",
+   "size": "function",
+   "cause": "a single range thumb represents only the first clock's rate",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Let go can briefly draw the boxes behind their tidy poses",
+   "where": "site/src/live/guides/physics.ts:110 (letGo)",
+   "severity": "low",
+   "scenario": "Click Let go partway through a Tidy move. The last simulation step has applied the prior frame's authored holds. The click immediately removes the authored poses, restores the simulated weights, and triggers a paint before another step. That paint reads the older poses from Rapier, so moving boxes can jump back before the next simulation step applies the latest holds.",
+   "fix": [
+    "packages/rapier/src/physics.ts"
+   ],
+   "size": "design",
+   "cause": "input paint exposes the world before the next step applies the last authored pose",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Starting a new history branch can leave a completed query's light pulsing forever",
+   "where": "site/src/live/guides/status-lights.ts:91 (send)",
+   "severity": "medium",
+   "scenario": "Let the initial jobs reply complete and seek back to roughly 1 second, when jobs was still fetching. On that earlier frame, start a fresh inbox fetch to branch, then resume. The jobs status and busy voice were restored, but its recorded success is off the new branch and the original QueryClient request was already resolved. Playing the restored jobs reply calls send again, where finish finds no pending entry and returns false. Jobs stays pending and fetching after its reply time, with its busy pulse running until someone fetches jobs again.",
+   "size": "design",
+   "cause": "tape restores reply voices but the server closures are single-use",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A layout shift can leave the pointer glow centered on the old spot",
+   "where": "site/src/live/guides/patch-library.ts:113 (measure)",
+   "severity": "low",
+   "scenario": "Keep the pointer inside the lamp stage while content above the stage changes height and moves it down without scrolling or resizing it. The stage and bulbs keep the same sizes, so their ResizeObserver does not call measure. The pointer stays inside, so there is no pointerleave either. The near patch continues using the old local pointer position until another measured event, though the lamps have moved under the pointer.",
+   "size": "design",
+   "cause": "size and input notifications do not cover position-only layout changes",
+   "confidence": "sure",
+   "recurs": "D33",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.three",
+    "id": "D180"
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Fetch can start a live request whose reply is lost during a panel scrub",
+   "where": "site/src/live/guides/status-lights.ts:129 (Fetch click handler and fetchIt)",
+   "severity": "medium",
+   "scenario": "Let the initial requests finish, hold the mix in the panel, and seek back behind a recorded status change. Click Fetch for one of the completed queries. The real QueryClient starts the request, but the held tape does not record the reply cue. Seeking again can discard that cue and the demo cancels the now-orphaned request. Fetch should initiate work only when its reply can survive playback, or defer the whole request until it can.",
+   "size": "function",
+   "cause": "live fetch starts while its reply cue is excluded from the tape",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "The debugging readout undercounts hidden voices",
+   "where": "site/src/live/guides/debugging.ts:177 (paint)",
+   "severity": "low",
+   "scenario": "With two idle voices and four overlapping hops, the five rows hold the first three voices, an omission line, and the newest voice. Two voices are hidden, but the omission line says “and 1 more”.",
+   "size": "line",
+   "cause": "the omission row is counted as a visible voice",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Focus settling bypasses the capped lane's frame cap",
+   "where": "site/src/live/guides/frame-loop-grid.ts:153 (demo frame setup)",
+   "severity": "low",
+   "scenario": "Return focus to the page while the capped bar is away from the start. The common loop raises the capped mix's gain before each display frame. Gain affects the next probe immediately, so the capped bar draws new positions on frames its 12 Hz ticker skipped. The readout correctly counts those positions and can show the capped lane running at the display refresh rate during the gain ramp.",
+   "size": "function",
+   "cause": "capped rendering probes gain changes on every display frame",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.in-order",
+    "id": "D35"
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Scrubbing back exposes expired history on the next drag",
+   "where": "site/src/live/guides/scrubbing.ts:88 (frame callback)",
+   "severity": "high",
+   "scenario": "Drag the slider all the way left shortly after loading. It offers 0, but the mix was born at its first animation frame's positive timestamp, so seek throws. After playing for over ten seconds, a backward seek and release can also move the left edge below the transport's already advanced history floor. The slider should start at the oldest retained time.",
+   "size": "function",
+   "cause": "lower bound is computed from the rewound playhead instead of the retained history floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D1",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D10",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D1",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D37",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D1",
+          "sightings": [],
+          "from": {
+           "area": "site.src.live.guides.physics",
+           "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+           "id": "D4",
+           "sightings": [
+            1,
+            2
+           ],
+           "from": {
+            "area": "site.src.live.guides.patch-library",
+            "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+            "id": "D4",
+            "sightings": [
+             1,
+             2,
+             3
+            ]
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "The scrubber offers times before the mix was created.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "high",
+   "scenario": "Load the guide or click Run again after the page has been open for 30 seconds, then drag left → the slider offers about ten seconds of timestamps although the mix was born on the first new frame. Selecting an earlier timestamp makes seek throw and the input handler has already set held, suspending sync until change.",
+   "size": "function",
+   "cause": "slider minimum ignores the mix history horizon",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D2",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D38",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D2",
+          "sightings": [],
+          "from": {
+           "area": "site.src.live.guides.physics",
+           "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+           "id": "D19",
+           "sightings": [
+            1,
+            2,
+            3
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "Keyboard scrubbing snaps back to the live edge between keystrokes",
+   "where": "site/src/live/guides/scrubbing.ts:80 (seek and release handlers)",
+   "severity": "medium",
+   "scenario": "Focus the range after several seconds of playback and press Left twice, with a frame between presses. Each keyboard adjustment emits input and change, so the next frame resets the thumb to the maximum. The second press starts at the live edge again instead of moving farther back from the first target. Holding Left likewise repeatedly seeks near the edge instead of traversing the range.",
+   "size": "function",
+   "cause": "Every range change resumes playback and the next frame resets the keyboard's starting value.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D3",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D39",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D3",
+          "sightings": [
+           1,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Scrubbing a paused demo moves the mix without updating the dots",
+   "where": "site/src/live/guides/scrubbing.ts:85 (frame callback)",
+   "severity": "medium",
+   "scenario": "Let the demo build history, click the stage Pause button, then move the still-enabled scrubber to a time when a dot was hopping. The input handler seeks the mix, but the dots, ghosts, and readout stay at the old frame until Play. A seek should display the selected pose even while the stage is paused.",
+   "size": "function",
+   "cause": "Drawing runs exclusively in the stage loop, which stops on Pause.",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/redraw.ts",
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D4",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D4",
+        "sightings": [
+         1,
+         2
+        ],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D40",
+         "sightings": [
+          1,
+          2,
+          3
+         ],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D4",
+          "sightings": [
+           1,
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Stopping the demo leaves its controls on a reused root",
+   "where": "site/src/live/guides/scrubbing.ts:57 (demo setup)",
+   "severity": "low",
+   "scenario": "Call the exported runner on a root, call its returned stop function, then run it again on the same root. The original seven dot buttons and slider remain visible but inert next to the new controls. The runner's teardown contract says it clears what it built. The site's Live wrapper clears its own root and masks the problem there.",
+   "size": "line",
+   "cause": "The appended wrapper has no registered teardown.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D5",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D41",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D5",
+          "sightings": [
+           1,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A hop clicked before the first frame can expire before it appears",
+   "where": "site/src/live/guides/scrubbing.ts:64 (dot click handler)",
+   "severity": "low",
+   "scenario": "Mount the demo more than 600 ms after navigation and activate a dot before its first animation frame, for example when a client activates the button immediately after mounting. The mix cues the 600 ms hop at time zero. The first sync uses the current frame timestamp, already past the hop's end, so the click produces no visible hop.",
+   "size": "line",
+   "cause": "Dot controls can cue a one-shot voice before the initial sync.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D15",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D6",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D42",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D6",
+          "sightings": [
+           1
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "An interrupted drag can leave playback held after focus returns",
+   "where": "site/src/live/guides/scrubbing.ts:82 (scrubber release listeners)",
+   "severity": "low",
+   "scenario": "Start dragging the slider and switch to another application before releasing the button. If the browser loses the gesture without delivering a change or pointercancel to the input, returning to the page restarts the frame loop but leaves held true. The mix stays at the selected time until another scrub is committed. Losing focus should end the interrupted interaction so playback can resume when the page regains focus.",
+   "size": "line",
+   "cause": "Focus loss has no release handler for an outstanding scrub.",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D7",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D43",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D7",
+          "sightings": [
+           1
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Releasing the scrubber at its starting value can leave playback held.",
+   "where": "site/src/live/guides/scrubbing.ts:80 (scrubber listener registration)",
+   "severity": "medium",
+   "scenario": "Drag the thumb left from the live endpoint, drag it all the way back, then release normally → a range control that commits only when the final value differs from its starting value sends input during the drag but no change on release. A normal release sends no pointercancel, so held remains true and the mix stops syncing until another interaction clears it. Playback should resume at the endpoint.",
+   "size": "function",
+   "cause": "the drag lifecycle relies on a committed value change to detect normal release",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D8",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D44",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D8",
+          "sightings": [
+           2
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Keyboard scrubbing cannot advance through recorded hops.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Focus the range, press Home or ArrowLeft to seek back, wait a frame, then press ArrowRight or End to move forward through the recorded hops → the first keystroke commits immediately and the next frame replaces both the range value and its maximum with the rewound playhead. The thumb is back at its maximum, so the forward key cannot seek into the recorded interval a pointer user can traverse in one drag.",
+   "size": "function",
+   "cause": "each keyboard commit ends the scrub and collapses the forward range on the next frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D18",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D9",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+         "id": "D45",
+         "sightings": [
+          2
+         ],
+         "from": {
+          "area": "site.src.live.guides.scrubbing",
+          "commit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+          "id": "D9",
+          "sightings": [
+           2
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "The recorded window keeps moving while the scrubber thumb is held.",
+   "where": "site/src/live/guides/scrubbing.ts:100 (scrubber pointerdown handler)",
+   "severity": "low",
+   "scenario": "Grab the thumb at the live edge and hold it motionless before dragging back. Grabbing the thumb at its current value does not fire input, so the mix continues syncing and the ten-second window slides forward until the first movement. Holding long enough can drop the hop visible when the thumb was grabbed. The guide says syncing stops while the thumb is held.",
+   "size": "function",
+   "cause": "pause waits for a value change instead of pointerdown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D28",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D19",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A paused debug-panel seek leaves the scrubbing guide's dots and controls stale.",
+   "where": "site/src/live/guides/scrubbing.ts:116 (demo frame registration)",
+   "severity": "medium",
+   "scenario": "Click the stage's Pause button and seek with the debug panel after making a dot hop. The frame loop is stopped and the only immediate redraw path handles the guide's own slider input, leaving the dots, ghosts, slider and time label at the previous frame. They should show the new mix time and pose as soon as the panel seeks.",
+   "size": "function",
+   "cause": "external seeks have no redraw listener",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.redraw",
+       "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+       "id": "D29",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+        "id": "D20",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "Releasing the scrubber while the demo is paused hides the recorded future",
+   "where": "site/src/live/guides/scrubbing.ts:77 (timeline released callback)",
+   "severity": "medium",
+   "scenario": "Click a dot, let its hop finish, then pause the demo with the stage control. Drag the scrubber to before the hop and release. The release assigns the sought time to latest and the next paint makes that time the slider maximum and labels it live. The stage remains paused and the tape still contains the hop, but a second drag cannot reach it.",
+   "size": "function",
+   "cause": "resetting the recorded high-water mark on release",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D14",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "Clicking a dot during a panel hold can hide history before the cue runs",
+   "where": "site/src/live/guides/scrubbing.ts:73 (dot click handler)",
+   "severity": "medium",
+   "scenario": "Let the guide play past its initial bob cue without clicking a dot, then use the debug panel to hold and rewind to an earlier pose after that cue. Click a dot in the guide. The panel queues the new cue until it frees the hold. There are no future tape calls at the rewound position, so the click handler immediately resets latest and removes the recorded interval from the slider even though the pending cue has not changed it.",
+   "size": "function",
+   "cause": "using absence of future calls as proof of a completed branch",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/debugging.ts",
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.debugging",
+     "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3,
+      5
+     ],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D15",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "A committed range adjustment can leave either guide paused indefinitely",
+   "where": "site/src/live/guides/scrubbing.ts:78 (demo)",
+   "severity": "low",
+   "scenario": "Adjust the scrubber using an assistive technology's native range increment action without moving DOM focus onto the range. The browser can commit the new value through input and change events without a pointer gesture or a later blur. The input handler sets slider.held, the default timeline ignores change, and the frame callback keeps skipping mix.sync after the adjustment. The Effects in order guide uses the same setup.",
+   "fix": [
+    "site/src/live/play.ts",
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "The scrubbers have no release path for a committed adjustment outside a tracked gesture.",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D26",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Repeated activation of a dot can move a hop button out of the demo",
+   "where": "site/src/live/guides/scrubbing.ts:73 (dot click handler)",
+   "severity": "medium",
+   "scenario": "Focus a dot and press Enter several times quickly. Each click cues another 600 ms hop on the same subject, and the summed y channel adds all overlapping offsets. Four hops clustered around their peaks can lift the button and its projected ring far beyond the 9rem dot row and into the stage's clipped area. The focused control can disappear during ordinary keyboard use. Keep repeated activations within the demo's visible hop range.",
+   "size": "design",
+   "cause": "overlapping hop displacements sum without a bound",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/scrubbing.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D27",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Catch up advances the demo from a host-maintained clock",
+   "where": "site/src/live/guides/frame-loop.ts:140 (endHiddenPlay and catchHidden)",
+   "severity": "medium",
+   "scenario": "Cue a trip, select Catch up, and click Hide. Instead of resuming the mix against the frame timestamp, the demo accumulates hidden playback milliseconds in local state, syncs at a fabricated timestamp, paints from the timer handler, and rebases before the real frame. CLAUDE.md requires the mix to own playback time and frames to use sync with their actual timestamps.",
+   "size": "design",
+   "cause": "simulated playback clock outside the mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D131",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Selecting Catch up after returning can apply an already discarded gap",
+   "where": "site/src/live/guides/frame-loop.ts:146 (catchHidden)",
+   "severity": "medium",
+   "scenario": "Hide midway through a trip with Pick up selected. Wait for it to return and draw a frame, then select Catch up. The previous hidden interval is still in hiddenPlayed, so the moving bar jumps by about 1.5 seconds immediately. The selected policy is for returning from Hide, and Pick up already rebased that return.",
+   "size": "function",
+   "cause": "retained elapsed time after the hidden interval ends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D132",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "Pick up can retain catch-up time committed during the same hide",
+   "where": "site/src/live/guides/frame-loop.ts:184 (stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up, click Hide during a trip, press the page's Pause button partway through the hide, and select Pick up before the hide ends. Pausing has already synced the hidden play time into the mix. On return and resume, the bar picks up from the advanced pose even though Pick up was selected before return.",
+   "size": "function",
+   "cause": "applying the return mode before the hidden interval ends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D135",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D7",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Rewinding a paused mix keeps the guide drawing indefinitely",
+   "where": "site/src/live/guides/frame-loop.ts:89 (idle)",
+   "severity": "medium",
+   "scenario": "Leave the guide itself playing, pause its mix in the debug panel, and rewind before a recorded trip cue. The hold has rate zero, but the cue still counts as future work, so the ticker keeps syncing and the frame counter keeps climbing while the pose is fixed. The React guide also disables sleep for any recorded future, so its draw counter climbs under the same panel pause. Both should idle until the panel advances or resumes the mix.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/loop.ts"
+   ],
+   "size": "design",
+   "cause": "testing for recorded calls without checking whether the clock can reach them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D137",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Cue a trip can stack several trips while the debug panel holds playback",
+   "where": "site/src/live/guides/frame-loop.ts:108 (show)",
+   "severity": "medium",
+   "scenario": "Pause the mix with the debug panel halfway through a trip. The stationary mix becomes inert, so the demo says asleep and enables Cue a trip even though the original trip still exists. Click it and resume in the panel. The two voices write to the same sum channel and their displacements add, so the bar can travel past the end of its lane instead of making one trip.",
+   "size": "function",
+   "cause": "the cue gate treats inert as proof the previous trip ended",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D31",
+     "sightings": [
+      4,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Focus recovery can cancel a recorded fade that a seek has restored",
+   "where": "site/src/live/guides/frame-loop.ts:180 (going)",
+   "severity": "medium",
+   "scenario": "Blur and refocus partway through a trip, then blur again before the trip ends. While the second settle is stopped, use the watched mix to seek back into the first blur fade. Refocusing rises the trip using the second settle's saved handle, which now points to the first fade. That host write can replace the recorded future, including the original rise. Focus recovery should discard the interrupted settle when a seek restores another point in the tape.",
+   "size": "function",
+   "cause": "settle handles survive a seek into a different fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D140",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D35",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Returning to a hidden tab before its next frame lets the trip jump ahead",
+   "where": "site/src/live/guides/frame-loop.ts:199 (focus)",
+   "severity": "medium",
+   "scenario": "Switch tabs during a trip and return several seconds later, with animation frames suspended in between. Focus arrives before the next frame, clears resting and rises the voice without rebasing. The next ticker sync counts the entire background gap, potentially finishing the trip instead of resuming from its settled position.",
+   "size": "function",
+   "cause": "focus bypasses the settle deadline and resume rebase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D141",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D37",
+     "sightings": [
+      6,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Pausing just after the Hide timeout expires can discard the hidden interval that Catch up should apply",
+   "where": "site/src/live/guides/frame-loop.ts:143 (Hide timeout and stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up and hide a trip partway through. If the page's Pause runs after the timeout but before its requested animation frame, the timeout has already cleared `hiding` and Pause cancels that frame. `stopped` therefore skips the final catch-up sync, and Play rebases away the whole gap. The trip should count the hidden interval up to the pause, as it does when Pause runs just before the timeout.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "hidden state cleared before catch-up sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D142",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D39",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Pausing partway through a simulated hide visibly advances the trip",
+   "where": "site/src/live/guides/frame-loop.ts:161 (stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up, hide during a trip, and press the page's Pause before the hide timer expires. The bar jumps to the current pose while the display still says hidden and the ticker frame counter stays unchanged. The guide promises that Hide stops frames and that the catch-up appears on return. Accounting for the elapsed part of the hide should leave the displayed pose frozen during the hide.",
+   "size": "line",
+   "cause": "The hidden pause path paints the clock sample it takes for later playback.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D146",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D43",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "The simulated hidden interval can end with the demo still reporting hidden",
+   "where": "site/src/live/guides/frame-loop.ts:109 (hide click handler)",
+   "severity": "low",
+   "scenario": "Click Hide, then pause the stage before the timeout expires. The timeout clears the hide timer but skips waking the ticker while paused. The status stays hidden and the Hide control becomes available again, even though the actual state is now paused.",
+   "size": "line",
+   "cause": "the timeout leaves status updates to a frame it may never request",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D149",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D64",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D26",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D4",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D5",
+         "sightings": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Window blur stops the frame-loop demo without settling its trip",
+   "where": "site/src/live/guides/frame-loop.ts:142 (blur)",
+   "severity": "medium",
+   "scenario": "Switch windows halfway through a trip. The ticker stops immediately and leaves the bar partway across the lane. CLAUDE.md requires the voices to fade to rest on blur and rise again on focus, with an exception for demos that seek backward.",
+   "size": "design",
+   "cause": "custom focus handling stops the ticker immediately",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D150",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D63",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D65",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D27",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D5",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D6",
+         "sightings": [
+          1,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "The frame ticker can start while the demo is already paused.",
+   "where": "site/src/live/guides/frame-loop.ts:68 (run)",
+   "severity": "medium",
+   "scenario": "Start or restart the demo while the Live figure is paused or the window is unfocused → adding the mix queues a frame before either condition is checked, and the frame synchronizes the paused mix. A demo initialized in that state should wait without advancing the clock.",
+   "size": "function",
+   "cause": "unconditional ticker registration schedules an initial frame",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D151",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D64",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D66",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D28",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D10",
+        "sightings": [
+         1,
+         2,
+         3
+        ],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D12",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "Catch up advances the trip by hidden time even while the demo is paused.",
+   "where": "site/src/live/guides/frame-loop.ts:112 (Hide timeout)",
+   "severity": "medium",
+   "scenario": "Select Catch up, hide during a trip and press the live demo's Pause before the timeout → the timeout explicitly syncs the mix while held and counts the hidden interval even after Pause was pressed. On Play the bar jumps from its displayed pose. Paused time should be excluded from catch-up.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "a direct timeout sync advances the mix without accounting for hold transitions during Hide",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D152",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D65",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D67",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D29",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D14",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.react-stage",
+         "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+         "id": "D19",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "Starting playback on a stage that opened paused skips the opening trip.",
+   "where": "site/src/live/guides/frame-loop.ts:194 (run)",
+   "severity": "medium",
+   "scenario": "Pause the stage and press Run again, then press Play. The replacement mix never gets the opening trip: the paused setup skips the only initial cue, and resume just wakes an empty mix. The opening trip should start when the restarted stage is first allowed to play.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "initial cue tied to setup focus and pause state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D153",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.redraw",
+     "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+     "id": "D66",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D68",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D30",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.three",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D19",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "With reduced motion, window blur leaves the frame-loop bar frozen away from rest",
+   "where": "site/src/live/guides/frame-loop.ts:205 (blur)",
+   "severity": "low",
+   "scenario": "With reduced motion enabled, switch windows halfway through a trip → the ticker stops with the last nonzero bar offset still on screen. The blur settle should snap the pose to rest immediately under reduced motion, while keeping the trip position for resume.",
+   "size": "function",
+   "cause": "reduced-motion path skips settling and repaint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D158",
+    "sightings": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "A blur-settle frame draws twice but increments the frame readout once",
+   "where": "site/src/live/guides/frame-loop.ts:140 (mix wake listener)",
+   "severity": "low",
+   "scenario": "Switch away midway through a trip. On each falling-gain frame, `rest.at(t)` writes the gain before `m.sync(t)`. The gain write wakes the mix synchronously, and because `away` is true the wake listener probes and paints the old mix time. The ticker then syncs and paints again in `after`, which alone increments the readout. The example should paint the synced pose once per ticker frame.",
+   "size": "function",
+   "cause": "wake paint runs inside the ticker's settle and sync sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D161",
+    "sightings": [
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "Blurring while the frame ticker is asleep does not settle the gain, so a later panel seek shows the trip at full gain",
+   "where": "site/src/live/guides/frame-loop.ts:205 (blur)",
+   "severity": "low",
+   "scenario": "Let a trip finish and the ticker fall asleep, switch focus away, then seek back into the trip through the debugger while the page remains unfocused → the seek paints the bar at full trip displacement because blur skipped settling on an inert mix. The demo should be at rest after focus loss even when a seek restores a voice.",
+   "size": "function",
+   "cause": "idle blur stops frames without lowering mix gain",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D167",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "Frame-loop input bypasses the demo paint and failure lifecycle",
+   "where": "site/src/live/guides/frame-loop.ts:123 (demo setup)",
+   "severity": "low",
+   "scenario": "The ticker guide registers its own seek paint and draws directly from its wake listener when paused. Because it never installs a demo frame, seeking and paused input bypass the shared paint path, and a draw or probe failure reaches the ticker or mix callback instead of the demo's failure handler and teardown. CLAUDE.md requires demo sync and paint to go through the shared lifecycle.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "ticker is wired outside the demo frame lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D168",
+    "sightings": [
+     15
+    ]
    }
   }
  ],
@@ -2056,13 +4281,27 @@
   "lines": 881
  },
  "lines": 959,
- "reviewAt": "032c6c8377512480b930acc03ffb31e6ab87f3c0",
+ "reviewAt": "8d84bcb919fc37a9bdc896c4e4919a15ef2c8c2e",
  "fixMoves": [
   {
    "run": 412,
    "after": 3,
    "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
    "to": "032c6c8377512480b930acc03ffb31e6ab87f3c0",
+   "changed": true
+  },
+  {
+   "run": 429,
+   "after": 3,
+   "from": "032c6c8377512480b930acc03ffb31e6ab87f3c0",
+   "to": "1066098154130b20c9cb6b1912c1de4a860eead3",
+   "changed": false
+  },
+  {
+   "run": 533,
+   "after": 3,
+   "from": "1066098154130b20c9cb6b1912c1de4a860eead3",
+   "to": "8d84bcb919fc37a9bdc896c4e4919a15ef2c8c2e",
    "changed": true
   }
  ]

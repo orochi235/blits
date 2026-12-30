@@ -1,7 +1,15 @@
 import { doubles, keepsEnds, type Vec, vouch } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
-import { closedParts, compose, drawsNothing, formOfParts, parts } from './parts.js';
+import {
+  closedParts,
+  compose,
+  drawsNothing,
+  formOfParts,
+  parts,
+  releaseParts,
+  releaseRatesParts,
+} from './parts.js';
 import { shortWay } from './turns.js';
 
 type M = Vec<6>;
@@ -13,6 +21,8 @@ const PARTS: Space = {
   axes: 6,
   closed: closedParts,
   form: formOfParts,
+  releaseRates: releaseRatesParts,
+  releaseVelocity: releaseParts,
 };
 
 /** `a` then `b`, as the matrix product `a·b`, written into `out`, which may be either. */

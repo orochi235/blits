@@ -8,6 +8,13 @@ function quantile(xs: number[], q: number): number {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? 0;
 }
 
+function median(xs: number[]): number {
+  xs.sort((a, b) => a - b);
+  const lo = xs[Math.floor((xs.length - 1) / 2)] ?? 0;
+  const hi = xs[Math.floor(xs.length / 2)] ?? 0;
+  return lo + (hi - lo) / 2;
+}
+
 function most(xs: readonly number[]): number {
   let m = Number.NEGATIVE_INFINITY;
   for (const x of xs) if (x > m) m = x;
@@ -73,10 +80,10 @@ export function digest(dir: string): string {
     out.push(col('step p99', quantile(step, 0.99)), col('step max', most(step)));
     out.push(col('read p50', quantile(read, 0.5)), col('read max', most(read)));
   } else if (first) {
-    out.push(col('step p50, median of windows', quantile(of('stepP50'), 0.5)));
+    out.push(col('step p50, median of windows', median(of('stepP50'))));
     out.push(col('step p99, p99 of windows', quantile(of('stepP99'), 0.99)));
     out.push(col('step max, max of windows', most(of('stepMax'))));
-    out.push(col('read p50, median of windows', quantile(of('readP50'), 0.5)));
+    out.push(col('read p50, median of windows', median(of('readP50'))));
     out.push(col('read max, max of windows', most(of('readMax'))));
     out.push(col('heap first (MB)', (first.heap as number) / 1048576));
     out.push(col('heap last (MB)', ((recs[recs.length - 1] as Rec).heap as number) / 1048576));

@@ -2,8 +2,6 @@
  "area": "core.mix.signals.bound",
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
-  "src/engine/mix/signals/around.ts",
-  "src/engine/mix/signals/blend.ts",
   "src/engine/mix/signals/bound-check.ts",
   "src/engine/mix/signals/bound.ts"
  ],
@@ -178,6 +176,54 @@
    "at": "2026-12-27T14:30:15.563Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.45849629999999997,
+   "minutes": 4.960266666666667,
+   "at": "2026-12-29T05:46:34.002Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3692508,
+   "minutes": 3.001116666666667,
+   "at": "2026-12-29T05:50:24.796Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.46150250000000004,
+   "minutes": 3.262366666666667,
+   "at": "2026-12-29T06:10:25.123Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3906509,
+   "minutes": 2.0643000000000002,
+   "at": "2026-12-29T06:12:49.631Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -963,6 +1009,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D1"
    }
   },
   {
@@ -991,6 +1041,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D2"
    }
   },
   {
@@ -1016,6 +1070,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D3"
    }
   },
   {
@@ -1037,6 +1095,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D4"
    }
   },
   {
@@ -1063,6 +1125,10 @@
      3,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D5"
    }
   },
   {
@@ -1087,6 +1153,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D6"
    }
   },
   {
@@ -1111,6 +1181,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D7"
    }
   },
   {
@@ -1137,6 +1211,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D8"
    }
   },
   {
@@ -1163,6 +1241,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D9"
    }
   },
   {
@@ -1189,6 +1271,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D10"
    }
   },
   {
@@ -1219,6 +1305,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D11"
    }
   },
   {
@@ -1245,6 +1335,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D12"
    }
   },
   {
@@ -1280,6 +1374,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D13"
    }
   },
   {
@@ -1312,6 +1410,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D14"
    }
   },
   {
@@ -1347,6 +1449,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D15"
    }
   },
   {
@@ -1374,7 +1480,11 @@
    },
    "fix": [
     "src/engine/mix/signals/blend.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D16"
+   }
   },
   {
    "id": "D47",
@@ -1393,6 +1503,10 @@
     "codex": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D17"
    }
   },
   {
@@ -1521,6 +1635,10 @@
      12,
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D18"
    }
   },
   {
@@ -1549,6 +1667,10 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D19"
    }
   },
   {
@@ -1627,6 +1749,10 @@
      13,
      15
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D20"
    }
   },
   {
@@ -1649,6 +1775,10 @@
     "codex": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D21"
    }
   },
   {
@@ -1668,6 +1798,10 @@
     "codex": [
      13
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D22"
    }
   },
   {
@@ -1737,6 +1871,10 @@
      14,
      15
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D23"
    }
   },
   {
@@ -1759,11 +1897,108 @@
     "codex": [
      15
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.signals.reading",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A role probe inside a finder calls the same finder again before it answers",
+   "where": "src/engine/mix/signals/bound.ts:137 (copyBound)",
+   "severity": "medium",
+   "scenario": "Cue a longer-running voice in a named role with a finder. Inside that finder, use `m.probe(subject, undefined, { role })` to read the role while assembling its membership. The live bound is marked as finding, but the role probe builds a current-time projection whose copy starts with `finding = false` and no cached result. The copy invokes the same host finder again while the first call is active. A finder that consumes a list prepared for the frame can lose that answer to the nested call. The nested read should see the in-progress finder's empty membership, as a normal nested probe does.",
+   "size": "design",
+   "cause": "a current-time bound copy drops the in-progress finder guard",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A zero-weight lane row can carry an active replacement band out of its bound",
+   "where": "src/engine/mix/signals/bound.ts:343 (runBounded), src/engine/mix/signals/bound.ts:380 (leave)",
+   "severity": "medium",
+   "scenario": "Warm a bounded keys lane on a rest-less replacement channel with band thresholds on 0.8 and off 0.2, and probe B at weight 1. On the next frame keep B within the ball, set its signal to 0, and probe only another subject in the busy lane. The provisional fill writes 0 to B's row and defers clearing its band until B is probed. On the following frame move the ball off B and probe B. The outside-bound path sees the stored row weight of 0 and skips the band check, so B can take the lane path with its band still on. When B reenters at weight 0.5, it replaces through the stale on band. The outside probe should have cleared the band so reentry requires the 0.8 threshold. The same weight guard is used for role lanes.",
+   "size": "function",
+   "cause": "provisional row weights are used as evidence that replacement bands were cleared",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "src/engine/mix/signals/bound.ts"
+   ]
+  },
+  {
+   "id": "D65",
+   "claim": "A probe inside a finder can commit a step at a provisional weight of zero",
+   "where": "src/engine/mix/signals/bound.ts:261 (inBound)",
+   "severity": "medium",
+   "scenario": "Use a stepping patch whose step adds `setting.weight` to its state, as in test/engine/time/owner.test.ts. Admit placed subjects A and B through a finder and probe both at the initial frame. On a later frame, start by probing A and have the finder probe B before returning both indices. The nested probe treats B as outside while the finder runs, so it commits B's step at weight 0. When the host probes B after the finder returns, B weighs 1 but its step for the frame has already been used. The in-progress probe should leave the step available for the read with resolved membership.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "unresolved membership is treated as an ordinary out-of-bound read",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "One ball diagnostic can read seven subjects instead of four",
+   "where": "src/engine/mix/signals/bound-check.ts:33 (check)",
+   "severity": "low",
+   "scenario": "Put seven reached subjects just outside an explicit ball, all with signal weight 0. On the eighth sampled frame, floor(7 / 4) yields a stride of 1 and the development check calls all seven signals. The declared four-subject sampling budget should bound the work even when the ring count is not a multiple of four.",
+   "fix": [
+    "src/engine/mix/signals/bound-check.ts"
+   ],
+   "size": "function",
+   "cause": "stride is rounded down without a sample cap",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
    }
   }
  ],
  "lines": 499,
- "reviewAt": "53a571c83ac75555904042493b62d19f4f12563c",
+ "reviewAt": "91c013b81142d75211655db4d4e00fd812b95569",
  "fixMoves": [
   {
    "run": 90,
@@ -1784,6 +2019,13 @@
    "after": 8,
    "from": "bc1b3613754f84d8b3ad8d37f1e19f52c214ea52",
    "to": "1c4614d28dfa030712f373eadd5fe9e84abdc6f0",
+   "changed": true
+  },
+  {
+   "run": 778,
+   "after": 15,
+   "from": "53a571c83ac75555904042493b62d19f4f12563c",
+   "to": "147d42168afb7952296a74deecbf8d17b05acd75",
    "changed": true
   }
  ],
@@ -1814,6 +2056,24 @@
    "from": "78b630050d8fadf2057d8da07aea884da039284e",
    "to": "78b630050d8fadf2057d8da07aea884da039284e",
    "changed": false
+  },
+  {
+   "id": "D49",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "147d42168afb7952296a74deecbf8d17b05acd75",
+   "to": "147d42168afb7952296a74deecbf8d17b05acd75",
+   "changed": false
+  },
+  {
+   "id": "D54",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "147d42168afb7952296a74deecbf8d17b05acd75",
+   "to": "147d42168afb7952296a74deecbf8d17b05acd75",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1823,6 +2083,13 @@
    "to": "53a571c83ac75555904042493b62d19f4f12563c",
    "kept": 0.898,
    "gained": 2
+  },
+  {
+   "after": 15,
+   "from": "147d42168afb7952296a74deecbf8d17b05acd75",
+   "to": "91c013b81142d75211655db4d4e00fd812b95569",
+   "kept": 0.881,
+   "lost": 2
   }
  ]
 }

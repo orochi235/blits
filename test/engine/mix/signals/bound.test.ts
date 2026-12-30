@@ -745,3 +745,24 @@ it('counts a cutoff diagnostic from the last confirmed stepless probe', () => {
     warn.mockRestore();
   }
 });
+
+it('reads at most four subjects in one cutoff diagnostic', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const dots = grid().slice(0, 7);
+  m.plot(dots, new Float64Array(dots.flatMap(() => [1.1, 0])), { cell: 1 });
+  let reads = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => {
+      reads++;
+      return 0;
+    },
+    within: { x: 0, r: 1 },
+  });
+  for (let f = 0; f < 8; f++) {
+    m.sync(f);
+    m.probe(dots[0] as Dot);
+  }
+  expect(reads).toBeGreaterThan(0);
+  expect(reads).toBeLessThanOrEqual(4);
+});

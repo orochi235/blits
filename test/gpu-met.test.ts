@@ -196,11 +196,52 @@ it('coalesces paged meetings, rewinds to a prior fold and releases all marks on 
   const voice = mixer.cued[0] as Voice<C, P>;
   const met = (side as unknown as { met: { marks: WeakMap<object, { takes: unknown[] }> } }).met;
   expect(met.marks.get(voice)?.takes).toHaveLength(1);
+  const frame = m.seq;
   m.drop(cell);
-  m.sync(140);
+  side.subjects([cell], () => ({}));
   side.channel('y');
+  expect(m.seq).toBe(frame);
   expect(met.marks.get(voice)?.takes).toHaveLength(2);
   m.seek(100);
+  expect(mixer.unheld?.(voice, cell)).toBe(0);
+  side.close();
+  expect(met.marks.has(voice)).toBe(false);
+  m.close();
+});
+
+it('keeps earlier paged meetings across a same-frame refold', async () => {
+  const d = fakeDevice();
+  const cell = { x: 1 };
+  const m = mix<C, P>(kit({ y: sum() }), {
+    engine: gpu(d),
+    history: { ms: 200, tape: createHistory, store: { page() {}, cut() {}, load: async () => [] } },
+  });
+  const side = gpuOf(m);
+  m.sync(0);
+  m.cue({ patch: spring<C, P>('y', { to: 10 }), subjects: [cell] });
+  side.subjects([cell], () => ({}));
+  side.channel('y');
+  await side.ready;
+  for (let t = 20; t <= 120; t += 20) {
+    m.sync(t);
+    side.channel('y');
+  }
+  const mixer = mixerOf(m);
+  const voice = mixer.cued[0] as Voice<C, P>;
+  const met = (
+    side as unknown as {
+      met: { marks: WeakMap<object, { takes: unknown[] }>; mark(voices: Voice<C, P>[]): void };
+    }
+  ).met;
+  expect(met.marks.get(voice)?.takes).toHaveLength(1);
+  met.mark([voice]);
+  mixer.unmet?.(cell);
+  met.mark([voice]);
+  expect(met.marks.get(voice)?.takes).toHaveLength(2);
+  m.seek(100);
+  expect(mixer.unheld?.(voice, cell)).toBe(0);
+  met.mark([voice]);
+  m.seek(80);
   expect(mixer.unheld?.(voice, cell)).toBe(0);
   side.close();
   expect(met.marks.has(voice)).toBe(false);

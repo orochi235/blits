@@ -1,9 +1,9 @@
+import type { Cut } from '../history/seek/cut.js';
 import type { SeekEffects } from '../history/seek/effects.js';
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
 import { clampWeight, elapsedWith, voiceEnvelope } from './clock.js';
-import { boundsCue } from './cue-layer.js';
-import { comesTo, mixTime } from './map.js';
+import { comesTo, lastRunBack, nextForward, passReturn } from './map.js';
 import { hasStarted, heldAt, ownerReading } from './origin.js';
 import { startedAt } from './started.js';
 
@@ -28,6 +28,8 @@ export class Holding<V> {
   /** How many it has held, a layered cue's boundary aside, and how many of those finished their passes. */
   kids = 0;
   played = 0;
+  /** The owner has stayed while a quiet child was due to return. */
+  returning = false;
   /**
    * When the children that left coast, as pairs of the frame one left in and the latest coast so
    * far, mix time: a pair only where the latest grew, so a seek back cuts it to a prefix.
@@ -35,6 +37,7 @@ export class Holding<V> {
   coasts: number[] = [];
   /** The frame the first child to leave before its passes ended left in; Infinity for none. */
   cutSeq = Number.POSITIVE_INFINITY;
+  cutEarly = true;
 
   /** The latest coast of a child that left; -Infinity for none. */
   get coast(): number {
@@ -43,9 +46,12 @@ export class Holding<V> {
   }
 
   /** A child left in frame `seq`, coasting at `coast`, or before its passes ended for undefined. */
-  left(coast: number | undefined, seq: number): void {
+  left(coast: number | undefined, seq: number, early: boolean): void {
     if (coast === undefined) {
-      if (seq < this.cutSeq) this.cutSeq = seq;
+      if (seq < this.cutSeq || (seq === this.cutSeq && early)) {
+        this.cutSeq = seq;
+        this.cutEarly = early;
+      }
     } else if (coast > this.coast) this.coasts.push(seq, coast);
   }
 
@@ -61,10 +67,13 @@ export class Holding<V> {
   }
 
   /** Forgets the children that left after frame `seq`, for a seek or read back to it. */
-  back(seq: number): void {
+  back(seq: number, strict = false): void {
     const c = this.coasts;
     while (c.length > 0 && (c[c.length - 2] as number) > seq) c.length -= 2;
-    if (this.cutSeq > seq) this.cutSeq = Number.POSITIVE_INFINITY;
+    if (this.cutSeq > seq || (strict && this.cutSeq === seq && !this.cutEarly)) {
+      this.cutSeq = Number.POSITIVE_INFINITY;
+      this.cutEarly = true;
+    }
   }
 }
 
@@ -102,7 +111,7 @@ export function turnedBack<I, O>(voice: Voice<I, O>): boolean {
 export function adopt<I, O>(owner: Voice<I, O>, child: Voice<I, O>): void {
   const h = owner.holding as Holding<Voice<I, O>>;
   h.children.push(child);
-  if (!boundsCue(child)) h.kids++;
+  if (!child.cueBoundary) h.kids++;
 }
 
 /**
@@ -135,6 +144,10 @@ export function plays<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O
       // Ahead of a clock running on, however long it waits: one on an anchor with no answer yet has
       // no start to compare.
       if (back === Infinity || !(back <= child.start)) return true;
+      if (child.placing && child.start === Infinity) {
+        if (owner.elapsedAt(now) > 0 || returnsToOpening(owner, now)) return true;
+        continue;
+      }
       // Held at its start by the owner's remap, it can start there: the clock it sees stands still.
       if (startsOn(owner, child.start, back, now) || comesTo(owner, child.start, now)) return true;
     } else if (!child.quietAt(now)) return true;
@@ -148,29 +161,38 @@ export function plays<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O
  * of a child waiting ahead of a clock running forward.
  */
 export function keeps<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
-  return plays(owner, now, except) || behind(owner, now, except);
+  return plays(owner, now, except) || behind(owner, now);
 }
 
-/** Whether an owner holds a quiet child, at any depth, whose clock runs back toward its end. */
-function behind<I, O>(owner: Voice<I, O>, now: number, except?: Voice<I, O>): boolean {
-  for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
-    if (child === except || child.state !== 'live' || child.out?.stays !== true) continue;
+/** Whether an owner holds a quiet child that will return, at any depth. */
+function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
+  const holding = owner.holding as Holding<Voice<I, O>>;
+  for (const child of holding.children) {
+    if (child.state !== 'live' || child.out?.stays !== true) continue;
     if (child.holding !== null) {
-      if (behind(child, now)) return true;
-    } else if (
-      !child.skipped &&
-      Number.isFinite(child.span) &&
-      child.elapsedAt(now) > child.span + child.latest &&
-      heading(child, now) < 0
-    )
-      return true;
+      if (!behind(child, now)) continue;
+    } else {
+      if (child.skipped || !Number.isFinite(child.span)) continue;
+      if (!(child.returnFrom <= now && now <= child.returnsAt)) {
+        child.returnFrom = now;
+        child.returnsAt = passReturn(child, now);
+      }
+      if (child.returnsAt === Infinity) continue;
+    }
+    holding.returning = true;
+    return true;
   }
   return false;
 }
 
+/** Whether a backward clock is scheduled to open again for an anchored start without a time. */
+function returnsToOpening<I, O>(owner: Voice<I, O>, now: number): boolean {
+  return nextForward(owner, 0, now) < Infinity;
+}
+
 /**
- * The mix time a child still to start leaves at, where its owner's clock runs back and reads
- * `t`, at or before 0, by `now`: nothing ahead of it starts again. NaN where it still waits, as it
+ * The mix time a child still to start leaves at, where its owner runs back to its own opening
+ * by `now`. NaN where it still waits, as it
  * does while a ramp has yet to turn that clock toward its start.
  */
 export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number): number {
@@ -179,14 +201,16 @@ export function leftUnstarted<I, O>(child: Voice<I, O>, t: number, now: number):
     owner === null ||
     owner.state === 'pending' ||
     child.state !== 'pending' ||
-    t > 0 ||
+    owner.elapsedAt(now) > 0 ||
     heading(owner, now) >= 0 ||
     startsOn(owner, child.start, t, now) ||
-    comesTo(owner, child.start, now)
+    (child.placing && child.start === Infinity
+      ? returnsToOpening(owner, now)
+      : comesTo(owner, child.start, now))
   )
     return Number.NaN;
-  const at = mixTime(owner, 0);
-  return at < now ? at : now;
+  const at = lastRunBack(owner, 0, child.cuedAt, now);
+  return Math.max(child.cuedAt, Number.isNaN(at) ? now : at);
 }
 
 /**
@@ -268,7 +292,8 @@ export function ownersWeight<I, O>(
  * Points a projection's copies at each other's owners, each owner holding only copies; for a read
  * back to frame `seq`, as its children that had left by then left it.
  */
-export function rewire<I, O>(copies: readonly Voice<I, O>[], seq?: number): void {
+export function rewire<I, O>(copies: readonly Voice<I, O>[], cut?: Cut): void {
+  if (!copies.some((voice) => voice.owner !== null || voice.holding !== null)) return;
   const byId = new Map<number, Voice<I, O>>();
   for (const v of copies) {
     byId.set(v.id, v);
@@ -276,9 +301,11 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], seq?: number): void
       const h = new Holding<Voice<I, O>>();
       h.kids = v.holding.kids;
       h.played = v.holding.played;
+      h.returning = v.holding.returning;
       h.coasts = v.holding.coasts.slice();
       h.cutSeq = v.holding.cutSeq;
-      if (seq !== undefined) h.back(seq);
+      h.cutEarly = v.holding.cutEarly;
+      if (cut !== undefined) h.back(cut.seq, cut.strict);
       v.holding = h;
     }
   }

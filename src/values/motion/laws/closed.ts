@@ -372,6 +372,22 @@ function solveReflect(
   return stopped;
 }
 
+/** Springs and glides that can spring back need a lasting energy bound before sleep. */
+export function canSpringBack(form: number | undefined): boolean {
+  return form === UNDER || form === CRITICAL || form === OVER || form === BOUND || form === REFLECT;
+}
+
+/** Spring energy cannot grow. Normalize it by the tighter position or speed limit. */
+export function withinEnergy(law: ArrayLike<number>, distance: number, speed: number): boolean {
+  const w =
+    law[0] === OVER
+      ? Math.sqrt(-(law[2] as number)) * Math.sqrt(-(law[3] as number))
+      : (law[3] as number);
+  const limit = Math.abs(law[1] as number);
+  if (speed === 0 && distance === 0) return true;
+  return Math.hypot(distance * Math.max(1, w), speed / Math.min(1, w)) <= limit;
+}
+
 /** Where `closed` keeps each axis's distance and speed to measure them as one length. */
 let ys = new Float64Array(4);
 let dys = new Float64Array(4);
@@ -429,7 +445,9 @@ export function closed(
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
   // With no settle only a glide a hard edge has stopped, exactly where it rests, reads still.
   let still = settle > 0 || form === BOUND || form === REFLECT;
-  if (length && ys.length < n) {
+  const permanent = measure?.permanent === true;
+  const track = length || permanent;
+  if (track && ys.length < n) {
     ys = new Float64Array(n);
     dys = new Float64Array(n);
   }
@@ -454,7 +472,7 @@ export function closed(
     } else solve(law, (x0[x + i] as number) - goal, v0[v + i] as number, dt);
     xo[i] = goal + solved.y;
     vo[i] = solved.dy;
-    if (length) {
+    if (track) {
       ys[i] = solved.y;
       dys[i] = solved.dy;
     } else if (
@@ -465,7 +483,23 @@ export function closed(
       still = false;
   }
   if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
-  if (measure !== undefined) {
+  if (permanent) {
+    // A reflected coast can travel at most its remaining unfolded glide distance. The same
+    // bound is conservative for a reflected release whose axis is already springing back.
+    if (form === REFLECT)
+      for (let i = 0; i < n; i++)
+        ys[i] = Math.max(
+          Math.abs(ys[i] as number),
+          Math.abs(dys[i] as number) * (law[2] as number),
+        );
+    if (!length) {
+      for (let i = 0; i < n; i++)
+        if (!withinEnergy(law, ys[i] as number, dys[i] as number)) return false;
+      return true;
+    }
+    if (!withinEnergy(law, lengthOf(ys, 0, n), lengthOf(dys, 0, n))) return false;
+  }
+  if (measure !== undefined && !measure.snapOnly) {
     measure.distance = Math.hypot(measure.distance, lengthOf(ys, 0, n));
     measure.speed = Math.hypot(measure.speed, lengthOf(dys, 0, n));
   }

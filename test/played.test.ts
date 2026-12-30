@@ -50,3 +50,35 @@ describe('mix.played', () => {
     expect([a.played, b.played]).toEqual([100, 30]);
   });
 });
+
+it.each([undefined, 50])('does not credit a replayed seek jump with maxDt %s', (maxDt) => {
+  const t = transport({ history: { ms: 1000, tape }, seek: 'jump' });
+  const m = mix<object, { x: number }>(K, { transport: t, maxDt });
+  t.sync(0);
+  t.sync(100);
+  t.rate = 0;
+  t.sync(120);
+  const frame = t.seq;
+  t.seek(300);
+  t.seek({ frame });
+  const before = m.played;
+  t.sync(140);
+  expect(t.now).toBe(300);
+  expect(m.played - before).toBe(0);
+});
+
+it('credits a host-joined mix from the recorded join on replay', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  t.sync(0);
+  t.sync(100);
+  const m = mix<object, { x: number }>(K, { transport: t });
+  t.sync(200);
+  t.seek(0);
+  const before = m.played;
+  t.sync(250);
+  expect(t.has(m)).toBe(false);
+  expect(m.played).toBe(before);
+  t.sync(325);
+  expect(t.has(m)).toBe(true);
+  expect(m.played - before).toBe(25);
+});

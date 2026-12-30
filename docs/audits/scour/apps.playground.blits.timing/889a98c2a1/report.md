@@ -4,8 +4,8 @@ Repeated blind reviews of the area `apps.playground.blits.timing` (6 files, 909 
 `889a98c2a1`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (14.1%). The next defect should cost about $0.27. `skulkr scour report apps.playground.blits.timing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.16. `skulkr ledger report apps.playground.blits.timing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -15,12 +15,17 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 
 |   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
 |----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
-|   1 | codex  |       11 |  11 |       11 |  11 |   0 |          – |      – |        – | $0.34 |    $0.03 |     2.6 |
-|   2 | codex  |       12 |   4 |       15 |   8 |   7 |       17.3 |    2.3 |    13.2% | $0.33 |    $0.04 |     3.0 |
-|   3 | codex  |       13 |   4 |       19 |   9 |   4 |       25.8 |    6.8 |    17.8% | $0.38 |    $0.06 |     3.0 |
-|   4 | codex  |        6 |   6 |       25 |  15 |   4 |       46.1 |   21.1 |    31.1% | $0.54 |    $0.06 |     2.6 |
-|   5 | codex  |        7 |   3 |       28 |  14 |   8 |       37.8 |    9.8 |    22.7% | $0.61 |    $0.08 |     2.6 |
-|   6 | codex  |        8 |   3 |       31 |  15 |   7 |       44.4 |   13.4 |    22.6% | $0.67 |    $0.09 |     3.1 |
+|   1 | codex  |       11 |  10 |       11 |  11 |   0 |          – |      – |        – | $0.34 |    $0.03 |     2.6 |
+|   2 | codex  |       12 |   1 |       15 |   8 |   7 |       17.3 |    2.3 |    13.2% | $0.33 |    $0.04 |     3.0 |
+|   3 | codex  |       13 |   2 |       19 |   9 |   4 |       25.8 |    6.8 |    17.8% | $0.38 |    $0.06 |     3.0 |
+|   4 | codex  |        6 |   4 |       25 |  15 |   4 |       46.1 |   21.1 |    31.1% | $0.54 |    $0.06 |     2.6 |
+|   5 | codex  |        7 |   3 |       28 |  15 |   7 |       40.9 |   12.9 |    25.9% | $0.61 |    $0.08 |     2.6 |
+|   6 | codex  |        8 |   3 |       31 |  16 |   6 |       48.8 |   17.8 |    25.3% | $0.67 |    $0.09 |     3.1 |
+|   7 | codex  |        8 |   8 |       39 |  24 |   6 |       80.1 |   41.1 |    35.2% | $0.44 |    $0.08 |     2.9 |
+|   8 | codex  |        9 |   6 |       45 |  27 |   9 |       80.4 |   35.4 |    34.2% | $0.39 |    $0.08 |     2.3 |
+|   9 | codex  |       11 |   4 |       49 |  27 |  10 |       81.4 |   32.4 |    29.8% | $0.49 |    $0.09 |     3.4 |
+|  10 | codex  |       10 |   5 |       54 |  30 |  11 |       90.8 |   36.8 |    29.8% | $0.45 |    $0.09 |     2.9 |
+|  11 | codex  |        7 |   1 |       55 |  28 |  13 |       82.4 |   27.4 |    25.6% | $0.46 |    $0.09 |     2.8 |
 
 ## Estimates
 
@@ -29,8 +34,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       12 |       16.0 |    4.0 |    19.0% |       – |
-| all sources | Chao2     |        11 |       53 |        6.0 |   16.5 |    14.1% |       – |
+| codex       | Chao2     |         5 |       24 |       32.2 |    8.2 |    20.6% |       – |
+| all sources | Chao2     |        16 |       77 |       11.0 |   30.0 |    18.0% |       – |
 
 ## Defects
 
@@ -90,7 +95,7 @@ Each source's column counts the occasions that found the defect.
 | D50 | A custom span fit can overlap children while the diagram shows them waiting.                                   | apps/playground/src/blits/timing.ts:143 (timingOf)                                                                                                                   |     – |     0 | low      |
 | D51 | The timing graph draws a plain name anchor from the first match while playback resolves it to the last.        | apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)                                                                                                       |     – |     0 | medium   |
 | D52 | Latest queries count inherited object properties as marks.                                                     | apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)                                                                                                      |     – |     0 | low      |
-| D53 | A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.            | apps/playground/src/blits/timing.ts:150 (timingOf)                                                                                                                   |     4 |     2 | medium   |
+| D53 | A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.            | apps/playground/src/blits/timing.ts:150 (timingOf)                                                                                                                   |     4 |     1 | medium   |
 | D54 | Distinct custom mark anchors can collapse into one join edge                                                   | apps/playground/src/blits/timingBuilder.ts:58 (Builder.edge)                                                                                                         |     – |     0 | low      |
 | D55 | A large valid query graph can throw while computing its lead                                                   | apps/playground/src/blits/timing.ts:163 (timingOf)                                                                                                                   |     – |     0 | low      |
 | D56 | The color bus swatch averages stacked colors instead of applying their blend mode.                             | apps/playground/src/blits/desk.ts:85 (readoutOf)                                                                                                                     |     – |     0 | medium   |
@@ -105,3 +110,34 @@ Each source's column counts the occasions that found the defect.
 | D65 | Dropping a score lane into a blend can leave existing anchors pointing at the moved lane stranded              | apps/playground/src/blits/score.ts:234 (applyEdit)                                                                                                                   |     6 |     1 | medium   |
 | D66 | Timing measures offsets on a ramping group with one instantaneous rate instead of integrating the ramp         | apps/playground/src/blits/timingLive.ts:49 (liveOf, shift)                                                                                                           |     6 |     1 | medium   |
 | D67 | Live lighting marks a queue turn as met for an instant spill, though the span skipped that turn                | apps/playground/src/blits/timingLive.ts:256 (lit, met)                                                                                                               |     6 |     1 | low      |
+| D68 | A latest query stays visually unmet when a candidate never supplies the requested mark                         | apps/playground/src/blits/timingLive.ts:84 (lit)                                                                                                                     |     – |     0 | medium   |
+| D69 | A next query keeps its edge met based on an occurrence it can no longer select                                 | apps/playground/src/blits/timingLive.ts:85 (lit)                                                                                                                     |     – |     0 | medium   |
+| D70 | Nested joins light their outgoing edges before their offsets have elapsed                                      | apps/playground/src/blits/timingLive.ts:71 (lit)                                                                                                                     |     – |     0 | medium   |
+| D71 | Live timing lets an any join answer while an unknown branch can still win                                      | apps/playground/src/blits/timingLive.ts:102 (lit)                                                                                                                    |     – |     0 | medium   |
+| D72 | Live timing keeps a latest query open when one candidate never reaches its mark                                | apps/playground/src/blits/timingLive.ts:117 (lit)                                                                                                                    |     – |     0 | medium   |
+| D73 | Live timing's next resolver reuses marks that are already behind the running asker                             | apps/playground/src/blits/timingLive.ts:125 (lit)                                                                                                                    |     – |     0 | medium   |
+| D74 | Live timing applies owner-clock anchor offsets on the host clock                                               | apps/playground/src/blits/timingLive.ts:98 (lit)                                                                                                                     |     – |     0 | medium   |
+| D75 | Repeated Live rate changes retain an unbounded clock history                                                   | apps/playground/src/blits/timingClock.ts:35 (noteClock)                                                                                                              |     7 |     2 | medium   |
+| D76 | Offset search can skip a valid crossing when an owner reverses                                                 | apps/playground/src/blits/timingClock.ts:78 (rampShift)                                                                                                              |     7 |     5 | medium   |
+| D77 | A new rate write under a reversing owner discards the previous branch of its child's clock                     | apps/playground/src/blits/timingClock.ts:43 (noteClock)                                                                                                              |     7 |     1 | medium   |
+| D78 | Timing starts a pending owner's Live ramp before the engine does                                               | apps/playground/src/blits/timingClock.ts:35 (noteClock)                                                                                                              |     7 |     3 | medium   |
+| D79 | A Live owner seek is omitted from Timing's offset calculation                                                  | apps/playground/src/blits/timingLive.ts:49 (liveOf)                                                                                                                  |     7 |     3 | medium   |
+| D80 | Timing keeps watching an older announcement after the host announces the same name again                       | apps/playground/src/blits/timingBuilder.ts:104 (Builder.source)                                                                                                      |     7 |     5 | medium   |
+| D81 | Selected-time queries draw dependencies to voices without the requested mark                                   | apps/playground/src/blits/timingBuilder.ts:138 (Builder.source)                                                                                                      |     7 |     1 | low      |
+| D82 | Timing uses a discarded owner ramp after branching from a tape seek                                            | apps/playground/src/blits/timingClock.ts:59 (reading)                                                                                                                |     7 |     1 | medium   |
+| D83 | A nested all can keep an already decided any join dark                                                         | apps/playground/src/blits/timingLive.ts:165 (lit)                                                                                                                    |     8 |     2 | medium   |
+| D84 | A stagger turn can light before its required share of the predecessor                                          | apps/playground/src/blits/timing.ts:177 (timingOf)                                                                                                                   |     8 |     2 | medium   |
+| D85 | Span edges route through a child that the fit skips                                                            | apps/playground/src/blits/timing.ts:154 (timingOf)                                                                                                                   |     8 |     1 | medium   |
+| D86 | A resolver query cannot see a mark announced through Events                                                    | apps/playground/src/blits/timingLive.ts:227 (lit)                                                                                                                    |     8 |     2 | medium   |
+| D87 | An early fade can leave a completed queue turn permanently dark                                                | apps/playground/src/blits/timing.ts:177 (timingOf)                                                                                                                   |     8 |     2 | medium   |
+| D88 | A required Score link is marked optional when every any branch shares it                                       | apps/playground/src/blits/scoreLinks.ts:89 (joinedLinks)                                                                                                             |     8 |     1 | low      |
+| D89 | Timing keeps a second owner clock outside the mix                                                              | apps/playground/src/blits/timingClock.ts:35 (noteClock)                                                                                                              |     9 |     2 | medium   |
+| D90 | Timing advertises instant spill for children that the fitter forbids spilling                                  | apps/playground/src/blits/timing.ts:161 (timingOf)                                                                                                                   |     9 |     3 | low      |
+| D91 | The README gives the wrong rule for lighting an offset into a join                                             | apps/playground/src/blits/timingLive.ts:267 (met)                                                                                                                    |     9 |     1 | low      |
+| D92 | Latest and earliest queries compare host timestamps while the transport runs backward                          | apps/playground/src/blits/timingLive.ts:246 (picked)                                                                                                                 |     9 |     1 | medium   |
+| D93 | Timing extrapolates past rate writes after the mix has sought back                                             | apps/playground/src/blits/timingClock.ts:57 (reading)                                                                                                                |    10 |     1 | medium   |
+| D94 | Score draws an optional dependency on a voice the default resolver cannot pick                                 | apps/playground/src/blits/scoreLinks.ts:90 (joinedLinks)                                                                                                             |    10 |     1 | medium   |
+| D95 | A stagger turn can light for a child that bypassed its predecessor                                             | apps/playground/src/blits/timingLive.ts:271 (lit)                                                                                                                    |    10 |     2 | medium   |
+| D96 | Two same-frame owner rate writes rewrite the rate before the frame                                             | apps/playground/src/blits/timingClock.ts:43 (noteClock)                                                                                                              |    10 |     1 | medium   |
+| D97 | A ramp starting at rate zero gets no lookahead for a before anchor                                             | apps/playground/src/blits/timingLive.ts:69 (liveOf)                                                                                                                  |    10 |     1 | medium   |
+| D98 | A next start with a positive offset loses its selected mark after starting                                     | apps/playground/src/blits/timingLive.ts:233 (lit)                                                                                                                    |    11 |     1 | medium   |

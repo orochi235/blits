@@ -2,7 +2,11 @@
  "area": "core.deep",
  "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
  "files": [
-  "src/testing/deep.ts"
+  "src/nest.ts",
+  "src/refuse.ts",
+  "src/shared.ts",
+  "src/testing/deep.ts",
+  "src/warn.ts"
  ],
  "occasions": [
   {
@@ -96,6 +100,90 @@
    "at": "2026-12-27T06:46:41.638Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.22185449999999998,
+   "minutes": 1.2433333333333334,
+   "at": "2026-12-29T09:09:00.067Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2782981,
+   "minutes": 1.4581166666666667,
+   "at": "2026-12-29T09:10:29.306Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2495943,
+   "minutes": 1.2915833333333333,
+   "at": "2026-12-29T09:11:48.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.247025,
+   "minutes": 1.4579,
+   "at": "2026-12-29T09:13:17.092Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.29638549999999997,
+   "minutes": 1.8191666666666666,
+   "at": "2026-12-29T09:15:08.081Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.28044030000000003,
+   "minutes": 1.7533999999999998,
+   "at": "2026-12-29T09:16:56.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.2123099,
+   "minutes": 1.0119166666666668,
+   "at": "2026-12-29T09:17:59.061Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -2049,6 +2137,271 @@
      7
     ]
    }
+  },
+  {
+   "id": "D52",
+   "claim": "A warning suppresses a later error about the same object.",
+   "where": "src/warn.ts:24 (errorOnce)",
+   "severity": "low",
+   "scenario": "In development, warnOnce(about, message) logs a warning and a subsequent errorOnce(about, failure) stays silent even on its first call. For example, a GPU twin comparison can warn for one output before throwing while checking another, and the catch's error for that runner is suppressed.",
+   "size": "line",
+   "cause": "warning and error deduplication share the same WeakSet",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D164",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D85",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D1",
+      "sightings": [
+       1,
+       3
+      ],
+      "from": {
+       "area": "core",
+       "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+       "id": "D33",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "After one warning is shown for a mix, a different warning for the same mix is suppressed",
+   "where": "src/warn.ts:18 (warnOnce)",
+   "severity": "low",
+   "scenario": "In development, cue a short voice using the supported legacy `locus` field before the first sync, then sync at a timestamp past its end. The deprecation warning uses the mix as its key → the separate warning explaining why the voice never appeared is suppressed. Each condition should have its own once-only key.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "warning deduplication omits the diagnostic identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.index",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D165",
+    "sightings": [],
+    "from": {
+     "area": "core.testing",
+     "commit": "8cb827404459236f2aab751685883e41bb6d6d19",
+     "id": "D119",
+     "sightings": [],
+     "from": {
+      "area": "core.index",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D121",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Deep equality can treat differing patch results as equal when they hold multiple Buffer views on the shared Node pool, hiding nondeterministic patch steps",
+   "where": "src/testing/deep.ts:324 (equal)",
+   "severity": "medium",
+   "scenario": "A Node patch's state factory makes two small Buffer.from([0]) values and keeps both views in state. The fresh states used for the two step runs have the same visible bytes, but the views land at different offsets in Node's pool. When each pair shares a pool, equal compares absolute offsets and rejects the starts as different. checkPatch then skips the same-start step comparison, so a step that writes an incrementing outer counter to a separate state field can escape its nondeterminism diagnostic. Pool placement should not decide whether the two runs started alike.",
+   "size": "function",
+   "cause": "absolute backing-buffer offsets used for view-only state",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A constant getter makes checkPatch reject a faithful default state clone",
+   "where": "src/testing/deep.ts:433 (equal)",
+   "severity": "low",
+   "scenario": "A patch declares state as `{ readonly limit: number; count: number }` and initializes it with `{ get limit() { return 10; }, count: 0 }`. Its step increments `count` and reads `limit`. The default clone carries the same two values and preserves all operations the patch performs on its declared state. checkPatch nevertheless reports unequal state because the original snapshot has an accessor and the clone has the data property that structuredClone is meant to produce.",
+   "fix": [
+    "src/testing.ts"
+   ],
+   "size": "function",
+   "cause": "default clone validation requires identical property kinds even in value comparison mode",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Two small Node Buffers make their allocation offsets in the shared pool count as patch output, so equal patch results compare as different",
+   "where": "src/testing/deep.ts:331 (equal)",
+   "severity": "medium",
+   "scenario": "Use the small `Buffer.from([1, 2])` allocation from `test/values/motion/testing-deep.test.ts` for two channels. Have a stateless patch return `{ a: Buffer.from([1, 2]), b: Buffer.from([3, 4]) }` on every sample. When both allocations in each sample come from Node's pool, the corresponding views have the same lengths and bytes but sit at different absolute offsets on the two passes. checkPatch reports different deltas. Two independent, nonoverlapping pooled allocations should compare by their bytes when the patch has returned no reference to the pool itself.",
+   "size": "design",
+   "cause": "multiple views of one backing allocation force absolute-offset and full-buffer equality even for independent pooled ranges",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Snapshotting a small view copies and retains its entire large backing buffer, so snapshots of small views hold full copies of big buffers",
+   "where": "src/testing/deep.ts:182 (shellOf)",
+   "severity": "medium",
+   "scenario": "A finite patch returns a small typed-array subarray of a long-lived raster or sample bank at each phase. The view is the only reference to that backing buffer in the delta. checkPatch snapshots the sampled deltas for both runs and keeps them through comparison. Each snapshot allocates and copies the entire backing buffer before creating its view, so a bank of a few hundred megabytes can turn one check into several gigabytes of retained copies even though the checker compares only a few bytes per sample. Memory for a lone view should scale with its viewed bytes when no other reference in the snapshot needs the backing data.",
+   "size": "design",
+   "cause": "view snapshot eagerly copies whole backing allocation",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Clone checks compare bytes that no view covers when two views share a buffer, so differences outside the viewed ranges count as state differences",
+   "where": "src/testing/deep.ts:325 (equal)",
+   "severity": "medium",
+   "scenario": "As in the existing overlapping typed-array and DataView clone test, keep two views on a 12-byte buffer, at offsets 2 and 3. Clone them onto a fresh 12-byte buffer at the same offsets and copy the union of their visible bytes. If the source has a nonzero byte at offset 0, checkPatch reports unequal state even though both views have the same data and still overlap in exactly the same way. The view rule in docs/decisions.md only counts unwatched bytes when the state holds the buffer itself.",
+   "size": "function",
+   "cause": "shared backing storage invokes whole-buffer equality",
+   "confidence": "sure",
+   "recurs": "D50",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Independent Node Buffer allocations that sit on the same pool can be reported as state shared between the clone and its source",
+   "where": "src/testing/deep.ts:695 (sharedIn)",
+   "severity": "medium",
+   "scenario": "Use the small Buffer.from([1, 2]) allocation from test/values/motion/testing-deep.test.ts inside a patch's state factory, and clone it with Buffer.from(Array.from(state.bytes)). When both allocations land in the same Node buffer pool, checkPatch reports sharing even though their ranges are disjoint and writing either Buffer's elements leaves the other unchanged. The checker follows each view to the entire pool and tests the pool's identity instead of the ranges the states hold.",
+   "size": "design",
+   "cause": "view ranges discarded during sharing checks",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Deep equality ignores own-key order, so a patch that reorders a subject's own keys goes undetected",
+   "where": "src/testing/deep.ts:431 (equal)",
+   "severity": "medium",
+   "scenario": "A patch receives a subject with a priority record of named entries, inserted as `{ base: 1, overlay: 2 }`. Its `at` callback deletes `base` and writes the same value back. Iterating the record with `Object.keys` now visits `overlay` first, but checkPatch emits no subject-mutation diagnostic because it compares the same keys and descriptors by lookup and ignores their order. A clone that rebuilds an ordered record in a different insertion order passes the same comparison.",
+   "size": "function",
+   "cause": "own-key order ignored",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The clone check accepts a clone that shares a data-bearing callback with its source even though the callback can still acquire more state",
+   "where": "src/testing/deep.ts:570 (mutableCallable)",
+   "severity": "low",
+   "scenario": "Extend the callback state pattern in test/values/motion/testing-deep.test.ts with an immutable own count defined using Object.defineProperty and a typed optional peak field initialized on first use. Each state() call creates its own callback, but a custom clone spreads the containing record and reuses that callback. If the sampled reads never initialize peak, checkPatch passes the clone because count is neither writable nor configurable. A later use that assigns peak on the projected copy changes the live callback's data too.",
+   "size": "function",
+   "cause": "mutability check ignores extensibility of data-bearing functions",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "The checker misses mutations to mutable data exposed by a stable own getter on the subject",
+   "where": "src/testing/deep.ts:261 (snapshot)",
+   "severity": "medium",
+   "scenario": "Use the documented checkPatch subject check with a subject whose own enumerable getter `samples` always returns the same `Float32Array` held in a closure. Have at() assign `subject.samples[0] = 1` when the array initially contains zero. The snapshot keeps only the getter descriptor, so equal sees the same getter and misses a change to the subject's samples. A custom clone that shares a frozen holder with the same getter likewise passes the ownership walk even though writing its samples writes the source's samples. Reading the getter here has a stable answer and no side effects.",
+   "size": "design",
+   "cause": "descriptor-only traversal omits data reachable through stable accessors",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "carried": {
@@ -2182,13 +2535,20 @@
   "lines": 876
  },
  "lines": 560,
- "reviewAt": "46df8b0f2dfbced56073b51094f0f68fa4207a6d",
+ "reviewAt": "9a3917755dc3f4084d0fc3f3f8d506f21f127028",
  "fixMoves": [
   {
    "run": 525,
    "after": 4,
    "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
    "to": "131c13b92605b81f278386cce625142e2b462359",
+   "changed": true
+  },
+  {
+   "run": 771,
+   "after": 8,
+   "from": "46df8b0f2dfbced56073b51094f0f68fa4207a6d",
+   "to": "1a5c4bedc0c2955028785522d78285274ff33936",
    "changed": true
   }
  ],
@@ -2197,6 +2557,12 @@
    "after": 4,
    "from": "131c13b92605b81f278386cce625142e2b462359",
    "to": "46df8b0f2dfbced56073b51094f0f68fa4207a6d",
+   "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "to": "9a3917755dc3f4084d0fc3f3f8d506f21f127028",
    "kept": 1
   }
  ]

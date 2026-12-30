@@ -521,6 +521,7 @@ export function undozed<I, O>(voice: Voice<I, O>): void {
 
 /** Takes a voice's stints away, its clock having been set outright. */
 export function unlisted<I, O>(voice: Voice<I, O>): void {
+  voice.returnFrom = Infinity;
   voice.stints = null;
   voice.stint = 0;
 }

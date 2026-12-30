@@ -52,6 +52,7 @@ describe('a number line', () => {
   it('ticks a wide scale a few times, not once per unit', () => {
     expect(ticksFor(0, 1e9, 10).length).toBeLessThanOrEqual(10);
     expect(ticksFor(2 ** 53, 2 ** 53 + 1e6, 10).length).toBeLessThanOrEqual(10);
+    expect(ticksFor(1, 9, 2)).toEqual([5]);
     expect(ticksFor(0, 6, 3)).toEqual([0, 5]);
     expect(ticksFor(-1, 3, 4).length).toBeLessThanOrEqual(4);
     expect(ticksFor(0, 6, 10)).toEqual([0, 1, 2, 3, 4, 5, 6]);
@@ -98,10 +99,11 @@ describe('a dashed trace', () => {
   const traced = (
     points: [number, number][],
     t: number,
-    more: { step?: boolean; unread?: { from: number; to: number }[] } = {},
+    more: { step?: boolean; unread?: { from: number; to: number } } = {},
+    span = 400,
   ) => {
     const { ctx, calls } = recorder();
-    trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span: 400 });
+    trace(ctx, box, ink, [{ color: 'red', points, dash: [6, 3], ...more }], { t, span });
     return calls.filter(
       (c) => c.name === 'stroke' && c.args[0] instanceof Path && c.args[0].points.length > 0,
     );
@@ -145,7 +147,7 @@ describe('a dashed trace', () => {
         [100, 1],
       ],
       400,
-      { unread: [{ from: 30, to: 70 }] },
+      { unread: { from: 30, to: 70 } },
     );
     expect(strokes.map((s) => [(s.args[0] as Path).points, s.dash, s.offset])).toEqual([
       [
@@ -171,6 +173,31 @@ describe('a dashed trace', () => {
         ],
         [6, 3],
         100,
+      ],
+    ]);
+  });
+
+  it('holds a faded-out sweep until the first read after a hidden window', () => {
+    const strokes = traced(
+      [
+        [0, 0.5],
+        [2000, 0.5],
+        [4000, 0.5],
+        [4500, NaN],
+        [4600, NaN],
+      ],
+      5000,
+      { unread: { from: 2000, to: 4500 } },
+      5000,
+    );
+    expect(strokes.map((s) => [(s.args[0] as Path).points.at(-1), s.dash])).toEqual([
+      [
+        [160, 100],
+        [6, 3],
+      ],
+      [
+        [360, 100],
+        [1.5, 3.5],
       ],
     ]);
   });
@@ -201,7 +228,7 @@ describe('a dashed trace', () => {
       ],
       400,
       {
-        unread: [{ from: 100, to: 200 }],
+        unread: { from: 100, to: 200 },
       },
     );
     expect(strokes.map((s) => [s.dash, s.offset])).toEqual([

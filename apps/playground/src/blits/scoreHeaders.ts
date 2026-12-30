@@ -1,25 +1,17 @@
 import type { SpanHandle } from '@msb235/blits';
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
+import { heldEnd } from './anchorFaults';
 import type { Built } from './compile';
-import type { Group } from './composition';
-import { builtInOf, fadePeakOf, innerOf, type Placed } from './placed';
+import type { Composition, Group } from './composition';
+import { builtInOf, fadePeakOf, innerOf, type Placed, placedFall } from './placed';
 import type { Subject } from './stage';
 
 export interface Laying {
+  composition: Composition;
   built: Built;
   placed: Map<string, Placed>;
   /** The composition reduces motion, so blits snaps every fade. */
   reduce?: boolean;
-}
-
-/**
- * Where group `g` ends by its members, anchor and fade, its members' passes over at `playsTo`. Its
- * `end` mark stops at its owner's end, so a fade out that cuts short is measured from where it began.
- */
-function endOf(g: Group, p: Placed | undefined, playsTo: number | undefined): number {
-  if (playsTo === undefined) return Number.POSITIVE_INFINITY;
-  if (p?.end === undefined) return playsTo;
-  return p.out !== undefined && p.out < p.end ? Math.max(p.end, p.out + (g.fade.out ?? 0)) : p.end;
 }
 
 /** Group `g`'s header: its extent where blits put it, its fades, and a span's budget and fit. */
@@ -36,6 +28,7 @@ export function headerOf(
   const handle = o.built.groupHandles.get(g.id) as SpanHandle<Subject> | undefined;
   const t = handle && o.built.mix.timing(handle);
   const clock = t?.rate ?? g.rate;
+  const own = p && placedFall(o.built, g, p, handle, owner, o.reduce ?? false);
   const h: Header = {
     id: g.id,
     lane,
@@ -44,41 +37,47 @@ export function headerOf(
     hue: g.hue,
     start,
     // A coast is no end: a member that freezes there still plays after it.
-    end: endOf(g, p, t?.plays?.to),
+    end: t?.plays === undefined ? Infinity : (own?.at ?? p?.end ?? t.plays.to),
     folded,
   };
-  const { out, end } = g.anchor ?? {};
-  if (g.kind === 'owner' && clock > 0 && out === undefined && end === undefined)
-    h.endsWithMembers = true;
-  if (owner) h.entry = t?.shows?.from ?? Math.max(owner.entry ?? owner.start, start);
+  if (g.kind === 'owner' && clock > 0) {
+    const held = heldEnd(o.composition, g);
+    if (held === undefined || held > h.end) {
+      h.endsWithMembers = true;
+      if (held !== undefined) h.heldAt = held;
+    }
+  }
+  if (owner) {
+    h.fadeFrom = Math.max(owner.fadeFrom ?? owner.start, start);
+    h.entry = t?.shows?.from ?? h.fadeFrom;
+  }
   // The fades blits placed, which reduced motion or an end with nothing to fade can shorten to none.
   const fadeIn = p?.start !== undefined && p.in !== undefined ? p.in - p.start : g.fade.in;
-  const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
+  const fadeOut = own?.fade ?? (p?.end === undefined ? g.fade.out : undefined);
   if (fadeIn && !o.reduce) h.fadeIn = fadeIn;
-  if (fadeOut && !o.reduce) h.fadeOut = fadeOut;
+  if (fadeOut && !o.reduce) {
+    h.fadeOut = fadeOut;
+    h.fadeEnd = own?.at ?? h.end;
+  }
+  if (owner?.memberFades !== undefined) h.ownerFades = owner.memberFades;
+  h.memberFades = own && own.fade > 0 ? [...(h.ownerFades ?? []), own] : h.ownerFades;
   if (!o.reduce && p?.start !== undefined) {
-    const peak = fadePeakOf(p, start, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
+    const opening = h.fadeFrom ?? start;
+    const peak = fadePeakOf(p, opening, fadeIn ?? 0, fadeOut ?? 0, g.fade.ease);
     if (peak !== undefined) {
       h.fadePeak = peak;
-      h.fadeIn = peak.at - start;
+      h.fadeIn = peak.at - opening;
     }
   }
   if (owner && owner.end <= h.end) {
-    const fade = Math.max(owner.fadeOut ?? 0, owner.end === h.end ? (h.fadeOut ?? 0) : 0);
-    if (owner.end < h.end || fade > (h.fadeOut ?? 0)) delete h.fadePeak;
     h.end = owner.end;
     if (!owner.endsWithMembers) delete h.endsWithMembers;
-    if (fade > 0) h.fadeOut = fade;
-    else delete h.fadeOut;
   }
-  // A group running back past this one's start stops it there, with no fade. One that shows to the
-  // end of its members' passes is stopped by nothing, though an anchor holds it on past them.
+  // A group running back past this one's start can cut its bar before its own end.
   const passesTo = t?.plays?.to ?? Number.POSITIVE_INFINITY;
   if (t?.shows !== undefined && t.shows.to < Math.min(h.end, passesTo)) {
     h.end = t.shows.to;
     delete h.endsWithMembers;
-    delete h.fadeOut;
-    delete h.fadePeak;
   }
   const from = t?.shows?.from ?? t?.plays?.from;
   if (from === undefined) h.pending = true;
@@ -99,38 +98,54 @@ export function headerOf(
 
 /**
  * Score ms of each of `g`'s hits, its clock reading `elapsed` at `from` and running at `clock`: those
- * before its end, one its seek passed included, which the player's booker takes late. blits books
- * none while a clock runs back.
+ * before its end. blits skips one its seek passed, and books none while a clock runs back.
  */
 function hitTimes(g: Group, from: number, end: number, clock: number, elapsed: number): number[] {
   if (!g.hits?.length || clock < 0) return [];
-  if (clock === 0) return from < end ? g.hits.filter((x) => x.at <= elapsed).map(() => from) : [];
+  if (clock === 0)
+    return from < end ? g.hits.filter((x) => Math.abs(x.at - elapsed) <= 1e-9).map(() => from) : [];
   return g.hits
     .map((x) => from + (x.at - elapsed) / clock)
-    .filter((t) => t < end)
+    .filter((t) => t >= from - 1e-9 && t < end)
     .sort((a, b) => a - b);
 }
 
+const cutFade = (h: Header): number =>
+  h.fadeEnd === undefined || h.fadeEnd === h.end ? (h.fadeOut ?? 0) : 0;
+
 /** The earliest end among the headers above a clip, with that group's fade out. */
-export function cutUnder(above: readonly Header[]): Clip['cut'] {
+export function cutUnder(
+  above: readonly Header[],
+  until = heldUnder(above),
+  passesUntil = until,
+): Clip['cut'] {
   let first: Header | undefined;
   for (const h of above)
     if (
       Number.isFinite(h.end) &&
-      (!first ||
-        h.end < first.end ||
-        (h.end === first.end && (h.fadeOut ?? 0) > (first.fadeOut ?? 0)))
+      (!first || h.end < first.end || (h.end === first.end && cutFade(h) > cutFade(first)))
     )
       first = h;
   if (!first) return undefined;
-  const until = heldUnder(above);
   return {
     at: first.end,
-    fade: first.fadeOut ?? 0,
-    ...(until > first.end ? { moves: { until, grows: true as const } } : {}),
+    fade: cutFade(first),
+    ...(until > first.end || passesUntil > first.end
+      ? {
+          moves: {
+            until,
+            ...(passesUntil > first.end
+              ? { grows: true as const, ...(passesUntil !== until ? { passesUntil } : {}) }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 
-/** The earliest end among the headers above a clip that no member moves; Infinity for none. */
+/** The earliest time the headers above a clip end however their members move; Infinity for none. */
 export const heldUnder = (above: readonly Header[]): number =>
-  above.reduce((ms, h) => (h.endsWithMembers ? ms : Math.min(ms, h.end)), Number.POSITIVE_INFINITY);
+  above.reduce(
+    (ms, h) => Math.min(ms, h.endsWithMembers ? (h.heldAt ?? Infinity) : h.end),
+    Number.POSITIVE_INFINITY,
+  );

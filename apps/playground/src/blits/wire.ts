@@ -1,6 +1,6 @@
 import type { Query } from '@msb235/blits';
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { type Item, markQueryFor, matches, waitOn } from './anchor';
+import { type Item, waitOn } from './anchor';
 import { cuedIn } from './anchorFaults';
 import { setBlend, withVoice } from './blend';
 import { blendOf } from './blendSpec';
@@ -9,7 +9,7 @@ import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
 import { markId, markOf } from './markNode';
-import { queryPicking } from './pickQuery';
+import { liveMarkQuery, queryPicking } from './pickQuery';
 import { sameJson } from './same';
 
 /**
@@ -68,19 +68,19 @@ function weighted(c: Composition, node: string, code: string): Composition {
 }
 
 /** How `item` names the announced mark `node` draws; one nobody has announced yet, by name where no voice takes that name. */
-function queryForMark(c: Composition, item: Item, node: string): string | Query | undefined {
+function queryForMark(
+  c: Composition,
+  item: Item,
+  node: string,
+  slot: 'start' | 'end',
+): string | Query | undefined {
   const mark = markOf(node);
   if (mark === undefined) return;
   const { name, score } = mark;
   const said = (c.announced ?? []).filter((a) => a.name === name && a.score === score);
   const source = said.find((_, i) => node === markId(score, name, i));
-  if (source !== undefined) return queryPicking(c, item, source);
-  const q = markQueryFor(item, name, score);
-  if (q === undefined || said.length > 0) return;
-  const query = typeof q === 'string' ? { name: q } : q;
-  const members = 'patch' in item ? (blendOf(c, item)?.members ?? [item]) : [item];
-  const taken = members.some((x) => cuedIn(c).some((y) => y.id !== x.id && matches(x, y, query)));
-  return taken ? undefined : q;
+  if (source !== undefined) return queryPicking(c, item, source, slot);
+  return said.length === 0 ? liveMarkQuery(c, item, name, score) : undefined;
 }
 
 function placed(
@@ -94,7 +94,8 @@ function placed(
   const item = itemOf(c, node);
   if (!item || !cuedIn(c).some((x) => x.id === id) || (slot === 'start' && underSpan(c, id)))
     return c;
-  const q = typeof from === 'string' ? queryForMark(c, item, from) : queryPicking(c, item, from);
+  const q =
+    typeof from === 'string' ? queryForMark(c, item, from, slot) : queryPicking(c, item, from);
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;

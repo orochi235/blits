@@ -101,3 +101,43 @@ it('bounds the overflow flags of a cached kernel after switching to production',
     vi.unstubAllEnvs();
   }
 });
+
+it('uses a compiled stand-in when replacement shader fields exceed the binding limit', async () => {
+  const d = fakeDevice();
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 256 } });
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(d) });
+  const side = gpuOf(m);
+  const cells = Array.from({ length: 32 }, () => ({ a: 1, b: 2, c: 3 }));
+  side.subjects(cells, (s) => ({ ...s }));
+  m.sync(0);
+  const warm = m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 0.0;',
+      at: () => ({ y: 0 }),
+      writes: ['y'],
+    }),
+    loop: true,
+  });
+  try {
+    side.channel('y');
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    warm.fade({ over: 0 });
+    m.cue({
+      patch: shaderPatch<C, P>(1000, {
+        wgsl: 'out.y = subject.a + subject.b + subject.c;',
+        at: (_, s) => ({ y: s.a + s.b + s.c }),
+        writes: ['y'],
+        fields: { a: 'f32', b: 'f32', c: 'f32' },
+      }),
+      loop: true,
+    });
+    m.sync(16);
+    expect(side.channel('y')).not.toBeNull();
+    await expect(side.ready).resolves.toBeUndefined();
+    expect(d.written('persub')).toContain(6);
+    expect(side.reasons()).toEqual([]);
+  } finally {
+    m.close();
+  }
+});

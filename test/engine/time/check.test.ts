@@ -173,3 +173,204 @@ describe('a placement that waits on itself', () => {
     ).toThrow(/itself/);
   });
 });
+
+it.each([false, true])('places a start fixed by an independent out, swapped %s', (swapped) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const a = {
+    patch: hold(1000),
+    name: 'A',
+    loop: true,
+    anchor: { start: { with: 'B' }, out: 500 },
+  } as const;
+  const b = { patch: hold(1000), name: 'B', anchor: { start: { of: 'A', mark: 'out' } } } as const;
+  m.cue(swapped ? b : a);
+  m.cue(swapped ? a : b);
+  expect([startOf(m, 'A'), startOf(m, 'B')]).toEqual([500, 500]);
+  m.sync(510);
+});
+
+it.each([false, true])('allows a fade out at exactly the in mark, swapped %s', (swapped) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const a = {
+    patch: hold(1000),
+    name: 'A',
+    fade: { in: 100 },
+    anchor: { out: { with: 'B' } },
+  } as const;
+  const b = { patch: hold(1000), name: 'B', anchor: { start: { of: 'A', mark: 'in' } } } as const;
+  m.cue(swapped ? b : a);
+  m.cue(swapped ? a : b);
+  m.sync(90);
+  expect(startOf(m, 'B')).toBe(100);
+});
+
+it.each([
+  ['together', 100],
+  ['queue', 200],
+] as const)('places a span floor after an independent sibling under %s', (order, start) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 300, order });
+  m.cue({ owner, patch: hold(100), name: 'A', earliest: { with: 'B' } });
+  m.cue({ owner, patch: hold(100), name: 'B', rank: -1, earliest: 100 });
+  m.sync(90);
+  expect([startOf(m, 'A'), startOf(m, 'B')]).toEqual([start, 100]);
+});
+
+it('places a dependent start just after an inner mark it cuts off', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: hold(100), name: 'A', marks: { hit: 50 }, anchor: { out: { with: 'B' } } });
+  m.cue({ patch: hold(100), name: 'B', anchor: { start: { of: 'A', mark: 'hit', by: 1 } } });
+  m.sync(10);
+  expect(startOf(m, 'B')).toBe(51);
+});
+
+// Whichever cue of the two comes second closes the loop.
+describe.each([false, true])('a loop between two voices, swapped %s', (swapped) => {
+  type Spec = Parameters<M['cue']>[0];
+  const both = (a: Spec, b: Spec) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.cue(swapped ? b : a);
+    return { m, close: () => m.cue(swapped ? a : b) };
+  };
+
+  it.each([
+    [-100, 500],
+    [0, undefined],
+  ])('through an end after a fixed out and its fade, by %s', (by, start) => {
+    const { m, close } = both(
+      {
+        patch: hold(1000),
+        name: 'A',
+        loop: true,
+        fade: { out: 100 },
+        anchor: { start: { with: 'B' }, out: 500 },
+      },
+      { patch: hold(1000), name: 'B', anchor: { start: { of: 'A', mark: 'end', by } } },
+    );
+    if (start === undefined) {
+      expect(close).toThrow(/itself/);
+      return;
+    }
+    close();
+    m.sync(510);
+    expect([startOf(m, 'A'), startOf(m, 'B')]).toEqual([start, start]);
+  });
+
+  it.each([
+    [0, 100],
+    [-50, undefined],
+  ])('through a coast the out may cut off, by %s', (by, start) => {
+    const { m, close } = both(
+      { patch: hold(100), name: 'A', freeze: 'after', anchor: { out: { with: 'B' } } },
+      { patch: hold(100), name: 'B', anchor: { start: { of: 'A', mark: 'coast', by } } },
+    );
+    if (start === undefined) {
+      expect(close).toThrow(/itself/);
+      return;
+    }
+    close();
+    m.sync(110);
+    expect(startOf(m, 'B')).toBe(start);
+  });
+
+  it.each([
+    [1, 51],
+    [0, undefined],
+  ])('through an inner mark the end may cut off, by %s', (by, start) => {
+    const { m, close } = both(
+      { patch: hold(100), name: 'A', marks: { hit: 50 }, anchor: { out: { with: 'B' } } },
+      { patch: hold(100), name: 'B', anchor: { start: { of: 'A', mark: 'hit', by } } },
+    );
+    if (start === undefined) {
+      expect(close).toThrow(/itself/);
+      return;
+    }
+    close();
+    m.sync(60);
+    expect(startOf(m, 'B')).toBe(start);
+  });
+});
+
+describe('a loop through an owner, closed by a voice outside it', () => {
+  it.each([false, true])('is refused through its opening, nested %s', (nested) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const top = m.owns({ anchor: { start: { with: { score: 's', name: 'C' } } } });
+    const owner = nested ? m.owns({ owner: top, start: 10 }) : top;
+    m.cue({ owner, score: 's', name: 'child', patch: hold(100), start: 50 });
+    expect(() =>
+      m.cue({
+        patch: hold(100),
+        score: 's',
+        name: 'C',
+        anchor: { start: { with: { score: 's', name: 'child' } } },
+      }),
+    ).toThrow(/itself/);
+  });
+
+  // The owner's coast waits on its children's; its own out does not, while a child outlasts it.
+  it.each([
+    ['coast', true],
+    ['out', false],
+  ] as const)('through its %s, with an out of its own', (mark, refused) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({ name: 'group', score: 's', anchor: { out: 1000 } });
+    const child = m.cue({
+      owner,
+      patch: hold(2000),
+      anchor: { start: { with: { score: 's', name: 'C' } } },
+    });
+    const close = () =>
+      m.cue({
+        patch: hold(100),
+        score: 's',
+        name: 'C',
+        anchor: { start: { of: { score: 's', name: 'group' }, mark, by: -500 } },
+      });
+    if (refused) {
+      expect(close).toThrow(/itself/);
+      return;
+    }
+    close();
+    m.sync(510);
+    expect([startOf(m, 'C'), child.state]).toEqual([500, 'live']);
+  });
+
+  it.each(['together', 'queue'] as const)('is refused through a span floor under %s', (order) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const owner = m.span({ duration: 1000, order });
+    m.cue({
+      owner,
+      score: 's',
+      patch: hold(100),
+      name: 'A',
+      earliest: { with: { score: 's', name: 'C' } },
+    });
+    expect(() =>
+      m.cue({
+        patch: hold(100),
+        score: 's',
+        name: 'C',
+        anchor: { start: { with: { score: 's', name: 'A' } } },
+      }),
+    ).toThrow(/itself/);
+  });
+
+  it('is taken where the owner follows a child of another owner', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const other = m.owns({ start: 100 });
+    const owner = m.owns({ anchor: { start: { with: { score: 's', name: 'child' } } } });
+    m.cue({ owner, score: 's', name: 'mine', patch: hold(100), start: 20 });
+    m.cue({ owner: other, score: 's', name: 'child', patch: hold(100), start: 50 });
+    m.sync(180);
+    expect([startOf(m, 'child'), startOf(m, 'mine')]).toEqual([150, 170]);
+  });
+});

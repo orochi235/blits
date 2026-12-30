@@ -3,8 +3,7 @@
  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
  "files": [
   "src/engine/time/transport/book-items.ts",
-  "src/engine/time/transport/book.ts",
-  "src/engine/time/transport/ticker.ts"
+  "src/engine/time/transport/book.ts"
  ],
  "occasions": [
   {
@@ -190,6 +189,78 @@
    "costUsd": 0.3063401,
    "minutes": 1.8805,
    "at": "2026-12-23T04:24:29.805Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3502478,
+   "minutes": 2.73825,
+   "at": "2026-12-27T07:08:48.980Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.43730080000000005,
+   "minutes": 3.036016666666667,
+   "at": "2026-12-27T07:11:55.398Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3781149,
+   "minutes": 2.4452166666666666,
+   "at": "2026-12-27T07:14:25.309Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3472756,
+   "minutes": 2.216533333333333,
+   "at": "2026-12-27T07:16:41.351Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.43786970000000003,
+   "minutes": 3.049933333333333,
+   "at": "2026-12-27T07:19:47.018Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.3545855,
+   "minutes": 2.488033333333333,
+   "at": "2026-12-27T07:22:19.336Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
   }
@@ -2193,7 +2264,8 @@
     7,
     8,
     9,
-    10
+    10,
+    20
    ],
    "sources": {
     "codex": [
@@ -2201,7 +2273,8 @@
      7,
      8,
      9,
-     10
+     10,
+     20
     ]
    },
    "fix": [
@@ -2811,10 +2884,395 @@
      17
     ]
    }
+  },
+  {
+   "id": "D92",
+   "claim": "A take can cancel a same-frame hit before its turn and the booker still hands it over",
+   "where": "src/engine/time/transport/book.ts:206 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Two already-started voices have hits at mix time 100, the booker has ahead: 0 and late: 0, and the mix syncs at 100. The first hit's take calls seek(50) on the other voice, whose hit is now in the future. The second queued hit skips stillDue because its captured time equals now, and take receives it anyway. The moved hit should wait until its new crossing.",
+   "size": "function",
+   "cause": "revalidation excludes the current boundary",
+   "confidence": "sure",
+   "recurs": "D85",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A retraction callback can invalidate the first take in the same sync",
+   "where": "src/engine/time/transport/book.ts:206 (Book.sync)",
+   "severity": "medium",
+   "scenario": "With ahead: 50, sync at 0 to book one voice's hit at 40. A second voice's named mark at 70 enters the window at the sync at 25. Before that sync, slow the hit voice so its hit leaves the window, and have the hit's returned cancel callback fade the marked voice with over: 0. Book.marks queues the mark before Book.hits retracts the old hit and removes the marked voice. If the mark is the first item in the due batch, took is false and the stale mark is handed over. The new take should reflect the change made by the retraction.",
+   "size": "function",
+   "cause": "due validation only accounts for earlier take callbacks",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D94",
+   "claim": "An immediate reversal at sync can hide a hit crossed during a stalled frame",
+   "where": "src/engine/time/transport/book-items.ts:33 (furthest)",
+   "severity": "medium",
+   "scenario": "A voice runs forward from 0, with a hit at 100. The hit booker syncs at 0 and 120 with ahead: 50 and late: 40. A booker registered before it handles a separately tagged announcement at 120 and sets the hit voice's rate to -1. The hit voice reads 120 at the current frame and 70 at the end of the window. furthest starts from 70 and finds no ramp turn, and latePeak finds no replaced ramp that crossed zero. The scan drops the hit although the voice crossed it 20 ms ago.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "scan maximum omits the current-window endpoint at a rate reversal",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Seeking into the backward leg of an instantaneous reversal forgets hits already reached on the forward leg",
+   "where": "src/engine/time/transport/book-items.ts:52 (playedTo)",
+   "severity": "medium",
+   "scenario": "With history enabled, play a voice through its hit at 130, set its rate to -1 at mix time 150, and let the mix reach 200. Seek the mix back to 185, when the voice is still running backward at voice time 115. Set the voice's rate to 1 on that branch. playedTo initializes seenTo to negative infinity because there is no ramp turn. The booker takes the hit again at the next crossing, even though the mix seek landed after the hit's original crossing and the ordinary rate reversal should leave it counted.",
+   "size": "function",
+   "cause": "seek watermark only looks for ramp peaks",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Replacing a ramp after its low point can hide a late forward hit",
+   "where": "src/engine/time/transport/book-items.ts:38 (lowest)",
+   "severity": "medium",
+   "scenario": "Start a voice at elapsed 100 and ramp its rate from -1 to 1 over 100 ms. It reaches elapsed 75 at mix time 50, then crosses a hit at elapsed 80 going forward around mix time 72. The hit booker syncs at 0 and 90 with ahead: 0 and late: 90. At the second sync, an earlier booker handles a separately tagged announcement and sets the voice rate to 2. The old ramp is gone from the active clock. lowest sees endpoints of 100 and 91 and no current turn, so scan skips the hit at 80 even though it crossed forward within the late window.",
+   "fix": [
+    "src/engine/time/transport/book.ts",
+    "src/engine/time/transport/book-items.ts"
+   ],
+   "size": "function",
+   "cause": "historical scan minimum overlooks replaced ramp troughs",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A take can move a hit due at this sync and the batch still hands it over at its old time",
+   "where": "src/engine/time/transport/book.ts:206 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Sync at host 100 with ahead 0 and late 30. An announced mark at 90 and a voice hit at 100 are in the batch. The mark's take seeks the hit's voice back so the hit is now in the future. The hit bypasses stillDue because its original time equals now, so take gets the stale hit at 100 instead of waiting for its new crossing.",
+   "size": "function",
+   "cause": "due-item revalidation excludes the current timestamp",
+   "confidence": "sure",
+   "recurs": "D85",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     23
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D98",
+   "claim": "A mark already due on a suspended outside clock survives a seek that moves it out of the booking window",
+   "where": "src/engine/time/transport/book.ts:465 (Book.marks)",
+   "severity": "medium",
+   "scenario": "Book a voice mark at host 100, then sync just past 100 while the outside clock lags by 30 ms, so the booking is still queued and b.past is true. Seek the voice back far enough that the mark's new host time lies beyond ahead. On the next sync the mark is absent from listed, so the b.past branch only checks for a clock jump and leaves the old take queued. The outside clock can play it at the old time before the new time comes into range. A voice seek that moves the mark should cancel its old queued take immediately.",
+   "size": "function",
+   "cause": "unlisted due marks skip the voice timing check",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A hit retimed during another take can be played twice after a voice seek",
+   "where": "src/engine/time/transport/book.ts:263 (Book.stillDue)",
+   "severity": "medium",
+   "scenario": "With ahead 100, late 40, and synchronized clocks, sync at 20. A take for an item at 40 seeks a second voice from elapsed 20 back to 10. Its hit at elapsed 60 is retimed from host 60 to 70 and taken at 70, but its booking and track still carry the pre-seek jump count. The next sync at 80 sees the jump, discards the already played booking, rescans from elapsed 10 at the previous sync and hands the same crossing over again as a hit 10 ms late.",
+   "size": "design",
+   "cause": "revalidation uses the new crossing without reconciling seek bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D100",
+   "claim": "The first booker sync misses a late hit that crossed before a reversal",
+   "where": "src/engine/time/transport/book.ts:605 (Book.scan)",
+   "severity": "medium",
+   "scenario": "Start a voice at rate 1 with a hit at elapsed 49 and ramp to -1 over 200 ms. Attach a booker after the mix's sync at 0, with ahead 0 and late 100, and let its first sync be at 120. The hit crossed at about 86, within late, and the voice peaked at 50 at host 100 before falling to 48. The first booker sync substitutes the current time for prev, so latePeak never sees the peak. The upper scan bound is 48 and the hit is omitted.",
+   "size": "function",
+   "cause": "first-scan peak search ignores the late window",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     23
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ]
+  },
+  {
+   "id": "D101",
+   "claim": "Seeking a reversing voice can suppress a hit on its next forward pass",
+   "where": "src/engine/time/transport/book-items.ts:52 (playedTo)",
+   "severity": "medium",
+   "scenario": "Start a voice at elapsed 60 and ramp from rate 1 to -1 over 200 ms, taking a hit at elapsed 90 on the way up to its peak of 110. At host 140, seek the voice to elapsed 100 while it is reversing and ramp it back to rate 1 over 100 ms. The new excursion takes the voice below 90 before crossing 90 forward again. On the first sync after the seek, playedTo uses the old peak of 110 as the new track's seenTo, so the new forward crossing is suppressed even though a seek reset the hit's playback.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "reverse seek count searches peaks before the seek",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Unlimited lateness prevents booking a reversing voice's hits",
+   "where": "src/engine/time/transport/book.ts:682 (Book.timeOfHit)",
+   "severity": "medium",
+   "scenario": "Use late: Infinity to catch hits regardless of frame gaps, then cue a voice that ramps through zero with a hit on its forward leg. The first scan passes -Infinity as the search start. shortOf(-Infinity) produces NaN, so nextForward cannot match the actual crossing even when it is inside ahead. An unlimited late window should include that crossing.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "line",
+   "cause": "exclusive-bound arithmetic on negative infinity",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "The booker predicts future hits while the mix is running backward",
+   "where": "src/engine/time/transport/book.ts:494 (Book.hits)",
+   "severity": "medium",
+   "scenario": "On a taped mix at time 100, leave a hit at mix time 200 unbooked, set the mix rate to -1, and sync again at host time 100 with a booker whose ahead window is 150 ms. The transport is now driven backward, but the booker projects the window with the underlying forward pace and converts the hit back to host time 200 with that same pace. It takes a hit that the mix will never reach on this run. A voice mark at the same future position is omitted by the drive-aware mark path.",
+   "fix": [
+    "src/engine/time/transport/book.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "booking window and hit timestamps bypass the transport drive",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Retimed takes can be delivered out of timestamp order",
+   "where": "src/engine/time/transport/book.ts:199 (Book.sync)",
+   "severity": "medium",
+   "scenario": "A sync sees an announcement now and tagged hits at +40 and +60 on separate voices. The announcement's take slows the first voice so its hit moves to +80, still inside a 100 ms lookahead. stillDue updates it to +80, but the single sort performed before any takes makes it run before the +60 hit. This breaks the timestamp ordering callers get for an unchanged batch.",
+   "size": "function",
+   "cause": "sorting precedes callback-driven retiming",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "A take that advances the mix through a nested sync leaves the outer batch using the old clock",
+   "where": "src/engine/time/transport/book.ts:205 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Extend the supported nested-sync case in book-edges.test.ts. Use a clock that follows the sync timestamp, a 100 ms lookahead, a 40 ms late window, and hits at 50 and 60. While taking the first hit on sync(0), call sync(80). The inner scan already sees the track scanned through 100 and does not take the second hit. The outer scan resumes and gives the scheduler time 60 with lateBy 0 using its captured host and outside readings of 0. The second hit is now 20 ms late and should be handed over at outside time 80 with lateBy 20.",
+   "size": "design",
+   "cause": "nested sync leaves captured clock readings in use",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A late booking cannot be canceled at the outside time it was actually given",
+   "where": "src/engine/time/transport/book.ts:217 (Book.sync)",
+   "severity": "medium",
+   "scenario": "Let a host frame stall so an announcement at 100 is first seen at 120 with late set to 40. The take schedules it at the outside clock's current reading and returns a cancel function. Call booker.cancel before the outside clock advances. The cancel function is skipped because the booking was marked played before take and its stored time is the old prediction. The outside clock has reached exactly the given time, so the same equality rule used for an on-time take should retract it.",
+   "size": "function",
+   "cause": "late booking stores the prediction and assumes playback",
+   "confidence": "sure",
+   "recurs": "D87",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "A forward voice seek cancels an unchanged hit waiting on a suspended outside clock",
+   "where": "src/engine/time/transport/book.ts:577 (Book.scan)",
+   "severity": "medium",
+   "scenario": "Schedule a live voice's hit at 100, leave the outside clock behind at 90, and sync at 105 then 110. The mix has passed the hit as planned and the booker keeps it queued. Now seek the voice forward to elapsed 150 and sync at 115 while the outside clock is still at 90. scan cancels the past booking solely because the jump count changed, and countFrom prevents rebooking it. The forward seek did not alter the crossing already reached at 100, so the queued hit should play when the outside clock resumes.",
+   "size": "function",
+   "cause": "voice seek invalidates every queued past hit",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Unlimited lateness loses announcements during a stalled frame",
+   "where": "src/engine/time/transport/book.ts:423 (Book.marks)",
+   "severity": "medium",
+   "scenario": "Use the playground event log's `late: Number.POSITIVE_INFINITY` on a mix without history. With a 10 ms lookahead, announce a mark for 50, sync at 0, and stall until 100. Book.marks requests every past mark, but landAnnounced has already discarded the mark because it omits infinite-late bookers when computing retention. The first sync that could book the announcement skips it. The same booker can take a voice hit at 50 late from the retired-voice scan.",
+   "fix": [
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "function",
+   "cause": "booking and announcement retention disagree on unlimited lateness",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
  "lines": 738,
- "reviewAt": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+ "reviewAt": "663bd5cbbba30dd7216120c3860bb72b220f4312",
  "fixMoves": [
   {
    "run": 19,
@@ -2857,6 +3315,13 @@
    "from": "47a3dbce85115225e476bd594966ba472858ab43",
    "to": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
    "changed": true
+  },
+  {
+   "run": 505,
+   "after": 17,
+   "from": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+   "to": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -2886,6 +3351,15 @@
    "from": "47a3dbce85115225e476bd594966ba472858ab43",
    "to": "47a3dbce85115225e476bd594966ba472858ab43",
    "changed": false
+  },
+  {
+   "id": "D80",
+   "run": null,
+   "verdict": "fixed",
+   "after": 17,
+   "from": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+   "to": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+   "changed": false
   }
  ],
  "drifts": [
@@ -2901,6 +3375,12 @@
    "after": 10,
    "from": "b1f601a8baf1c296b908fa3e1e8ddbcde1211831",
    "to": "3e15643276cd6b65d3b4dc15253d9973b27538c9",
+   "kept": 1
+  },
+  {
+   "after": 17,
+   "from": "70718bf79ebfb57f7b99e570de25a32b661245a6",
+   "to": "663bd5cbbba30dd7216120c3860bb72b220f4312",
    "kept": 1
   }
  ]

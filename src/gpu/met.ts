@@ -17,8 +17,13 @@ interface Mark {
 }
 
 function keep(takes: Meeting[], entry: Meeting, first: number): void {
-  if (takes.at(-1)?.seq === entry.seq) takes[takes.length - 1] = entry;
-  else takes.push(entry);
+  const last = takes.at(-1);
+  if (last?.seq === entry.seq) {
+    if (last.firstSeq !== undefined && last.firstSeq < entry.seq) {
+      takes[takes.length - 1] = { ...last, seq: entry.seq - 1 };
+      takes.push(entry);
+    } else takes[takes.length - 1] = entry;
+  } else takes.push(entry);
   let skip = 0;
   while ((takes[skip + 1]?.seq ?? Infinity) <= first) skip++;
   if (skip > 0) takes.splice(0, skip);
@@ -45,6 +50,7 @@ export class Met<I> {
   private folds = 0;
   private epoch = 0;
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
+  readonly delay: NonNullable<Mixer<I, unknown>['foldDelay']>;
   private readonly sample: NonNullable<Mixer<I, unknown>['gpuSample']>;
   private readonly drop: NonNullable<Mixer<I, unknown>['unmet']>;
   private readonly forgot: NonNullable<Mixer<I, unknown>['forgot']>;
@@ -61,12 +67,15 @@ export class Met<I> {
     this.hook = (voice, subject) => {
       const mark = this.marks.get(voice);
       const meeting = mark?.takes.at(-1);
-      if (meeting === undefined || mark?.cuedSeq !== voice.cuedSeq || voice.parted?.has(subject))
-        return undefined;
+      if (meeting === undefined || mark?.cuedSeq !== voice.cuedSeq) return undefined;
       const gone = this.dropped.get(subject)?.at(-1);
       if (gone !== undefined && gone.fold >= meeting.fold) return undefined;
       const joined = this.joined.get(subject);
       if (joined !== undefined && joined >= meeting.fold) return undefined;
+      return this.delay(voice, subject);
+    };
+    this.delay = (voice, subject) => {
+      if (voice.parted?.has(subject)) return undefined;
       const a = answers();
       const i = a.index(subject);
       if (i === undefined) return undefined;

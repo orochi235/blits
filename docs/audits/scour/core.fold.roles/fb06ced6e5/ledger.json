@@ -134,6 +134,54 @@
    "at": "2026-12-27T13:50:17.576Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.46108319999999997,
+   "minutes": 2.5260333333333334,
+   "at": "2026-12-29T07:59:13.367Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.49578600000000006,
+   "minutes": 2.813416666666667,
+   "at": "2026-12-29T08:02:05.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.41679229999999995,
+   "minutes": 2.70465,
+   "at": "2026-12-29T08:04:50.352Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4614837,
+   "minutes": 2.5610666666666666,
+   "at": "2026-12-29T08:07:25.708Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -800,10 +848,160 @@
      11
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "A single role member bypasses replacement color width validation",
+   "where": "src/engine/fold/roles/role.ts:144 (foldRole)",
+   "severity": "medium",
+   "scenario": "In a lanes-disabled mix with a color(last()) field, cue a patch in a role that feeds back a five-number ink() pose into that field. Both channels expose number[] values. With one positive-weight member, foldRole accepts the five numbers and publishes them as the replacement. An unroled cue refuses the same value through checkReplacement, and a second writing member makes the role's own replacement lerp refuse it too. The width check should also apply to the first member.",
+   "fix": [
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "line",
+   "cause": "first-member path skips replacement width check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An ordered color member bypasses the enclosing vector's custom lerp",
+   "where": "src/engine/fold/roles/first.ts:37 (roleTravelOf)",
+   "severity": "medium",
+   "scenario": "Before building a lanes-disabled mix, set the lerp of a vec packing sum() and color(overlay()) to (a, b, u) => u < 0.75 ? a : b. Cue two equal-weight alternatives in one role whose position components are 10 and 30. The role uses the synthesized member lerps and position becomes 20 although the supplied vector lerp holds it at 10. The stock ordered-member travel should not override a host's replacement for the whole vector's lerp.",
+   "fix": [
+    "src/engine/fold/roles/first.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/vec/members.ts"
+   ],
+   "size": "function",
+   "cause": "synthesized travel is selected without checking the enclosing lerp",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Reentering a flat packed role overwrites axes already computed by the outer fold",
+   "where": "src/engine/fold/roles/rolefold.ts:189 (byMember)",
+   "severity": "medium",
+   "scenario": "Build a flat role for vec([sum(), customTwoAxisChannel]) with a custom member fold that reads a second subject by calling the same flat fold once, guarded against recursion. Give the first subject a position of 10 and the second a position of 30, each at full weight. The outer call has already staged 10 when the member callback runs. The inner call replaces it with 30 and the outer call publishes 30 alongside the first subject's custom member. The in-progress result and taken weights should survive the nested read.",
+   "fix": [
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "function",
+   "cause": "staged results shared across nested calls",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A retained projection can inherit a role band from a later live frame",
+   "where": "src/engine/fold/roles/roles.ts:128 (foldRoles)",
+   "severity": "medium",
+   "scenario": "On a lanes-disabled mix, cue a role writing an optional last() field with a clock-driven weight. Use an on threshold of 0.6 and an off threshold of 0.4. Probe at weight 0.8, advance to weight 0.5, probe again, and keep a projection at that frame without probing it. Advance the live mix to weight 0.2 and probe to turn the band off. The first probe of the retained projection takes the now-off band through rolesAhead, so its weight of 0.5 omits the field even though the field was on at the projected frame.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts",
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "lazy band seeding reads the mutable live chain",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A historical read can revive a role band that a different lead switched off",
+   "where": "src/engine/fold/roles/roles.ts:194 (foldRoles)",
+   "severity": "medium",
+   "scenario": "With lanes disabled and history enabled, use a `last()` field with band off=0.4 and on=0.6. Cue role member A with a stagger and zero weight, then member B without a stagger. Probe while A still waits and B weighs 0.8, which switches on the field and records that state on B. After A starts, probe with B at 0.2, which switches off the same role band and records that state only on A. Retire A, then leave the subject unread while B reaches 0.5. A historical projection to that unread frame seeds the band from B's earlier on mark and shows the field at 0.5. An uninterrupted live read uses the role's off latch and omits it.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "role-wide band history depends on the current lead's private journal",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Packing an ordered color freezes its role interpolation before the mix is made",
+   "where": "src/engine/fold/roles/first.ts:37 (roleTravelOf)",
+   "severity": "medium",
+   "scenario": "Create an ordered tint, pack it with a sum axis using vec, then replace tint.lerp with an interpolation that squares u before constructing a CPU mix. This follows the pattern of the changed nested lerp test in test/engine/fold/vec-members.test.ts and the custom ordered tint test in test/values/color/stacked-modes.test.ts. Two equal-weight packed role members still crossfade the tint at u = 0.5 instead of the requested 0.25. The packed role uses the stock travel saved when vec was built, even though a direct ordered role built after the change honors the custom lerp.",
+   "fix": [
+    "src/engine/fold/vec/members.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "design",
+   "cause": "packed member metadata retains an obsolete travel callback",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
   }
  ],
  "lines": 671,
- "reviewAt": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
+ "reviewAt": "3311a367d8f9df5f7750e48c7b0d3021825277e0",
  "fixMoves": [
   {
    "run": 116,
@@ -818,6 +1016,13 @@
    "from": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "to": "1c58f5a627eb94fd0372e1da71d60eaf8024d3df",
    "changed": true
+  },
+  {
+   "run": 789,
+   "after": 11,
+   "from": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
+   "to": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -829,6 +1034,33 @@
    "from": "3a4cea7b22cedb01a6eafba7c0e1b80fd7f3c4f2",
    "to": "a6dea08722f26373d7af8221146c1b9bb0c2e6d2",
    "changed": true
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "to": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "to": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "to": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "changed": false
   }
  ],
  "drifts": [
@@ -838,6 +1070,12 @@
    "to": "03013521dfdbe806d9e7a583d8fa57a1a7f22305",
    "kept": 0.727,
    "gained": 2
+  },
+  {
+   "after": 11,
+   "from": "21267c43fbd9eddf646e58b607a7e78b0e093d20",
+   "to": "3311a367d8f9df5f7750e48c7b0d3021825277e0",
+   "kept": 0.998
   }
  ]
 }

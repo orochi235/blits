@@ -28,7 +28,7 @@ import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
 import type { Curve } from './easing/easing.js';
 import { backward, slope } from './easing/tweened.js';
-import { releasing } from './laws/chain.js';
+import { releaseCutoff, releasing } from './laws/chain.js';
 import {
   applied,
   change,
@@ -42,7 +42,7 @@ import {
   rewind,
 } from './laws/changes.js';
 import { BOUND, COAST, closed, DRIFT, REFLECT, SPEED, velocityFor } from './laws/closed.js';
-import type { Space } from './laws/spaces.js';
+import type { SettleMeasure, Space } from './laws/spaces.js';
 import {
   axes,
   type BorrowedVelocity,
@@ -304,7 +304,7 @@ export class Motions<I> {
     if (past?.length === 0) this.past = null;
   }
 
-  /** The clock `change` was made on, as `MotionOwner.clock` gives it; one not marked was made on `home`. */
+  /** The clock `change` was made on, as `MotionOwner.clock` gives it; older unmarked changes use `home`. */
   clockFor(change: Change): object | undefined {
     return madeOnClock.get(change) ?? this.home;
   }
@@ -330,23 +330,31 @@ export class Motions<I> {
    * Whether every voice that may ask for subject `s` is past voice time `at`, where `change` took over
    * from the stretch before. Where the clocks stand at it, only one on the change's own clock is.
    */
-  passed(s: number, at: number, change: Change | undefined): boolean {
+  passage(s: number, hold = false): (at: number, change: Change | undefined) => boolean {
     const subject = this.numbers.subject(s);
-    const timed = change?.made !== undefined && !Number.isNaN(change.made);
-    const by = ({ owner, id }: Player) => {
-      const least = owner.least(id, subject);
-      return (
-        at < least ||
-        (at === least &&
-          (change === undefined || !timed || owner.clock() === this.clockFor(change)))
-      );
+    let least = Number.POSITIVE_INFINITY;
+    let clock: object | undefined;
+    let differentClocks = false;
+    let seen = false;
+    const include = (owner: MotionOwner, id: number) => {
+      const t = owner.least(id, subject, hold);
+      if (!seen || t < least || Number.isNaN(t)) {
+        least = t;
+        clock = owner.clock();
+        differentClocks = false;
+        seen = true;
+      } else if (t === least && owner.clock() !== clock) differentClocks = true;
     };
-    const latest = this.owner;
-    if (latest !== null && !by({ owner: latest, id: this.ownerId })) return false;
-    // The latest first, whose clocks are the furthest behind where a patch is cued over and over.
-    for (const list of [this.others, this.past])
-      for (let i = (list?.length ?? 0) - 1; i >= 0; i--) if (!by(list?.[i] as Player)) return false;
-    return true;
+    if (this.owner !== null) include(this.owner, this.ownerId);
+    for (const { owner, id } of this.others ?? []) include(owner, id);
+    for (const { owner, id } of this.past ?? []) include(owner, id);
+    return (at, change) =>
+      !seen ||
+      at < least ||
+      (at === least &&
+        (change?.made === undefined ||
+          Number.isNaN(change.made) ||
+          (!differentClocks && clock === this.clockFor(change))));
   }
 
   /** Whether no read can still ask for how a stretch was before `change` rebuilt it. */
@@ -480,6 +488,16 @@ export class Motions<I> {
     return false;
   }
 
+  playedAwayFrom(subject: I, clock: object | undefined): boolean {
+    const latest = this.owner;
+    if (latest !== null && latest.clock() !== clock && latest.reaches(this.ownerId, subject))
+      return true;
+    if (this.others !== null)
+      for (const { owner, id } of this.others)
+        if (owner.clock() !== clock && owner.reaches(id, subject)) return true;
+    return false;
+  }
+
   /**
    * The voice whose clock `subject` is on: the one `frame` answers from, else the latest cued that
    * plays the patch on it, if yet to meet it. Undefined where none does.
@@ -532,6 +550,8 @@ export class Motions<I> {
     copy.space = this.space;
     copy.coverage = this.coverage;
     if (!withRuns) return copy;
+    copy.home = this.home;
+    copy.owner = this.owner;
     copy.lent = this.lent === null ? null : new Masked(this.lent);
     copy.ownerId = this.ownerId;
     copy.released = this.released.map((run) => ({ ...run }));
@@ -556,8 +576,11 @@ export class Motions<I> {
 
   /** The patch's number for `subject`, made with its first stretch on first ask. */
   slot(subject: I): number {
-    const known = this.known(subject);
-    if (known !== undefined) return known;
+    return this.known(subject) ?? this.openSlot(subject);
+  }
+
+  /** Opens a run for a subject the caller has established has no slot. */
+  openSlot(subject: I): number {
     const made = this.firstRun(subject) ?? this.fresh(subject);
     // Shape callbacks may have numbered this subject while initializing it.
     const inside = this.known(subject);
@@ -932,6 +955,11 @@ export class Motions<I> {
     coverage: Coverage | null = null,
   ): void {
     if (reading.live) {
+      if (releasing !== undefined && releaseCutoff(this, this.numbers.subject(s)) !== undefined) {
+        if ((this.runs[this.base(s) + RunField.FLAGS] as number) & PENDING) this.commit(s, t);
+        this.contributeSegment(peekStretch(this, s, t), t, xo, vo, coverage);
+        return;
+      }
       this.advance(s, t);
       const runs = this.runs;
       const b = this.base(s);
@@ -1292,6 +1320,8 @@ export class Motions<I> {
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
     if (s === undefined) return this.freshRun(subject, false).stretches[0];
+    if (releasing !== undefined && releaseCutoff(this, subject) !== undefined)
+      return peekStretch(this, s, t);
     const b = this.base(s);
     if (
       ((this.runs[b + RunField.FLAGS] as number) & OLDER) !== 0 &&
@@ -1306,7 +1336,6 @@ export class Motions<I> {
       const a = change.at ?? change.firstAt;
       if (a === undefined || Number.isNaN(a)) continue;
       // One landing before the stretch it plays reshapes the run, which takes `peekStretch` to read.
-      if (releasing.has(change)) break;
       if (!(a <= t) || a < seg.at) return undefined;
       seg = this.applied(subject, seg, change, a);
     }
@@ -1321,9 +1350,15 @@ export class Motions<I> {
     return (list[lastIndex(list, t, true, from)] ?? list[0]) as Segment;
   }
 
-  evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): boolean {
+  evaluateSegment(
+    seg: Segment,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+    measure?: SettleMeasure,
+  ): boolean {
     const { at, ms, x0, v0, to, edges, form } = seg;
-    return this.evaluate(at, ms, x0, 0, v0, 0, to, 0, t, xo, vo, edges, 0, form ?? 0);
+    return this.evaluate(at, ms, x0, 0, v0, 0, to, 0, t, xo, vo, edges, 0, form ?? 0, measure);
   }
 
   /** The form of the stretch whose `x0` starts at `x` in `runs`. */
@@ -1345,7 +1380,13 @@ export class Motions<I> {
   }
 
   /** `evaluateSegment` of `latest(s)`, read from the run without building it. */
-  evaluateLatest(s: number, t: number, xo: Float64Array, vo: Float64Array): boolean {
+  evaluateLatest(
+    s: number,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+    measure?: SettleMeasure,
+  ): boolean {
     const runs = this.runs;
     const b = this.base(s);
     return this.evaluateRun(
@@ -1355,6 +1396,7 @@ export class Motions<I> {
       t,
       xo,
       vo,
+      measure,
     );
   }
 
@@ -1366,6 +1408,7 @@ export class Motions<I> {
     t: number,
     xo: Float64Array,
     vo: Float64Array,
+    measure?: SettleMeasure,
   ): boolean {
     const runs = this.runs;
     const n = this.n;
@@ -1384,6 +1427,7 @@ export class Motions<I> {
       runs,
       x + 3 * n,
       this.formAt(x),
+      measure,
     );
   }
 
@@ -1402,12 +1446,13 @@ export class Motions<I> {
     edges: ArrayLike<number> | undefined,
     e: number,
     form: number,
+    measure?: SettleMeasure,
   ): boolean {
     const { space } = this;
     if (space !== null) {
       const { ease } = this.shape;
       const law = this.lawBuf;
-      return space.closed(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, undefined, form);
+      return space.closed(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure, form);
     }
     const n = this.n;
     return closed(
@@ -1427,6 +1472,8 @@ export class Motions<I> {
       vo,
       edges,
       e,
+      measure === undefined,
+      measure,
     );
   }
 }

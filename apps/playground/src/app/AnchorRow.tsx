@@ -6,8 +6,10 @@ import {
   placesStart,
   presetFault,
   SPAN_PLACES_START,
-  waitableOf,
+  waitableVoices,
 } from '@pg/blits/anchor';
+import { placementAnswer } from '@pg/blits/anchorFaults';
+import { liveMarkQuery, queryPicking } from '@pg/blits/pickQuery';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
 import { useCallback, useMemo, useState } from 'react';
@@ -23,32 +25,63 @@ export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 function AnchorRow({ row }: { row: LeafContext }) {
   const { x, comp, spanned, placed, refusal } = useSpec();
   const [replacement, setReplacement] = useState(0);
+  const placementFault = useCallback(
+    (placement: Placement | undefined) =>
+      spanned && placesStart(placement) ? SPAN_PLACES_START : refusal('anchor', placement),
+    [spanned, refusal],
+  );
+  const clearFault = useMemo(
+    () => x.anchor && placementFault(undefined),
+    [x.anchor, placementFault],
+  );
   const { it, inserts, made } = useMemo(() => {
     const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
-    const target = waitableOf(comp, x, cued);
+    const targets = waitableVoices(comp, x, cued);
+    const it = targets[0]?.name;
+    const queries = targets.map((target) => ({ target, query: queryPicking(comp, x, target) }));
+    const beats = (comp.announced ?? []).filter((a) => a.name === 'beat' && a.score === undefined);
+    const authoredBeat = beats.map((a) => queryPicking(comp, x, a)).find((q) => q !== undefined);
+    const beat = authoredBeat ?? (beats.length === 0 ? liveMarkQuery(comp, x, 'beat') : undefined);
     /** The placement each preset offered writes. */
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-      const placement = mergePlacement(x.anchor, preset.make(target?.name ?? ''));
-      const fault = presetFault(x, preset, target, spanned) ?? refusal('anchor', placement);
-      if (fault !== null) return { value: k, label: k, disabled: true, disabledReason: fault };
-      made.set(k, placement);
-      return { value: k, label: k };
+      const candidates =
+        preset.withoutVoice || queries.length === 0
+          ? [{ target: undefined, query: undefined }]
+          : queries;
+      let why: string | undefined;
+      for (const { target, query } of candidates) {
+        const change = preset.make(query ?? '', beat);
+        const placement = mergePlacement(x.anchor, change);
+        const fault =
+          placementFault(placement) ??
+          (preset.beat && beat === undefined ? 'No reachable announcement named “beat”' : null) ??
+          presetFault(x, preset, target, false, beat) ??
+          (!preset.withoutVoice && query === undefined
+            ? 'No query picks the suggested voice'
+            : null);
+        if (fault !== null || placementAnswer(comp, x, placement, change) === 'never') {
+          why ??= fault ?? 'The requested mark never comes';
+          continue;
+        }
+        made.set(k, placement);
+        const who = target !== undefined && target.name !== it ? ` (“it” is ${target.name})` : '';
+        const live = preset.beat && authoredBeat === undefined ? ' (waits for a live beat)' : '';
+        return { value: k, label: k + who + live };
+      }
+      return { value: k, label: k, disabled: true, disabledReason: why };
     });
-    return { it: target?.name, inserts, made };
-  }, [comp, x, spanned, placed, refusal]);
+    return { it, inserts, made };
+  }, [comp, x, placed, placementFault]);
   // One the field takes: the first the menu offers, else one that names no voice there is.
-  const example =
-    made.values().next().value ??
-    (spanned ? { out: { with: 'intro' } } : { start: { after: 'intro' } });
+  const example = made.values().next().value ?? (spanned ? { out: 1000 } : { start: 1000 });
   const refuse = useCallback(
     (text: string) => {
       const r = parsePlacement(text);
       if ('error' in r) return r.error;
-      if (spanned && placesStart(r.placement)) return SPAN_PLACES_START;
-      return refusal('anchor', r.placement);
+      return placementFault(r.placement);
     },
-    [spanned, refusal],
+    [placementFault],
   );
   const commit = (text: string) => {
     const r = parsePlacement(text);
@@ -86,10 +119,16 @@ function AnchorRow({ row }: { row: LeafContext }) {
           }}
         />
         {x.anchor && (
-          <Button size="sm" variant="ghost" onClick={() => replace(undefined)}>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={Boolean(clearFault)}
+            onClick={() => replace(undefined)}
+          >
             clear
           </Button>
         )}
+        {clearFault && <span>{clearFault}</span>}
       </div>
     </Row>
   );

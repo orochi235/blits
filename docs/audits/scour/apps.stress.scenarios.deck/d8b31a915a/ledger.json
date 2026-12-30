@@ -177,6 +177,78 @@
    "at": "2026-12-27T15:30:49.213Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.32608159999999997,
+   "minutes": 2.4003666666666668,
+   "at": "2026-12-29T07:09:01.053Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.2707079,
+   "minutes": 1.6057833333333333,
+   "at": "2026-12-29T07:10:40.421Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.29786409999999997,
+   "minutes": 1.7254833333333333,
+   "at": "2026-12-29T07:12:25.718Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.24678909999999998,
+   "minutes": 1.4826,
+   "at": "2026-12-29T07:13:57.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3451615,
+   "minutes": 2.1350166666666666,
+   "at": "2026-12-29T07:16:08.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.31307280000000004,
+   "minutes": 1.8246666666666667,
+   "at": "2026-12-29T07:18:01.947Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1307,10 +1379,329 @@
      15
     ]
    }
+  },
+  {
+   "id": "D51",
+   "claim": "A second ending can pass the done check without its own done resolution",
+   "where": "apps/stress/src/scenarios/deck/done.ts:124 (end)",
+   "severity": "medium",
+   "scenario": "Extend the controlled-handle revival sequence in deck-detail.test.ts. A voice is scanned as done with pending promise A, is scanned as live after a seek back, then is scanned as done again before grace expires while still showing A. Resolve A once. The second ending adopts the first ending's record and removes it from owed, so one resolution satisfies both and the watcher reports success. Each ending should be judged separately.",
+   "size": "design",
+   "cause": "one ending record reused across revivals",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "The done watcher accepts voices that end before their slide is over",
+   "where": "apps/stress/src/scenarios/deck/done.ts:190 (scan)",
+   "severity": "medium",
+   "scenario": "In the controlled-handle setup in deck-detail.test.ts, let a voice scheduled to end at mix time 1000 become done and resolve at mix time 500. The ending is accepted because the scheduled time is only consulted for handles still live. In the deck, this would let a build finish during its required hold and disappear early. Both fresh replays can share that same behavior, so comparing their poses with the live deck does not catch it.",
+   "size": "function",
+   "cause": "scheduled end only checked for lateness",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Scrubbing before the last target records false mid-build samples",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:81 (record)",
+   "severity": "low",
+   "scenario": "Let the stress browser reach a later build, then use the debug panel to hold and seek to a time before that build starts. The browser continues to call verify while held. Record feeds the frames into the mid-build reservoir under the old target, so they can evict genuine entrance frames. A replay of such a checkpoint asks for a negative host-time delta from that target's start. The mid-build reservoir should only admit frames inside the target's entrance.",
+   "size": "function",
+   "cause": "missing lower bound on entrance time",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    21
+   ],
+   "sources": {
+    "codex": [
+     16,
+     21
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/script.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "A voice can become done after its grace period without a finding being reported",
+   "where": "apps/stress/src/scenarios/deck/done.ts:201 (scan)",
+   "severity": "medium",
+   "scenario": "In the overdue-handle sequence in deck-detail.test.ts, let frame 1 be the first frame past the scheduled end. Keep the voice live through frame 61, then make it done and resolve its promise at frame 62. Frame 62 is outside the 60-frame grace period, but the done branch clears the overdue timestamp before checking it and accepts the completion.",
+   "size": "function",
+   "cause": "overdue deadline checked only while still live",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20
+    ]
+   },
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "Deck cards overlap on a short stress canvas",
+   "where": "apps/stress/src/scenarios/deck/view.ts:19 (draw)",
+   "severity": "low",
+   "scenario": "With a docked viewport about 100 CSS pixels tall, the stress page sizes the canvas to about 60 pixels. On a six-build slide the row spacing is about 2 pixels, and each card is at least 4 pixels tall. Later cards paint over preceding cards and their labels. The layout should keep the cards distinct at the canvas height passed by the page.",
+   "size": "function",
+   "cause": "minimum card height exceeds available row spacing",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A nonfinite 60 fps replay value masks a mismatch between the finite live and 45 fps values",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:210 (check)",
+   "severity": "medium",
+   "scenario": "In the existing deck-oracle.test.ts fault-injection pattern, a sampled channel returns 10 live, NaN in the 60 fps replay, and 20 in the 45 fps replay. The check reports the NaN but loses the mismatch between 10 and 20. Putting the same NaN in the 45 fps replay instead exposes the mismatch, because the live comparison always uses the 60 fps value. The surviving finite pair should be checked in either case.",
+   "fix": [
+    "apps/stress/test/deck-oracle.test.ts"
+   ],
+   "size": "function",
+   "cause": "The live comparison always uses the first replay even when its value is unusable.",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A debugger can make a scheduled mid-build press fire after the build has settled",
+   "where": "apps/stress/src/scenarios/deck/script.ts:97 (act)",
+   "severity": "low",
+   "scenario": "In the browser's deck scenario with the panel open, hold the mix between the two presses of a seeded double press. Use the panel's step or scrub to move past the first build's end while still held. The browser continues verifying frames, so settled() hands off the completed build. After release, the deferred second press still fires and increments mids even though it cut no entrance short. The mid-build branch should check that its first build is still playing before counting the second press as mid-build.",
+   "fix": [
+    "apps/stress/test/deck-detail.test.ts"
+   ],
+   "size": "function",
+   "cause": "The second press keeps a frame deadline even when the debugger moves mix time independently.",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A backward seek can hide reuse of an already-resolved done promise",
+   "where": "apps/stress/src/scenarios/deck/done.ts:197 (scan)",
+   "severity": "medium",
+   "scenario": "A build ends and resolves its done. The presenter seeks back to the start of the next slide, exactly at the build's scheduled end, and the same frame's sync ends it again. If the engine incorrectly keeps the original promise, the watch sees done with the same promise and never uses the recorded seek to report the stale completion. This is the same seek-and-sync order exercised with a fresh promise in deck-detail.test.ts.",
+   "size": "design",
+   "cause": "between-scan revival detection requires a promise change",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ]
+  },
+  {
+   "id": "D59",
+   "claim": "A backward seek can carry an overdue ending's grace into a new pass",
+   "where": "apps/stress/src/scenarios/deck/done.ts:223 (scan)",
+   "severity": "low",
+   "scenario": "A slow build remains live past the slide boundary. The presenter then seeks exactly to that boundary, and sync moves past it again before the next scan. The still-live voice inherits the first pass's overdue frame and can be flagged immediately, although a scan at the seek landing would have reset the grace. deck-detail.test.ts exercises both overdue reset on rewind and a seek to the boundary followed by sync.",
+   "size": "function",
+   "cause": "overdue tracking ignores seek landings between scans",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Start mark validation accepts a mark attributed to the wrong voice",
+   "where": "apps/stress/src/scenarios/deck/build.ts:141 (checkStartMarks)",
+   "severity": "low",
+   "scenario": "Change the returned start mark for slide 0 build 1 to carry build 0's voice ID, keeping its name and timestamp. The mark mutation fixture in deck-detail.test.ts can produce this directly. The deck accepts both builds even though build 1 has no start mark attributed to its handle.",
+   "size": "function",
+   "cause": "validation indexes marks by name and discards voice identity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A seek that throws after landing leaves the previous press eligible for sampling",
+   "where": "apps/stress/src/scenarios/deck/script.ts:68 (go)",
+   "severity": "medium",
+   "scenario": "A presenter's seek moves to a new build but throws after landing. The engine's seek entry can rethrow a committed seek effect error after notifying listeners, and the seek fault injection in deck-detail.test.ts can exercise the same order by calling the real seek before throwing. The catch keeps the previous pending and latest targets, so subsequent frames can settle or sample that previous action against the new clock position. A landed-elsewhere result already clears those targets.",
+   "size": "function",
+   "cause": "thrown seeks are assumed to leave the mix clock unchanged",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Closing a deck leaves its completion watcher subscribed to seeks",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:249 (deck close)",
+   "severity": "low",
+   "scenario": "Retain the deck's watched entry from the registry, as the debugger does when selecting a mix, then restart the scenario. The old mix is unlisted but a seek through the retained mix can still call watch.soughtBack, and the subscription keeps the watch and all its handles reachable. The deck should remove its listener when it closes. Mix.close unregisters debugger watchers and leaves the mix itself operational.",
+   "size": "line",
+   "cause": "onSeek unsubscribe is discarded",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "One failed replay suppresses comparison of the live run with the replay that succeeded",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:191 (check)",
+   "severity": "medium",
+   "scenario": "Extend the existing bad-seek oracle test so the 60 fps replay throws at frame 0 and the live pose also has a wrong finite x. The 45 fps replay still supplies a valid comparison, but the checker reports only the throw and never compares the live x with that replay.",
+   "size": "function",
+   "cause": "all replays required for any finite comparison",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "An early done resolution goes unreported when its promise is replaced while the voice is still live",
+   "where": "apps/stress/src/scenarios/deck/done.ts:209 (scan)",
+   "severity": "medium",
+   "scenario": "In the fake-handle watcher tests, scan a live voice at mix time 100 with an end at 1000. Before the next scan, resolve its promise and replace it with a new pending promise while the voice remains live at mix time 116 and no seek occurred. The watcher opens an inferred ending for the old promise, so its handler marks a successful completion. It should report that the promise resolved while the voice was still live.",
+   "size": "function",
+   "cause": "promise identity alone is treated as evidence of removal",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "lines": 523,
- "reviewAt": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+ "reviewAt": "2609b7d26a8c5f5fcf6b38d623e799b791637c19",
  "fixMoves": [
   {
    "run": 59,
@@ -1324,6 +1715,13 @@
    "after": 10,
    "from": "42af0e5bbfdfe173ca7e82ac5d960a6e55271a5b",
    "to": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+   "changed": true
+  },
+  {
+   "run": 769,
+   "after": 15,
+   "from": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
+   "to": "5aa9528a4f813a753648caf4b6c5024cac5eefd2",
    "changed": true
   }
  ],
@@ -1339,6 +1737,12 @@
    "from": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
    "to": "acf1da027cc731c336610b9d1b4a39a95aaa92ce",
    "kept": 1
+  },
+  {
+   "after": 15,
+   "from": "5aa9528a4f813a753648caf4b6c5024cac5eefd2",
+   "to": "2609b7d26a8c5f5fcf6b38d623e799b791637c19",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1349,6 +1753,15 @@
    "after": 10,
    "from": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
    "to": "b05e37f230c8a7bc7d458558f78f4f5fcc239140",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "5aa9528a4f813a753648caf4b6c5024cac5eefd2",
+   "to": "5aa9528a4f813a753648caf4b6c5024cac5eefd2",
    "changed": false
   }
  ]

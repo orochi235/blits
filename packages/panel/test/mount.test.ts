@@ -196,12 +196,21 @@ it('shows why the floating debugger is unavailable while any modal dialog is ope
       unmount = mount();
     });
     const shadow = query('[data-blits-panel]')?.shadowRoot;
+    const notice = shadow?.querySelector<HTMLElement>('[role="status"]');
     const status = () => shadow?.querySelector('[role="status"]')?.textContent;
     expect(status()).toContain('modal dialog');
     await act(async () => {
       first.open = false;
     });
     expect(status()).toBeUndefined();
+    await act(async () =>
+      shadow?.querySelector<HTMLButtonElement>('button[aria-label="open"]')?.click(),
+    );
+    const window = shadow?.querySelector<HTMLElement>('.bp-window');
+    expect(window).toBe(notice);
+    if (window === undefined || window === null) throw new Error('missing window');
+    window.style.width = '543px';
+    window.style.height = '321px';
     let outer = first;
     let inner = first;
     await act(async () => {
@@ -219,7 +228,8 @@ it('shows why the floating debugger is unavailable while any modal dialog is ope
       outer.remove();
     });
     expect(status()).toBeUndefined();
-    expect(shadow?.querySelector('button[aria-label="open"]')).not.toBeNull();
+    expect(shadow?.querySelector('.bp-window')).toBe(window);
+    expect([window.style.width, window.style.height]).toEqual(['543px', '321px']);
   } finally {
     await act(async () => unmount());
     selector.mockRestore();

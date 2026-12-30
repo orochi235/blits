@@ -52,14 +52,23 @@ const stopAt = (c: Clip, i: number): number => c.stops?.[i] ?? i + 1;
  * Score ms the clip's end is drawn at with `n` passes: its last pass's end, or an out placed later
  * than that, and its fade out, held to a cut that more passes do not move and to `viewEnd`.
  */
-function endAt(c: Clip, n: number, viewEnd = Number.POSITIVE_INFINITY): number {
+function endAt(
+  c: Clip,
+  n: number,
+  viewEnd = Number.POSITIVE_INFINITY,
+  stopEnd = bodyStart(c) + c.pass * n,
+): number {
   const placed = c.marks?.out;
   const late =
     placed !== undefined && placed > passEnd(c) + EPS ? placed : Number.NEGATIVE_INFINITY;
-  const own = Math.max(bodyStart(c) + c.pass * n, late) + c.fadeOut;
-  const cut = c.cut?.moves?.grows ? c.cut.moves.until : (c.cut?.at ?? Number.POSITIVE_INFINITY);
+  const own = Math.max(stopEnd, late) + c.fadeOut;
+  const cut = c.cut?.moves?.grows
+    ? (c.cut.moves.passesUntil ?? c.cut.moves.until)
+    : (c.cut?.at ?? Number.POSITIVE_INFINITY);
   return Math.min(own, cut, viewEnd);
 }
+
+const stopEndAt = (c: Clip, i: number): number => endAt(c, stopAt(c, i), Infinity, c.stopEnds?.[i]);
 
 /** The clip's first stop drawn to `time` or later, by index; its last where none is. */
 function reaching(c: Clip, time: number): number {
@@ -67,7 +76,7 @@ function reaching(c: Clip, time: number): number {
   let hi = stopCount(c) - 1;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (endAt(c, stopAt(c, mid)) >= time - EPS) hi = mid;
+    if (stopEndAt(c, mid) >= time - EPS) hi = mid;
     else lo = mid + 1;
   }
   return lo;
@@ -79,7 +88,7 @@ function reaching(c: Clip, time: number): number {
  */
 export function endRange(c: Clip): { min: number; max: number; value: number } {
   const min = stopAt(c, 0);
-  const max = stopAt(c, reaching(c, endAt(c, stopAt(c, stopCount(c) - 1))));
+  const max = stopAt(c, reaching(c, stopEndAt(c, stopCount(c) - 1)));
   return { min, max, value: Math.min(max, Math.max(min, c.passes)) };
 }
 
@@ -93,15 +102,16 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
   const from = endAt(c, c.passes, viewEnd);
+  const open = !Number.isFinite(c.passes);
   const first = stopAt(c, 0);
   if (!Number.isFinite(from)) return passes(first);
   if (dt === 0) return null;
   // Every stop is drawn past the view, so none is nearest: the least passes come soonest into it.
-  const least = endAt(c, first);
+  const least = stopEndAt(c, 0);
   if (dt < 0 && least >= viewEnd && least < endAt(c, c.passes)) return passes(first);
   const last = stopAt(c, stopCount(c) - 1);
   const target = from + dt;
-  const i = reaching(c, Math.min(target, endAt(c, last)));
+  const i = reaching(c, Math.min(target, stopEndAt(c, stopCount(c) - 1)));
   let best = c.passes;
   let at = from;
   let off = Math.abs(dt);
@@ -110,8 +120,9 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
     off = Number.POSITIVE_INFINITY;
   for (let j = Math.max(0, i - 1); j <= i; j++) {
     const n = stopAt(c, j);
-    if (dt < 0 ? n > c.passes : n < c.passes) continue;
-    const end = endAt(c, n);
+    if (!open && (dt < 0 ? n > c.passes : n < c.passes)) continue;
+    const end = stopEndAt(c, j);
+    if (open && dt > 0 && end <= from + EPS) continue;
     const by = Math.abs(end - target);
     if (by < off - EPS || (by <= off + EPS && end > at + EPS)) {
       best = n;

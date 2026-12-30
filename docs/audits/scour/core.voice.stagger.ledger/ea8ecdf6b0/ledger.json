@@ -1,0 +1,944 @@
+{
+ "area": "core.voice.stagger.ledger",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/engine/voice/stagger/asked.ts",
+  "src/engine/voice/stagger/delay.ts",
+  "src/engine/voice/stagger/ledger.ts",
+  "src/engine/voice/stagger/staggers.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4784561,
+   "minutes": 3.74295,
+   "at": "2026-12-29T02:39:03.780Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.31671720000000003,
+   "minutes": 2.2014833333333335,
+   "at": "2026-12-29T02:41:22.816Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35670460000000004,
+   "minutes": 3.1506999999999996,
+   "at": "2026-12-29T02:44:51.276Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.44330610000000004,
+   "minutes": 3.3915166666666665,
+   "at": "2026-12-29T02:48:44.125Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Reviving an unnamed motion subject without history can use two different staggers",
+   "where": "src/engine/voice/stagger/delay.ts:50 (delayAhead)",
+   "severity": "medium",
+   "scenario": "Probe a subject of an unnamed motion voice, fade it out, then retarget it at voice time 100 while its stagger callback now returns 20 on the first call and 40 on the second. Revive uses 20 to stamp the change at 80, but without history the next probe asks again and reads at subject time 60. The retarget should be stamped using the same delay the revived subject reads with.",
+   "size": "design",
+   "cause": "the pending answer is stored only in the history journal",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D1",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A held revive delay can expire before the subject's first probe",
+   "where": "src/engine/voice/stagger/staggers.ts:184 (shed)",
+   "severity": "medium",
+   "scenario": "With 100 ms of history, revive a faded subject with an untimed retarget and a stagger of 20, then leave it unprobed. Advance 101 ms and probe a different new subject of the same voice. The new entry expires the revived subject's still-unused delay. If its callback now gives 40, the first probe uses 40 even though the retarget was stamped using 20.",
+   "size": "design",
+   "cause": "unused live reservations expire like replay history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D2",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replay treats NaN stagger answers as subject departures",
+   "where": "src/engine/voice/stagger/staggers.ts:22 (isLeaving)",
+   "severity": "low",
+   "scenario": "An unnamed voice's stagger callback yields NaN for a subject with missing layout data. After filling that data in, seek back to before the meeting and replay it. The journal skips its saved NaN as a departure and asks again or consumes a different saved delay. It should replay the answer it recorded.",
+   "size": "design",
+   "cause": "NaN is both a callback result and a departure marker",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Expired stagger answers retain dropped objects until another journal write",
+   "where": "src/engine/voice/stagger/staggers.ts:176 (push)",
+   "severity": "medium",
+   "scenario": "Probe and drop a large batch of object subjects of a long-lived staggered voice within one history window. Keep syncing and reading already-met subjects after the window passes. The journal still strongly references the dropped objects in its list because neither syncing nor existing-record reads run its pruning. The expired entries should release those references once history moves past them.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "pruning runs only when appending an entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Dropping an unprobed revived subject leaves its reserved delay behind",
+   "where": "src/engine/voice/stagger/staggers.ts:101 (leave)",
+   "severity": "medium",
+   "scenario": "Under history, probe a subject, fade it out, then retarget it to revive it and reserve a delay. Drop it before probing it again. The ahead queue only has the reserved answer and the last given entry is already a departure, so drop leaves the reservation intact. The next probe reuses that answer after the drop instead of asking for the subject's new delay.",
+   "size": "design",
+   "cause": "a live reservation and a replay answer share the same queue state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Read ahead misses a new stagger after dropping a long-lived subject",
+   "where": "src/engine/voice/stagger/staggers.ts:115 (leave)",
+   "severity": "medium",
+   "scenario": "In a stateless staggered voice, meet A, let its first answer age out by meeting B, then drop and re-probe A within the history window. Seek to just before the drop and project past it. A's old subject record is restored by the seek, but the stagger journal never recorded the drop because the old answer had expired. The projection asks for the answer after the next departure, finds no departure marker, and falls back to A's old delay even though the new answer is in the replay queue.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "departure logging depends on a retained answer rather than the departing record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A new tape branch can consume a discarded branch's stagger answers",
+   "where": "src/engine/voice/stagger/staggers.ts:103 (leave)",
+   "severity": "medium",
+   "scenario": "Meet a subject, drop it at 100 ms, and meet it again with delay 20. Seek to before the drop, change the data the stagger callback reads so it would now give 40, and issue a new drop before 100 ms. The new drop consumes the old branch's queued departure, and the subsequent meeting takes its queued delay of 20 even though the new host call cut that future off the tape.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "ahead queues do not distinguish replayed calls from a new tape branch",
+   "confidence": "sure",
+   "late": [
+    5,
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Seeking backward past a stagger reservation leaves the future reservation in place.",
+   "where": "src/engine/voice/stagger/staggers.ts:126 (Staggers.back)",
+   "severity": "medium",
+   "scenario": "Revive a faded-out subject with an untimed retarget, but do not probe it, so its stagger stays in the ahead queue as a reservation. Seek back to a frame where the subject was already faded out and issue a different retarget that forks the tape. Its revival reads the abandoned retarget's reserved delay even if the callback now gives a different answer.",
+   "size": "design",
+   "cause": "speculative reservations and replay answers share the same state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A replayed revival can consume the next drop and skip its own delay.",
+   "where": "src/engine/voice/stagger/staggers.ts:103 (Staggers.leave)",
+   "severity": "medium",
+   "scenario": "Fade out a subject, retarget to revive it, probe for a new delay, then drop it and probe for a third delay. Seek to after the fade and before the revival, with no subject record retained there, and replay. Reviving calls `leave` to save the already-parted state. The queue contains the revival's answer followed by the later drop. `leave` consumes both, so the revival uses the post-drop delay instead.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "saving an already-parted state consumes a future departure",
+   "confidence": "sure",
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D11",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Stagger history grows without bound while the mix clock is paused.",
+   "where": "src/engine/voice/stagger/staggers.ts:187 (Staggers.shed)",
+   "severity": "medium",
+   "scenario": "Pause a mix with a finite history window at rate zero, keep syncing it, and repeatedly probe and drop subjects of an unnamed staggered voice. Transport history trims old frames while the clock is held, but the stagger entries all have the same mix time and none expire. They keep accumulating for the duration of the pause.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/history.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/stagger/ledger.ts",
+    "src/engine/history/frames.ts"
+   ],
+   "size": "design",
+   "cause": "eviction ignores the retained frame range",
+   "confidence": "sure",
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Disabling history causes read-ahead to discard a held stagger answer.",
+   "where": "src/engine/voice/stagger/delay.ts:39 (delayAhead)",
+   "severity": "medium",
+   "scenario": "With no history, retarget a subject that faded out of a motion voice. The revival asks stagger to stamp the change in subject time, passing hold=true. The next probe calls stagger again, so a callback reading a mutable delay can make the change land at a different point in that subject's animation. The probe should use the delay already used to stamp the change.",
+   "size": "function",
+   "cause": "one-meeting reservation tied to availability of seek history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D14",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A stagger reservation made before the first sync prevents all subsequent stagger history eviction.",
+   "where": "src/engine/voice/stagger/staggers.ts:184 (Staggers.shed)",
+   "severity": "medium",
+   "scenario": "With history, cue a motion with a dynamic stagger, fade a subject out instantly and retarget it before the first sync. The revival reserves a delay at mix.now, which is NaN. Even after the first probe spends that reservation, shed stops at its NaN timestamp on every write. Continued probes and drops accumulate history for the lifetime of the voice.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/voice/stagger/ledger.ts",
+    "src/engine/voice/gone/gone.ts"
+   ],
+   "size": "design",
+   "cause": "an unordered timestamp blocks prefix eviction",
+   "confidence": "sure",
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Seeking back discards a revival's reserved stagger delay, so the replayed revival cannot reuse it",
+   "where": "src/engine/voice/stagger/staggers.ts:217 (back)",
+   "severity": "medium",
+   "scenario": "On a taped mix with an unnamed staggered motion voice, fade out a subject and then revive it with an untimed motion retarget after its delay can run out. Do not probe it again before seeking back to before the retarget. The retarget already asked for and reserved the delay, but the seek deletes the reservation by frame number. Replay keeps the taped retarget timestamp and asks stagger again on revival. If the callback now returns a different delay, the next probe uses a different subject clock from the one used to stamp the retarget.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "design",
+   "cause": "seek discards a recorded revival answer with no later meeting to recover it from",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D16",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Stagger history keeps trace-only subjects past the history window instead of pruning them",
+   "where": "src/engine/voice/stagger/staggers.ts:277 (Staggers.prune)",
+   "severity": "medium",
+   "scenario": "Keep a looping staggered keys voice on a mix with finite history. On each frame, trace a fresh object subject without probing it live and discard the trace and subject. Trace planning calls delayAhead with hold enabled, so each subject is retained in the journal's strong reservation map. Sync past the history window and the journal still retains every subject and answer. The number of entries should stop growing with the number of expired trace requests.",
+   "size": "function",
+   "cause": "pruning skips the reservation map",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D18",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Replaying the same meeting repeatedly leaves spent journal entries that prune never removes",
+   "where": "src/engine/voice/stagger/staggers.ts:283 (Staggers.prune)",
+   "severity": "medium",
+   "scenario": "In a history-enabled mix, probe subject A on an unnamed staggered stateful voice, then first probe subject B at a later frame. Repeatedly seek to between the two meetings, sync back to the original B frame, and probe B. The rewind cannot restore B's stateful record from before its first probe, so each replay spends its previous entry and appends one at the same mix time with a newer sequence. The journal stays ordered. Pruning stops at A's still-retained entry, so the spent entries build up on every replay even though the set of usable answers stays the same.",
+   "size": "function",
+   "cause": "ordered prune stops before interior spent entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D21",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "History-free traces keep every trace-only primitive subject on the live voice",
+   "where": "src/engine/voice/stagger/delay.ts:107 (delayAhead)",
+   "severity": "medium",
+   "scenario": "On a mix without history, keep a looping unnamed keys voice with stagger and repeatedly use trace(now, now + 200).of(id, 'x') for fresh numeric subject IDs. Discard each trace without ever probing those subjects live. The exact trace planner reserves the answers in the strong side of the voice's Store. Further syncs have no sweep for those entries, so discarded diagnostic reads leave an ever-growing cache on the voice.",
+   "size": "design",
+   "cause": "the history-free fallback loses the trace-only reservation lifetime",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D25",
+    "sightings": [
+     7,
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An unprobed motion revival leaves its delay journal pinned after the voice expires",
+   "where": "src/engine/voice/stagger/staggers.ts:485 (Staggers.prune)",
+   "severity": "medium",
+   "scenario": "In a history mix, probe a staggered tween subject, fade it out, and use motion.to to revive it without probing it again, as in the unprobed-revival case in test/engine/voice/stagger-seek.test.ts. Fade the whole voice out and sync past the history window. Its ordinary journal entries expire, but the revival's permanent reservation still counts toward size. The mix's journal ledger then retains the journal and subject indefinitely. Repeating this with new voices grows the ledger even after those voices disappear from history.",
+   "fix": [
+    "src/engine/voice/stagger/ledger.ts",
+    "src/engine/mix/move.ts",
+    "src/engine/voice/gone/release.ts"
+   ],
+   "size": "design",
+   "cause": "reservation retention has no end-of-voice cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D26",
+    "sightings": [
+     7,
+     8,
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A revival can stamp a retarget against a stagger delay that its subject never uses",
+   "where": "src/engine/voice/stagger/delay.ts:93 (delayAhead)",
+   "severity": "medium",
+   "scenario": "Fade a tween subject out, then revive it with an untimed `motion.to(subject, value)` at voice elapsed 100 ms. Have its stagger callback probe the same subject on the outer invocation, returning 150 ms on the guarded nested invocation and 20 ms on the outer one. Probing inside stagger is allowed. The nested probe meets the subject with 150 ms, leaving it still waiting. The outer call reserves 20 ms anyway, and the retarget takes that answer and lands at subject time 80. It should respect the nested meeting's 150 ms delay and wait for the subject's first read.",
+   "size": "function",
+   "cause": "the speculative answer path misses a meeting committed by its callback",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D28",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Timing can report a different stagger from the one recorded by a meeting made inside the stagger callback",
+   "where": "src/engine/voice/stagger/delay.ts:93 (delayAhead)",
+   "severity": "medium",
+   "scenario": "Call timing with a subject the voice has yet to meet. Its stagger callback probes that subject once, using a recursion guard that returns 20 ms for the nested stagger, then returns 80 ms for the outer call. The probe commits a 20 ms delay, but timing reports 80 ms and reserves it after the meeting. It should use the delay of the meeting that already stood, as the normal record creation path does when a callback reads the mix.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "function",
+   "cause": "no record recheck after a reentrant stagger callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D31",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Switching stagger branches repeatedly at a fixed frame grows the stagger journal",
+   "where": "src/engine/voice/stagger/staggers.ts:343 (Staggers.fork)",
+   "severity": "medium",
+   "scenario": "Keep a staggered voice with one answer before a fork and distinct answers ahead on two branches. Seek behind the fork, then repeatedly switch between the saved branches and ask timing for a subject with an answer ahead. Each settlement removes the outgoing entries by leaving holes, then appends the incoming entries. With the common given entry at the front and each outgoing future at the tail, pruning stops at the common entry, the append preserves the ordered flag, and the removals never count toward compaction. The backing array grows with branch switches while time, the history window, and the number of retained answers stay fixed.",
+   "size": "function",
+   "cause": "fork removals bypass journal compaction accounting",
+   "confidence": "sure",
+   "recurs": "D12",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D32",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Saving a branch can move its first stagger answer behind a later drop",
+   "where": "src/engine/voice/stagger/staggers.ts:343 (fork)",
+   "severity": "medium",
+   "scenario": "Cue an unnamed stateful voice and save a frame before it meets a subject. Probe the subject for delay 20, drop it later, then probe it for delay 40. Seek to the saved frame, replay through just the first probe, and seek back again. The journal correctly queues the remade 20 before the pending drop and 40, but the remade entry was appended to the journal after both. Start a new branch at the saved frame, then select the original branch and seek and probe before its drop. The detached future was built in journal insertion order, so its queue starts with the drop and the live meeting skips it and takes 40 instead of 20.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "branch detachment uses insertion order instead of replay order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D33",
+    "sightings": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Stagger answers expire before the store-backed history that needs them",
+   "where": "src/engine/voice/stagger/ledger.ts:8 (pruneStaggers)",
+   "severity": "medium",
+   "scenario": "Use a history store, a short in-memory window and an unnamed stateful looping voice whose stagger varies. Save a frame before a subject's first probe, probe it with delay 20, and advance until both frames are on the store. Seek back before the meeting, then replay and probe with the callback now returning 40. The journal pruned the original answer with the memory window, and the store has no stagger entry to restore for this still-active voice. The replay asks again and starts the subject at a different time even though history reaches the saved frame.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts",
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/unpage-voice.ts"
+   ],
+   "size": "design",
+   "cause": "journal expiry is based on memory reach without paging evicted answers",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.stagger",
+    "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+    "id": "D34",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A failed forward seek can turn a trace reservation into a lasting stagger answer",
+   "where": "src/engine/voice/stagger/staggers.ts:455 (save)",
+   "severity": "medium",
+   "scenario": "On a mix with history, ask timing for an unprobed subject of a function patch with velocity. Seek forward through a recorded Mix.call that uses the handle's read with an explicit voice time, then through a later tape call that throws. The handle read adopts the timing reservation via delayAhead with hold=true. The seek restores the saved reservation map, but retainReservation deleted trace on the same entry object in that map. The reservation now survives history pruning and supplies the old delay on a later first meeting, even though the operation that adopted it was rolled back.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts",
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "function",
+   "cause": "snapshot aliases mutable reservation flags",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Replaying a drop can spend a first stagger answer that belongs to a later paused frame",
+   "where": "src/engine/voice/stagger/staggers.ts:331 (leave)",
+   "severity": "medium",
+   "scenario": "With tape history and rate 0, meet subject B to create the voice journal, drop as-yet-unmet subject A, then meet A for the first time in a later sync at the same mix time. The live drop writes no leaving for A because it never met A. Seek back before the drop and replay it. Mix.drop visits the unnamed voice even for an unheld subject, and leave consumes A's only queued answer because its sampled time equals the drop's. The next probe asks stagger again instead of replaying the first answer. At rate 1 the same drop also eats the first answer if a subsequent drop recorded a leaving, because leave unconditionally spends through the first queued leaving.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "function",
+   "cause": "departure cutoff ignores tape place and frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A coarse sample grid can expire stagger history from the current frame",
+   "where": "src/engine/voice/stagger/staggers.ts:556 (prune)",
+   "severity": "medium",
+   "scenario": "Use a 1,000 ms sample grid and 100 ms of history. First probe A on an unnamed staggered voice at transport time 150 ms, while the mix samples 0 ms. Probe B in that frame or advance to the next frame. A's entry has at=0, so it is pruned against the transport's cutoff above 0 even though the frame in which A first met the voice is still in history. Seek to a retained frame just before the meeting and probe A again. The replay calls stagger again and can get a different delay.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts",
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "expiry compares sampled time with a transport time cutoff",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A finished voice without history can retain all its unspent timing reservations",
+   "where": "src/engine/voice/stagger/delay.ts:137 (delayAhead)",
+   "severity": "low",
+   "scenario": "Without history, cue a finite unnamed staggered voice, ask timing for a list of string subject IDs before the first sync, then play the voice to completion without probing those IDs. Keep the handle to inspect its state. The handle still references the voice, so the reserved WeakMap still has a live key and its Store retains all the string IDs and delays. Voice release clears journal reservations but has no hook to delete these history-free ones.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/voice/gone/release.ts"
+   ],
+   "size": "function",
+   "cause": "teardown omits standalone reservations",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A nested timing read can reserve one stagger while the outer read returns another",
+   "where": "src/engine/voice/stagger/delay.ts:114 (delayAhead)",
+   "severity": "medium",
+   "scenario": "Before the first sync, call timing for A. In stagger, use a guard and ask timing for A once to compute or inspect its timing, returning 20 on the nested call and 40 on the outer call. Both calls request a reservation. The inner timing reports 20, but the outer call checks only for a standing record and overwrites the reservation with 40, so the first probe contradicts the inner timing. Once an inner read has kept the answer for the same meeting, both reads and the meeting should use it.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "function",
+   "cause": "post-callback check misses a newly reserved answer",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Stagger history grows while a paused mix evicts frames from inside its history window",
+   "where": "src/engine/voice/stagger/staggers.ts:550 (prune)",
+   "severity": "medium",
+   "scenario": "Run a mix with history for more than one frame, pause it at a later mix time, then keep syncing while probing and dropping changing subject IDs on an unnamed staggered voice. Frames.push sheds old frames from inside the paused run, leaving the earlier distinct-time frame at the front. The journal checks only the unchanged time cutoff and that front frame's sequence. Entries from every evicted paused frame remain counted and retain their subjects indefinitely while the mix stays paused.",
+   "fix": [
+    "src/engine/voice/stagger/staggers.ts",
+    "src/engine/voice/stagger/ledger.ts",
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/history.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "journal expiry cannot see gaps in retained frames",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A projection of the current paused frame can use the stagger delay from a later stay",
+   "where": "src/engine/voice/stagger/staggers.ts:259 (Staggers.next)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled mix with an active unnamed voice and save the first paused frame number. In subsequent paused frames, meet a subject with delay 20, then drop it and meet it with delay 80. Seek to the saved frame so both answers and the departure are queued and the subject has no live record. Immediately call `m.project(m.now).probe(subject)`. This projection copies the current frame without replaying the drop, but the journal skips the first answer because the later departure shares its mix time. The projection uses 80 while a live probe at the same point uses 20.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "read-ahead departure cutoff ignores the projected frame",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Shortening history leaves expired stagger reservations available until another frame",
+   "where": "src/engine/voice/stagger/delay.ts:52 (staggerKept)",
+   "severity": "medium",
+   "scenario": "In a mix with one second of history, use timing with an explicit unmet subject at mix time 100 to keep a trace reservation. Sync to 600 and set historyMs to 100. Probe the subject before the next sync. The setter sheds history immediately, but the stagger journal is only swept on a frame or when written. The probe takes the expired reservation before the journal write gets a chance to prune it. The probe should ask for the current delay.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/stagger/ledger.ts"
+   ],
+   "size": "function",
+   "cause": "immediate history trimming omits the stagger journals",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.stagger",
+  "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+  "reviewAt": "5f246d7d9ed95d2660f936399e9739658a3103d2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.22168960000000001,
+    "minutes": 1.87715,
+    "at": "2026-12-07T04:20:41.201Z",
+    "findings": 9
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.24424800000000002,
+    "minutes": 2.2186,
+    "at": "2026-12-07T04:22:55.248Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2917056,
+    "minutes": 1.9551333333333334,
+    "at": "2026-12-07T04:24:53.194Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3975314,
+    "minutes": 2.09485,
+    "at": "2026-12-09T01:58:58.510Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.48834500000000003,
+    "minutes": 2.6753833333333334,
+    "at": "2026-12-09T02:01:39.636Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.5850902,
+    "minutes": 3.4054166666666665,
+    "at": "2026-12-09T02:05:04.953Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 7
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3166511,
+    "minutes": 2.1143,
+    "at": "2026-12-27T11:36:18.929Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.45831950000000005,
+    "minutes": 2.9743999999999997,
+    "at": "2026-12-27T11:39:23.170Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.5071299,
+    "minutes": 3.516583333333333,
+    "at": "2026-12-27T11:42:57.689Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.44769919999999996,
+    "minutes": 3.0451333333333332,
+    "at": "2026-12-27T11:46:05.893Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3545878,
+    "minutes": 2.3816333333333333,
+    "at": "2026-12-27T11:48:34.565Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4836503,
+    "minutes": 3.2173666666666665,
+    "at": "2026-12-27T11:51:52.177Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 12,
+  "lines": 530
+ },
+ "reviewAt": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "to": "0b94ac9a88f8c1fce56ac75853ba314a1a76da23",
+   "kept": 1
+  }
+ ],
+ "lines": 846
+}

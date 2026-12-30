@@ -526,3 +526,36 @@ it('ignores a subject fade when the target rejects that subject', () => {
   h.fade({ subject: a, over: 0 });
   expect(VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>)?.parted).toBeNull();
 });
+
+it('keeps a subject released when an independent mix projects or rewinds', () => {
+  const options = { history: { ms: 2000, tape }, lanes: false };
+  const a = mix<Part, Pose>(K, options);
+  const b = mix<Part, Pose>(K, options);
+  const faded = part();
+  const stays = part();
+  const other = part();
+  const patch = spring<Part, Pose>('x', { from: 1, to: 1 });
+  b.cue({ patch, subjects: [other] });
+  const h = a.cue({ patch, subjects: [faded, stays] });
+  const motion = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>)?.motion;
+  b.sync(0);
+  b.probe(other);
+  a.sync(0);
+  a.probe(faded);
+  a.probe(stays);
+  for (let t = 10; t <= 100; t += 10) {
+    a.sync(t);
+    a.probe(stays);
+  }
+  h.fade({ subject: faded, over: 0 });
+  expect(motion?.holds(faded)).toBe(false);
+  expect(motion?.released.map((entry) => entry.subject)).toEqual([faded]);
+  b.sync(150);
+  expect(b.project(0).probe(other).x).toBe(1);
+  b.seek(0);
+  expect(motion?.holds(faded)).toBe(false);
+  expect(motion?.released.map((entry) => entry.subject)).toEqual([faded]);
+  a.seek(0);
+  expect(a.probe(faded).x).toBe(1);
+  expect(motion?.holds(faded)).toBe(true);
+});

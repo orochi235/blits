@@ -2,6 +2,8 @@ import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { OVER_WGSL } from '../../src/gpu/wgsl/over.js';
 import * as blits from '../../src/index.js';
 import { type Channel, color, oklab, toHex } from '../../src/index.js';
+import { labOf, linearByte } from '../../src/values/color/oklab.js';
+import { STACKED } from '../../src/values/color/stack-blends.js';
 import { close, readBack, rows, test } from './harness.js';
 
 const N = 400;
@@ -252,5 +254,49 @@ test('black and white take no chroma for the blend laid over them next', async (
         outs[o] = r.x; outs[o + 1u] = r.y; outs[o + 2u] = r.z;`,
     });
     for (const [i, v] of Array.from(got).entries()) close(v, want, `${code} axis ${i}`);
+  }
+});
+
+test('whole-color extrema compare the lightness of packed colors', async (device) => {
+  const rgb = (hex: number): [number, number, number] =>
+    [16, 8, 0].map((shift) => Math.fround(linearByte((hex >> shift) & 255))) as [
+      number,
+      number,
+      number,
+    ];
+  const purple = rgb(0x7008fc);
+  const teal = rgb(0x0a776c);
+  const black = rgb(0);
+  const gray = rgb(0x808080);
+  const red = rgb(0xae2159);
+  const green = rgb(0x486d56);
+  const pairs = [
+    [purple, teal],
+    [teal, purple],
+    [red, green],
+    [green, red],
+    [purple, purple],
+    [black, black],
+    [black, gray],
+    [gray, black],
+  ] as const;
+  for (const mode of ['darkerColor', 'lighterColor'] as const) {
+    const got = await rows(device, {
+      lib: OVER_WGSL,
+      inputs: pairs.map(([base, layer]) => [...base, ...layer]),
+      out: 3,
+      call: `let base = vec3f(ins[b], ins[b + 1u], ins[b + 2u]);
+        let layer = vec3f(ins[b + 3u], ins[b + 4u], ins[b + 5u]);
+        let color = blits_lay(${STACKED[mode].tag}.0, base, vec4f(layer, 1.0));
+        for (var j = 0u; j < 3u; j++) { outs[o + j] = color[j]; }`,
+    });
+    pairs.forEach(([base, layer], i) => {
+      const [b = 0] = labOf(...base);
+      const [l = 0] = labOf(...layer);
+      const want = (mode === 'darkerColor' ? l < b : l > b) ? layer : base;
+      want.forEach((channel, j) => {
+        close(got[3 * i + j] as number, channel, `${mode}, pair ${i}, channel ${j}`);
+      });
+    });
   }
 });

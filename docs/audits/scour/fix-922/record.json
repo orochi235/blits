@@ -1,0 +1,417 @@
+{
+ "run": 922,
+ "areas": [
+  {
+   "area": "core.gpu.side",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": true,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/numbering.ts",
+        "src/values/motion/motions.ts",
+        "src/gpu/mirrors.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reasons.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/gpu/readback.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernels.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/gpu/stack-warnings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Abandoned motion initializer cache (scour) | fixed 67b4f3ec4",
+       "sha": "67b4f3ec4"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Recursive GPU queries from callbacks (scour) | fixed 0f0bac98b",
+       "sha": "0f0bac98b"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Projection context leaking into live GPU folds (scour) | fixed b56b968d3",
+       "sha": "b56b968d3"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Stand-in refusal surviving re-registration (scour) | fixed 949ead9d7",
+       "sha": "949ead9d7"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Fallback warnings from abandoned folds (scour) | fixed f8e11132b",
+       "sha": "f8e11132b"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Stale readback after a same-frame failure (scour) | fixed f3035f095",
+       "sha": "f3035f095"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Oversized layouts blocking fitting stand-ins (scour) | fixed 7dd9e406e",
+       "sha": "7dd9e406e"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Ordinary output mistaken for overflow flags (scour) | fixed 323aa90b8",
+       "sha": "323aa90b8"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour922-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 11182 tests failed, in 2 of 506 test files",
+      "files": 23,
+      "testFiles": {
+       "failed": 2,
+       "passed": 504,
+       "total": 506
+      },
+      "failedFiles": [
+       "test/gpu-timings.test.ts",
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.60700072,
+     "minutes": 9.424806666666669
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.answers",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/gpu/eligible.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Target history lost on re-registration (scour) | fixed eac33e20e",
+       "sha": "eac33e20e"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Future first answer surviving a seek (scour) | fixed eac33e20e",
+       "sha": "eac33e20e"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Expired dropped-subject answer metadata (scour) | fixed eac33e20e",
+       "sha": "eac33e20e"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] CPU meeting overwriting an older GPU answer (scour) | fixed eac33e20e",
+       "sha": "eac33e20e"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Later voice callback invalidating an earlier answer (scour) | fixed 2737bf3a7",
+       "sha": "2737bf3a7"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Stale reach mask submitted after a CPU meeting (scour) | fixed 2737bf3a7",
+       "sha": "2737bf3a7"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Speculative target answer surviving into a later frame (scour) | fixed ed8714b81",
+       "sha": "ed8714b81"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Zero-duration stagger refused for its pass index (scour) | fixed 21dc49eba",
+       "sha": "21dc49eba"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour922-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 11182 tests failed, in 2 of 506 test files",
+      "files": 23,
+      "testFiles": {
+       "failed": 2,
+       "passed": 504,
+       "total": 506
+      },
+      "failedFiles": [
+       "test/gpu-timings.test.ts",
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.60700072,
+     "minutes": 9.424806666666669
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.mirror",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/gpu/met.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Same-frame refold erasing paged meetings (scour) | fixed 567439ca2",
+       "sha": "567439ca2"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour922-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 11182 tests failed, in 2 of 506 test files",
+      "files": 23,
+      "testFiles": {
+       "failed": 2,
+       "passed": 504,
+       "total": 506
+      },
+      "failedFiles": [
+       "test/gpu-timings.test.ts",
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.07587509,
+     "minutes": 1.1781008333333336
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.reads",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/prepare.ts",
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reads.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Callback error from a superseded registration (scour) | fixed b5a262bba",
+       "sha": "b5a262bba"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Second same-frame drop retaining the first reuse stamp (scour) | fixed fef6f63c2",
+       "sha": "fef6f63c2"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Seek asking for a newly registered subject’s stagger (scour) | fixed 7ac0004b8",
+       "sha": "7ac0004b8"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour922-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "8 of 11182 tests failed, in 2 of 506 test files",
+      "files": 23,
+      "testFiles": {
+       "failed": 2,
+       "passed": 504,
+       "total": 506
+      },
+      "failedFiles": [
+       "test/gpu-timings.test.ts",
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.22762527000000002,
+     "minutes": 3.5343025000000003
+    }
+   ]
+  }
+ ],
+ "commit": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T17:30:30.176Z",
+ "finished": "2026-12-29T18:08:04.937Z",
+ "landing": "main merged 1965f80767 by hand",
+ "landedAt": "2026-12-29T18:08:04.000Z"
+}

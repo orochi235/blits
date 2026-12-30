@@ -582,3 +582,86 @@ it.each([true, false])(
     }
   },
 );
+
+it('keeps a nested live handle read out of a historical spatial view', () => {
+  type XY = { x: number };
+  const m = plain<Dot, XY>(kit({ x: sum() }), { lanes: false, history: { ms: 100, tape } });
+  const dot = { seed: 0, x: 0, y: 0 };
+  const observer = { seed: 1, x: 0, y: 0 };
+  const moving = { seed: 2, x: 0, y: 0 };
+  const motion = m.cue({
+    patch: tween<Dot, XY>('x', { from: 0, to: 10, ms: 100 }),
+    subjects: [moving],
+  });
+  let landing: [boolean, number] | undefined;
+  m.plot([dot], Float64Array.of(0, 0));
+  const handle = m.cue({
+    patch: patch<Dot, XY>(1000, (_, _subject, setting) => ({ x: setting.weight }), {
+      writes: ['x'],
+      velocity: () => ({ x: 0 }),
+    }),
+    weight: peak(m.around({ x: 0, r: 2 })),
+    subjects: [dot],
+  });
+  m.cue({
+    patch: patch<Dot, XY>(
+      0,
+      () => {
+        landing = [motion.landed, motion.landsIn];
+        return { x: Number(handle.read(dot, 10)?.value) };
+      },
+      { writes: ['x'] },
+    ),
+    subjects: [observer],
+  });
+  m.sync(0);
+  expect(m.probe(dot).x).toBe(1);
+  m.probe(moving);
+  m.sync(16);
+  m.drop(dot);
+  m.sync(32);
+  expect(handle.read(dot, 10)?.value).toBe(0);
+  const liveLanding = [motion.landed, motion.landsIn];
+  expect(liveLanding[0]).toBe(false);
+  expect(liveLanding[1]).toBeGreaterThan(0);
+  expect(m.project(0).probe(observer).x).toBe(0);
+  expect(landing).toEqual(liveLanding);
+});
+
+it.each([true, false])('ignores signed zero changes in ball geometry, lanes %s', (lanes) => {
+  const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+  const dot = { x: 0, y: 0, seed: 0 };
+  m.plot([dot], Float64Array.of(0, 0));
+  const ball = { x: -0, r: 2 };
+  const near = m.around(ball);
+  let reads = 0;
+  const by = input(
+    (s: Dot, setting: Parameters<Signal<Dot>>[1]) => {
+      reads++;
+      return near(s, setting);
+    },
+    [near],
+  );
+  m.blend(
+    [keys(1000, [{ at: 0, delta: { x: 0 } }]), keys(1000, [{ at: 0, delta: { x: 10 } }])],
+    by,
+  );
+  m.sync(0);
+  expect(m.probe(dot).x).toBe(10);
+  const before = reads;
+  ball.x = 0;
+  expect(m.probe(dot).x).toBe(10);
+  expect(reads).toBe(before);
+});
+
+it.each([true, false])('includes the rounded radius at a hard edge, lanes %s', (lanes) => {
+  const m = plain<Dot, { x: number }>(kit({ x: sum() }), { lanes });
+  const dot = { x: 1, y: 1, seed: 0 };
+  m.plot([dot], Float64Array.of(1, 1, 1), { axes: 3 });
+  m.cue({
+    patch: keys(1000, [{ at: 0, delta: { x: 1 } }]),
+    weight: m.around({ x: 0, r: Math.sqrt(3) }, { ease: { steps: 1, jump: 'start' } }),
+  });
+  m.sync(0);
+  expect(m.probe(dot).x).toBe(1);
+});

@@ -1,6 +1,6 @@
 import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
-import { left, progress } from '../motion/easing/tweened.js';
+import { backward, left, progress, slope } from '../motion/easing/tweened.js';
 import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
 import type { ClosedIn, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 
@@ -98,31 +98,39 @@ const scratch = new Loans(() => ({
  * and for ink's five numbers the chroma it holds after them. Hues that blended shorten `(a, b)` but
  * not the chroma shown, so the two travel apart. An `(a, b)` that canceled takes the other end's hue.
  */
-function motionPair(
+export function motionPair(
   width: number,
   x0: ArrayLike<number>,
   x: number,
   to: ArrayLike<number>,
   g: number,
   out: Float64Array,
+  signed = true,
+  fromWidth = width,
+  toWidth = width,
 ): void {
-  lchPair(x0, x, to, g, out, width, width, true);
+  lchPair(x0, x, to, g, out, fromWidth, toWidth, signed);
   if (width === 4) return;
   const xw = out[3] as number;
   const L = out[4] as number;
   const h = out[6] as number;
   const yw = out[7] as number;
-  const from = xw !== 0;
-  const by = from ? 1 / xw : yw !== 0 ? 1 / yw : 0;
+  const from = signed ? xw !== 0 : xw > 0;
+  const ownsTarget = signed ? yw !== 0 : yw > 0;
+  const by = from ? 1 / xw : ownsTarget ? 1 / yw : 0;
   const v = from ? x0 : to;
   const i = from ? x : g;
   out[1] = radius(v, i, by);
-  out[4] = (v[i + 3] as number) * by;
+  out[4] = (from ? fromWidth : toWidth) === 5 ? (v[i + 3] as number) * by : (out[1] as number);
   out[5] = L;
-  out[6] = yw !== 0 ? radius(to, g, 1 / yw) : (out[1] as number);
+  out[6] = ownsTarget ? radius(to, g, 1 / yw) : (out[1] as number);
   out[7] = h;
   out[8] = yw;
-  out[9] = yw !== 0 ? (to[g + 3] as number) / yw : (out[4] as number);
+  out[9] = ownsTarget
+    ? toWidth === 5
+      ? (to[g + 3] as number) / yw
+      : (out[6] as number)
+    : (out[4] as number);
 }
 
 /** The length of the `(a, b)` after `i` in `v`, its coverage divided out by `s`. */
@@ -300,7 +308,8 @@ function solveLch(
       measure,
     );
     const still = drift ? law[1] !== 0 && rates.every((rate) => rate === 0) : landed;
-    if (measure === undefined && still && o === width) {
+    const exactEnd = measure === undefined && still && o === width;
+    if (exactEnd && !(law[0] === EASED && slope.now && backward.now && progress(t, at, ms) === 1)) {
       for (let i = 0; i < width; i++) {
         xo[i] = to[g + i] as number;
         vo[i] = 0;
@@ -334,7 +343,9 @@ function solveLch(
       xo[3] = sign * held * nw;
       vo[3] = sign * ((vs[4] as number) * nw + held * rw);
     }
-    if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
+    if (exactEnd) {
+      for (let i = 0; i < width; i++) xo[i] = to[g + i] as number;
+    } else if (law[0] === EASED && left(ease as Curve, progress(t, at, ms)) === 1)
       for (let i = 0; i < width; i++) xo[i] = x0[x + i] as number;
     return still;
   } finally {

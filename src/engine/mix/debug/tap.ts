@@ -1,11 +1,14 @@
-import type { Handle, Sent, WatchedFrame } from '../../../types.js';
+import type { Handle, Sent, Watched, WatchedFrame } from '../../../types.js';
+import { projectAll } from '../../history/tape/project.js';
 import type { PullRead } from '../../lanes/pull/pull.js';
 import type { Debugging, Transport } from '../../time/transport/transport.js';
+import { subjectWeight } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
 import { type Begun, copyPose, copySent, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
+type Selection = NonNullable<Parameters<Watched['watch']>[1]>;
 
 export interface Held {
   readonly active: boolean;
@@ -26,11 +29,26 @@ class Ctl implements Debugging {
   private began: number | null = null;
   readonly pending = new Set<WeakRef<Any>>();
   held: Held | null = null;
+  delivering = false;
+
+  deliver(fn: () => void): void {
+    this.delivering = true;
+    try {
+      fn();
+    } finally {
+      this.delivering = false;
+    }
+  }
 
   constructor(private readonly transport: Transport) {}
 
   get visit(): number {
     return this.transport.visit;
+  }
+
+  /** A replayed drop may stop its clock before the enclosing move counts its visit. */
+  get stoppingVisit(): number {
+    return this.began !== null && this.began !== this.visit ? this.visit + 1 : this.visit;
   }
 
   sync(ts: number): void {
@@ -42,7 +60,7 @@ class Ctl implements Debugging {
   }
 
   frame(move: () => void): void {
-    flushEach(this.transport);
+    flushEach(this.transport, this.visit + 1);
     const was = this.began;
     this.began = Number.NaN;
     try {
@@ -86,17 +104,37 @@ export function fit(t: Transport): void {
   t.debug = c.tapped > 0 || c.held !== null ? c : null;
 }
 
-/** Hands each watcher the frame its mix read, where it was read before the frame `before` began. */
-function flushEach(t: Transport, before = Number.POSITIVE_INFINITY): void {
-  const pending = ctls.get(t)?.pending;
-  if (!pending?.size) return;
-  // A copy, as a watcher may drop its mix from the transport.
+/** Closes eligible frames and takes a snapshot of every queue before calling any watcher. */
+function flushEach(t: Transport, before: number): void {
+  const ctl = ctls.get(t);
+  if (ctl === undefined || ctl.delivering || ctl.pending.size === 0) return;
   const members = new Set(t.members);
-  for (const ref of pending) {
+  for (const ref of ctl.pending) {
     const m = ref.deref();
     if (m !== undefined) members.add(m);
   }
-  for (const m of members) flush(m, before);
+  const ready: (() => void)[] = [];
+  ctl.deliver(() => {
+    for (const m of members) {
+      const own = taps.get(m);
+      if (own === undefined) continue;
+      const { delivery, frame } = own;
+      if (frame !== null && own.visit < before) {
+        own.frame = null;
+        delivery.handed = own.visit;
+        delivery.queue(frame, own.begun, own.fns);
+        if (own.visit === ctl.visit) complete(m, own, frame);
+        if (own.frame === null) own.whole.clear();
+      }
+      if (delivery.waiting) {
+        const frames = delivery.take();
+        ready.push(() => delivery.deliver(frames));
+      }
+      if (own.frame === null) ctl.pending.delete(own.ref);
+      if (m.dropped) retireTap(m);
+    }
+    for (const send of ready) send();
+  });
 }
 
 /** Hears what the engine's own `probe`, `pull` and `drain` give the host, from outside any other read. */
@@ -109,6 +147,9 @@ export interface Watching<I> {
 interface Tap {
   /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
   fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
+  selections: Map<object, Selection>;
+  /** Complete host reads of requested subjects, by sampled time. */
+  whole: Map<unknown, number>;
   frame: WatchedFrame<unknown, unknown> | null;
   /** The visit `frame` was read in. */
   visit: number;
@@ -160,15 +201,17 @@ function watchingOf(mix: Any): Watching<unknown> {
     probed: (subject, pose, role) =>
       recordFrame(
         mix,
-        (frame, sampled) =>
+        (frame, sampled) => {
           frame.probed.push({
             subject,
             pose: copyPose(pose),
             order: readsIn(frame),
             sampled,
             ...(role === undefined ? {} : { role }),
-          }),
+          });
+        },
         [subject],
+        role === undefined ? 'whole' : undefined,
       ),
     pulled: (read, resolved, staged) => {
       const columns = Object.fromEntries(
@@ -191,6 +234,7 @@ function watchingOf(mix: Any): Watching<unknown> {
             sampled,
           }),
         read,
+        resolved.length === mix.names.length ? 'whole' : 'partial',
       );
     },
     drained: (events) =>
@@ -200,11 +244,17 @@ function watchingOf(mix: Any): Watching<unknown> {
   };
 }
 
-export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => void): () => void {
+export function tap(
+  mix: Any,
+  fn: (frame: WatchedFrame<unknown, unknown>) => void,
+  selection?: Selection,
+): () => void {
   let t = taps.get(mix);
   if (t === undefined) {
     t = {
       fns: new Map(),
+      selections: new Map(),
+      whole: new Map(),
       frame: null,
       visit: Number.NaN,
       begun: 'host',
@@ -225,6 +275,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
   }
   const sub = {};
   t.fns.set(sub, fn);
+  if (selection !== undefined) t.selections.set(sub, selection);
   return stopper(new WeakRef(mix), sub);
 }
 
@@ -238,6 +289,7 @@ function stopper(ref: WeakRef<Any>, sub: object): () => void {
     const own = m === undefined ? undefined : taps.get(m);
     if (m === undefined || own === undefined || !own.fns.has(sub)) return;
     own.fns.delete(sub);
+    own.selections.delete(sub);
     if (own.fns.size === 0) untap(m);
   };
 }
@@ -305,11 +357,12 @@ function recordFrame(
   mix: Any,
   write: (frame: Frame, sampled: number) => void,
   subjects: readonly unknown[] = [],
+  coverage?: 'whole' | 'partial',
 ): void {
   const t = taps.get(mix);
   if (t === undefined) return;
   const ctl = ctlOf(mix.transport);
-  const { visit } = ctl;
+  const { visit } = mix.clock;
   if (t.delivery.handed === visit) return;
   const sampled = mix.sampled;
   const previous = t.visit === visit ? null : t.frame;
@@ -330,6 +383,7 @@ function recordFrame(
       t.delivery.handed = t.visit;
       t.delivery.queue(previous, t.begun, t.fns);
     }
+    t.whole.clear();
     t.visit = visit;
     t.begun = begins;
     t.frame = {
@@ -345,25 +399,21 @@ function recordFrame(
   } else if (begins === 'host') t.begun = 'host';
   write(t.frame as Frame, sampled);
   for (const subject of subjects) t.seen.add(subject);
-  if (previous !== null) t.delivery.drain();
-}
-
-function flush(mix: Any, before: number): void {
-  const t = taps.get(mix);
-  if (t === undefined) return;
-  const { delivery, frame } = t;
-  if (frame !== null && t.visit < before) {
-    t.frame = null;
-    delivery.handed = t.visit;
-    delivery.queue(frame, t.begun, t.fns);
-  } else if (!delivery.waiting) return;
-  delivery.drain();
-  // Whoever watches it now: a watcher may have replaced the last of those it had.
-  const now = taps.get(mix);
-  if (now !== undefined && now.frame === null && !delivery.waiting)
-    ctlOf(mix.transport).pending.delete(now.ref);
-  else if (now !== undefined) ctlOf(mix.transport).pending.add(now.ref);
-  if (mix.dropped) retireTap(mix);
+  if (coverage !== undefined && t.selections.size > 0 && Number.isFinite(sampled)) {
+    const frame = t.frame as Frame;
+    for (const { picked } of t.selections.values()) {
+      if (picked === null || !subjects.includes(picked.subject)) continue;
+      const { subject } = picked;
+      frame.observed ??= new Map();
+      frame.observed.set(subject, {
+        sampled,
+        weights: weightsOf(mix, subject),
+      });
+      if (coverage === 'whole') t.whole.set(subject, sampled);
+    }
+  }
+  if (previous !== null && !ctl.delivering)
+    ctl.deliver(() => t.delivery.deliver(t.delivery.take()));
 }
 
 /** A copy of the first `n` numbers of `out`, the part a pull wrote, without consulting its species. */
@@ -371,4 +421,62 @@ function written(out: Float64Array, n: number): Float64Array {
   const copy = new Float64Array(Math.min(n, out.length));
   copy.set(new Float64Array(out.buffer, out.byteOffset, copy.length));
   return copy;
+}
+
+/** Reads the weights from the mix that folded a pose, whether live or a projected copy. */
+function weightsOf(mix: Any, subject: unknown): Record<number, number> {
+  const weights: Record<number, number> = {};
+  for (const voice of mix.cued)
+    if (voice.state !== 'done') weights[voice.id] = subjectWeight(mix, voice, subject);
+  return weights;
+}
+
+/** Fills missing channels before any watcher can move the mix or replace its live weights. */
+function complete(mix: Any, tap: Tap, frame: Frame): void {
+  if (
+    tap.selections.size === 0 ||
+    !Object.is(mix.sampled, frame.now) ||
+    !Number.isFinite(frame.now)
+  )
+    return;
+  const visit = mix.clock.visit;
+  for (const selection of tap.selections.values()) {
+    if (mix.clock.visit !== visit) break;
+    const { picked } = selection;
+    if (picked === null) continue;
+    const { subject } = picked;
+    const host = frame.observed?.get(subject);
+    if (host?.pose !== undefined || (host !== undefined && host.sampled !== frame.now)) continue;
+    if (tap.whole.get(subject) === frame.now) continue;
+    const capture = () => {
+      let copy: Any | undefined;
+      const transport = mix.dropped ? mix.clock : mix.transport;
+      const projection = projectAll(
+        transport,
+        mix.now,
+        mix.dropped ? mix : undefined,
+        undefined,
+        undefined,
+        'engine',
+        (copies) => {
+          copy = copies.get(mix);
+        },
+      );
+      const pose = copyPose(projection.of(mix).probe(subject));
+      if (copy !== undefined) {
+        frame.observed ??= new Map();
+        frame.observed.set(subject, {
+          sampled: frame.now,
+          pose,
+          weights: host?.weights ?? weightsOf(copy, subject),
+        });
+      }
+    };
+    try {
+      if (selection.capture === undefined) capture();
+      else selection.capture(capture);
+    } catch {
+      // An unavailable projected read does not change what the host already read.
+    }
+  }
 }

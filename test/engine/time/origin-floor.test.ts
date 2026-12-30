@@ -4,7 +4,7 @@ import { originOf } from '../../../src/engine/time/map.js';
 import { ownerReading, ownerReadingAt } from '../../../src/engine/time/origin.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
-import { kit, type Mix, mix, patch, sum } from '../../../src/index.js';
+import { kit, type Mix, mix, patch, sum, transport } from '../../../src/index.js';
 
 interface Pose {
   x: number;
@@ -26,19 +26,19 @@ const voiceOf = (m: M, name: string) =>
 
 /** An owner whose clock stands at 100 from mix time 100, stopped by its rate or held by its remap. */
 const stops = {
-  'its rate': (m: M) => {
+  'its rate': (m: M, sync = (at: number) => m.sync(at)) => {
     const owner = m.owns({ name: 'outer' });
-    m.sync(0);
-    m.sync(100);
+    sync(0);
+    sync(100);
     owner.rate = 0;
     return owner;
   },
-  'its remap': (m: M) => {
+  'its remap': (m: M, sync = (at: number) => m.sync(at)) => {
     const curve = (u: number) => (u < 0.1 ? u : u < 0.9 ? 0.1 : 9 * u - 8);
     const owner = m.owns({ name: 'outer', remap: { window: [0, 1000], length: 1000, curve } });
-    m.sync(0);
+    sync(0);
     // On past the edge, where its speed is still that of either side.
-    m.sync(110);
+    sync(110);
     return owner;
   },
 };
@@ -52,6 +52,73 @@ describe.each(Object.entries(stops))(
       m.cue({ patch: still(), start: 300, name: 'bell', score: 's' });
       return { m, outer, anchor: { start: { with: { name: 'bell', score: 's' } } } } as const;
     };
+
+    it.each([
+      ['out', 300],
+      ['end', 280],
+    ] as const)('keeps an anchored %s at its absolute time', (edge, at) => {
+      const m: M = mix(K, { history: { ms: 5000, tape } });
+      const outer = stop(m);
+      const announcer = m.owns({ start: 0 });
+      m.cue({ owner: announcer, patch: still(), start: 300, name: 'bell', score: 's' });
+      const child = m.cue({
+        owner: outer,
+        patch: still(),
+        fade: { out: 20 },
+        anchor: { [edge]: { with: { name: 'bell', score: 's' } } },
+      });
+      m.sync(250);
+      expect(child.state).toBe('live');
+      expect(
+        m.marks(0, 500).find((mark) => mark.voice === child.id && mark.mark === 'out')?.timestamp,
+      ).toBe(at);
+      m.sync(at + 1);
+      expect(child.state).toBe('fading');
+      m.seek(250);
+      const hostOffset = at + 1 - 250;
+      expect(
+        m.marks(0, 500).find((mark) => mark.voice === child.id && mark.mark === 'out')?.timestamp,
+      ).toBe(at + hostOffset);
+    });
+
+    it('keeps the absolute time of a sibling’s anchored start', () => {
+      const { m, outer, anchor } = scene();
+      m.cue({ owner: outer, patch: still(), name: 'kid', anchor });
+      const follower = m.cue({
+        owner: outer,
+        patch: still(),
+        anchor: { start: { with: 'kid' } },
+      });
+      m.sync(250);
+      expect(follower.state).toBe('pending');
+      m.sync(310);
+      expect(follower.state).toBe('live');
+      m.seek(250);
+      expect(follower.state).toBe('pending');
+    });
+
+    it('remembers a join member’s absolute time after its announcing mix drops', () => {
+      const t = transport({ history: { ms: 5000, tape } });
+      const m = mix<object, Pose>(K, { transport: t });
+      const other = mix<object, Pose>(K, { transport: t });
+      const outer = stop(m, (at) => t.sync(at));
+      other.announce('bell', { at: 300, score: 's' });
+      const child = m.cue({
+        owner: outer,
+        patch: still(),
+        anchor: {
+          start: {
+            all: [{ with: { name: 'bell', score: 's' } }, { with: { name: 'ready', score: 's' } }],
+          },
+        },
+      });
+      t.drop(other);
+      m.announce('ready', { at: 150, score: 's' });
+      t.sync(250);
+      expect(child.state).toBe('pending');
+      t.sync(310);
+      expect(child.state).toBe('live');
+    });
 
     it.each([
       [0, 300],
@@ -137,4 +204,205 @@ it('places a taped child again before deciding whether its anchored cue starts',
   m.sync(600);
   expect(child.state).toBe('live');
   m.close();
+});
+
+it('keeps an anchored end open until a paused owner can reach the child’s start', () => {
+  const m: M = mix(K, { history: { ms: 5000, tape } });
+  const owner = stops['its rate'](m);
+  m.announce('bell', { at: 300, score: 's' });
+  const child = m.cue({
+    owner,
+    patch: still(),
+    anchor: { start: 200, end: { with: { name: 'bell', score: 's' } } },
+  });
+  m.sync(350);
+  expect(child.state).toBe('pending');
+  owner.rate = 1;
+  m.sync(449);
+  expect(child.state).toBe('pending');
+  m.sync(451);
+  expect(child.state).toBe('done');
+});
+
+it('dates a descendant start no earlier than its owner’s anchor floor', () => {
+  const m: M = mix(K);
+  m.sync(0);
+  const outer = m.owns({ rate: 0 });
+  m.announce('bell', { at: 200, score: 's' });
+  const inner = m.owns({
+    owner: outer,
+    anchor: { start: { with: { name: 'bell', score: 's' } } },
+  });
+  const child = m.cue({ owner: inner, start: 0, patch: still() });
+  expect(
+    m.marks(0, 300).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
+  ).toBe(200);
+});
+
+it('normalizes an anchor without losing a class spec’s rate', () => {
+  class Spec {
+    #rate = 2;
+    patch = counted();
+    anchor = { end: 500 };
+    get rate() {
+      return this.#rate;
+    }
+  }
+  const m: M = mix(K);
+  m.sync(0);
+  expect(m.cue(new Spec()).rate).toBe(2);
+});
+
+const onBell = (name: string) => ({ with: { name, score: 's' } });
+
+it('dates a backdated out through the clock in force at its mark', () => {
+  const m: M = mix(K, { history: { ms: 5000, tape } });
+  const owner = m.owns({});
+  m.sync(0);
+  m.cue({
+    owner,
+    patch: still(),
+    loop: true,
+    name: 'kid',
+    fade: { out: 500 },
+    anchor: { out: onBell('bell') },
+  });
+  m.sync(200);
+  owner.rate = 2;
+  m.announce('bell', { at: 150, score: 's' });
+  m.sync(201);
+  expect(voiceOf(m, 'kid').outAt).toBe(150);
+});
+
+it.each([
+  ['all', 140],
+  ['any', 120],
+] as const)('orders a %s join in mix time while the owner reverses', (join, at) => {
+  const m: M = mix(K);
+  const owner = m.owns({});
+  const members = [onBell('first'), onBell('second')];
+  m.sync(0);
+  m.cue({
+    owner,
+    patch: still(),
+    loop: true,
+    name: 'kid',
+    fade: { out: 500 },
+    anchor: {
+      out: join === 'all' ? { all: members } : { any: members },
+    },
+  });
+  m.sync(100);
+  owner.rate = -1;
+  m.announce('first', { at: 120, score: 's' });
+  m.announce('second', { at: 140, score: 's' });
+  m.sync(110);
+  expect(voiceOf(m, 'kid').outAt).toBe(at);
+});
+
+it.each([0, -1])(
+  'keeps the chronological lower bound of an unknown member at owner rate %s',
+  (rate) => {
+    const m: M = mix(K);
+    const owner = m.owns({});
+    m.sync(0);
+    m.cue({
+      owner,
+      patch: still(),
+      loop: true,
+      name: 'kid',
+      fade: { out: 500 },
+      anchor: {
+        out: { any: [onBell('later'), onBell('earlier')] },
+      },
+    });
+    m.sync(100);
+    owner.rate = rate;
+    m.announce('later', { at: 160, score: 's' });
+    m.sync(125);
+    expect(voiceOf(m, 'kid').outAt).toBe(Infinity);
+    m.sync(165);
+    expect(voiceOf(m, 'kid').outAt).toBe(160);
+  },
+);
+
+it('keeps the date of a mark after a ramp stops its owner', () => {
+  const m: M = mix(K);
+  const owner = m.owns({});
+  m.sync(0);
+  owner.ramp(0, 100);
+  m.announce('bell', { at: 300, score: 's' });
+  const child = m.cue({ owner, patch: still(), anchor: { start: onBell('bell') } });
+  expect(
+    m.marks(0, 400).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
+  ).toBe(300);
+});
+
+it('keeps the date of a sibling’s in mark while their owner is stopped', () => {
+  const m: M = mix(K);
+  const owner = stops['its rate'](m);
+  m.announce('bell', { at: 300, score: 's' });
+  m.cue({
+    owner,
+    patch: still(),
+    name: 'kid',
+    fade: { in: 20 },
+    anchor: { start: onBell('bell') },
+  });
+  const follower = m.cue({ owner, patch: still(), anchor: { start: { of: 'kid', mark: 'in' } } });
+  expect(
+    m.marks(0, 400).find((mark) => mark.voice === follower.id && mark.mark === 'start')?.timestamp,
+  ).toBe(320);
+});
+
+it('orders a shifted join member after mapping its offset on the reversing owner’s clock', () => {
+  const m: M = mix(K);
+  const owner = m.owns({});
+  m.sync(0);
+  m.cue({
+    owner,
+    patch: still(),
+    loop: true,
+    name: 'kid',
+    fade: { out: 500 },
+    anchor: { out: { all: [{ ...onBell('shifted'), by: 10 }, onBell('plain')] } },
+  });
+  m.sync(100);
+  owner.rate = -1;
+  m.announce('shifted', { at: 140, score: 's' });
+  m.announce('plain', { at: 135, score: 's' });
+  m.sync(110);
+  expect(voiceOf(m, 'kid').outAt).toBe(135);
+});
+
+it('waits for an unknown earlier in mark before starting a long fade on a stopped owner', () => {
+  const m: M = mix(K);
+  const owner = stops['its rate'](m);
+  m.announce('later', { at: 500, score: 's' });
+  const child = m.cue({
+    owner,
+    patch: still(),
+    name: 'kid',
+    fade: { in: 250 },
+    anchor: { in: { any: [onBell('later'), onBell('earlier')] } },
+  });
+  m.sync(275);
+  expect(child.state).toBe('pending');
+  m.announce('earlier', { at: 300, score: 's' });
+  m.sync(305);
+  expect(child.state).toBe('live');
+  expect(voiceOf(m, 'kid').startFloor).toBe(50);
+});
+
+it('goes out on the way back past its start where its owner turned just short of the out', () => {
+  const m: M = mix(K);
+  const owner = m.owns({});
+  m.sync(0);
+  m.cue({ owner, patch: still(), loop: true, start: 20, name: 'kid', anchor: { out: 150 } });
+  m.sync(100);
+  owner.rate = -1;
+  m.sync(120);
+  // Run backward from 100, the clock's line crosses 150 at 50, when it read 50.
+  expect(voiceOf(m, 'kid').outAt).toBe(180);
+  expect(voiceOf(m, 'kid').state).toBe('live');
 });

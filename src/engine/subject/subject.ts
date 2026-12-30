@@ -189,6 +189,8 @@ export interface Subject<S> {
   keyLeaving?: KeyLeaving & { base: Record<string, unknown> };
   /** What `setting.keep` holds for this voice and subject, by owner; null until it holds any. */
   kept: Map<object, unknown> | null;
+  /** How many kept easing weights last left this record short of their targets. */
+  followersMoving?: number;
   /** Kept state a history store gave back, which each owner takes in turn on its first keep. */
   unkept?: unknown[];
   /** Counts of new entries made inside each initializer, live and then still waiting for a keep. */
@@ -207,7 +209,7 @@ export interface Subject<S> {
    */
   inputs?: InputEntry[];
   /** In a projection reading back: that record, to read in place of the signal. */
-  replay?: { at: number; value: number | Reads }[];
+  replay?: InputEntry[];
   /** The voice this is the record of; null on a subject's stub. */
   voice: object | null;
   /** The next voice's record for this subject, in voice order, among those that reach it. */

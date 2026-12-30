@@ -37,11 +37,11 @@ function onKey(event: KeyboardEvent): void {
   if (event.key !== ' ') return;
   if (!event.repeat) ownsPress = false;
   if (event.defaultPrevented) return;
-  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   if (event.repeat) {
     if (ownsPress) event.preventDefault();
     return;
   }
+  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   if (event.composedPath().some(ownsSpace)) return;
   let best: Toggleable | null = null;
   let most = 0;

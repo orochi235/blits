@@ -72,67 +72,72 @@ export class Kernels {
     channels: ReadonlyMap<string, ChannelCode>,
     codes: ChannelLookup,
     hostable: (voice: Voice<I, unknown>) => boolean,
+    requestedFits = true,
   ): Selection<I> {
     const names = [...channels.keys()];
-    const key = JSON.stringify([layout.map((r) => r.key), names]);
-    let entry = this.built.get(key);
-    if (entry !== undefined) recent(this.built, key, entry);
-    else {
-      entry = this.failed.get(key);
-      if (entry !== undefined) recent(this.failed, key, entry);
-      else entry = this.pending.get(key);
-    }
-    if (entry === undefined) {
-      if (this.pending.size < COMPILE_LIMIT) {
-        entry = this.start(key, layout, channels, codes, index);
-      } else {
-        if (this.waiting === null) {
-          let settle!: (next?: Promise<void>) => void;
-          const promise = new Promise<void>((resolve) => {
-            settle = resolve;
-          });
-          void promise.catch(() => {});
-          this.waiting = {
-            key,
-            start: () => this.start(key, layout, channels, codes, index),
-            promise,
-            settle,
-          };
-        } else if (this.waiting.key !== key) {
-          this.waiting.key = key;
-          this.waiting.start = () => this.start(key, layout, channels, codes, index);
-        }
-        this.ready = this.waiting.promise;
+    let failed = false;
+    if (requestedFits) {
+      const key = JSON.stringify([layout.map((r) => r.key), names]);
+      let entry = this.built.get(key);
+      if (entry !== undefined) recent(this.built, key, entry);
+      else {
+        entry = this.failed.get(key);
+        if (entry !== undefined) recent(this.failed, key, entry);
+        else entry = this.pending.get(key);
       }
-    }
-    if (entry !== undefined) {
-      this.ready = entry.compiled;
-      this.waiting?.settle(this.ready);
-      this.waiting = null;
-    }
-    const b = entry?.built;
-    if (entry !== undefined && b !== undefined && b.pipeline !== null)
-      return {
-        status: 'ready',
-        choices: [
-          {
-            kernel: b.kernel,
-            pipeline: b.pipeline,
-            voices,
-            runners,
-            index: entry.index,
-            hosting: NONE,
-            gives: null,
-          },
-        ],
-      };
+      if (entry === undefined) {
+        if (this.pending.size < COMPILE_LIMIT) {
+          entry = this.start(key, layout, channels, codes, index);
+        } else {
+          if (this.waiting === null) {
+            let settle!: (next?: Promise<void>) => void;
+            const promise = new Promise<void>((resolve) => {
+              settle = resolve;
+            });
+            void promise.catch(() => {});
+            this.waiting = {
+              key,
+              start: () => this.start(key, layout, channels, codes, index),
+              promise,
+              settle,
+            };
+          } else if (this.waiting.key !== key) {
+            this.waiting.key = key;
+            this.waiting.start = () => this.start(key, layout, channels, codes, index);
+          }
+          this.ready = this.waiting.promise;
+        }
+      }
+      if (entry !== undefined) {
+        this.ready = entry.compiled;
+        this.waiting?.settle(this.ready);
+        this.waiting = null;
+      }
+      const b = entry?.built;
+      if (entry !== undefined && b !== undefined && b.pipeline !== null)
+        return {
+          status: 'ready',
+          choices: [
+            {
+              kernel: b.kernel,
+              pipeline: b.pipeline,
+              voices,
+              runners,
+              index: entry.index,
+              hosting: NONE,
+              gives: null,
+            },
+          ],
+        };
+      failed = b?.failed === true;
+    } else this.unselect();
     const candidates: StandIn<I>[] = [];
     for (const r of this.built.values()) {
       const candidate = standIn(r, voices, runners, names, host, hostable);
       if (candidate !== null) candidates.push(candidate);
     }
     return {
-      status: b?.failed ? 'failed' : 'pending',
+      status: failed ? 'failed' : 'pending',
       choices: candidates.sort(rank).map((s) => ({
         kernel: s.built.kernel,
         pipeline: s.built.pipeline as GpuComputePipeline,

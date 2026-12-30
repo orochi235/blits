@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { sum } from '../../../src/engine/fold/channels.js';
 import { checkPatch } from '../../../src/testing.js';
-import { patch } from '../../../src/values/motion/patch.js';
+import type { Patch } from '../../../src/types.js';
+import { wave } from '../../../src/values/motion/easing/wave.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -311,6 +314,130 @@ it('compares a deterministic keep owned by its per-record state', () => {
       state: () => ({ count: 0 }),
       step: (_state, _dt, _subject, st) => {
         st.keep(st.state, () => ({ n: 0 })).n++;
+      },
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+});
+
+describe('checkPatch plays every patch form through warmup', () => {
+  it('reports a throw on the first warmup read', () => {
+    let first = true;
+    const p = patch<Part, Pose, object>(
+      100,
+      () => {
+        if (first) {
+          first = false;
+          throw new Error('first read');
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'], state: () => ({}), step: () => {} },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' } })).toContain('at() threw: first read');
+  });
+
+  it('cues a class-backed patch on its original receiver', () => {
+    class PrivatePatch {
+      readonly form = 'fn' as const;
+
+      #duration = 100;
+      readonly writes = ['x'] as const;
+      get duration() {
+        return this.#duration;
+      }
+      at() {
+        return { x: this.#duration };
+      }
+    }
+
+    expect(checkPatch<Part, Pose>(new PrivatePatch(), { subject: { id: 'a' } })).toEqual([]);
+  });
+});
+
+it('reports a subject mutation that changes own-key order', () => {
+  const subject = { base: 1, overlay: 2 } as { base?: number; overlay: number };
+  const p = patch<typeof subject, Pose>(
+    100,
+    (_phase, s) => {
+      const base = s.base;
+      delete s.base;
+      s.base = base;
+      return { x: 1 };
+    },
+    { writes: ['x'] },
+  );
+  expect(checkPatch(p, { subject })).toContain(changed);
+});
+
+it('pairs nested keep owners across fresh records', () => {
+  const p = patch<Part, Pose, { cache: object }>(
+    100,
+    (_phase, _subject, setting) => {
+      setting.keep(setting.state.cache, () => ({ count: 0 }));
+      return { x: 1 };
+    },
+    {
+      writes: ['x'],
+      state: () => ({ cache: {} }),
+      step: (state, _dt, _subject, setting) => {
+        setting.keep(state.cache, () => ({ count: 0 })).count++;
+      },
+    },
+  );
+  expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+});
+
+it('checks the live state of a keys patch after stepping', () => {
+  const source = keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]);
+  const { form, duration, writes, keys: tracks } = source;
+  const p: Patch<Part, Pose, { count: number }> = {
+    form,
+    duration,
+    writes,
+    keys: tracks,
+    at: () => ({ x: 1 }),
+    state: () => ({ count: 0 }),
+    step: (state: { count: number }) => {
+      state.count++;
+    },
+    clone: () => ({ count: 0 }),
+  };
+  expect(checkPatch(p, { subject: { id: 'a' } })).toContain(
+    'clone() gives a state unequal to the one it was given',
+  );
+});
+
+it('folds a copied wave through its own declared channel', () => {
+  const p = wave<Part, Pose>(100, { depth: { x: 1 } });
+  const bases: number[] = [];
+  const x = {
+    ...sum(),
+    rest: 10,
+    fold: (base: number, value: number, weight: number) => {
+      bases.push(base);
+      return base + value * weight;
+    },
+  };
+  const copy = { ...p, wave: { depth: { x: 1 }, kit: { x } } };
+  expect(checkPatch(copy, { subject: { id: 'a' } })).toEqual([]);
+  expect(bases).toContain(10);
+});
+
+it('runs the first read before later steps use its keep cache', () => {
+  const p = patch<Part, Pose, object>(
+    100,
+    (_phase, _subject, setting) => {
+      setting.keep(setting.state, () => ({ n: 0 }));
+      return { x: 1 };
+    },
+    {
+      writes: ['x'],
+      state: () => ({}),
+      step: (state, _dt, _subject, setting) => {
+        setting.keep(state, () => {
+          throw new Error('first read has not initialized keep');
+        });
       },
     },
   );

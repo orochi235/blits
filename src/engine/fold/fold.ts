@@ -8,9 +8,9 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { clearAbsent, overwrite, owned } from './blank.js';
-import { currentScalar, foldNumber, isVec, numericGeometry } from './channels.js';
-import { foldMean, isMean } from './mean.js';
+import { clearAbsent, overwrite, owned, writeField } from './blank.js';
+import { currentScalar, foldNumber, isVec, numericGeometry, reusesHeld } from './channels.js';
+import { foldMean, isMean, meansOwned, type StagedDelta } from './mean.js';
 import { indexed, near } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
 import { clampBigInt, clampIndexed } from './typed-bounds.js';
@@ -182,7 +182,16 @@ export function apply<I, O>(
         continue;
       }
       if (isMean(channel)) {
-        foldMean(pose, key, slot, this.names.length, channel, value, weight);
+        foldMean(
+          pose,
+          key,
+          slot,
+          this.names.length,
+          channel,
+          value,
+          weight,
+          (delta as StagedDelta)[meansOwned] === true,
+        );
         continue;
       }
       const bands = held.bands ?? bandsFor(held, slots.length);
@@ -219,12 +228,12 @@ export function clamp<I, O>(
  * where the channel's `copy` freezes the arrays it makes, into a new one.
  */
 export function bound(channel: Channel<unknown>, v: unknown): unknown {
-  const [lo, hi] = channel.bounds as readonly [number, number];
+  const bounds = channel.bounds as readonly [number, number];
+  const [lo, hi] = bounds;
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
   if (typeof v === 'bigint') return clampBigInt(v, lo, hi);
   if (!indexed(v)) return v;
-  const held = clampIndexed(v, lo, hi);
-  return held === v ? v : own(channel, held);
+  return clampIndexed(channel, v, bounds);
 }
 
 /**
@@ -345,7 +354,7 @@ export function foldWith<I, O>(
       continue;
     }
     // A stock array channel never keeps the pose's array, so one a last fold left in `out` is ours.
-    const held = this.reuses[i] ? pose[key] : undefined;
+    const held = this.reuses[i] && reusesHeld(channel) ? pose[key] : undefined;
     if (
       !(
         this.exclusive(pose, key, held) &&
@@ -354,7 +363,7 @@ export function foldWith<I, O>(
         overwrite(held, rest as unknown[], held.length)
       )
     )
-      pose[key] = own(channel, rest);
+      writeField(pose, key, own(channel, rest));
   }
   if (head === null) return pose as O;
   // A subject owing lanes it just met folds those voices here, after the lanes' values.
@@ -384,7 +393,7 @@ export function foldWith<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const delta = this.read(voice, subject, now, dry, held);
       if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-      if (!(this.w > 0) && unband(held)) recordBands(this, subject, held);
+      if (!(this.w > 0) && !voice.bound?.finding && unband(held)) recordBands(this, subject, held);
       if (delta === null || this.w <= 0) continue;
       this.apply(pose, voice, held, delta, this.w, subject);
     }
@@ -467,7 +476,8 @@ export function foldDetour<I, O>(
         if (record === null) continue;
         const delta = this.read(voice, subject, now, dry, record);
         if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
-        if (!(this.w > 0) && unband(record)) recordBands(this, subject, record);
+        if (!(this.w > 0) && !voice.bound?.finding && unband(record))
+          recordBands(this, subject, record);
         if (delta !== null && this.w > 0) this.apply(pose, voice, record, delta, this.w, subject);
       }
       if (version !== this.version) {

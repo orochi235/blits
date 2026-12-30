@@ -2,7 +2,7 @@ import type { Fit, Order, Strength } from '../engine/time/fit.js';
 import type { Described } from './history.js';
 import type { Doubt } from './mix.js';
 import type { Motion, Value } from './motion.js';
-import type { Easing, Patch, PatchFor, Signal } from './patch.js';
+import type { Easing, PatchFor, Signal } from './patch.js';
 import type { Anchor, Hit, Placement } from './place.js';
 
 /**
@@ -120,7 +120,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   subjects?: readonly I[];
 
   /**
-   * When the voice starts, in ms on the host's clock. That is the clock it passes {@link Mix.sync | `sync`}: a rAF
+   * When the voice starts. With an owner, this is in ms on the owner's clock, and defaults
+   * to where that clock is now. Otherwise this is in ms on the host's clock. That is the clock it passes {@link Mix.sync | `sync`}: a rAF
    * timestamp and `performance.now()` share an origin, `Date.now()` does not. Default: the time the mix last
    * synced to, and 0 for a voice cued before the first sync, which that sync finds already as far
    * in as its timestamp. Where the host read {@link Mix.inert | `inert`} as true since the last sync, its frame loop
@@ -163,9 +164,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   catchUp?: CatchUp;
   /**
    * How many passes the voice plays. true loops for good, false plays one pass, n plays n passes.
-   * A finite loop leaves when its
-   * passes are done for its latest-staggered subject — over `fade.out` where one is set, at once
-   * where none is — unless it freezes after. Until then a subject that finished its passes holds its
+   * A finite loop leaves at its last subject’s end when running forward, or at its first
+   * subject’s start when running back. It leaves over `fade.out` if set, otherwise at once,
+   * unless it freezes at that edge. Until then a subject that finished its passes holds its
    * frame: its last running forward, its first running back. Default: false.
    */
   loop?: boolean | number;
@@ -173,8 +174,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * A remap of its clock: each pass plays `window` of its patch's time along `curve`, over
    * `length` ms of the voice's own clock, so `loop` repeats the window and `rate` runs through it.
    * A window from a later time to an earlier plays the patch backward, a curve that turns back
-   * scrubs it, and a window of one time freezes a frame. The patch is read at the time the remap
-   * gives, held to its one pass, and `setting.elapsed` is that time; `setting.pass`, `marks`, `hits`
+   * scrubs it, and a window of one time freezes a frame. The patch phase is held to its one pass.
+   * `setting.elapsed` is the unclamped source time from the remap. `setting.pass`, `marks`, `hits`
    * and `seek` count on the voice's own clock. Not for a motion, which runs by its own laws.
    */
   remap?: Remap;
@@ -197,8 +198,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * last pass after a finite loop plays out. `both`
    * shows both. A frozen subject's clock stands still: {@link Patch.at | `at`} is asked for the edge frame and {@link Patch.step | `step`}
    * does not run, past one last step to the end of the last pass. `fade.in` counts from the first
-   * frame the voice shows. A voice freezing after stays, `frozen`, until `fade()` or an anchored
-   * {@link Placement.out | `out`} takes it out, so every one cued must be faded or it stays in the mix for good. Does
+   * frame the voice shows. A voice freezing after becomes `frozen` when its passes end running
+   * forward. Turning the clock back or seeking into its passes can resume playback. Use
+   * `fade()` or an anchored {@link Placement.out | `out`} to take it out while it holds. Does
    * nothing to a motion patch, which keeps its target already. Default: neither.
    */
   freeze?: 'before' | 'after' | 'both';
@@ -258,8 +260,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * channel, or has not met the subject yet leaves and adds nothing. A motion or such a
    * function patch that starts for that subject at the replacement cue contributes the velocity it
    * starts at, before its first probe.
-   * Weights and fades do not scale inherited velocity. {@link Mix.velocity | `mix.velocity`} reads the same sum without
-   * cueing. A replaced voice left reaching none of its
+   * Weights and fades do not scale inherited velocity. {@link Mix.velocity | `mix.velocity`} reads
+   * the latest frame’s sum. Only replacement counts a voice starting for the subject at this
+   * cue before its first frame. A replaced voice left reaching none of its
    * subjects leaves whole; one reaching others plays on for them. Where the subject starts stays the
    * patch's `from`.
    *
@@ -350,10 +353,10 @@ export type Each<T> = readonly T[] | readonly [];
  */
 export type Limited<I, O, H = unknown> =
   | Pick<VoiceSpec<I, O, H>, 'patch' | 'subjects' | 'target'>
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-  | { patch: Patch<I, O, any, H>; subjects: readonly I[]; target?: never }
-  // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
-  | { patch: Patch<I, O, any, H>; target: (subject: I) => boolean; subjects?: never };
+  // biome-ignore lint/suspicious/noExplicitAny: the subject restriction is supplied by subjects or target
+  | { patch: PatchFor<any, O, H>; subjects: readonly I[]; target?: never }
+  // biome-ignore lint/suspicious/noExplicitAny: the subject restriction is supplied by subjects or target
+  | { patch: PatchFor<any, O, H>; target: (subject: I) => boolean; subjects?: never };
 
 /**
  * One of `mix.blend`'s members, with the labels it carries in place of the spec's. Each set here
@@ -382,7 +385,7 @@ export interface BlendMember<I, O, H = unknown> {
  * `exact` for one read before. `frames` steps once in each frame between, by that frame's gap, with
  * `setting.timestamp`, `elapsed` and `pass` as they were in it: for a patch whose state turns on the
  * gaps it was stepped by, read only now and then. It needs `history`, whose frames it takes; mix time
- * older than those is one step. Signals and host fields are read at the frame that reads, as
+ * older than those is one step. A frame the tape plays again partway through a sync is not one of them. Signals and host fields are read at the frame that reads, as
  * `stepMs` steps read them, so a weight that follows its input is not carried through the frames.
  *
  * @category voice
@@ -654,7 +657,7 @@ export interface Handle<I = unknown> {
   readonly id: number;
   /**
    * Where the voice is in its life. `frozen`: a voice freezing after has played every pass and shows
-   * its last frame until faded. `done` once it has left, and where a mix seek went back to before its
+   * its last frame. Turning back or seeking into its passes can make it live again. `done` once it has left, and where a mix seek went back to before its
    * cue and the tape's path no longer makes that cue, which picking that branch again undoes. A voice
    * cued inside {@link Mix.call | `call`} is `done` after such a seek, as the call made again cues a new one.
    */
@@ -777,9 +780,13 @@ export interface Handle<I = unknown> {
    */
   readonly done: Promise<void>;
   /**
-   * Resolves true when a finite loop's last pass ends, false if the voice leaves before that. The
-   * last pass is the one for its latest-staggered subject; {@link VoiceSpec.stagger | `stagger`} says which subjects count.
-   * Never rejects.
+   * For a voice running forward, resolves true at the end of its last pass for its latest-staggered
+   * subject. Running back, it resolves true at the first frame of its earliest-staggered subject
+   * if it has a first pass. {@link VoiceSpec.stagger | `stagger`} says which subjects count.
+   * A plain owner resolves true when all its children have played. A span with children resolves
+   * true at its coast, or as it leaves if earlier, if all its children have played. An arc resolves
+   * true when its clock takes it to an end. A handle that leaves without reaching its completion
+   * condition resolves false. The promise never rejects.
    */
   readonly played: Promise<boolean>;
 }

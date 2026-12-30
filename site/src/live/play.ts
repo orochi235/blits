@@ -15,7 +15,7 @@ type Rated = { rate: number } & Partial<Pick<Transport, 'has'>>;
  * Whether a debugger holds `clock`, which puts a write of its rate off until it is freed. A hold
  * takes the whole clock, so any mix on it answers for the rest, and one is looked for only until found.
  */
-function heldBy(clock: Rated): () => boolean {
+export function heldBy(clock: Rated): () => boolean {
   let entry: Watched | undefined;
   const on = ({ mix }: Watched) => Object.is(mix, clock) || clock.has?.(mix) === true;
   return () => {
@@ -117,6 +117,33 @@ const watchedOf = (mix: unknown) =>
 export function unrecorded(mix: Pick<Mix<never, never>, 'tape'>): () => boolean {
   const debug = watchedOf(mix);
   return () => debug?.held === true && hasFuture(mix);
+}
+
+/** Registers controls whose actions must be recorded, and updates their state after a seek. */
+export function recordedControls(d: Pick<Demo, 'on'>, mix: Pick<Mix<never, never>, 'tape'>) {
+  const locked = unrecorded(mix);
+  const controls = new Set<HTMLElement>();
+  return {
+    locked,
+    on<K extends keyof HTMLElementEventMap>(
+      control: HTMLElement,
+      type: K,
+      action: (event: HTMLElementEventMap[K]) => void,
+    ) {
+      controls.add(control);
+      d.on(control, type, (event) => {
+        if (!locked()) action(event);
+      });
+    },
+    paint() {
+      const off = locked();
+      for (const control of controls) {
+        if (control instanceof HTMLButtonElement) {
+          if (control.disabled !== off) control.disabled = off;
+        } else if (control.ariaDisabled !== String(off)) control.ariaDisabled = String(off);
+      }
+    },
+  };
 }
 
 /**

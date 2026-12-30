@@ -100,3 +100,58 @@ it('puts back only the online setting it was the last to change', () => {
     onlineManager.setOnline(true);
   }
 });
+
+it('refetches the same row after a seek parks its pending reply', async () => {
+  await advance(5000);
+  const m = mix();
+  m.sync(m.timestamp + 100);
+  const before = m.seq;
+  m.sync(m.timestamp + 100);
+  fetcher('builds')?.click();
+  const parked = m.voices('reply').at(-1);
+  expect(parked).toBeDefined();
+  setHeld(root, true);
+  m.seek({ frame: before });
+  expect(state('builds')).toBe('success, idle');
+  expect(m.voices('reply')).not.toContain(parked);
+  fetcher('builds')?.click();
+  await advance(100);
+  expect(state('builds')).toContain('fetching');
+  const reply = m.voices('reply').at(-1);
+  expect(reply).toBeDefined();
+  expect(reply).not.toBe(parked);
+});
+
+it('settles a restored reply when its recorded success was cut off by a branch', async () => {
+  await advance(1000);
+  const m = mix();
+  const during = m.now;
+  await advance(4000);
+  setHeld(root, true);
+  m.seek(during);
+  expect(state('jobs')).toBe('pending, fetching');
+  fetcher('inbox')?.click();
+  setHeld(root, false);
+  await advance(1500);
+  expect(state('jobs')).toBe('success, idle');
+});
+
+it('blocks Fetch while a debugger holds the mix behind recorded replies', async () => {
+  await advance(5000);
+  const found = watched()
+    .entries()
+    .find((e) => e.name === 'status lights');
+  if (!found) throw new Error('missing status lights mix');
+  const hold = found.hold();
+  hold.seek(1000);
+  const fetchBuilds = fetcher('builds');
+  expect(fetchBuilds?.disabled).toBe(true);
+  const replies = found.mix.voices('reply');
+  fetchBuilds?.dispatchEvent(new Event('click'));
+  expect(found.mix.voices('reply')).toEqual(replies);
+  hold.free();
+  await advance(4500);
+  expect(fetchBuilds?.disabled).toBe(false);
+  fetchBuilds?.click();
+  expect(state('builds')).toContain('fetching');
+});

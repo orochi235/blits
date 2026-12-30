@@ -7,10 +7,11 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
-import { prune } from '@stress/dirs';
+import { claim, protect, prune } from '@stress/dirs';
 import { MAX_WINDOW, parse } from '@stress/flags';
 import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
@@ -51,6 +52,65 @@ test('windows aggregate frames', async () => {
   expect(JSON.parse(lines[1] as string)).toMatchObject({ from: 0, to: 9 });
 });
 
+test.each([false, true])(
+  'services the capture before the first window ends (blocked path: %s)',
+  async (blocked) => {
+    const root = scratch();
+    const frames = 100_000;
+    let stepped = 0;
+    let header = '';
+    scenarios.live = {
+      size: 1,
+      frames,
+      blurb: '',
+      make: () => {
+        const [dir] = readdirSync(root);
+        const path = join(root, dir as string, 'frames.jsonl');
+        if (blocked) mkdirSync(path);
+        return {
+          name: 'live',
+          frameMs: 1,
+          width: 0,
+          step(f) {
+            stepped++;
+            if (!blocked && f === frames - 2) {
+              try {
+                header = readFileSync(path, 'utf8');
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+              }
+            }
+          },
+          read() {},
+          stats: () => ({}),
+          check: () => [],
+          close() {},
+        };
+      },
+    };
+    try {
+      const runCapture = run({
+        name: 'live',
+        size: 1,
+        frames,
+        seed: 1,
+        root,
+        window: frames,
+        quiet: true,
+      });
+      if (blocked) {
+        await expect(runCapture).rejects.toMatchObject({ code: 'EISDIR' });
+        expect(stepped).toBeLessThan(frames);
+      } else {
+        await runCapture;
+        expect(JSON.parse(header).header.name).toBe('live');
+      }
+    } finally {
+      delete scenarios.live;
+    }
+  },
+);
+
 test('keeps the newest five runs of a scenario, and any still in flight', async () => {
   const root = scratch();
   const dirs: string[] = [];
@@ -73,30 +133,94 @@ test('pruning leaves regular files with run-shaped names alone', () => {
   writeFileSync(file, 'keep');
   const old = Date.now() / 1000 - 3600;
   utimesSync(file, old, old);
-  for (let i = 2; i <= 6; i++) {
+  for (let i = 2; i <= 7; i++) {
     const run = join(root, `2026-12-01-000000-idle-s1-${i}`);
     mkdirSync(run);
     utimesSync(run, old + i, old + i);
   }
   prune(root, 'idle');
   expect(readFileSync(file, 'utf8')).toBe('keep');
-  expect(readdirSync(root)).toHaveLength(5);
+  expect(readdirSync(root)).toHaveLength(6);
+});
+
+const expiredRuns = (root: string, count: number) => {
+  const old = Date.now() / 1000 - 3600;
+  return Array.from({ length: count }, (_, i) => {
+    const dir = join(root, `2026-12-01-000000-idle-s1-${i}`);
+    mkdirSync(dir);
+    utimesSync(dir, old + i, old + i);
+    return dir;
+  });
+};
+
+test('prunes stale foreign markers and keeps fresh ones', () => {
+  const root = scratch();
+  const [stale, fresh] = expiredRuns(root, 7) as [string, string, ...string[]];
+  for (const dir of [stale, fresh]) {
+    const marker = join(dir, '.active');
+    writeFileSync(marker, JSON.stringify({ host: 'another-host.example', pid: 1 }));
+    const old = Date.now() / 1000 - 3600;
+    utimesSync(dir, old, old);
+    if (dir === stale) utimesSync(marker, old, old);
+  }
+  prune(root, 'idle');
+  expect(readdirSync(root)).toHaveLength(6);
+  expect(readdirSync(root)).not.toContain(stale.split('/').at(-1));
+  expect(readdirSync(root)).toContain(fresh.split('/').at(-1));
+});
+
+test('a failed claim leaves all five previous captures', async () => {
+  const root = scratch();
+  expiredRuns(root, 5);
+  const before = readdirSync(root);
+  const fs = await import('node:fs');
+  const mkdir = fs.default.mkdirSync;
+  const spy = vi.spyOn(fs.default, 'mkdirSync').mockImplementation((path, options) => {
+    if (options === undefined) throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+    return mkdir(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await expect(
+      run({ name: 'idle', size: 1, frames: 1, seed: 7, root, quiet: true }),
+    ).rejects.toThrow('no space');
+    expect(readdirSync(root)).toEqual(before);
+  } finally {
+    spy.mockRestore();
+    syncBuiltinESMExports();
+  }
+});
+
+test('pruning counts both runs when two starts claim before pruning', () => {
+  const root = scratch();
+  expiredRuns(root, 4);
+  const options = { name: 'idle', size: 1, seed: 9 };
+  const now = new Date();
+  const dirs = [claim(root, options, now), claim(root, options, now)];
+  const release = dirs.map(protect);
+  try {
+    prune(root, options.name);
+    prune(root, options.name);
+    expect(readdirSync(root)).toHaveLength(5);
+  } finally {
+    for (const unprotect of release) unprotect();
+  }
 });
 
 test('names a run by size and lanes, so variants run at once land apart', async () => {
   const root = scratch();
-  const on = await run({ name: 'idle', size: 2, frames: 2, seed: 3, root, quiet: true });
+  const on = await run({ name: 'timeline', size: 0.1, frames: 2, seed: 3, root, quiet: true });
   const off = await run({
-    name: 'idle',
-    size: 2,
+    name: 'timeline',
+    size: 0.1,
     frames: 2,
     seed: 3,
     root,
     lanes: false,
     quiet: true,
   });
-  expect(on).toMatch(/-idle-s2-3$/);
-  expect(off).toMatch(/-idle-s2-off-3$/);
+  expect(on).toMatch(/-timeline-s0\.1-3$/);
+  expect(off).toMatch(/-timeline-s0\.1-off-3$/);
 });
 
 test('gives runs of one name started in one second directories of their own', async () => {
@@ -143,7 +267,7 @@ test('refuses flags it does not know or cannot read', async () => {
   }
 });
 
-test.each(['feed', 'deck'])(
+test.each(['feed', 'deck', 'cues'])(
   'refuses a %s size beyond its limit before claiming a run directory',
   async (name) => {
     const root = scratch();
@@ -242,6 +366,21 @@ test('digests windows as the maxima and quantiles of window figures', async () =
   expect(text).toMatch(/step p50, median of windows/);
 });
 
+test('averages the two middle windows in the timing medians', () => {
+  const root = scratch();
+  writeFileSync(
+    join(root, 'frames.jsonl'),
+    [
+      '{"header":{"name":"idle","frames":2}}',
+      '{"from":0,"to":0,"stepP50":9,"readP50":8}',
+      '{"from":1,"to":1,"stepP50":1,"readP50":4}',
+    ].join('\n'),
+  );
+  const text = digest(root);
+  expect(text).toMatch(/step p50, median of windows +5\.000/);
+  expect(text).toMatch(/read p50, median of windows +6\.000/);
+});
+
 test('keeps a scenario’s window stats apart from the runner’s own fields', async () => {
   const root = scratch();
   scenarios.counts = {
@@ -334,4 +473,12 @@ test('keeps complete timing rows when the final timing or findings write is inte
   writeFileSync(join(root, 'frames.jsonl'), [head, first, second, ''].join('\n'));
   writeFileSync(join(root, 'findings.json'), '[{');
   expect(digest(root)).toContain('incomplete capture: 2 of 2');
+});
+
+test.each([2, 0.5])('idle rejects size %s before claiming a capture', async (size) => {
+  const root = scratch();
+  await expect(run({ name: 'idle', size, frames: 1, seed: 1, root, quiet: true })).rejects.toThrow(
+    'size must be 1',
+  );
+  expect(readdirSync(root)).toEqual([]);
 });

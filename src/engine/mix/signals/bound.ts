@@ -1,4 +1,5 @@
 import type { Ball, Finder } from '../../../types.js';
+import { squaredRadius } from '../../../values/geometry/grid.js';
 import { production } from '../../../warn.js';
 import type { Places } from '../../history/seek/places.js';
 import { unbandAt } from '../../lanes/keys/fill.js';
@@ -29,7 +30,12 @@ export class Bound<I, O> {
   /** The frame `hitAt` was last marked in, set once the finder has answered. */
   markedIn = Number.NaN;
   /** While the finder runs: a read it makes finds no subject within, and may keep nothing of that. */
-  finding = false;
+  asking = { active: false };
+  get finding(): boolean {
+    return this.asking.active;
+  }
+  /** A current copy made before its source's finder returned. */
+  pendingFind?: { source: Bound<I, O>; frame: number };
   /** The bound's own query results, kept across nested probes. */
   found = new Int32Array(0);
   count = 0;
@@ -140,6 +146,7 @@ export function copyBound<I, O>(
   current: boolean,
 ): Bound<I, O> {
   const copy = new Bound(mix, voice, bound.area, bound.finder === null);
+  copy.asking = bound.asking;
   if (current && bound.finder === null && bound.frame === bound.mix.frame) {
     copy.frame = mix.frame;
     copy.x = bound.x;
@@ -148,15 +155,21 @@ export function copyBound<I, O>(
     copy.r = bound.r;
     copy.r2 = bound.r2;
   }
-  if (current && bound.finder !== null && bound.markedIn === bound.mix.frame) {
-    copy.found = bound.found.slice(0, bound.count);
-    copy.count = bound.count;
-    copy.hitAt = bound.hitAt.slice();
-    copy.holders = bound.holders.slice();
-    copy.marks = bound.marks;
-    copy.markedIn = mix.frame;
+  if (current && bound.finder !== null) {
+    if (bound.markedIn === bound.mix.frame) copyFound(copy, bound);
+    else if (bound.finding)
+      copy.pendingFind = bound.pendingFind ?? { source: bound, frame: bound.mix.frame };
   }
   return copy;
+}
+
+function copyFound<I, O>(copy: Bound<I, O>, source: Bound<I, O>): void {
+  copy.found = source.found.slice(0, source.count);
+  copy.count = source.count;
+  copy.hitAt = source.hitAt.slice();
+  copy.holders = source.holders.slice();
+  copy.marks = source.marks;
+  copy.markedIn = copy.mix.frame;
 }
 
 /** Leaves in `b.found` the indices within this frame's bound, and returns how many. */
@@ -183,8 +196,8 @@ function snap<I, O>(b: Bound<I, O>, mix: Mixer<I, O>): void {
     b.x = a.x;
     b.y = a.y ?? 0;
     b.z = a.z ?? 0;
+    if (b.r !== a.r) b.r2 = squaredRadius(a.r);
     b.r = a.r;
-    b.r2 = a.r * a.r;
     if (b.checks && b.frames % checkEvery === 0) {
       const places = mix.places as Places<I>;
       const count = places.ring(b.x, b.y, b.z, b.r);
@@ -204,7 +217,16 @@ function find(finder: Finder, out: Int32Array): number {
 }
 
 function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): number {
-  if (b.markedIn === b.mix.frame || b.finding) return b.count;
+  if (b.finding) return 0;
+  if (b.markedIn === b.mix.frame) return b.count;
+  const pending = b.pendingFind;
+  if (pending !== undefined) {
+    b.pendingFind = undefined;
+    if (pending.frame === pending.source.markedIn) {
+      copyFound(b, pending.source);
+      return b.count;
+    }
+  }
   const n = places.n;
   room(b, Math.max(64, n));
   if (b.hitAt.length < n) b.hitAt = new Float64Array(Math.max(n, b.hitAt.length * 2));
@@ -214,7 +236,7 @@ function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): numb
   b.markedIn = Number.NaN;
   b.count = 0;
   const stamp = ++b.marks;
-  b.finding = true;
+  b.asking.active = true;
   try {
     const count = find(finder, out);
     if (b.vets) vet(b, out, count, n);
@@ -229,7 +251,7 @@ function findOnce<I, O>(b: Bound<I, O>, places: Places<I>, finder: Finder): numb
     }
     b.markedIn = frame;
   } finally {
-    b.finding = false;
+    b.asking.active = false;
   }
   if (b.checks && b.frames % checkEvery === 0) checkMissed(b, places);
   return b.count;
@@ -263,7 +285,7 @@ export function inBound<I, O>(mix: Mixer<I, O>, b: Bound<I, O>, subject: I): boo
   if (b.finder !== null) {
     const i = places.at.get(subject);
     if (i === undefined) return false;
-    findIn(b);
+    if (findIn(b) === 0) return false;
     return foundHolder(b, places, i);
   }
   snap(b, mix);
@@ -339,13 +361,11 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
     if (p < 0) continue;
     const o = p * Row.STRIDE;
     keepProbed(data, o, per, slot * Per.SLOT, fills);
-    if (data[o + Row.WEIGHT] !== 0) {
-      if (unbandAt(lanes, lane.records[p], slot)) {
-        lit(b, slot, fills);
-        continue;
-      }
-      data[o + Row.WEIGHT] = 0;
+    if (unbandAt(lanes, lane.records[p], slot)) {
+      lit(b, slot, fills);
+      continue;
     }
+    data[o + Row.WEIGHT] = 0;
     if (data[o + Row.PROBED] !== 0) lit(b, slot, fills);
   }
 }
@@ -376,6 +396,5 @@ export function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, p: number, slo
   const data = lane.data;
   const o = p * Row.STRIDE;
   keepProbed(data, o, lanes.per, slot * Per.SLOT, lanes.fills);
-  if (data[o + Row.WEIGHT] !== 0 && !unbandAt(lanes, lane.records[p], slot))
-    data[o + Row.WEIGHT] = 0;
+  if (!unbandAt(lanes, lane.records[p], slot)) data[o + Row.WEIGHT] = 0;
 }

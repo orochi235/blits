@@ -1,4 +1,5 @@
 import { seekUntold } from '../../history/seek/entry.js';
+import { nextStamp, replay } from '../../history/tape/tape.js';
 import { preparedFloor } from '../../history/unpage.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -6,8 +7,11 @@ import { nextFrame, waits } from '../../mix/move.js';
 import { timeRounding } from '../../trace/trace-time.js';
 import { type Clock, clampTime, elapsedWith, ended, rateWith, retime } from '../clock.js';
 import { crossingFrom, nextRead, runsThrough } from '../map.js';
+import { misplaced } from '../place.js';
+import { landDriveAnnouncements } from './announce.js';
 import { heldHost } from './drive-host.js';
 import type { Pace } from './pace.js';
+import { jumpFrom, type Stamp } from './stamps.js';
 import type { Transport } from './transport.js';
 
 /** The drive a transport runs under while the host runs it by a rate below 0: see `Transport.drive`. */
@@ -22,6 +26,16 @@ export interface Drive {
   readonly ran: Clock[];
   /** On a dropped mix's stopped copy, the earliest time it would have run back to: see `driveFloor`. */
   readonly floor?: number;
+}
+
+/** A host action's position on a drive, independent of the pace position it winds back. */
+export interface DrivePoint {
+  readonly origin: number;
+  readonly wall: number;
+}
+
+export function drivePoint(drive: Drive | null): DrivePoint | undefined {
+  return drive === null ? undefined : { origin: drive.u, wall: drive.wall };
 }
 
 /** A drive beginning now, on `clock`, whose `wall` starts at 0. */
@@ -43,6 +57,11 @@ export function begunOffset({ drive, last, offset }: Transport): number {
   return drive === null ? offset : last - drive.wall - drive.u;
 }
 
+/** Fix a host timestamp on the host clock that will reach it. */
+export function hostTime(t: Transport, timestamp: number): number {
+  return timestamp - (timestamp > t.last ? begunOffset(t) : t.offset);
+}
+
 /** What `drive` read at `wall`: by the clock it ran on then. */
 export function readDriven({ ran, clock }: Drive, wall: number): number {
   let c = clock;
@@ -51,19 +70,34 @@ export function readDriven({ ran, clock }: Drive, wall: number): number {
 }
 
 /** The `wall` at which `drive` first read mix time `time` or later; Infinity where it has yet to. */
-export function firstDriven(drive: Drive, time: number): number {
+export function firstDriven(drive: Drive, time: number, after?: number): number {
   const { ran, clock, wall } = drive;
   for (let i = 0; i <= ran.length; i++) {
     const c = ran[i] ?? clock;
-    // A seek the host made can jump over it.
-    if (time <= c.anchorElapsed) return c.anchorNow;
     const until = i === ran.length ? wall : (ran[i + 1] ?? clock).anchorNow;
-    const at = runsThrough(c, time, 1);
+    const from = Math.max(c.anchorNow, after ?? c.anchorNow);
+    if (from > until) continue;
+    // Without an action boundary, a seek the host made can jump over the mark.
+    if (after === undefined && time <= c.anchorElapsed) return from;
+    const at = after === undefined ? runsThrough(c, time, 1) : nextRead(c, from, time);
     // Infinite where this clock never reads it, which rounding would let through.
     if (at <= until || (Number.isFinite(at) && at <= until + timeRounding(at, until)))
       return Math.min(at, until);
   }
   return Number.POSITIVE_INFINITY;
+}
+
+/** The held host time at which a call at the drive's current position can be replayed. */
+export function heldCallAt(stamp: Stamp, now: number): number {
+  return stamp.at === now ? jumpFrom(stamp) + (stamp.rebaseGap ?? 0) : Number.POSITIVE_INFINITY;
+}
+
+function replayHeld(transport: Transport, host: number): void {
+  if (Number.isNaN(host)) return;
+  const next = nextStamp(transport);
+  const now = transport.now;
+  if (next !== undefined && heldCallAt(next, now) <= host)
+    replay(transport, (stamp) => heldCallAt(stamp, now) <= host);
 }
 
 /**
@@ -97,6 +131,7 @@ export function driven(
     drive.clock = { anchorNow, anchorElapsed: floor, rate: 0, ramp: null, lastWay: -1 };
   }
   const before = transport.now;
+  const generation = transport.seeks + (t === before ? 0 : 1);
   if (t !== before) {
     let tell: () => void;
     transport.driving = true;
@@ -107,25 +142,17 @@ export function driven(
     }
     if (!Number.isNaN(before) && transport.now > before) transport.played(before, members);
     tell();
-    if (transport.drive !== drive) return;
-    // Held from this sync on, it has already come to the host time a start waits on.
-    const host = heldHost(drive);
-    if (transport.members.some((m) => pinReached(m, host))) land(transport, t);
-  } else {
-    // Held where it stands, a call the host made since the last frame begins a new one, numbered
-    // so a seek back finds the frame before it as it showed, and so does a start host time reached.
-    // Ticking every sync would grow the frame records without end while it stays held.
-    const host = heldHost(drive);
-    if (heldNeedsFrame(transport, host)) land(transport, t);
-    for (const m of transport.members) {
-      m.frame = nextFrame();
-      m.lanes?.refill();
+    if (transport.drive !== drive || transport.seeks !== generation) {
+      placeDue(transport, transport.drive === null ? transport.u : heldHost(transport.drive));
+      return;
     }
   }
+  replayHeld(transport, heldHost(drive));
   const c = drive.clock;
   const steady = ended(c, drive.wall);
   const rate = rateWith(c, drive.wall);
   if (steady && rate >= 0 && !transport.callsAhead) {
+    landDriveAnnouncements(transport.announced, drive);
     transport.drive = null;
     // Host time went on under the drive while its seeks set `u` back; it resumes where host time
     // stands, the clock held across the gap, so a start pinned to host time lands on time.
@@ -140,23 +167,51 @@ export function driven(
     if (rate !== transport.pacedRate || (transport.pace?.rampAt(transport.u) ?? null) !== null)
       transport.rampPaced(rate, 0);
   }
+  // Held where it stood, only an edge host time reached since the last sync is due; one that moved can
+  // have come to an earlier edge.
+  if (transport.drive === null) placeDue(transport, transport.u);
+  else placeDue(transport, heldHost(drive), t === before ? drive.u + from : undefined);
+  if (t === before)
+    for (const m of transport.members) {
+      m.frame = nextFrame();
+      m.lanes?.refill();
+    }
 }
 
-/** Begins a frame at `t`, where the clock already stands, for what waits on host time or the host. */
-function land(transport: Transport, t: number): void {
-  transport.tick(t);
-  moveEach(transport.members, t, waits);
+/** Places a held or handed-off clock's due work at the clock's current landing. */
+function placeDue(transport: Transport, host: number, from?: number): void {
+  if (Number.isNaN(host) || !heldNeedsFrame(transport, host, from)) return;
+  transport.tick(transport.now);
+  moveEach(transport.members, transport.now, waits);
 }
 
 /** Whether a sync at a held time has something to land. */
-export function heldNeedsFrame(transport: Transport, host: number): boolean {
-  return transport.members.some((m) => m.stirred || pinReached(m, host));
+export function heldNeedsFrame(transport: Transport, host: number, from = -Infinity): boolean {
+  return transport.members.some((m) => m.stirred || misplaced(m) || edgeReached(m, host, from));
 }
 
-/** Whether a pending voice of `mix` waits on a host time `host` has reached. */
-function pinReached<I, O>(mix: Mixer<I, O>, host: number): boolean {
+/**
+ * Whether host time has reached an edge a voice of `mix` waits on: a pending start, or an out still to
+ * come. An anchored edge at or before `from` was landed by an earlier sync, so it asks for no frame.
+ */
+function edgeReached<I, O>(mix: Mixer<I, O>, host: number, from: number): boolean {
   if (mix.pins === null) return false;
-  for (const [voice, u] of mix.pins) if (voice.state === 'pending' && u <= host) return true;
+  for (const voice of mix.pins.keys()) {
+    if (voice.state === 'pending') {
+      const start = voice.hostStart ?? voice.pinned;
+      if (start <= host && (voice.hostStart === undefined || start > from)) return true;
+    }
+    const out = voice.hostOut;
+    if (
+      out !== undefined &&
+      out > from &&
+      out <= host &&
+      !voice.outSet &&
+      voice.state !== 'fading' &&
+      voice.state !== 'done'
+    )
+      return true;
+  }
   return false;
 }
 

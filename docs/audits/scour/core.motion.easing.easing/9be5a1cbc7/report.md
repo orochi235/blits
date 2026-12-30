@@ -1,11 +1,11 @@
 # core.motion.easing.easing: saturation
 
-Repeated blind reviews of the area `core.motion.easing.easing` (4 files, 828 lines) at the frozen commit
+Repeated blind reviews of the area `core.motion.easing.easing` (3 files, 828 lines) at the frozen commit
 `9be5a1cbc7`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: D62 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr ledger report core.motion.easing.easing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.43. `skulkr ledger report core.motion.easing.easing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,6 +36,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  19 | codex  |        4 |   1 |       65 |  25 |  18 |       81.4 |   16.4 |    16.5% | $0.28 |    $0.10 |     2.7 |
 |  20 | codex  |        5 |   0 |       65 |  24 |  17 |       81.1 |   16.1 |    15.4% | $0.29 |    $0.10 |     3.0 |
 |  21 | codex  |        5 |   2 |       67 |  26 |  17 |       85.9 |   18.9 |    16.3% | $0.24 |    $0.10 |     2.7 |
+|  22 | codex  |        3 |   3 |       70 |  29 |  17 |       93.6 |   23.6 |    18.0% | $0.26 |    $0.10 |     2.1 |
+|  23 | codex  |        4 |   3 |       73 |  31 |  18 |       98.5 |   25.5 |    18.8% | $0.26 |    $0.10 |     2.3 |
+|  24 | codex  |        5 |   1 |       74 |  29 |  20 |       94.1 |   20.1 |    16.9% | $0.29 |    $0.10 |     2.7 |
+|  25 | codex  |        4 |   0 |       74 |  28 |  19 |       93.8 |   19.8 |    16.0% | $0.29 |    $0.11 |     2.3 |
+|  26 | codex  |        4 |   0 |       74 |  27 |  20 |       91.5 |   17.5 |    15.1% | $0.30 |    $0.11 |     2.7 |
 
 ## Estimates
 
@@ -44,8 +49,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |        9 |       11.4 |    2.4 |    15.5% |       – |
-| all sources | Chao2     |        21 |       67 |       21.0 |   18.9 |    16.3% |       – |
+| all sources | Chao2     |        26 |       74 |       26.0 |   17.5 |    15.1% |       – |
 
 ## Defects
 
@@ -112,7 +116,7 @@ Each source's column counts the occasions that found the defect.
 | D57 | A projected replacement motion read misses retargets already applied to its visible pose       | src/values/motion/easing/velocity.ts:53 (readOf)          |    15 |     1 | medium   |
 | D58 | A velocity read gives callbacks the live patch state                                           | src/values/motion/easing/velocity.ts:147 (fnRead)         |    16 |     1 | medium   |
 | D59 | An owner remap can pass validation and then turn its children's clock backward at the end      | src/values/motion/easing/remap.ts:54 (forward)            |     – |     0 | low      |
-| D60 | Owner remaps can accept a backward turn that falls between validation samples                  | src/values/motion/easing/remap.ts:63 (sampledForward)     |     – |     0 | medium   |
+| D60 | Owner remaps can accept a backward turn that falls between validation samples                  | src/values/motion/easing/remap.ts:63 (sampledForward)     |    26 |     1 | medium   |
 | D61 | A sampled remap can discard a peak that it directly observed                                   | src/values/motion/easing/stretches.ts:127 (sampled)       |    17 |     2 | medium   |
 | D62 | A sampled remap assigns the end of a hold to the next stretch                                  | src/values/motion/easing/stretches.ts:142 (turnOf)        |    17 |     5 | medium   |
 | D63 | A quadratic release from a hold reports negative child speed before it moves                   | src/values/motion/easing/easing.ts:209 (sideSlope)        |    17 |     4 | medium   |
@@ -122,3 +126,22 @@ Each source's column counts the occasions that found the defect.
 | D67 | A Bézier cusp reports the same positive speed in both directions                               | src/values/motion/easing/easing.ts:188 (slopeAt)          |    19 |     1 | medium   |
 | D68 | A packed step owner can report motion before it reaches the jump                               | src/values/motion/easing/remap.ts:161 (childStands)       |    21 |     1 | low      |
 | D69 | Checking a flat function remap can call its easing outside the pass                            | src/values/motion/easing/remap.ts:161 (childStands)       |    21 |     1 | low      |
+| D70 | A tween's landing check misses a hold at 1 when later linear stops are outside the pass        | src/values/motion/easing/easing.ts:433 (linearCurve)      |    22 |     4 | medium   |
+| D71 | Backward velocity at a function remap jump uses the source on the wrong side                   | src/values/motion/easing/easing.ts:190 (valueBelow)       |    22 |     4 | medium   |
+| D72 | A cosine release is treated as a stationary owner at the pass start                            | src/values/motion/easing/easing.ts:224 (slopeAt)          |    22 |     2 | low      |
+| D73 | A slowly releasing function remap reports motion while still on its hold                       | src/values/motion/easing/easing.ts:291 (sideSlope)        |    23 |     2 | medium   |
+| D74 | A clamped owner remap reports child motion along a flat clock                                  | src/values/motion/easing/remap.ts:149 (childSpeed)        |    23 |     4 | medium   |
+| D75 | A packed reversal can be reported before the source actually jumps                             | src/values/motion/easing/stretches.ts:66 (place)          |    23 |     1 | low      |
+| D76 | A tween with a linear easing can still report motion after it has reached its duration         | src/values/motion/easing/easing.ts:437 (linearCurve)      |    24 |     2 | medium   |
+| D77 | A numbered channel is declared as a string in the patch's writes                               | src/values/motion/easing/wave.ts:136 (wave)               |     – |     0 | low      |
+| D78 | A wave can write values outside a channel's numeric literal type                               | src/values/motion/easing/wave.ts:27 (WaveOptions)         |     – |     0 | low      |
+| D79 | A copied wave can play against a different kit from the one cue checks                         | src/values/motion/easing/wave.ts:89 (planOf)              |     – |     0 | medium   |
+| D80 | A copied wave bypasses validation of its starting phase                                        | src/values/motion/easing/wave.ts:71 (planOf)              |     – |     0 | low      |
+| D81 | A wave for an output with no numeric channels accepts nonnumeric depths                        | src/values/motion/easing/wave.ts:26 (WaveOptions)         |     – |     0 | low      |
+| D82 | A numeric depth supplied through a class getter is silently dropped                            | src/values/motion/easing/wave.ts:113 (wave)               |     – |     0 | low      |
+| D83 | Calling a copied wave's sampler without its receiver plays the original wave                   | src/values/motion/easing/wave.ts:125 (at)                 |     – |     0 | low      |
+| D84 | Editing a caller-owned kit after a wave is planned changes that wave's cue compatibility       | src/values/motion/easing/wave.ts:136 (wave)               |     – |     0 | medium   |
+| D85 | A new patch copy can inherit an older copy's cached wave plan                                  | src/values/motion/easing/wave.ts:92 (planOf)              |     – |     0 | medium   |
+| D86 | Constructing a wave drops inherited option values that a patch copy honors                     | src/values/motion/easing/wave.ts:140 (wave)               |     – |     0 | low      |
+| D87 | A copied wave can take its rest from an inherited kit channel                                  | src/values/motion/easing/wave.ts:107 (planOf)             |     – |     0 | low      |
+| D88 | A backward square wave takes opposite sides of its midpoint on CPU and GPU                     | src/values/motion/easing/wave.ts:151 (at)                 |     – |     0 | medium   |

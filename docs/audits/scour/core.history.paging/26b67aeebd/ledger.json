@@ -2,13 +2,11 @@
  "area": "core.history.paging",
  "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
  "files": [
-  "src/engine/history/host-equal.ts",
   "src/engine/history/host-touches.ts",
   "src/engine/history/page-records.ts",
   "src/engine/history/paged-marks.ts",
   "src/engine/history/paging.ts",
-  "src/engine/history/sent-pages.ts",
-  "src/engine/history/then.ts"
+  "src/engine/history/sent-pages.ts"
  ],
  "occasions": [
   {
@@ -122,6 +120,42 @@
    "at": "2026-12-27T06:25:21.007Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.37177689999999997,
+   "minutes": 2.9905,
+   "at": "2026-12-29T17:33:41.875Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4378651,
+   "minutes": 3.4391333333333334,
+   "at": "2026-12-29T17:40:24.601Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5175223,
+   "minutes": 3.2321000000000004,
+   "at": "2026-12-29T17:44:03.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -2472,6 +2506,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D17"
    }
   },
   {
@@ -2525,6 +2563,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D18"
    }
   },
   {
@@ -2580,6 +2622,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D19"
    }
   },
   {
@@ -2636,6 +2682,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D20"
    }
   },
   {
@@ -2689,6 +2739,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D21"
    }
   },
   {
@@ -2739,6 +2793,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D22"
    }
   },
   {
@@ -2793,6 +2851,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D23"
    }
   },
   {
@@ -2849,6 +2911,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.census",
+    "id": "D24"
    }
   },
   {
@@ -2901,18 +2967,21 @@
    "scenario": "A long-running transport announces a beat with the same name every second, using a history store that discards records past its retention window. Once the interior beats are compacted, the pager still retains an object with the host time, mix time, frame and order for each archived beat. Advancing the clock and bounding the store never retire these entries, so memory grows with session length even for one name and one mix.",
    "fix": [
     "src/engine/marks/listed.ts",
-    "src/types/history.ts"
+    "src/types/history.ts",
+    "src/engine/history/unpage.ts"
    ],
    "size": "design",
    "cause": "archive gap index has no retention boundary",
    "confidence": "sure",
    "firstOccasion": 10,
    "sightings": [
-    10
+    10,
+    12
    ],
    "sources": {
     "codex": [
-     10
+     10,
+     12
     ]
    }
   },
@@ -2978,6 +3047,119 @@
    "sources": {
     "codex": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "An unlimited-late booker keeps scanned announcements resident in memory indefinitely",
+   "where": "src/engine/history/paging.ts:271 (pageTransport)",
+   "severity": "medium",
+   "scenario": "Use a history store and a booker configured with late: Infinity. Keep announcing the same named mark as the booker scans and playback advances beyond the memory window. The pager subtracts Infinity from host time and keeps every announcement, including those already scanned and no longer needed by an anchor. The booking policy in docs/decisions.md releases scanned marks once their other retention requirements end.",
+   "fix": [
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "function",
+   "cause": "infinite scan window treated as a finite retention window",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Scoped host fields are evicted while projections still use their frame",
+   "where": "src/engine/history/host-touches.ts:121 (pruneHostTouches)",
+   "severity": "medium",
+   "scenario": "With a store and a 100 ms memory window, sync at 0, 100, 200 and 250. Record a baseline host field of 0, then touch and probe one subject with that field set to 1 at frame time 100. At 250 the memory boundary is 150 and the transport retains frame 100 as the seed for times before frame 200. The touch is already paged because its timestamp is below 150. A project at 160 selects frame 100 but reads the mix-wide baseline of 0 instead of the subject's recorded 1. Calling prepare(160) does not fix it because this time is still resident.",
+   "size": "function",
+   "cause": "scoped eviction uses the time boundary without preserving its retained seed frame",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A mix-wide touch leaves an unread older scoped touch in force",
+   "where": "src/engine/history/host-touches.ts:70 (recordHostTouch)",
+   "severity": "medium",
+   "scenario": "Establish a mix-wide snapshot with `x = 0` in one frame. In the next frame, change `x` to 1 and touch player without probing, then change `x` to 2 and touch the whole mix. Probe player as the only read in that frame. Its stale dirty entry captures 2 as a scoped value and suppresses the mix-wide host log. A projection of another subject for that frame still reads 0 instead of the mix-wide value 2.",
+   "size": "function",
+   "cause": "dirty scoped entry bypasses the mix-wide generation check",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/history/history.ts"
+   ]
+  },
+  {
+   "id": "D95",
+   "claim": "Preparing a numbered frame can omit scoped reads that share the checkpoint time",
+   "where": "src/engine/history/paging.ts:445 (scopedHistoryFrom)",
+   "severity": "medium",
+   "scenario": "Record a fixed-step voice checkpoint at mix time 100, pause and probe player after scoped touches that set a host field to 1 and then return it to its baseline of 0 in separate frames at time 100. Resume and read a numbered frame after 100 before the next checkpoint. Once these rows page out, a minimal store returns the last scoped row at or before the requested frame. Both its timestamp and the checkpoint's stepped time are 100, so preparation skips the interval load and omits the earlier value of 1. The in-memory confidence check includes scoped snapshots at the checkpoint time and can report stepped, while the prepared read can report exact.",
+   "size": "function",
+   "cause": "equal mix times treated as proof that no earlier scoped frames are needed",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Paging can discard the next beat of a mix whose grid samples behind its transport",
+   "where": "src/engine/history/paging.ts:277 (pageTransport)",
+   "severity": "medium",
+   "scenario": "On a transport with 20 ms of memory and a store, give its listener mix a 200 ms grid. Announce beats on one score at 190, 250, and 350, then sync the transport to 380. The listener still samples 200, but transport paging can compact the 250 beat because the endpoint set keeps 190 and 350 and there is no waiting voice yet. Cue a voice on the listener with a start anchor using the score's next beat while it still samples 200. The next eligible beat is 250. The pager has left the anchor with 350.",
+   "fix": [
+    "src/engine/history/paged-marks.ts"
+   ],
+   "size": "design",
+   "cause": "compaction retains next candidates for existing anchors only",
+   "confidence": "likely",
+   "recurs": "D89",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
     ]
    }
   }
@@ -3077,7 +3259,7 @@
   "after": 8
  },
  "lines": 519,
- "reviewAt": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
+ "reviewAt": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
  "fixMoves": [
   {
    "run": 292,
@@ -3106,6 +3288,13 @@
    "from": "e36ca124e3b497b73faf7940de998527dfd4f37a",
    "to": "53a3ad73d5f156c529bd57e847be8aed09a82404",
    "changed": true
+  },
+  {
+   "run": 828,
+   "after": 10,
+   "from": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
+   "to": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -3125,6 +3314,19 @@
    "from": "53a3ad73d5f156c529bd57e847be8aed09a82404",
    "to": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
    "kept": 0.946
+  },
+  {
+   "after": 10,
+   "from": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "to": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
+   "kept": 0.942,
+   "lost": 1
+  },
+  {
+   "after": 10,
+   "from": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
+   "to": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+   "kept": 1
   }
  ]
 }

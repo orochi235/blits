@@ -1,11 +1,11 @@
 # core.history.seek.restored: saturation
 
-Repeated blind reviews of the area `core.history.seek.restored` (3 files, 843 lines) at the frozen commit
+Repeated blind reviews of the area `core.history.seek.restored` (5 files, 843 lines) at the frozen commit
 `07d12498c9`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.95). The next defect should cost about $0.37. `skulkr ledger report core.history.seek.restored` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.43, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.37. `skulkr ledger report core.history.seek.restored` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -36,7 +36,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        6 |        6.1 |    0.1 |     2.4% |       – |
 | all sources | Chao2     |        13 |       31 |       13.0 |   11.1 |    17.3% |       – |
 
 ## Defects
@@ -76,3 +75,15 @@ Each source's column counts the occasions that found the defect.
 | D29 | Aging out paused frames erases subject state needed by an earlier retained frame                                                                                 | src/engine/history/seek/leavings.ts:77 (Leavings.expire)                                                       |    10 |     2 | high     |
 | D30 | A second rewind leaves future records of object subjects outside history expiry, so they are retained past the window                                            | src/engine/history/seek/restored.ts:196 (Restored.sort)                                                        |    11 |     2 | medium   |
 | D31 | A grid change can leave expired records behind newer entries in the expiry queue, so they are not expired on time                                                | src/engine/history/seek/leavings.ts:39 (timedTo)                                                               |    12 |     1 | medium   |
+| D32 | Deleting a key at a later stop fabricates values for unread stops in between                                                                                     | src/engine/history/seek/store.ts:189 (Along.delete)                                                            |     – |     0 | medium   |
+| D33 | A second projected drop brings the record back with its state from the first drop                                                                                | src/engine/history/seek/store.ts:192 (Along.delete)                                                            |     – |     0 | medium   |
+| D34 | Clearing a store view can leave its previous values readable.                                                                                                    | src/engine/history/seek/store.ts:64 (Store.clear)                                                              |     – |     0 | low      |
+| D35 | Reading a surviving subject’s pose through Masked.get can overflow the stack after projecting across many drops.                                                 | src/engine/history/seek/store.ts:84 (Masked.get)                                                               |     – |     0 | low      |
+| D36 | Callable subjects stay strongly held after the host releases them.                                                                                               | src/engine/history/seek/store.ts:27 (Store.set)                                                                |     – |     0 | low      |
+| D37 | A later store stage can erase a value explicitly set at an earlier stage.                                                                                        | src/engine/history/seek/store.ts:204 (take)                                                                    |     – |     0 | low      |
+| D38 | Warming a projection can repeatedly scan the same subject's future pose masks.                                                                                   | src/engine/history/seek/masked.ts:43 (Masked.get)                                                              |     – |     0 | low      |
+| D39 | Repeated clears grow one masked view's history without bound                                                                                                     | src/engine/history/seek/masked.ts:60 (Masked.clear)                                                            |     – |     0 | low      |
+| D40 | Clearing a filled store leaves deleted keys permanently masked                                                                                                   | src/engine/history/seek/store.ts:100 (Filled.delete)                                                           |     – |     0 | low      |
+| D41 | A second deletion can erase a prior stage's deletion                                                                                                             | src/engine/history/seek/store.ts:172 (Along.delete)                                                            |     – |     0 | medium   |
+| D42 | Clearing an isolated masked store retains every cleared primitive entry                                                                                          | src/engine/history/seek/masked.ts:60 (clear)                                                                   |     – |     0 | low      |
+| D43 | A write to an older Along view cannot interrupt a deletion run, so the value set at that earlier stage is lost to the deletion                                   | src/engine/history/seek/store.ts:208 (Along.behind)                                                            |     – |     0 | low      |

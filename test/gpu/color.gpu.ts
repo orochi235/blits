@@ -407,6 +407,26 @@ for (const [name, channel] of [
       4,
     ));
 
+for (const [name, tag] of [
+  ['no coverage', -3.5],
+  ['half coverage', -3.25],
+] as const)
+  test(`an additive layer with ${name} interpolates to an OKLab value`, (d) =>
+    agreeArrays(
+      d,
+      () => color(add()),
+      keyed([
+        {
+          stops: [
+            { at: 0, delta: { c: tag === -3.5 ? [0, 0, 0, tag] : [0.1, 0.2, 0.05, tag] } },
+            { at: 1, delta: { c: [0.6, 0.1, 0.1, 1] } },
+          ],
+        },
+      ]),
+      [0, 250, 500],
+      4,
+    ));
+
 for (const [name, channel, axes] of [
   ['free', () => ink(add()), 4],
   ['ordered', () => ink(difference()), 18],

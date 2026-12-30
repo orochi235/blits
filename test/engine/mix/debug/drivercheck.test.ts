@@ -1,5 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
+import { sameOutput } from '../../../../src/engine/history/host-equal.js';
+import { run } from '../../../../src/engine/mix/debug/driver-run.js';
 import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import type { Transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
@@ -201,9 +203,9 @@ describe('checkDriver', () => {
     const problems = checkDriver(scene('host', 'all'));
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
     expect(problems.some((p) => p.startsWith('after a rebase'))).toBe(true);
-    expect(problems.some((p) => /^it keeps 61 at frame 60, over its limit of 60$/.test(p))).toBe(
-      true,
-    );
+    expect(
+      problems.some((p) => /^it keeps 61 at frame 60, over its limit of 60 \(alone\)$/.test(p)),
+    ).toBe(true);
   });
 
   it('passes a driver that puts out one object, rewritten in place each frame', () => {
@@ -278,10 +280,13 @@ describe('checkDriver', () => {
           if (opts.transport) opts.transport.rate = 100;
           else m.rate = 100;
           const kept: number[] = [];
+          let last = Number.NaN;
           return {
             mix: m,
             frame() {
-              kept.push(m.now);
+              if (m.now === last) return;
+              last = m.now;
+              kept.push(last);
               while ((kept[0] as number) < m.now - opts.history.ms) kept.shift();
             },
             output: () => (kept[kept.length - 1] as number) - (kept[0] as number),
@@ -443,10 +448,13 @@ describe('checkDriver', () => {
         make(opts: DriverMixOptions) {
           const m = mixFor(opts);
           const kept: number[] = [];
+          let last = Number.NaN;
           return {
             mix: m,
             frame() {
-              kept.push(m.now);
+              if (m.now === last) return;
+              last = m.now;
+              kept.push(last);
               while ((kept[0] as number) < m.now - 1000) kept.shift();
             },
             output: () => 0,
@@ -469,10 +477,13 @@ describe('checkDriver', () => {
           if (opts.transport) opts.transport.rate = rate;
           else m.rate = rate;
           const kept: number[] = [];
+          let last = Number.NaN;
           return {
             mix: m,
             frame() {
-              kept.push(m.now);
+              if (m.now === last) return;
+              last = m.now;
+              kept.push(last);
               while (bounded && (kept[0] as number) < m.now - 1000) kept.shift();
             },
             output: () => 0,
@@ -508,10 +519,10 @@ describe('checkDriver', () => {
     expect(keeping(1000, 30, 30)).toEqual([]);
     expect(keeping(16, 1000, 1000)).toEqual([]);
     expect(keeping(5000, Infinity, 0, 16)).toEqual([
-      'it keeps 1 at frame 313, over its limit of 0',
+      'it keeps 1 at frame 313, over its limit of 0 (playing on alone)',
     ]);
     expect(keeping(10_000, Infinity, 1, 600)).toEqual([
-      'it keeps 2 at frame 1250, over its limit of 1',
+      'it keeps 2 at frame 1250, over its limit of 1 (playing on alone)',
     ]);
   });
 
@@ -523,7 +534,7 @@ describe('checkDriver', () => {
       make: (opts) => ({ mix: mixFor(opts), frame() {}, output: () => null, size: () => 0 }),
     });
     expect(problems).toEqual([
-      'it gives a size and no limit, the most it may keep, to check it by',
+      'it gives a size and no limit, the most it may keep, to check it by (alone)',
     ]);
   });
 
@@ -711,6 +722,16 @@ describe('checkDriver', () => {
       expect(checkDriver(turning(frames, turns))).toEqual([]);
     },
   );
+
+  it.each([1, -1])('ends the pause comparison when the scene resumes at rate %s', (rate) => {
+    const problems = checkDriver(
+      turning(200, [
+        [100, 0],
+        [100, rate, 20],
+      ]),
+    );
+    expect(problems.filter((problem) => problem.startsWith('at rate 0'))).toEqual([]);
+  });
 
   it('still catches a stale output after a seek in a scene that reverses', () => {
     const problems = checkDriver(
@@ -950,12 +971,14 @@ it('catches a leak behind a large fixed cache without sampling size-only output'
           if (opts.history.ms === 1000) throw new Error('snapshot during size check');
           return 0;
         },
-        size: () => 2000 + frames,
+        size: () => 2000 + (opts.history.ms === 1000 ? frames : 0),
         limit: 2010,
       };
     },
   });
-  expect(problems).toEqual(['it keeps 2011 at frame 10, over its limit of 2010']);
+  expect(problems).toEqual([
+    'it keeps 2011 at frame 10, over its limit of 2010 (playing on alone)',
+  ]);
 });
 
 it('does not materialize old prefixes when a cumulative log clears', () => {
@@ -1043,7 +1066,7 @@ it.each([
       };
     },
   });
-  expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+  expect(problems).toEqual([expect.stringMatching(/puts out .*1.* at frame 0, where .*0.* alone/)]);
 });
 
 it('compares sharing in checker outputs and throughout a growing baseline prefix', () => {
@@ -1105,4 +1128,230 @@ it('snapshots enumerable class fields next to a callable in driver output', () =
     },
   });
   expect(problems).toEqual([expect.stringMatching(/^on a shared transport it puts out /)]);
+});
+
+it('checks a rolling log on the first sync after a rebase', () => {
+  const problems = checkDriver({
+    tape,
+    frames: 12,
+    restores: false,
+    output: 'log',
+    make(opts) {
+      const m = mixFor(opts);
+      let event = 0;
+      let time = Number.NaN;
+      return {
+        mix: m,
+        frame() {
+          if (m.now !== time) event = m.now;
+          else if (m.rate !== 0) event = -1;
+          time = m.now;
+        },
+        output: () => [event],
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^after a rebase .* at frame 7,/)]);
+});
+
+it('preserves sharing and cycles through an error cause beside a callable', () => {
+  const detail: { error?: Error } = {};
+  const error = new Error('detail', { cause: detail });
+  detail.error = error;
+  const output = { callback: () => {}, detail, error };
+  const held = snapshot(output) as typeof output;
+  expect(held.error).not.toBe(error);
+  expect(held.error.cause).toBe(held.detail);
+  expect(held.detail.error).toBe(held.error);
+});
+
+it.each([false, true])(
+  'keeps only surviving frame numbers after an explicit seek, shared %s',
+  (shared) => {
+    const played = run(
+      {
+        tape,
+        restores: true,
+        make(opts) {
+          const m = mixFor(opts);
+          const clock = opts.transport ?? m;
+          let first = 0;
+          return {
+            mix: m,
+            frame() {
+              if (m.now === 1000) first = clock.seq;
+              if (m.now === 1000 + 4 * 16 && clock.seq > first) clock.seek({ frame: first });
+            },
+            output: () => m.now,
+          };
+        },
+      },
+      shared,
+      60_000,
+    );
+    try {
+      for (let f = 0; f <= 6; f++) played.frame(f);
+      expect(played.line.map(({ f }) => f)).toEqual([0, 5, 6]);
+      expect(new Set(played.line.map(({ seq }) => seq)).size).toBe(3);
+    } finally {
+      played.r.mix.close();
+    }
+  },
+);
+
+it.each([1, 2])('resumes recorded playback after standing a reverse drive at rate %s', (rate) => {
+  const played = run(
+    {
+      tape,
+      restores: true,
+      make(opts) {
+        const m = mixFor(opts);
+        m.rate = rate;
+        return { mix: m, frame() {}, output: () => m.now };
+      },
+    },
+    false,
+    60_000,
+  );
+  const m = played.r.mix;
+  try {
+    for (let f = 0; f < 6; f++) played.frame(f);
+    m.call('later', () => {});
+    m.rate = -1;
+    for (let f = 6; f < 8; f++) played.frame(f);
+    const [first, second] = played.line;
+    if (!first || !second) throw new Error('missing playback line');
+    played.stand();
+    played.seekBack(first);
+    expect(played.frame(second.f)).toBe(second.time);
+  } finally {
+    m.close();
+  }
+});
+
+it('allows a new branch to discard both the tested call and a later scene cue', () => {
+  const base = kicked(true);
+  expect(
+    checkDriver({
+      ...base,
+      make(opts) {
+        const driver = base.make(opts);
+        const { mix: m } = driver;
+        let cued = false;
+        return {
+          ...driver,
+          frame() {
+            if (!cued && m.now >= 1000 + 150 * 16) {
+              cued = true;
+              m.cue({ patch: ramp, name: 'late', loop: true });
+            }
+          },
+          output: () => [driver.output(), m.voices().length],
+        };
+      },
+    }),
+  ).toEqual([]);
+});
+
+it.each(['shared', 'paused', 'ordinary history', 'shared without limit'] as const)(
+  'checks driver size for %s',
+  (scenario) => {
+    const problems = checkDriver({
+      tape,
+      frames: 8,
+      restores: false,
+      make(opts) {
+        const m = mixFor(opts);
+        if (scenario === 'shared without limit')
+          return {
+            mix: m,
+            frame() {},
+            output: () => 0,
+            ...(opts.transport && { size: () => 0 }),
+          };
+        return {
+          mix: m,
+          frame() {},
+          output: () => 0,
+          size: () =>
+            Number(
+              (scenario === 'shared' && opts.transport !== undefined) ||
+                (scenario === 'paused' && m.rate === 0) ||
+                (scenario === 'ordinary history' && opts.history.ms > 1000),
+            ),
+          limit: 0,
+        };
+      },
+    });
+    expect(problems).toEqual([
+      expect.stringMatching(
+        scenario === 'shared without limit'
+          ? /size and no limit.*shared/
+          : scenario === 'paused'
+            ? /over its limit.*paused/
+            : scenario === 'shared'
+              ? /over its limit.*shared/
+              : /over its limit.*alone/,
+      ),
+    ]);
+  },
+);
+
+it('does not merge independent entries through prefixes at two paths', () => {
+  const baseline = new Baseline();
+  const shared = { n: 1 };
+  baseline.push({ a: [shared], b: [shared] });
+  const frame = { a: [{ n: 1 }], b: [{ n: 1 }, 2] };
+  baseline.push(frame);
+  expect(sameOutput(baseline.at(1), frame)).toBe(true);
+});
+
+it('keeps a reused prefix’s cycle pointing to the current log', () => {
+  const baseline = new Baseline();
+  const frame = (grow: boolean): unknown[] => {
+    const log: unknown[] = [];
+    log.push({ log });
+    if (grow) log.push(2);
+    return log;
+  };
+  baseline.push(frame(false));
+  const second = frame(true);
+  baseline.push(second);
+  expect(sameOutput(baseline.at(1), second)).toBe(true);
+});
+
+it.each([(value: object) => new Map([['entry', value]]), (value: object) => new Set([value])])(
+  'shares a growing collection log and preserves aliases into collections',
+  (collection) => {
+    const baseline = new Baseline();
+    baseline.push([collection({ n: 1 })]);
+    baseline.push([collection({ n: 1 }), collection({ n: 2 })]);
+    const first = baseline.at(0) as unknown[];
+    const second = baseline.at(1) as unknown[];
+    expect(second[0]).toBe(first[0]);
+
+    const values = [1, 2];
+    const shared = { values, collection: collection(values) };
+    baseline.push(shared);
+    expect(sameOutput(baseline.at(2), shared)).toBe(true);
+  },
+);
+
+it('checks outputs containing an application serializer and detached storage', () => {
+  const toJSON = vi.fn(() => {
+    throw new Error('only the application can serialize this value');
+  });
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      const buffer = new ArrayBuffer(8);
+      const result = { view: new DataView(buffer), toJSON };
+      structuredClone(buffer, { transfer: [buffer] });
+      return { mix: mixFor(opts), frame() {}, output: () => result };
+    },
+  });
+  expect(problems).toEqual([]);
+  expect(toJSON).not.toHaveBeenCalled();
 });

@@ -64,6 +64,66 @@
    "at": "2026-12-24T01:50:15.640Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.38405229999999996,
+   "minutes": 2.8084166666666666,
+   "at": "2026-12-27T07:37:40.108Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2917587,
+   "minutes": 1.96735,
+   "at": "2026-12-27T07:39:41.915Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.42802219999999996,
+   "minutes": 2.91355,
+   "at": "2026-12-27T07:42:41.464Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3133865,
+   "minutes": 2.185583333333333,
+   "at": "2026-12-27T07:44:55.568Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2616511,
+   "minutes": 3.2153833333333335,
+   "at": "2026-12-27T08:20:29.083Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -990,6 +1050,485 @@
      5
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "The legacy marks path shows announcements made for after a reversing clock has stopped",
+   "where": "packages/panel/src/marks.ts:73 (listed)",
+   "severity": "medium",
+   "scenario": "Open a mix with history from an older engine without Watched.marks, rewind toward its history floor, and announce a mark at a host timestamp well after the floor will be reached. With the floor inside the plot window, hostEnd returns Infinity because the clock never reaches the upper edge and its negative rate is nonzero. mix.time maps the late announcement to the floor and the filter retains it, although the clock never plays that announcement. The current engine's marksWithin excludes it through restsBefore.",
+   "fix": [
+    "packages/panel/src/marks.ts"
+   ],
+   "size": "function",
+   "cause": "host cutoff ignores the rewind floor",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The legacy marks path drops marks on the return leg of a turning ramp",
+   "where": "packages/panel/src/marks.ts:73 (listed)",
+   "severity": "medium",
+   "scenario": "On an older engine without Watched.marks, start a mix with history at mix time 0 and ramp from rate 1 to -1 over 160 seconds. Announce a mark at host time 130 seconds, when the mix will read 24.375 seconds after turning at mix time 40 seconds. That mark is inside the plot's 30-second lookahead, but hostEnd cuts the host-time range at the first crossing of mix time 30 seconds, at host time 40 seconds. The announcement on the return leg never reaches the mix-time filter.",
+   "fix": [
+    "packages/panel/src/marks.ts"
+   ],
+   "size": "function",
+   "cause": "first boundary crossing used as the last relevant timestamp",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A refresh requested by an opening callback can keep that callback registered after it throws",
+   "where": "packages/panel/src/delivery.ts:67 (Delivery.renew)",
+   "severity": "medium",
+   "scenario": "On a synchronous wire, a first subscriber receives its initial mixes event, requests refresh from that callback, then throws. tell has already set heard, so renew immediately clears opening even though the renewal and its state are still queued behind this event. refuseOpening schedules the original error for a microtask and leaves the subscriber registered. This throw came from its first snapshot and should remove it and escape the still-running subscribe call.",
+   "fix": [
+    "packages/panel/src/delivery.ts"
+   ],
+   "size": "function",
+   "cause": "renewal changes failure handling before its queued event is delivered",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A command raised while building a snapshot can deliver stale state after the command's events",
+   "where": "packages/panel/src/delivery.ts:107 (Delivery.subscribe)",
+   "severity": "medium",
+   "scenario": "A new subscriber opens while mix A is picked. The app's labelOf for one of A's subjects sends a command selecting mix B, a reentry pickMix already accounts for when computing labels. Delivery has already registered the new subscriber, so it queues B's picked, subjects and marks midway through the new subscriber's snapshot. The outer subjectList then returns A's labels and the outer snapshot queues those and A's marks after B's events. The subscriber now shows B with A's subjects and marks.",
+   "fix": [
+    "packages/panel/src/delivery.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot and reentrant changes share the same queue during snapshot construction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A later subscriber can be replayed the previous subject's voice weights under the new pick",
+   "where": "packages/panel/src/wire.ts:90 (wireSource keep)",
+   "severity": "medium",
+   "scenario": "Pick subject B after observing a voice at nonzero weight on subject A. Have an existing listener add another subscriber when it receives the picked event for B, before the agent's subsequent voices event crosses the wire. The existing panel invalidates A's weights on the picked event, but the new subscriber receives that same pick followed by cached voices with A's weights. While it waits for the new voices event, the same source reports different weights for B depending on when the listener attached.",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "function",
+   "cause": "same-mix subject change invalidates samples but leaves cached weights intact",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A buffered hello can leave the wire listener registered if its first snapshot fails",
+   "where": "packages/panel/src/wire.ts:208 (serve)",
+   "severity": "low",
+   "scenario": "A Wire buffers packets before listen and drains them synchronously when a listener registers. A hello was buffered while connecting, and the link disconnects before the reply can be sent. The snapshot send fails inside the registration callback, where close has no stop function yet. The error escapes listen before serve receives its disposer and the registered callback stays attached to the Wire.",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "function",
+   "cause": "initial message handling can throw before listener cleanup is acquired",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A paged-out announcement hides the cancellation of an unrelated cue",
+   "where": "packages/panel/src/marks.ts:49 (unplayedOf)",
+   "severity": "low",
+   "scenario": "With store-backed history, let an old host announcement page out, then cue a recent future voice and cancel it before it begins. The current window still contains the canceled voice and its end. The all-history mix.marks query throws HistoryMiss for the unrelated announcement, so the panel clears every cancellation classification and draws the recent cue as a voice that began before the window. The voice's own history is still resident. The decision to omit unplayed when the needed voice history is paged out does not apply to that announcement.",
+   "fix": [
+    "packages/panel/src/marks.ts",
+    "src/engine/marks/listed.ts"
+   ],
+   "size": "design",
+   "cause": "cancellation detection makes a combined voice and announcement query",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An update already in flight can disable opening error handling before the hello is answered",
+   "where": "packages/panel/src/wire.ts:105 (wireSource hear)",
+   "severity": "low",
+   "scenario": "On a delayed wire, serve is already subscribed and a routine hold update is on its way when the first panel subscriber sends hello. The subscriber handles that hold update successfully, then throws while handling mixes in the flagged hello snapshot. The ordinary update predates the snapshot but clears opening, so the subscriber stays registered and receives the rest of the events. The documented opening failure rule should remove it.",
+   "fix": [
+    "packages/panel/src/wire.ts",
+    "packages/panel/src/delivery.ts"
+   ],
+   "size": "design",
+   "cause": "ordinary traffic in flight is treated as newer than an outstanding hello",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A wire round trip loses the sign of zero in sample values",
+   "where": "packages/panel/src/wire.ts:21 (encode)",
+   "severity": "low",
+   "scenario": "A numeric pose channel rounds a small negative position with Math.round and produces -0. A subscriber on the page receives -0 through structuredClone, while one on the wire receives +0 because JSON.stringify normalizes it. A consumer inspecting that sample with Object.is, or taking its reciprocal, gets different results through the two documented Source transports.",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "function",
+   "cause": "the number tag covers nonfinite numbers but misses signed zero",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The legacy mark path shows announcements beyond the reverse history floor",
+   "where": "packages/panel/src/marks.ts:61 (hostEnd)",
+   "severity": "medium",
+   "scenario": "Use an older watched mix without Watched.marks, retain history from mix time 0, sync to 1000 ms and set rate to -1. Announce a mark for host time 2500 while still at host time 1000. The mix reaches its history floor at host time 2000 and never passes the announcement, but hostEnd returns Infinity and listed maps the announcement to mix time 0. The panel should leave it out, as marksWithin does with restsBefore.",
+   "size": "function",
+   "cause": "the fallback bounds future marks by rate and ramp without accounting for the reverse history floor",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The legacy mark path shifts voice marks already passed before a reversal",
+   "where": "packages/panel/src/marks.ts:74 (listed)",
+   "severity": "medium",
+   "scenario": "On a recorded mix running at rate 1, cue a voice with a mark at mix time 980, sync to 1000, reverse at rate -1 and sync to host time 1100. The mark is still at mix time 980. marks returns its original host timestamp, as documented for a voice mark the mix is running back from. The legacy path reinterprets that timestamp through mix.time with the offset moved by the reverse sync, so it places the mark at mix time 780 instead.",
+   "size": "design",
+   "cause": "the fallback converts historical timestamps using the current host offset",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A subscription whose snapshot throws can still call its listener during reentrant disposal",
+   "where": "packages/panel/src/delivery.ts:140 (Delivery.end)",
+   "severity": "low",
+   "scenario": "Keep picking armed, then subscribe while the selected mix's labelOf callback disposes the agent and throws. dispose drops the queued snapshot, queues arming off and calls end. end immediately drains despite the open subscribe unit, so the new listener receives arming off before subscribe catches the label error and removes it. A listener whose snapshot could not be made should receive no events.",
+   "size": "function",
+   "cause": "end bypasses the open subscription unit before snapshot failure cleanup can run",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The wire treats a deferred agent snapshot as live events",
+   "where": "packages/panel/src/wire.ts:186 (serve)",
+   "severity": "medium",
+   "scenario": "With a synchronous joined wire and no current wire viewer, make the first wire subscription from a direct agent listener handling a circles event. The hello reaches serve during the agent's delivery drain. The agent queues its snapshot until the event finishes, so subscribe returns before sending any of it. serve then sends the whole snapshot without opening, and a wire listener that throws on its first snapshot event remains subscribed and receives later events. A first snapshot from the current agent should refuse that listener even when delivery has to wait.",
+   "fix": [
+    "packages/panel/src/protocol.ts",
+    "packages/panel/src/delivery.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "design",
+   "cause": "the wire infers snapshot provenance from the duration of the subscribe call",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A reentrant wire refresh can leave a new subscriber with state from the old page",
+   "where": "packages/panel/src/delivery.ts:66 (Delivery.renew)",
+   "severity": "medium",
+   "scenario": "In a wire event callback, subscribe a second listener and immediately refresh after switching the backing page. The second listener's cached snapshot is queued ahead of the refresh because delivery is already draining. It has not heard a callback yet when renew selects recipients, so it gets the old snapshot followed by the new page's state without the renewal event. A listener that clears its marks on renewal retains the old page's marks if the new source omits marks.",
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ],
+   "size": "function",
+   "cause": "renewal checks delivered state but overlooks a queued snapshot",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A failed mount leaves the default history installed and can leave a panel host in the DOM",
+   "where": "packages/panel/src/mount.tsx:59 (mount)",
+   "severity": "medium",
+   "scenario": "Mount with one already watched mix whose subject label callback throws during the agent's initial pick. The host has already been appended and the default history installed. The agent cleans up its own hooks and rethrows, and mount never returns a disposer for its host or history. Mounting before document.body exists likewise leaves the changed history behind.",
+   "size": "function",
+   "cause": "mount has no rollback on setup failure",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/mount.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Unmounting the first default panel disables history for the second panel.",
+   "where": "packages/panel/src/mount.tsx:32 (mount)",
+   "severity": "low",
+   "scenario": "With no app history, call mount() twice. The second panel uses the 10 s default already present. Dispose the first while leaving the second open, then create a mix. The disposer restores undefined and the new mix cannot be scrubbed back from the remaining panel.",
+   "size": "function",
+   "cause": "inherited panel default has no remaining owner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D14",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Panels loaded from separate bundles release or restore each other's history incorrectly",
+   "where": "packages/panel/src/mount.tsx:20 (takeHistory)",
+   "severity": "low",
+   "scenario": "Two independently bundled widgets each call mount() in one page. The shared watched registry gets the first panel's 10-second default. The second bundle sees the value but cannot see its ownership, so disposing the first clears history while the second is still mounted. If the second instead mounts with history: 5000, disposing the first and then the second restores the first panel's 10-second object after both are gone.",
+   "size": "design",
+   "cause": "module-local ownership for a page-wide default",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/test/mount.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D24",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An armed panel intercepts clicks meant for another mounted panel",
+   "where": "packages/panel/src/mount.tsx:92 (mount)",
+   "severity": "low",
+   "scenario": "Mount two panels and arm subject picking in the first. Click a control on the second panel. The first panel's document capture handler checks only its own shadow host, treats the second panel's control as a page click, stops propagation before the control handles it, and disarms or picks a subject underneath. Controls belonging to either debugger should remain usable during picking.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "excluding only one debugger host from document-wide picking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D25",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Replacing mounted panels can retain every previous history default",
+   "where": "packages/panel/src/mount.tsx:33 (takeHistory)",
+   "severity": "low",
+   "scenario": "A host remounts debug tools by calling mount({ history: 10000 }) before disposing the prior panel so a history default is always installed. Each new default points to the previous default, and disposal of the prior panel only decrements its user count. Repeating this retains one old history object and metadata entry per replacement as long as the current panel stays mounted. The history stack should retain the live owners and the default that must be restored.",
+   "size": "design",
+   "cause": "inactive defaults remain linked from the current default",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D45",
+     "sightings": [
+      9
+     ]
+    }
+   }
   }
  ],
  "carried": {
@@ -1143,14 +1682,40 @@
   "after": 13,
   "lines": 476
  },
- "reviewAt": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
+ "reviewAt": "6a5daf847eea3178b32638fc9847f95fe41142e0",
  "drifts": [
   {
    "after": 0,
    "from": "20d1678c8971c5a7c970025a405d578097e4c92d",
    "to": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
    "kept": 1
+  },
+  {
+   "after": 5,
+   "from": "13ad890399cd508067d543625901900d3d3a5574",
+   "to": "6a5daf847eea3178b32638fc9847f95fe41142e0",
+   "kept": 0.961
   }
  ],
- "lines": 685
+ "lines": 685,
+ "fixMoves": [
+  {
+   "run": 521,
+   "after": 5,
+   "from": "d2d9b663c8b35fe54f68aa4d0d4cf11fbc45fbef",
+   "to": "13ad890399cd508067d543625901900d3d3a5574",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D30",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "13ad890399cd508067d543625901900d3d3a5574",
+   "to": "13ad890399cd508067d543625901900d3d3a5574",
+   "changed": false
+  }
+ ]
 }

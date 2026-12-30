@@ -3,14 +3,15 @@ import { passAt, phaseAt, phaseBefore, weighed } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
-import { type Answers, varies } from './answers.js';
+import { type Answers, delayAnchorOf, varies } from './answers.js';
 import { type Kernel, type Output, offsetOf, sizeOf } from './kernel.js';
-import { mapCopy, staging } from './readback.js';
+import { mapCopy, SLOTS, staging } from './readback.js';
 import type { Runner } from './runner.js';
 import { elapsedOf } from './table.js';
 import { reaches } from './unread.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
 import type { Weighs } from './weight.js';
+import { clockUncertainty, phaseUncertainty } from './wgsl/timing.js';
 
 /** Twin check tolerances: what f32 math and the order of its operations leave apart from f64. */
 export const RELATIVE = 1e-4;
@@ -23,23 +24,27 @@ interface Check {
   pending: boolean;
   /** Set once there is nothing left to learn: it agreed on its own, or was warned about. */
   complete: boolean;
-  /** Set where a runner was found to disagree on its own. */
-  wrong?: boolean;
   /** Where the voices of a disagreement not yet confirmed were read, as `Seen.places` gives them. */
-  failed?: ReadonlySet<string>;
+  failed?: readonly PlaceOfRunner[];
+}
+
+/** Each branch is retained only while its contributor and every ancestor are live. */
+interface Checks {
+  readonly checks: Map<string, Check>;
+  readonly next: WeakMap<object, Checks>;
 }
 
 /** What a voice gives one sampled subject in a fold: its weight there, fades and gain included. */
 export interface Take {
   readonly weight: number;
   /** Where its runner was evaluated: its phase and pass as the kernel has them, or a motion's time. */
-  readonly place: string;
+  readonly place: Place;
 }
 
 /** A sampled subject, by place in the sample, and where each voice it took from was evaluated. */
 interface Seen {
   readonly pick: number;
-  readonly places: readonly string[];
+  readonly places: readonly PlaceOfRunner[];
 }
 
 /**
@@ -53,6 +58,7 @@ interface Evidence {
   readonly output: Output;
   readonly alone: boolean;
   readonly check: Check;
+  readonly wrong?: Set<string>;
   readonly seen: Seen[];
 }
 
@@ -72,12 +78,28 @@ function picksOf(n: number): number[] {
   );
 }
 
-/** Where a voice's runner is evaluated at `elapsed`, another place wherever the kernel's input differs. */
-function placeOf<I>(voice: Voice<I, unknown>, elapsed: number): string {
-  if (voice.motion !== undefined) return `${elapsed}`;
+type Place = string | { readonly pass: number; readonly position: number; readonly error: number };
+type PlaceOfRunner = readonly [id: number, place: Place];
+
+/** Where a voice's runner was evaluated, with uncertainty for a shader-computed stagger clock. */
+function placeOf<I>(voice: Voice<I, unknown>, elapsed: number, error?: number): Place {
+  if (voice.motion !== undefined)
+    return error === undefined
+      ? String(elapsed)
+      : { pass: 0, position: elapsed, error: error + clockUncertainty(elapsed, 0, 0) };
   const { duration, passes } = voice;
   const phase = elapsed < 0 ? phaseBefore(elapsed, duration) : phaseAt(elapsed, duration, passes);
-  return `${Math.fround(phase)} ${passAt(elapsed, duration, passes)}`;
+  const pass = passAt(elapsed, duration, passes);
+  if (error === undefined || !(duration > 0 && Number.isFinite(duration)))
+    return `${Math.fround(phase)} ${pass}`;
+  return { pass, position: phase, error: phaseUncertainty(phase, duration, error) };
+}
+
+/** Compare the pass and phase together so a seam snap cannot confirm a mismatch. */
+function overlaps([id, a]: PlaceOfRunner, [prior, b]: PlaceOfRunner): boolean {
+  if (id !== prior) return false;
+  if (typeof a === 'string' || typeof b === 'string') return a === b;
+  return Math.abs(a.pass - b.pass + (a.position - b.position)) <= a.error + b.error;
 }
 
 /** What a voice gives each picked subject in the selected fold, null where it gives nothing. */
@@ -87,11 +109,14 @@ export function takesOf<I>(
   picks: readonly number[],
   weighs: Weighs,
   answers: Answers<I>,
-  reads: Float32Array | null,
+  reads: Float64Array | null,
+  raw: number,
+  origin: number,
 ): (Take | null)[] {
   const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
   const delays = answer?.delays ?? null;
   const reach = answer?.reach ?? null;
+  const anchor = answer === null || delays === null ? 0 : delayAnchorOf(answer, voice.duration);
   return picks.map((i) => {
     if (!reaches(reach, i)) return null;
     const delay = delays?.[i] ?? 0;
@@ -103,7 +128,9 @@ export function takesOf<I>(
         : mix.envelope(voice, mix.sampled, mix.shownOf(voice, mix.sinceOf(voice, delay))) *
           weighs.owned;
     const weight = weighed(reads?.[i] ?? weighs.base, fade, 1) * mix.gained;
-    return weight > 0 ? { weight, place: placeOf(voice, elapsed) } : null;
+    if (!(weight > 0)) return null;
+    const error = delays === null ? undefined : clockUncertainty(raw, delay - anchor, origin);
+    return { weight, place: placeOf(voice, elapsed, error) };
   });
 }
 
@@ -146,25 +173,45 @@ function disagreements(e: Evidence, got: Float32Array, s: Sample): Disagreement[
  * not repeats what it gave then, which rounding across a jump can put off as well as a wrong runner.
  */
 const elsewhere = (check: Check, { places }: Seen): boolean =>
-  !places.some((place) => check.failed?.has(place));
+  !places.some((place) => check.failed?.some((prior) => overlaps(place, prior)));
+
+/** Whether this agreeing fold actually exposed one complete runner value. */
+function wholeAgreement(e: Evidence, got: Float32Array, s: Sample): boolean {
+  const { output } = e;
+  const { bounds, maskingRest } = output;
+  if (bounds === undefined && maskingRest === undefined) return true;
+  return e.seen.some(({ pick }) => {
+    const start = offsetOf(output, s.n) + (s.picks[pick] as number) * output.axes;
+    for (let axis = 0; axis < output.axes; axis++) {
+      const value = got[start + axis] as number;
+      if (
+        (bounds !== undefined && (!differs(value, bounds[0]) || !differs(value, bounds[1]))) ||
+        (maskingRest !== undefined && !differs(value, maskingRest[axis] as number))
+      )
+        return false;
+    }
+    return true;
+  });
+}
 
 /** Takes what one comparison shows of `e`'s runners into its check, warning once it is confirmed. */
 function judge(e: Evidence, got: Float32Array, s: Sample): void {
   const { check, alone, output } = e;
   const off = disagreements(e, got, s);
   if (off.length === 0) {
-    if (alone) check.complete = true;
+    if (alone && wholeAgreement(e, got, s)) check.complete = true;
     else check.failed = undefined;
     return;
   }
   if (check.failed === undefined) {
-    check.failed = new Set(off.flatMap((d) => d.places));
+    check.failed = off.flatMap((d) => d.places);
     return;
   }
   const found = off.find((d) => elsewhere(check, d));
   if (found === undefined) return;
   check.complete = true;
-  check.wrong = alone;
+  if (e.wrong?.has(output.name)) return;
+  e.wrong?.add(output.name);
   const { gpu, cpu } = found;
   const subject = s.picks[found.pick];
   warnOnce(
@@ -216,9 +263,9 @@ function compare(
  * subject it gives the whole value of; until then the folds it shows in are sampled again.
  */
 export class Twins {
-  /** Per runner, its own check of each output, and of each it folds with later-numbered runners. */
-  private readonly checks = new WeakMap<Runner, Map<string, Check>>();
-  private readonly ids = new WeakMap<Runner, number>();
+  private readonly checks = new WeakMap<object, Checks>();
+  private readonly wrong = new WeakMap<Runner, Set<string>>();
+  private readonly ids = new WeakMap<object, number>();
   private numbered = 0;
   private readonly buffers = new Set<GpuBuffer>();
   private closed = false;
@@ -229,7 +276,7 @@ export class Twins {
     this.buffers.clear();
   }
 
-  private idOf(runner: Runner): number {
+  private idOf(runner: object): number {
     let id = this.ids.get(runner);
     if (id === undefined) {
       id = this.numbered++;
@@ -238,13 +285,19 @@ export class Twins {
     return id;
   }
 
-  /** The check `runner` holds for `key`: an output's name, or that and the others folding into it. */
-  private checkOf(runner: Runner, key: string): Check {
-    let by = this.checks.get(runner);
-    if (by === undefined) {
-      by = new Map();
-      this.checks.set(runner, by);
+  private checkOf(keys: readonly object[], name: string, alone: boolean): Check {
+    let branch = this.checks;
+    let leaf: Checks | undefined;
+    for (const key of keys) {
+      leaf = branch.get(key);
+      if (leaf === undefined) {
+        leaf = { checks: new Map(), next: new WeakMap() };
+        branch.set(key, leaf);
+      }
+      branch = leaf.next;
     }
+    const by = (leaf as Checks).checks;
+    const key = alone ? name : `shared ${name}`;
     let check = by.get(key);
     if (check === undefined) {
       check = { complete: false, pending: false };
@@ -253,33 +306,59 @@ export class Twins {
     return check;
   }
 
+  private wrongOf(runner: Runner): Set<string> {
+    let wrong = this.wrong.get(runner);
+    if (wrong === undefined) {
+      wrong = new Set();
+      this.wrong.set(runner, wrong);
+    }
+    return wrong;
+  }
+
   /** What a fold can still show of the runners writing `output`, by the runners each subject takes. */
   private evidence(
     output: Output,
     runners: readonly Runner[],
     count: number,
     takes: (index: number) => readonly (Take | null)[] | null,
+    voices: readonly { readonly patch: object }[],
   ): Evidence[] {
-    const writing = runners.flatMap((r, i) => (r.writes.includes(output.name) ? [i] : []));
-    if (writing.every((i) => this.checkOf(runners[i] as Runner, output.name).complete)) return [];
-    const given = writing.map((i) => ({ runner: runners[i] as Runner, takes: takes(i) }));
+    const writing = runners.flatMap((runner, i) => {
+      if (!runner.writes.includes(output.name)) return [];
+      const key = runner.authored === undefined ? runner : (voices[i]?.patch ?? runner);
+      return [{ runner, key, i, own: this.checkOf([key], output.name, true) }];
+    });
+    if (
+      writing.every(({ runner, own }) => own.complete || this.wrong.get(runner)?.has(output.name))
+    )
+      return [];
+    const given = writing.map((g) => ({ ...g, takes: takes(g.i) }));
     const found = new Map<Check, Evidence>();
     for (let j = 0; j < count; j++) {
       const by = given.filter((g) => g.takes?.[j] != null);
       if (by.length === 0) continue;
       const alone = by.length === 1 && by[0]?.takes?.[j]?.weight === 1;
-      const set = [...new Set(by.map((g) => g.runner))].sort((a, b) => this.idOf(a) - this.idOf(b));
-      const own = set.map((r) => this.checkOf(r, output.name));
       // Nothing is left to learn of them, or one known to be wrong explains what they fold to.
-      if (own.every((c) => c.complete) || own.some((c) => c.wrong)) continue;
-      const check = alone
-        ? (own[0] as Check)
-        : this.checkOf(set[0] as Runner, `${output.name} ${set.map((r) => this.idOf(r))}`);
+      if (
+        by.every((g) => g.own.complete) ||
+        by.some((g) => this.wrong.get(g.runner)?.has(output.name))
+      )
+        continue;
+      const first = by[0] as (typeof by)[number];
+      const keys = [...new Set(by.map((g) => g.key))].sort((a, b) => this.idOf(a) - this.idOf(b));
+      const check = alone ? first.own : this.checkOf(keys, output.name, false);
       if (check.complete || check.pending) continue;
-      const places = by.map((g) => `${this.idOf(g.runner)} ${g.takes?.[j]?.place}`);
+      const places = by.map((g): PlaceOfRunner => [this.idOf(g.key), g.takes?.[j]?.place as Place]);
       const e = found.get(check);
       if (e === undefined)
-        found.set(check, { runners: set, output, alone, check, seen: [{ pick: j, places }] });
+        found.set(check, {
+          runners: [...new Set(by.map((g) => g.runner))],
+          output,
+          alone,
+          check,
+          wrong: alone ? this.wrongOf(first.runner) : undefined,
+          seen: [{ pick: j, places }],
+        });
       else e.seen.push({ pick: j, places });
     }
     return [...found.values()].filter(({ check, seen }) => seen.some((x) => elsewhere(check, x)));
@@ -293,8 +372,10 @@ export class Twins {
     outputs: readonly Output[],
     takes: (index: number, picks: readonly number[]) => (Take | null)[] | null,
     project: () => Projection<I, unknown>,
+    voices: readonly { readonly patch: object }[],
   ): Sample | null {
-    if (this.closed || production() || !Number.isFinite(mix.sampled)) return null;
+    if (this.closed || production() || this.buffers.size >= SLOTS || !Number.isFinite(mix.sampled))
+      return null;
     const picks = picksOf(list.length);
     const asked = new Map<number, (Take | null)[] | null>();
     const of = (i: number) => {
@@ -305,7 +386,7 @@ export class Twins {
       }
       return t;
     };
-    const fresh = outputs.flatMap((o) => this.evidence(o, runners, picks.length, of));
+    const fresh = outputs.flatMap((o) => this.evidence(o, runners, picks.length, of, voices));
     if (fresh.length === 0) return null;
     try {
       const frame = project();

@@ -4,10 +4,18 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Cued } from '../time/anchor.js';
 import { spanOf } from '../time/clock.js';
 import { heading, ownerReading } from '../time/owner.js';
-import { checkCue, checkPlaced, cueParts, cueStart, ownerOf, startsNow } from '../voice/cue.js';
+import {
+  checkCue,
+  checkPlaced,
+  cueParts,
+  cueStart,
+  firstCueTime,
+  ownerOf,
+  startsNow,
+} from '../voice/cue.js';
 import { finiteRate } from '../voice/handle.js';
 import { checkReplaces } from '../voice/replaces.js';
-import { Arc, playsPart } from './arcs.js';
+import { Arc, replacementPart } from './arcs.js';
 
 /** An arc's parts in the order they play: its enter, its active and its exit. */
 const PARTS = ['enter', 'active', 'exit'] as const;
@@ -91,7 +99,10 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
     held,
   );
   const parent = own.owner === undefined ? null : ownerOf(mix, own.owner);
-  const now = parent === null ? mix.sampled : ownerReading(parent, mix.sampled);
+  const now = firstCueTime(
+    parent === null ? mix.sampled : ownerReading(parent, mix.sampled),
+    parent,
+  );
   const start = cueStart(mix, own, parent, now);
   const rate = own.rate ?? 1;
   const elapsed = (own.seek ?? 0) + (now - start) * rate;
@@ -99,7 +110,13 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   const backward = rate > 0 && parent !== null && heading(parent, mix.sampled, true) < 0;
   const starts = [0, arc.enter, arc.enter + held];
   const children: { spec: Cued<I, O>; part: number }[] = [];
+  let half: number | undefined;
   parts.forEach((part, p) => {
+    let replacement: ReturnType<typeof replacementPart> = 'skipped';
+    if (part?.some((v) => v.replaces !== undefined)) {
+      half ??= fade > 0 && !mix.reduced ? fade / 2 : 0;
+      replacement = replacementPart(arc, held, p, elapsed, half, backward);
+    }
     for (const v of part ?? []) {
       for (const key of PLACED)
         if (v[key] !== undefined)
@@ -115,10 +132,9 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       // The hold, not the patch, says how long the active plays, so it loops unless told otherwise.
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
       // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
-      const at = starts[p] as number;
-      if (!playsPart(arc, held, p)) delete child.replaces;
+      if (replacement === 'skipped') delete child.replaces;
       const checked = checkCue(mix, child);
-      checkReplaces(checked, immediate && (at < elapsed || (at === elapsed && !backward)));
+      checkReplaces(checked, immediate && replacement === 'now');
       checkPlaced(mix, checked, []);
       children.push({ spec: checked, part: p });
     }

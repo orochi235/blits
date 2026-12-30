@@ -94,10 +94,51 @@ function syntaxLineOf(code: string): number | null {
   }
 }
 
+/** A synchronous author-code boundary owns the rejection of any promise it refuses. */
+export function synchronous(value: unknown, reason: string): unknown {
+  if (!(value instanceof Promise)) return value;
+  value.catch(() => {});
+  throw new Error(reason);
+}
+
 const ASYNC: unknown = Object.getPrototypeOf(async () => {});
 // These two prototypes identify generators without reading a user-defined constructor.
 const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
 const ASYNC_GENERATOR: unknown = Object.getPrototypeOf(async function* () {});
+
+const SYNC_FUNCTION = 'must not be async or a generator';
+
+function isDeferredFunction(fn: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(fn);
+  return proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR;
+}
+
+function syncFunction(value: unknown): void {
+  if (typeof value === 'function' && isDeferredFunction(value)) throw new Error(SYNC_FUNCTION);
+}
+
+/** Check raw functions at signal construction without replacing the signals they pass in. */
+function signalMaker<Args extends readonly unknown[], Out>(make: (...args: Args) => Out) {
+  return (...args: Args): Out => {
+    for (const arg of args) {
+      syncFunction(arg);
+      if (Array.isArray(arg)) for (const part of arg) syncFunction(part);
+    }
+    return make(...args);
+  };
+}
+
+/**
+ * `fn` itself, marked an input where any of `of` is one. `input` answers a signal, which hands on
+ * only a subject and a setting, and a step or a fit takes more than those.
+ */
+export function markInput<F extends (...args: never[]) => unknown>(
+  fn: F,
+  of: readonly unknown[],
+): F {
+  const signal: Signal<unknown> = input(() => 0, of as readonly Signal<unknown>[]);
+  return signal.input ? Object.assign(fn, { input: true }) : fn;
+}
 
 /** `code` compiled with `scope`'s names bound; a throw when it runs answers `fallback(...args)`. */
 function compileIn<F extends (...args: never[]) => unknown>(
@@ -106,6 +147,8 @@ function compileIn<F extends (...args: never[]) => unknown>(
   fallback: (...args: Parameters<F>) => ReturnType<F>,
   reads?: () => readonly object[],
   capture?: Around['capture'],
+  mark: (fn: F, of: readonly unknown[]) => F = markInput,
+  curveReads?: () => readonly object[],
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -118,25 +161,30 @@ function compileIn<F extends (...args: never[]) => unknown>(
   try {
     const make = () => body(...Object.values(scope));
     captured = capture?.(make);
-    made = captured ? captured.result : make();
+    made = synchronous(captured ? captured.result : make(), 'must be a function');
     if (typeof made !== 'function') return { error: 'must be a function', line: null };
-    const proto: unknown = Object.getPrototypeOf(made);
-    if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
-      return { error: 'must not be async or a generator', line: null };
+    if (isDeferredFunction(made)) return { error: SYNC_FUNCTION, line: null };
   } catch (err) {
     return { error: message(err), line: lineOf(err) };
   }
   const faults: Faults = { count: 0, first: null };
   const checked = captured?.guarded(made, faults);
-  if (checked) return { fn: checked as unknown as F, faults };
+  if (checked) {
+    try {
+      const levels = curveReads?.() ?? [];
+      const fn = checked as unknown as F;
+      const registered = levels.length ? mark(fn, levels) : fn;
+      bare.add(registered);
+      return { fn: registered, faults };
+    } catch (err) {
+      return { error: message(err), line: lineOf(err) };
+    }
+  }
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
     try {
-      const out = inner(...args);
-      if (!(out instanceof Promise)) return out;
-      out.catch(() => {});
-      throw new Error('must answer now, not with a promise');
+      return synchronous(inner(...args), 'must answer now, not with a promise');
     } catch (err) {
       faults.count++;
       faults.first ??= message(err);
@@ -145,13 +193,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   }) as unknown as F;
   try {
     // The wrapper has to stay an input where `inner` is one, or a read back trusts it.
-    return {
-      fn: input(
-        fn as unknown as Signal<unknown>,
-        [inner, ...(reads?.() ?? [])] as Signal<unknown>[],
-      ) as unknown as F,
-      faults,
-    };
+    return { fn: mark(fn, [inner, ...(reads?.() ?? [])]), faults };
   } catch (err) {
     return { error: message(err), line: lineOf(err) };
   }
@@ -159,12 +201,12 @@ function compileIn<F extends (...args: never[]) => unknown>(
 
 /** The names compiled code sees, reading `scope`. */
 const namesOf = (scope: Scope) => ({
-  slew,
-  lag,
-  peak,
-  gate,
-  input,
-  share,
+  slew: signalMaker(slew),
+  lag: signalMaker(lag),
+  peak: signalMaker(peak<Subject>),
+  gate: signalMaker(gate),
+  input: signalMaker(input),
+  share: signalMaker(share),
   level: (name: string) => scope.level(name),
   around: (r: number, opts?: { ease?: Easing }) => {
     if (scope.around === undefined) throw new Error('around needs a mix');
@@ -184,28 +226,36 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
     () => readsBy(expr.code, scope),
   );
 
-/** A weight or blend selector contributes zero if its result is not a finite number. */
+/** A faulted read gives zero weight or a position outside every blend member’s share. */
 export function compileNumberSignal(
   expr: Expr,
   scope: Scope,
   field: 'weight' | 'blend',
 ): Compiled<Signal<Subject>> {
+  const rest = field === 'blend' ? -1 : 0;
   const made = compileIn<Signal<Subject>>(
     expr.code,
     namesOf(scope),
-    () => 0,
+    () => rest,
     () => readsBy(expr.code, scope),
     scope.around?.capture,
+    // The mix looks through a weight to the signals under it, which only `input` records.
+    (fn, of) => input(fn, of as readonly Signal<Subject>[]),
+    () => readsBy(expr.code, scope, false),
   );
   // A pointer signal answers a weight already, and a wrapper would hide the circle that bounds its voice.
-  if ('error' in made || bare.has(made.fn)) return made;
+  if ('error' in made) return made;
+  const direct = bare.has(made.fn);
+  if (direct && field === 'weight') return made;
   const fn = input<Subject>(
     (subject, setting) => {
+      const count = made.faults.count;
       const value = made.fn(subject, setting);
+      if (direct && made.faults.count !== count) return rest;
       if (Number.isFinite(value)) return value;
       made.faults.count++;
       made.faults.first ??= `${field} takes a number`;
-      return 0;
+      return rest;
     },
     [made.fn],
   );
@@ -219,13 +269,13 @@ const SOME_LEVEL = level<Subject>(0);
  * The levels and pointer that `code` may read: it can call `level` when it runs, as `s => level("a")(s)` does, which
  * its function's own input mark never shows.
  */
-function readsBy(code: string, scope: Scope): readonly object[] {
+function readsBy(code: string, scope: Scope, watchPointer = true): readonly object[] {
   const parsed = parseExpression(code);
   if (parsed === null) return [];
   const free = freeOf(parsed.root);
   const reads = free.has('level') ? [...(scope.levels?.values() ?? [])] : [];
   if (free.has('level') && reads.length === 0) reads.push(SOME_LEVEL);
-  const pointer = free.has('around') ? scope.around?.watch?.() : undefined;
+  const pointer = watchPointer && free.has('around') ? scope.around?.watch?.() : undefined;
   if (pointer !== undefined) reads.push(pointer);
   return reads;
 }

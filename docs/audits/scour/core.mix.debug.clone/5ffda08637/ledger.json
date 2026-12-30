@@ -3,7 +3,9 @@
  "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
  "files": [
   "src/engine/mix/debug/clone.ts",
-  "src/engine/mix/debug/frame.ts"
+  "src/engine/mix/debug/early-reads.ts",
+  "src/engine/mix/debug/frame.ts",
+  "src/engine/mix/debug/watch.ts"
  ],
  "occasions": [
   {
@@ -175,6 +177,54 @@
    "at": "2026-12-27T09:41:13.144Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4355497,
+   "minutes": 3.0923666666666665,
+   "at": "2026-12-29T05:08:51.020Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3620742,
+   "minutes": 2.4774833333333333,
+   "at": "2026-12-29T05:11:43.738Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.43739929999999994,
+   "minutes": 2.660616666666667,
+   "at": "2026-12-29T05:14:40.302Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4098088,
+   "minutes": 2.2862833333333334,
+   "at": "2026-12-29T05:17:13.517Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -2791,7 +2841,9 @@
     12,
     13,
     14,
-    15
+    15,
+    16,
+    17
    ],
    "sources": {
     "codex": [
@@ -2806,7 +2858,9 @@
      12,
      13,
      14,
-     15
+     15,
+     16,
+     17
     ]
    },
    "fix": [
@@ -3171,6 +3225,1216 @@
      14
     ]
    }
+  },
+  {
+   "id": "D99",
+   "claim": "Collecting a dropped watched mix leaves its transport permanently tapped",
+   "where": "src/engine/mix/debug/watch.ts:49 (registry finalizer)",
+   "severity": "low",
+   "scenario": "Watch a mix on a shared transport without history, drop the mix, and release the mix and entry without calling the stop function. Keep using the transport for other mixes. The registry finalizer removes the entry, but the transport's tap count is never decremented and the debug sync wrapper keeps running on every frame.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "collection removes the registry reference without releasing transport instrumentation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D8",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A registry listener can receive gone before add for the same mix",
+   "where": "src/engine/mix/debug/watch.ts:74 (tell)",
+   "severity": "medium",
+   "scenario": "Register one listener that closes a newly added mix and a second listener that mirrors the registry from its events. Closing the mix inside the first listener immediately broadcasts gone to the second listener. The outer broadcast then delivers add to it. The mirror retains a closed entry that is already absent from entries().",
+   "size": "design",
+   "cause": "nested registry notifications overtake the active broadcast",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D9",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A dropped registry entry can acquire a hold on a transport it no longer plays on",
+   "where": "src/engine/mix/debug/watch.ts:151 (register)",
+   "severity": "medium",
+   "scenario": "Keep a listed entry for a mix, drop it from a shared transport, then call hold through that entry. The entry passes the registry check and pauses the remaining mixes. The dropped mix is absent from the returned hold's mixes and its own clock does not move when the debugger steps the hold.",
+   "size": "function",
+   "cause": "hold acquisition checks registry membership without checking transport membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D10",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Reading a dropped mix at its frozen time throws through its registry entry",
+   "where": "src/engine/mix/debug/watch.ts:150 (register)",
+   "severity": "medium",
+   "scenario": "On a transport without history, sync and drop a mix, then call its listed entry's read(subject). The call projects through the transport, which no longer includes that mix, so the projection cannot supply it. The dropped mix is still readable at the drop time through its own probe.",
+   "size": "function",
+   "cause": "the debugger's default read assumes the mix still belongs to its transport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D11",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "A watched subject probed or pulled before the first sync is unknown without a watcher",
+   "where": "src/engine/mix/debug/watch.ts:149 (register)",
+   "severity": "medium",
+   "scenario": "Make a mix, probe a subject before the first sync with no active watcher, and call its entry's knows(subject). Probe returns a pose, but the engine has no chain yet and the entry returns false. Put a watcher on the mix before the probe and knows returns true for the same call.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "design",
+   "cause": "subject discovery relies on chains that are only linked after the first sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D14",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "An old registry unsubscribe can remove a later subscription",
+   "where": "src/engine/mix/debug/watch.ts:65 (registry.on)",
+   "severity": "low",
+   "scenario": "Subscribe a callback, call its cleanup, then subscribe that callback again. If the old cleanup runs a second time, it deletes the new subscription and the debugger misses subsequent registry changes.",
+   "size": "function",
+   "cause": "unsubscribe deletes by callback without checking subscription identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.mix.debug.tap",
+      "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+      "id": "D16",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Early primitive reads accumulate for the lifetime of the mix.",
+   "where": "src/engine/mix/debug/early-reads.ts:13 (readEarly)",
+   "severity": "medium",
+   "scenario": "A long-lived preview uses probe or pull with successive batches of string or numeric IDs before its first sync. Even once the batches are discarded and the mix starts syncing, every distinct early ID remains in the mix's Set with no eviction or transfer to a managed subject lifecycle.",
+   "size": "design",
+   "cause": "unbounded strong set of primitive subjects",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/time/transport/joined.ts"
+   ],
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D28",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     9,
+     11,
+     17,
+     20,
+     22
+    ]
+   },
+   "firstOccasion": 17
+  },
+  {
+   "id": "D106",
+   "claim": "Registry notifications can arrive out of order across different copies of blits.",
+   "where": "src/engine/mix/debug/watch.ts:84 (tell)",
+   "severity": "medium",
+   "scenario": "With copies A and B loaded, the first registry listener responds to A's add by creating and immediately closing a mix through B. A later listener gets B's add and gone before it gets A's add, even though the nested changes should wait until every listener has received A's change. The listener set is shared but each module has its own delivery queue and reentrancy flag.",
+   "size": "design",
+   "cause": "module-local notification queue for a global registry",
+   "confidence": "sure",
+   "late": [
+    2,
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D29",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Reading a dropped mix through the registry mutates its live subject state.",
+   "where": "src/engine/mix/debug/watch.ts:171 (register, entry.read)",
+   "severity": "medium",
+   "scenario": "Sync a shared mix, drop it from the transport, then read an object it has never met through its registry entry. The fallback invokes live probe, which links the subject into chains, sets looked, and can update patch state. For example, entry.knows for the object changes from false to true after the debugger read alone. The inspection API is documented as leaving the mix in place.",
+   "size": "design",
+   "cause": "live probe substituted for an isolated projection",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D35",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Registry entries disagree about how a shared transport acquired its history.",
+   "where": "src/engine/mix/debug/watch.ts:142 (register, entry.history)",
+   "severity": "low",
+   "scenario": "Set the registry's default history, create a transport through copy A without explicit history, then put mixes from copies A and B on it. The same transport's history reports added true through A's mix and false through B's because gave only marked A's private WeakSet.",
+   "size": "design",
+   "cause": "registry history provenance stored per module",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D36",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "Reading a listed mix at the default time before its first sync throws.",
+   "where": "src/engine/mix/debug/watch.ts:169 (register)",
+   "severity": "low",
+   "scenario": "A debugger receives the registry add for a new mix and calls entry.read(subject) to inspect its initial pose. The default is the mix's NaN clock and project rejects it, even though a normal pre-sync probe returns an initial pose.",
+   "size": "function",
+   "cause": "uninitialized clock passed to finite-time projection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D45",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "Watching pull consumes an oversized iterator beyond the normal stopping point",
+   "where": "src/engine/mix/debug/watch.ts:295 (tap)",
+   "severity": "high",
+   "scenario": "Pass a generator of a large or unbounded subject stream to pull with a ten-subject column → ordinary pull closes the iterator after eleven values and throws a capacity error. Watching spreads the whole iterator before pull can validate capacity, so it can hang, exhaust memory, or run extra generator side effects.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "watcher eagerly materializes an iterable that pull normally consumes with a bound",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "A throwing registry subscriber interrupts mix construction and notification",
+   "where": "src/engine/mix/debug/watch.ts:151 (register)",
+   "severity": "medium",
+   "scenario": "The first debugger listener throws on an add event → constructing a mix throws after inserting it in the registry, and later subscribers miss the add. The same unguarded fanout also skips subsequent gone subscribers on close or collection.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "registry listeners run without per-listener exception isolation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Subjects read while watched remain listed after arbitrarily many idle frames",
+   "where": "src/engine/mix/debug/watch.ts:357 (frameOf)",
+   "severity": "medium",
+   "scenario": "Probe an otherwise unnamed subject once, then keep syncing without probing or pulling → subjects() keeps reporting and strongly retaining that subject after it has been absent for more than two frames, until enough new read frames happen or watching stops.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "subject-set rotation runs on reads instead of frame advances",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "A watcher that unsubscribes from its callback can make a host probe throw",
+   "where": "src/engine/mix/debug/watch.ts:291 (tap)",
+   "severity": "medium",
+   "scenario": "Probe while watched, seek to a different frame without a host sync, then probe again. If the sole subscriber unsubscribes while frameOf flushes the earlier frame, untap deletes the tap → the outer probe dereferences taps.get(mix).seen and throws after the real probe succeeded. Pull has the same stale lookup.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "a tap is looked up again after callbacks can remove it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D14",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Watching a large drain can throw after the messages have been removed",
+   "where": "src/engine/mix/debug/watch.ts:305 (tap)",
+   "severity": "medium",
+   "scenario": "Batch enough queued messages to exceed the runtime's maximum argument count and call drain while watched → the drain has already removed them when push(...out) throws, so the host never receives the drained batch.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "one function argument per drained message",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D15",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D115",
+   "claim": "An invalid held sync timestamp is swallowed or poisons later syncs",
+   "where": "src/engine/mix/debug/watch.ts:498 (hold)",
+   "severity": "medium",
+   "scenario": "After a finite sync, hold the mix at rate 0 and call sync(NaN) → the wrapper forwards the unchanged finite line and never rejects the invalid host timestamp. Calling sync(Infinity) instead makes line NaN through Infinity times zero, throws, and loses the prior line so the next valid sync starts from the wrong host time.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "host timestamps are used for hold arithmetic before finite-value validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D16",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D116",
+   "claim": "Queued seeks on a hold defer errors the caller would normally receive immediately",
+   "where": "src/engine/mix/debug/watch.ts:443 (hold)",
+   "severity": "medium",
+   "scenario": "Sync a mix without history, hold it, then call the host's mix.seek(mix.now + 100) inside try/catch → pin accepts the forward time and queues it, and the missing-history error surfaces from free as a microtask exception instead of being caught by the host.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "queued seek validation checks target reach but omits seek prerequisites",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D17",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D117",
+   "claim": "An old unsubscribe can stop a later watch using the same callback",
+   "where": "src/engine/mix/debug/watch.ts:336 (stopper)",
+   "severity": "medium",
+   "scenario": "Subscribe with fn, unsubscribe, subscribe again with fn, then invoke the old cleanup again → it resolves the current tap and deletes the newer subscription, which stops receiving frames.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "unsubscribe identifies a callback rather than its subscription",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D18",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D118",
+   "claim": "A queued frame seek can change target after it was validated",
+   "where": "src/engine/mix/debug/watch.ts:453 (hold)",
+   "severity": "low",
+   "scenario": "Pass a mutable { frame: n } selector to a held mix, then reuse it by assigning another frame number before free. If the original frame remains in memory, the queued operation reads the new number and seeks somewhere other than the validated target. An immediate seek consumes the original number before the object is reused.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "deferred frame target captures the caller's mutable object",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D19",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D119",
+   "claim": "One noncloneable channel makes watched poses alias otherwise copyable values",
+   "where": "src/engine/mix/debug/watch.ts:389 (copy)",
+   "severity": "medium",
+   "scenario": "Probe into a pose with an array-valued channel and an enumerable function property, then mutate the returned array before the watcher receives the frame → clone throws on the function and the fallback shallow-spreads the pose, so the recorded array reflects the later mutation.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "clone failure downgrades the entire pose to a shallow copy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D20",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D120",
+   "claim": "A retained freed hold keeps all queued clock calls",
+   "where": "src/engine/mix/debug/watch.ts:568 (hold)",
+   "severity": "low",
+   "scenario": "Queue many clock calls while a hold is active, free it, and keep its handle to inspect now or call free again → the handle keeps the queue and the closures for every already-executed call reachable.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "free drains the queue without releasing its entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D25",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D121",
+   "claim": "A retained debugger entry can reinstall hooks after its mix closes.",
+   "where": "src/engine/mix/debug/watch.ts:147 (register)",
+   "severity": "medium",
+   "scenario": "Retain a Watched entry across mix.close(), then use it to attach a watcher or take a hold. Those operations still install hooks, and another close exits at the missing registry reference without removing the new hooks or freeing the hold.",
+   "size": "function",
+   "cause": "retained entry can mutate state after unregister becomes a no-op",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D27",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D122",
+   "claim": "A watcher in another loaded copy can replace the transport's active hold.",
+   "where": "src/engine/mix/debug/watch.ts:221 (ctlOf)",
+   "severity": "medium",
+   "scenario": "Two loaded copies create mixes on one transport. Take a hold through the first copy's entry, then watch the second mix through its entry. The second copy installs a sync wrapper around the prototype with its own empty hold state. Host sync now advances the clock despite the first handle's rate of zero, and out-of-order cleanup can restore an obsolete wrapper.",
+   "size": "design",
+   "cause": "transport hook ownership is private to each copy despite the shared registry",
+   "confidence": "sure",
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D28",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "firstOccasion": 16,
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/hold.ts"
+   ]
+  },
+  {
+   "id": "D123",
+   "claim": "A watcher can miss another mix's frame when it drops a transport member.",
+   "where": "src/engine/mix/debug/watch.ts:239 (fit)",
+   "severity": "low",
+   "scenario": "Watch and probe two mixes on the same transport. When the first watcher receives its frame at the next sync, it drops its own mix. The membership array shifts and the loop skips the second mix's pending frame. A later read may deliver it late, but a host that stops reading or syncing can miss it.",
+   "size": "line",
+   "cause": "iterates the live member array across user callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D32",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D124",
+   "claim": "Closing the last listed mix during the hold wake can strand the transport",
+   "where": "src/engine/mix/debug/watch.ts:508 (hold)",
+   "severity": "medium",
+   "scenario": "A transport onWake callback closes its last listed mix when hold() wakes it → unregister tries to free the hold before its handle is initialized. The resulting ReferenceError is deferred by woke(), leaving the transport held after the mix was unlisted.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "synchronous wake is dispatched before publishing the initialized hold handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D33",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D125",
+   "claim": "A watched pull loses the column named __proto__",
+   "where": "src/engine/mix/debug/watch.ts:298 (tap)",
+   "severity": "low",
+   "scenario": "Pull an own enumerable column named __proto__ from a kit with that channel → the host's column is written but its watched copy is assigned as the prototype of the snapshot's columns object and disappears from own keys.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "arbitrary channel names are assigned onto an object with the legacy prototype setter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D34",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D126",
+   "claim": "Shared registry changes can arrive out of order across copies",
+   "where": "src/engine/mix/debug/watch.ts:83 (tell)",
+   "severity": "medium",
+   "scenario": "Load two copies and register listeners A and B. In A's callback for the first copy's add, create a mix through the second copy. B receives the later mix's add before the earlier one because the second copy dispatches while the first is still notifying A. Creating both mixes through one copy delivers the changes in creation order.",
+   "size": "design",
+   "cause": "shared listeners use module-local dispatch state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D127",
+   "claim": "A dropped entry's reach moves past its last readable time",
+   "where": "src/engine/mix/debug/watch.ts:143 (register, reach getter)",
+   "severity": "medium",
+   "scenario": "Drop a mix from a transport without history at time 100 and sync the transport to 200 → the entry reports reach 200 even though its default read still succeeds at its own stopped time of 100. Without history the entry should report mix.now.",
+   "size": "line",
+   "cause": "reach uses the live transport time for a stopped member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D81",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D128",
+   "claim": "The registry forgets unwatched probes made before the first sync",
+   "where": "src/engine/mix/debug/watch.ts:166 (register, knows)",
+   "severity": "low",
+   "scenario": "Make a mix without a watch or voices and probe a new subject before the first sync → probe returns a pose and keeps it in lastPoses, but skips linking a chain. The entry's knows still returns false although the host has read that subject.",
+   "size": "line",
+   "cause": "the lookup ignores subjects kept only in the pose store",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.tap",
+     "commit": "a249d444e96f11b6933ec36b81d8dbd98789b0ef",
+     "id": "D21",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D129",
+   "claim": "Reading a prepared past pose through a registry entry changes the live transport's history",
+   "where": "src/engine/mix/debug/watch.ts:177 (register, Watched.read)",
+   "severity": "medium",
+   "scenario": "Prepare a time older than a watched mix's in-memory history and call entry.read(subject, time). The delegated projectAll calls cover on the live transport, consumes the prepared page, loads records into live history, and lowers its floor. The debugger can observe a different entry.reach after reading even though Watched.read promises inspection leaves the mix unchanged.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "inspection delegates to a projection path that unpages live history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D89",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D130",
+   "claim": "A watched pre-sync read is still reported as known after the first sync",
+   "where": "src/engine/mix/debug/watch.ts:177 (register)",
+   "severity": "medium",
+   "scenario": "Start watching before the first sync, pull a subject with no voices, then sync once without reading it again. forgetEarly clears the early registration, but knows falls back to subjectsOf and finds the subject in the previous watched frame. The documented first-sync boundary should give the same answer with or without a watcher.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "function",
+   "cause": "knows includes watched reads across the first-sync boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D96",
+    "sightings": [
+     6,
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D131",
+   "claim": "A dropped mix can advertise a history reach after its own stopping time",
+   "where": "src/engine/mix/debug/watch.ts:151 (register, reach)",
+   "severity": "medium",
+   "scenario": "With 100 ms of transport history, drop one mix at time 200 and keep syncing another member to time 500. The dropped entry still reads its stopped pose at 200, but its reported reach is now 400, a time when the mix is already off the transport. The debugger gets an inverted range for the dropped mix.",
+   "size": "line",
+   "cause": "dropped entry uses live transport reach after history expires",
+   "confidence": "sure",
+   "recurs": "D81",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D101",
+    "sightings": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D132",
+   "claim": "Dropping a sibling can switch a live mix's current inspection to the historical pose",
+   "where": "src/engine/mix/debug/watch.ts:189 (register)",
+   "severity": "medium",
+   "scenario": "Sync two mixes on a transport with history and a tape, probe the first, then make a late change to it in the same frame, such as fading a voice to rest immediately with mute. Drop the second mix and use the first mix's watched read(subject). The presence of the drop makes mix.project(now) select a numbered historical frame with a strict cut, omitting late changes. The default watched read should inspect the first mix's current state and should not change merely because an unrelated sibling dropped.",
+   "size": "function",
+   "cause": "current inspection uses a projection entry point with historical drop semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D112",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D133",
+   "claim": "A partial first sync erases the early reads of a mix that has yet to sample",
+   "where": "src/engine/mix/debug/early-reads.ts:32 (forgetEarly)",
+   "severity": "low",
+   "scenario": "Join A then B to a shared transport and probe a subject through B before the first sync. Give B a reduce callback that throws on that sync. Moving A clears the early-read records for all members, then B's reduce callback aborts its move before it can sample. Once the failed sync returns, B's watched entry no longer knows the subject, although B has still never sampled and has no subject chain to answer from.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "transport-wide clearing before all members sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D116",
+    "sightings": [
+     12,
+     16,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D134",
+   "claim": "A dropped mix's reported reach can move backward when its transport is empty",
+   "where": "src/engine/mix/debug/watch.ts:152 (register, reach getter)",
+   "severity": "low",
+   "scenario": "Sync a transport without history to 100 and drop its only mix. Set the now-empty transport's rate to -1 and sync until the transport is at 50. The dropped mix still stands at 100, but its debugger entry reports reach 50 because it takes the minimum of the two clocks. With no history its reach should stay at its own now, 100.",
+   "size": "line",
+   "cause": "dropped reach derived from the live clock without history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D125",
+    "sightings": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D135",
+   "claim": "A host's role probe leaves its subject unknown to the debugger",
+   "where": "src/engine/mix/debug/watch.ts:179 (register)",
+   "severity": "low",
+   "scenario": "Cue an arm role with no fixed subjects, sync, and use probe(part, undefined, { role: 'arm' }) as the host's only read of that part, as in the role probe used by the watch tests. A watcher sees the probe and subjects() includes the part, but knows(part) is false because the role probe uses a projection and creates no live chain. The documented knows contract includes subjects read through probe, even without a watcher.",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/mix/debug/early-reads.ts"
+   ],
+   "size": "design",
+   "cause": "the documented read coverage omits the role-probe exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D132",
+    "sightings": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "Garbage-collecting the last listed mix after a drop can strand its transport in a hold",
+   "where": "src/engine/mix/debug/watch.ts:61 (registry)",
+   "severity": "medium",
+   "scenario": "Hold the only mix on a shared transport without history, drop it, and release the mix and hold references while retaining the transport for reuse. Drop removes the transport's strong reference to the mix. When the registry sends gone on collection, it only removes the listing. The transport still owns the active hold. A new mix on it inherits the paused clock and taking a new hold throws, with the original handle no longer available to free it.",
+   "fix": [
+    "src/engine/mix/debug/hold.ts"
+   ],
+   "size": "design",
+   "cause": "collection skips hold teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D137",
+    "sightings": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "Registry dispatch still calls a listener that was stopped earlier in the same notification",
+   "where": "src/engine/mix/debug/watch.ts:99 (tell)",
+   "severity": "medium",
+   "scenario": "Subscribe A and then B with Registry.on. During the next mix's add notification, A tears down B and calls B's unsubscribe. The copied listener array still invokes B on the destroyed subscriber. The stop should take effect for the dispatch under way, as the listener rule in docs/decisions.md specifies.",
+   "fix": [
+    "test/engine/mix/debug/watch.test.ts"
+   ],
+   "size": "line",
+   "cause": "registry dispatch does not recheck subscription membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D140",
+    "sightings": [
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "A read ahead through a registry entry can sample on a different grid from the one sampledAt reports",
+   "where": "src/engine/mix/debug/watch.ts:170 (register)",
+   "severity": "medium",
+   "scenario": "Use the taped clock from the grid seek test in test/engine/time/grid.test.ts. Start with no grid, set a 50 ms grid at 100, sync through 310, and seek back to 60. entry.sampledAt(230) returns 230 from the current grid timeline. entry.read(dot, 230) projects through the recorded grid change and samples the clock pose at 200. The two debugger queries should report the same sample time.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "test/engine/mix/debug/watch.test.ts"
+   ],
+   "size": "design",
+   "cause": "sampledAt bypasses projection of future taped grid writes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.watch",
+    "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+    "id": "D141",
+    "sightings": [
+     24,
+     27
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Inspecting an unsynced mix through its registry entry lets a channel's copy callback change the live mix",
+   "where": "src/engine/mix/debug/watch.ts:233 (register, Watched.read)",
+   "severity": "medium",
+   "scenario": "Give a channel with a rest a custom `copy` callback that calls `mix.cue(...)` when enabled, then enable it after constructing the mix and call its watched entry's `read(subject)` before syncing. This branch calls `mix.pose()` without a read guard, so the callback can add a voice to the live mix. A normal `probe` guards the same callback and refuses the cue, as required for channel callbacks. Inspection also promises to leave the mix unchanged.",
+   "size": "function",
+   "cause": "initial pose bypasses the read guard",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "Isolating shared buffers splits aliases between distinct wrappers over the same shared memory, so views that shared bytes no longer do in the copy",
+   "where": "src/engine/mix/debug/clone.ts:404 (isolateShared)",
+   "severity": "low",
+   "scenario": "Use the pair from test/values/motion/testing-deep.test.ts, where the second SharedArrayBuffer is structuredClone of the first and both wrappers expose the same bytes. Return views of both wrappers in the driver output, using the shared-output pattern in test/engine/mix/debug/drivercheck.test.ts. The snapshot allocates separate storage for each wrapper, so a write through one snapshot view is invisible through the other. Both views should still alias each other while isolated from the live output. The direct isolation path in copiedBuffer has the same problem.",
+   "size": "design",
+   "cause": "wrapper identity is used as backing-memory identity",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "A frame a watcher creates on a sibling mix from its callback can be delivered before the outer move that triggered it",
+   "where": "src/engine/mix/debug/frame.ts:63 (FrameDelivery.begins)",
+   "severity": "medium",
+   "scenario": "Watch two mixes on one transport, sync at 0, and probe only the first mix. On the host's sync at 30, the first mix's watcher calls transport.sync(10), probes the second mix, then calls transport.sync(20). The second mix's frame at 10 is classified as host-created because its own delivery is idle. Its watcher runs inside the first mix's watcher when the nested sync at 20 flushes it. The documented delivery rule queues frames created by watchers until after the outer move.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "watcher origin and delivery gating are scoped to one mix",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "carried": {
@@ -3213,7 +4477,7 @@
   "after": 0
  },
  "lines": 787,
- "reviewAt": "7d88952ff779647b6cab247c5788d5a6f38992c7",
+ "reviewAt": "b9e31f4e7e3e942f4c886a4bc228420aba80ae4b",
  "fixMoves": [
   {
    "run": 47,
@@ -3242,6 +4506,20 @@
    "from": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
    "to": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
    "changed": true
+  },
+  {
+   "run": 772,
+   "after": 15,
+   "from": "7d88952ff779647b6cab247c5788d5a6f38992c7",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "changed": true
+  },
+  {
+   "run": 778,
+   "after": 15,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "b9e31f4e7e3e942f4c886a4bc228420aba80ae4b",
+   "changed": true
   }
  ],
  "drifts": [
@@ -3257,6 +4535,17 @@
    "from": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
    "to": "7d88952ff779647b6cab247c5788d5a6f38992c7",
    "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D94",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "changed": false
   }
  ]
 }

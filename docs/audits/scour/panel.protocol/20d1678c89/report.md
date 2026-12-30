@@ -4,8 +4,8 @@ Repeated blind reviews of the area `panel.protocol` (6 files, 685 lines) at the 
 `20d1678c89`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: D30 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.12. `skulkr scour report panel.protocol` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D41 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report panel.protocol` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,6 +20,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        5 |   2 |        7 |   4 |   0 |       11.0 |    4.0 |    23.1% | $0.23 |    $0.09 |     1.3 |
 |   4 | codex  |        4 |   2 |        9 |   5 |   1 |       12.8 |    3.8 |    26.0% | $0.20 |    $0.09 |     1.0 |
 |   5 | codex  |        5 |   1 |       10 |   6 |   0 |       22.0 |   12.0 |    24.8% | $0.19 |    $0.10 |     1.1 |
+|   6 | codex  |        9 |   9 |       19 |  15 |   0 |      106.5 |   87.5 |    47.0% | $0.38 |    $0.07 |     2.8 |
+|   7 | codex  |        4 |   0 |       19 |  11 |   4 |       32.0 |   13.0 |    28.0% | $0.29 |    $0.09 |     2.0 |
+|   8 | codex  |        7 |   4 |       23 |  14 |   3 |       51.6 |   28.6 |    31.4% | $0.43 |    $0.09 |     2.9 |
+|   9 | codex  |        5 |   1 |       24 |  13 |   5 |       39.0 |   15.0 |    25.2% | $0.31 |    $0.10 |     2.2 |
+|  10 | codex  |        4 |   0 |       24 |  12 |   5 |       37.0 |   13.0 |    21.5% | $0.26 |    $0.11 |     3.2 |
 
 ## Estimates
 
@@ -28,8 +33,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |        18 |       38 |       57.5 |   19.5 |    19.3% |       – |
-| all sources | Chao2     |        18 |       38 |        5.0 |   19.5 |    19.3% |       – |
+| codex       | Chao2     |         5 |       14 |       16.9 |    2.9 |    14.6% |       – |
+| all sources | Chao2     |        23 |       57 |       10.0 |   24.9 |    20.6% |       – |
 
 ## Defects
 
@@ -76,3 +81,22 @@ Each source's column counts the occasions that found the defect.
 | D37 | The older-engine marks fallback drops upcoming marks when the mix plays in reverse                                         | packages/panel/src/marks.ts:71 (listed)                                           |     4 |     1 | medium   |
 | D38 | A failed refresh can leave an upstream subscription active that nothing can reach to unsubscribe                           | packages/panel/src/wire.ts:198 (serve)                                            |     4 |     1 | medium   |
 | D39 | A late wire subscriber can inherit the previous mix's marks                                                                | packages/panel/src/wire.ts:78 (keep)                                              |     5 |     1 | medium   |
+| D40 | The legacy marks path shows announcements made for after a reversing clock has stopped                                     | packages/panel/src/marks.ts:73 (listed)                                           |     6 |     3 | medium   |
+| D41 | The legacy marks path drops marks on the return leg of a turning ramp                                                      | packages/panel/src/marks.ts:73 (listed)                                           |     6 |     5 | medium   |
+| D42 | A refresh requested by an opening callback can keep that callback registered after it throws                               | packages/panel/src/delivery.ts:67 (Delivery.renew)                                |     6 |     2 | medium   |
+| D43 | A command raised while building a snapshot can deliver stale state after the command's events                              | packages/panel/src/delivery.ts:107 (Delivery.subscribe)                           |     6 |     2 | medium   |
+| D44 | A later subscriber can be replayed the previous subject's voice weights under the new pick                                 | packages/panel/src/wire.ts:90 (wireSource keep)                                   |     6 |     5 | medium   |
+| D45 | A buffered hello can leave the wire listener registered if its first snapshot fails                                        | packages/panel/src/wire.ts:208 (serve)                                            |     6 |     2 | low      |
+| D46 | A paged-out announcement hides the cancellation of an unrelated cue                                                        | packages/panel/src/marks.ts:49 (unplayedOf)                                       |     6 |     1 | low      |
+| D47 | An update already in flight can disable opening error handling before the hello is answered                                | packages/panel/src/wire.ts:105 (wireSource hear)                                  |     6 |     1 | low      |
+| D48 | A wire round trip loses the sign of zero in sample values                                                                  | packages/panel/src/wire.ts:21 (encode)                                            |     6 |     2 | low      |
+| D49 | The legacy mark path shows announcements beyond the reverse history floor                                                  | packages/panel/src/marks.ts:61 (hostEnd)                                          |     8 |     1 | medium   |
+| D50 | The legacy mark path shifts voice marks already passed before a reversal                                                   | packages/panel/src/marks.ts:74 (listed)                                           |     8 |     1 | medium   |
+| D51 | A subscription whose snapshot throws can still call its listener during reentrant disposal                                 | packages/panel/src/delivery.ts:140 (Delivery.end)                                 |     8 |     1 | low      |
+| D52 | The wire treats a deferred agent snapshot as live events                                                                   | packages/panel/src/wire.ts:186 (serve)                                            |     8 |     2 | medium   |
+| D53 | A reentrant wire refresh can leave a new subscriber with state from the old page                                           | packages/panel/src/delivery.ts:66 (Delivery.renew)                                |     9 |     1 | medium   |
+| D54 | A failed mount leaves the default history installed and can leave a panel host in the DOM                                  | packages/panel/src/mount.tsx:59 (mount)                                           |     – |     0 | medium   |
+| D55 | Unmounting the first default panel disables history for the second panel.                                                  | packages/panel/src/mount.tsx:32 (mount)                                           |     – |     0 | low      |
+| D56 | Panels loaded from separate bundles release or restore each other's history incorrectly                                    | packages/panel/src/mount.tsx:20 (takeHistory)                                     |     – |     0 | low      |
+| D57 | An armed panel intercepts clicks meant for another mounted panel                                                           | packages/panel/src/mount.tsx:92 (mount)                                           |     – |     0 | low      |
+| D58 | Replacing mounted panels can retain every previous history default                                                         | packages/panel/src/mount.tsx:33 (takeHistory)                                     |     – |     0 | low      |

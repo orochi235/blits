@@ -1,0 +1,447 @@
+{
+ "run": 944,
+ "areas": [
+  {
+   "area": "apps.playground.blits.clip",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D112",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/drag.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D111",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHits.ts",
+        "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D104",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+       ]
+      },
+      {
+       "id": "D106",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/clip.ts",
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D102",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/clip.ts"
+       ]
+      },
+      {
+       "id": "D108",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHeaders.ts"
+       ]
+      },
+      {
+       "id": "D110",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHeaders.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHeaders.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D101",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D103",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/index.ts",
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+        "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+       ]
+      },
+      {
+       "id": "D107",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHeaders.ts",
+        "apps/playground/src/blits/score.ts",
+        "apps/playground/src/widgets/ScoreLanes/index.ts",
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      },
+      {
+       "id": "D109",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D112",
+       "verdict": "fixed",
+       "line": "[D112] Staggered resize stop origin (scour) | fixed 50bafdab7",
+       "sha": "50bafdab7"
+      },
+      {
+       "id": "D111",
+       "verdict": "fixed",
+       "line": "[D111] Double-reversed staggered hit ticks (scour) | fixed ca86a781c",
+       "sha": "ca86a781c"
+      },
+      {
+       "id": "D104",
+       "verdict": "fixed",
+       "line": "[D104] Stopped staggered hit ticks (scour) | fixed ca86a781c",
+       "sha": "ca86a781c"
+      },
+      {
+       "id": "D106",
+       "verdict": "fixed",
+       "line": "[D106] Staggered fade-in origin (scour) | fixed b2d4d05b1",
+       "sha": "b2d4d05b1"
+      },
+      {
+       "id": "D102",
+       "verdict": "fixed",
+       "line": "[D102] Voice fade under an owner cut (scour) | fixed 805e2d902",
+       "sha": "805e2d902"
+      },
+      {
+       "id": "D108",
+       "verdict": "fixed",
+       "line": "[D108] Short anchored group fade drawn as a cut (scour) | fixed 805e2d902",
+       "sha": "805e2d902"
+      },
+      {
+       "id": "D110",
+       "verdict": "fixed",
+       "line": "[D110] Group header past its anchored end (scour) | fixed 805e2d902",
+       "sha": "805e2d902"
+      },
+      {
+       "id": "D99",
+       "verdict": "question",
+       "line": "[D99] Resize blocked by an unresolved owner anchor (scour) | question (Can the engine expose what currently sets the end? The resize block reproduces, and a joined anchor can change which branch sets the end during a drag.)",
+       "sha": null
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Subgroup fade under an enclosing cut (scour) | fixed 805e2d902",
+       "sha": "805e2d902"
+      },
+      {
+       "id": "D101",
+       "verdict": "fixed",
+       "line": "[D101] Subgroup fade reversal under a cut (scour) | fixed 805e2d902",
+       "sha": "805e2d902"
+      },
+      {
+       "id": "D103",
+       "verdict": "fixed",
+       "line": "[D103] Fade origin under a late-opening owner (scour) | fixed 6f6f52eea",
+       "sha": "6f6f52eea"
+      },
+      {
+       "id": "D100",
+       "verdict": "not a defect",
+       "line": "[D100] Bar for a subgroup that never opens (scour) | not a defect (no longer applies). A throwaway probe confirmed that the subgroup has no bar, ticks, or budget.",
+       "sha": null
+      },
+      {
+       "id": "D107",
+       "verdict": "fixed",
+       "line": "[D107] Enclosing fade hidden by a nearer cut (scour) | fixed 805e2d902",
+       "sha": "805e2d902"
+      },
+      {
+       "id": "D109",
+       "verdict": "question",
+       "line": "[D109] Hit ticks passed by the initial seek (scour) | question (Should voice clips show hits before their cue when the booker takes them late? An existing regression test explicitly pins their omission.)",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour944-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7316579076923078,
+     "minutes": 7.715261538461538
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.anchor",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx",
+        "apps/playground/src/blits/pickQuery.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx",
+        "apps/playground/src/blits/pickQuery.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchor.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/AnchorRow.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pickQuery.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/wire.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Live announcement takes over a voice preset (scour) | fixed 54a383962",
+       "sha": "54a383962"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Beat preset selects a namesake voice (scour) | not a defect (no longer applies). The preset already uses the query picker to target the authored announcement.",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Mark preset ignores a later eligible voice (scour) | fixed f25d6c442",
+       "sha": "f25d6c442"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Blank custom mark rejected in placement JSON (scour) | fixed 52ef91015",
+       "sha": "52ef91015"
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Preset offers an uncued voice (scour) | not a defect (no longer applies). The candidate filter requires a compiled handle.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "[D43] Preset offers a sibling from the same blend (scour) | not a defect (no longer applies). The candidate filter excludes members of the asker’s blend.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Preset offers a missing custom mark (scour) | not a defect (no longer applies). Preset validation already requires the named custom mark.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Last-pass preset offers a forever loop (scour) | not a defect (no longer applies). The placement check already disables the preset when the engine supplies no coast mark.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Wire picker omits tagged time resolvers (scour) | fixed 0be3de9a3",
+       "sha": "0be3de9a3"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Checker misses deferred end marks (scour) | fixed ef774c6f4",
+       "sha": "ef774c6f4"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Checker stops before a future answer (scour) | fixed ef774c6f4",
+       "sha": "ef774c6f4"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Speculative announcement hides a cycle (scour) | fixed cb5ef7624",
+       "sha": "cb5ef7624"
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "[D53] Expired mark counted as a `next` answer (scour) | not a defect (no longer applies). A throwaway engine probe confirmed the cited start still resolves to −200 ms with only the preroll announcement.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Same-named voice blocks a valid announcement wire (scour) | fixed c74b59514",
+       "sha": "c74b59514"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour944-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8536008923076923,
+     "minutes": 9.001138461538462
+    }
+   ]
+  }
+ ],
+ "commit": "36f7b292dbb77fe81730963f44385f039c6353e9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:18:23.546Z"
+}

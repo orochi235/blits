@@ -58,13 +58,19 @@ describe('a blend', () => {
     const ordinary = voice({ id: 'middle', patch: patchOf(2), loop: false, tags: ['lead'] });
     const a = member(0, { loop: false });
     const short = member(1, { patch: { ...patchOf(3), period: 150 }, tags: ['lead'], loop: false });
-    const waiting = voice({
-      id: 'waiting',
-      patch: patchOf(2),
-      loop: false,
-      anchor: { start: { after: { tag: 'lead' } } },
-    });
-    const c = blended([a, ordinary, short, waiting]);
+    const asking = (resolver?: 'first' | 'latest') =>
+      blended([
+        a,
+        ordinary,
+        short,
+        voice({
+          id: 'waiting',
+          patch: patchOf(2),
+          loop: false,
+          anchor: { start: { after: { tag: 'lead', ...(resolver ? { resolver } : {}) } } },
+        }),
+      ]);
+    const c = asking();
     const built = compile(c, subjects);
     expect(built.errors).toEqual([]);
     expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'middle', 'waiting']);
@@ -74,7 +80,10 @@ describe('a blend', () => {
       'middle',
       'waiting',
     ]);
-    expect(Object.values(timingOf(c).picks)[0]?.from).toEqual(['voice:m1', 'voice:middle']);
+    const from = (x: typeof c) => Object.values(timingOf(x).picks)[0]?.from;
+    expect(from(asking('latest'))).toEqual(['voice:m1', 'voice:middle']);
+    expect(from(asking('first'))).toEqual(['voice:m1']);
+    expect(from(c)).toEqual(['voice:middle']);
     for (let at = 0; at <= 500; at += 10) built.transport.sync(at);
     expect(
       built.mix.marks(0, 500).find((mark) => mark.name === 'waiting' && mark.mark === 'start')
@@ -575,3 +584,21 @@ it('keeps the track of each member in a blend', () => {
       .map((mark) => mark.track),
   ).toEqual(['foreground', 'background']);
 });
+
+it.each([true, false])(
+  'rests a faulted blend selector for each affected subject, lanes %s',
+  (lanes) => {
+    const c = blended(
+      [member(0, { patch: constant(2) }), member(1, { patch: constant(3) })],
+      's => { if (s.col === 0) throw Error("missing sample"); return 1; }',
+    );
+    const built = compile({ ...c, mix: { ...c.mix, lanes } }, subjects);
+    try {
+      built.transport.sync(100);
+      expect(built.mix.probe(subjects[0] as Subject).scale).toBe(1);
+      expect(built.mix.probe(subjects[1] as Subject).scale).toBe(3);
+    } finally {
+      close(built);
+    }
+  },
+);

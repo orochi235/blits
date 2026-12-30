@@ -33,7 +33,7 @@ import {
   straight,
 } from './course.js';
 import { hostOf, markOf, ownerEnd } from './marks.js';
-import { reachOf, stampOf } from './stamp.js';
+import { reachOf, stampOf, stretchStamps } from './stamp.js';
 
 /** `mix.timing`: see `Mix.timing`. */
 export function timingOf<I, O>(
@@ -97,7 +97,11 @@ function work<I, O>(
   const begun = Number.isFinite(marked) ? marked : opens;
   const reach = reachOf(live.mix);
   const stamp = (at: number): number =>
-    reach === null ? hostOf(mix.clock, at) : stampOf(live.mix, at, reach);
+    reach === null ? hostOf(mix.clock, at) : stampOf(live.mix, at, reach, voice.cuedOnDrive);
+  const stretch = (from: number, to: number): Stretch =>
+    reach === null
+      ? { from: stamp(from), to: stamp(to) }
+      : stretchStamps(live.mix, from, to, reach, voice);
   const start = stamp(begun);
   // One that has left plays at the rate it left at, whatever its clocks have done since.
   const left = voice.state === 'done';
@@ -293,18 +297,15 @@ function work<I, O>(
       subjects.push({
         subject,
         delay,
-        from: none ? start : stamp(from),
-        to: none ? start : stamp(to),
+        ...(none ? { from: start, to: start } : stretch(from, to)),
       });
     }
 
   const reached = met === undefined || met.length > 0;
   const shows: Stretch | undefined =
-    reached && leaves > enters ? { from: stamp(enters), to: stamp(leaves) } : undefined;
+    reached && leaves > enters ? stretch(enters, leaves) : undefined;
   const none = !(last > first);
-  const plays: Stretch = none
-    ? { from: start, to: start }
-    : { from: stamp(first), to: stamp(last) };
+  const plays: Stretch = none ? { from: start, to: start } : stretch(first, last);
   const read = shows !== undefined ? enters : none ? begun : first;
   return {
     state: shows === undefined ? 'never' : 'shows',
@@ -530,15 +531,16 @@ function outOf<I, O>(
   if (anchor === undefined || above === null || voice.outSet || voice.out !== null)
     return undefined;
   if (voice.state === 'done') return undefined;
-  const t = outTarget(mix, voice, anchor, false);
+  const { time: t, at } = outTarget(mix, voice, anchor, false);
   if (t === undefined || t === null) return undefined;
   const turned = onceTurned(above, [t, voice.start]);
-  if (turned === undefined) return undefined;
-  const [by, begins] = turned as [number, number];
+  const by = at !== undefined && Number.isFinite(at) ? at : turned?.[0];
+  if (by === undefined) return undefined;
+  const begins = turned?.[1] ?? startOf(voice);
   // As `place` sets it: no earlier than the start, and an `end` is where the fade is over.
   const start = Number.isFinite(begins) ? begins : by;
-  const at = Math.max(start, anchor.out === undefined ? by - over : by);
-  return { at, end: anchor.out === undefined ? Math.max(by, start) : at + over };
+  const out = Math.max(start, anchor.out === undefined ? by - over : by);
+  return { at: out, end: anchor.out === undefined ? Math.max(by, start) : out + over };
 }
 
 /**

@@ -3,15 +3,17 @@ import {
   type PointerEvent,
   type RefObject,
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
-import { barOf, RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
+import { barOf, hitsBar, RULER, rowPolygon, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge, Header } from './index';
 
 /** A gesture in progress, and the pointer that holds it. */
-export type Drag = { pointerId: number } & (
+export type Drag = { pointerId: number; revision?: object } & (
   | { clip: Clip; handle: Handle; x0: number; y0: number; moved: boolean } // `moved` ever, even if back at x0, y0
   | { link: { clip: string; edge: Edge }; x: number; y: number }
   | { scrub: true }
@@ -19,6 +21,7 @@ export type Drag = { pointerId: number } & (
 );
 
 export interface GestureOptions {
+  revision?: object;
   svg: RefObject<SVGSVGElement | null>;
   clips: readonly Clip[];
   /** Group lanes, which a link can be dragged from or dropped onto. */
@@ -39,6 +42,9 @@ export const primary = (e: MouseEvent): boolean => e.button === 0;
 
 /** Whether the button `primary` begins with is still down. Let go with another held, it sends a move, not an up. */
 export const holding = (e: PointerEvent): boolean => (e.buttons & 1) !== 0;
+
+const nearerEdge = (bar: { start: number; end: number }, t: number): Edge =>
+  bar.end - t <= t - bar.start ? 'end' : 'start';
 
 const sameEdit = (a: ClipEdit | null, b: ClipEdit | null): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -64,7 +70,9 @@ export function useAltHeld(): boolean {
 /** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
 export function useGesture(o: GestureOptions) {
   const { clips, scale, duration, labelW, laneH } = o;
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [held, setDrag] = useState<Drag | null>(null);
+  const stale = held !== null && !('scrub' in held) && held.revision !== o.revision;
+  const drag = stale ? null : held;
   const [preview, setPreview] = useState<ClipEdit | null>(null);
   /** The drag that has ended, which stays in `drag` until the next render. */
   const over = useRef<Drag | null>(null);
@@ -105,11 +113,21 @@ export function useGesture(o: GestureOptions) {
     if (e.altKey && (handle === 'body' || handle === 'end'))
       setDrag({
         pointerId: e.pointerId,
+        revision: o.revision,
         link: { clip: clip.id, edge: handle === 'end' ? 'end' : 'start' },
         x: p.x,
         y: p.y,
       });
-    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x, y0: p.y, moved: false });
+    else
+      setDrag({
+        pointerId: e.pointerId,
+        revision: o.revision,
+        clip,
+        handle,
+        x0: p.x,
+        y0: p.y,
+        moved: false,
+      });
   };
   /** An Alt-press on a group's bar: a link from its nearer edge, which writes the group's anchor. */
   const beginHeaderLink = (e: PointerEvent, header: Header) => {
@@ -121,8 +139,14 @@ export function useGesture(o: GestureOptions) {
     const p = local(e);
     const t = scale.t(p.x);
     // An open group's too: the link is what gives it an end.
-    const edge: Edge = bar.end - t < t - bar.start ? 'end' : 'start';
-    setDrag({ pointerId: e.pointerId, link: { clip: header.id, edge }, x: p.x, y: p.y });
+    const edge: Edge = nearerEdge(bar, t);
+    setDrag({
+      pointerId: e.pointerId,
+      revision: o.revision,
+      link: { clip: header.id, edge },
+      x: p.x,
+      y: p.y,
+    });
   };
   const beginScrub = (e: PointerEvent) => {
     e.stopPropagation();
@@ -139,7 +163,14 @@ export function useGesture(o: GestureOptions) {
     if (clip.skipped) return;
     capture(e);
     const p = local(e);
-    setDrag({ pointerId: e.pointerId, group: clip.id, label: clip.label, x: p.x, y: p.y });
+    setDrag({
+      pointerId: e.pointerId,
+      revision: o.revision,
+      group: clip.id,
+      label: clip.label,
+      x: p.x,
+      y: p.y,
+    });
   };
   /** Whether `e` is no part of the gesture held: from another pointer, or after it ended. */
   const stray = (e: PointerEvent) =>
@@ -163,6 +194,16 @@ export function useGesture(o: GestureOptions) {
   /** The edit a clip drag makes at `x`: none back where it began, however far it strayed up or down. */
   const editAt = (d: { clip: Clip; handle: Handle; x0: number }, x: number) =>
     x === d.x0 ? null : dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0), duration);
+  const hitsStroke = (clip: string, p: { x: number; y: number }) => {
+    const svg = o.svg.current;
+    if (!svg || typeof CSS === 'undefined' || !CSS.escape) return false;
+    const polygon = svg.querySelector<SVGPolygonElement>(`[data-clip-bar="${CSS.escape(clip)}"]`);
+    if (!polygon?.isPointInStroke) return false;
+    const point = svg.createSVGPoint();
+    point.x = p.x;
+    point.y = p.y;
+    return polygon.isPointInStroke(point);
+  };
   const onUp = (e: PointerEvent) => {
     if (stray(e)) return;
     if (drag && 'scrub' in drag) scrubTo(local(e).x);
@@ -174,10 +215,15 @@ export function useGesture(o: GestureOptions) {
       for (const row of [...clips, ...(o.headers ?? [])]) {
         if (row.lane !== lane || row.id === drag.link.clip) continue;
         const bar = barOf(row, scale, duration);
-        if (!bar || t < bar.start || t > bar.end) continue;
+        if (
+          !bar ||
+          (!hitsBar(rowPolygon(row, scale, RULER + lane * laneH, laneH, duration), p.x, p.y) &&
+            !('pass' in row && hitsStroke(row.id, p)))
+        )
+          continue;
         // An open bar is drawn to the view's edge, which is no end to wait on.
         const ends = Number.isFinite('pass' in row ? shownEnd(row) : row.end);
-        hit = { id: row.id, edge: ends && bar.end - t <= t - bar.start ? 'end' : 'start' };
+        hit = { id: row.id, edge: ends ? nearerEdge(bar, t) : 'start' };
         break;
       }
       if (hit) {
@@ -203,18 +249,26 @@ export function useGesture(o: GestureOptions) {
   };
   const reset = (e?: PointerEvent) => {
     if (e && stray(e)) return;
-    if (drag && 'scrub' in drag) o.onScrubbing?.(false);
-    over.current = drag;
+    over.current = held;
+    const svg = o.svg.current;
+    if (held && svg?.hasPointerCapture?.(held.pointerId)) svg.releasePointerCapture(held.pointerId);
+    if (held && 'scrub' in held) o.onScrubbing?.(false);
     setDrag(null);
     setPreview(null);
   };
+  const cancelEdit = useEffectEvent(() => {
+    if (stale) reset();
+  });
+  // An edit or undo can replace the composition while a pointer still holds it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Only a changed composition cancels an edit.
+  useLayoutEffect(() => cancelEdit(), [o.revision]);
   const groupDrag = drag && 'group' in drag ? drag : null;
   const dropLane =
     groupDrag && dropAt(groupDrag.group, groupDrag.x, groupDrag.y) ? laneAt(groupDrag.y) : null;
 
   return {
     drag,
-    preview,
+    preview: stale ? null : preview,
     dropLane,
     select,
     click,

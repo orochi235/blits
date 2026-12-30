@@ -1,3 +1,5 @@
+import { callableData } from '../../../callable-data.js';
+
 // Every runtime blits targets has it; the package's lib setting names no environment.
 declare function structuredClone<T>(value: T): T;
 
@@ -156,6 +158,20 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
     const out = new Set();
     meet(s, v, out);
     for (const item of Set.prototype.values.call(v)) out.add(copied(item, depth - 1, s));
+    return out;
+  }
+  if (v instanceof Error && s.loose && s.isolate && !s.keeps) {
+    const out = new Error(v.message);
+    Object.setPrototypeOf(out, Object.getPrototypeOf(v));
+    out.name = v.name;
+    if (v.stack !== undefined) out.stack = v.stack;
+    meet(s, v, out);
+    if (Object.hasOwn(v, 'cause'))
+      Object.defineProperty(out, 'cause', {
+        value: copied(v.cause, depth - 1, s),
+        configurable: true,
+        writable: true,
+      });
     return out;
   }
   // An output snapshot flattens user classes even when a member is callable.
@@ -475,7 +491,45 @@ export function copyable(v: object): boolean {
   return Array.isArray(v) || ArrayBuffer.isView(v) || plainObject(v);
 }
 
-function plainObject(v: object): boolean {
+/** Whether a mutating fold would share mutable rest data through the default copier. */
+export function sharesRestData(value: unknown): boolean {
+  if (typeof value === 'object' && value !== null && !copyable(value)) return true;
+  return sharesCopiedData(value);
+}
+
+function sharesCopiedData(value: unknown, seen = new Set<object>()): boolean {
+  if (typeof value === 'function') return !callableData(value).next().done;
+  if (typeof value !== 'object' || value === null || seen.has(value)) return false;
+  seen.add(value);
+  if (ArrayBuffer.isView(value)) return false;
+  if (Array.isArray(value) || plainObject(value)) {
+    for (const key of Reflect.ownKeys(value)) {
+      if (!enumerable.call(value, key)) continue;
+      let item: unknown;
+      try {
+        item = (value as Record<PropertyKey, unknown>)[key];
+      } catch {
+        continue;
+      }
+      if (sharesCopiedData(item, seen)) return true;
+    }
+    return false;
+  }
+  if (!builtIn(value)) return true;
+  if (value instanceof Map) {
+    for (const [key, item] of Map.prototype.entries.call(value))
+      if (sharesCopiedData(key, seen) || sharesCopiedData(item, seen)) return true;
+    return false;
+  }
+  if (value instanceof Set) {
+    for (const item of Set.prototype.values.call(value))
+      if (sharesCopiedData(item, seen)) return true;
+    return false;
+  }
+  return engineCopy(value) === value;
+}
+
+export function plainObject(v: object): boolean {
   const proto = Object.getPrototypeOf(v);
   return proto === Object.prototype || proto === null;
 }

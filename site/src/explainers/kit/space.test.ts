@@ -55,7 +55,7 @@ describe('the space bar shortcut', () => {
   it('toggles once while held, and keeps the page from scrolling on every repeat', () => {
     const toggled = demo();
     expect(press(document.body).defaultPrevented).toBe(true);
-    expect(press(document.body, { repeat: true }).defaultPrevented).toBe(true);
+    expect(press(document.body, { repeat: true, shiftKey: true }).defaultPrevented).toBe(true);
     expect(press(document.body, { repeat: true }).defaultPrevented).toBe(true);
     expect(toggled.count).toBe(1);
   });

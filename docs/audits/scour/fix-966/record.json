@@ -1,0 +1,578 @@
+{
+ "run": 966,
+ "areas": [
+  {
+   "area": "core.testing",
+   "ledgerCommit": "8cb827404459236f2aab751685883e41bb6d6d19",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+     "defects": [
+      {
+       "id": "D148",
+       "recurrent": true,
+       "files": [
+        "test/values/motion/testing-runs.test.ts",
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D149",
+       "recurrent": true,
+       "files": [
+        "test/values/motion/testing-runs.test.ts",
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D158",
+       "recurrent": false,
+       "files": [
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D151",
+       "recurrent": false,
+       "files": [
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D153",
+       "recurrent": true,
+       "files": [
+        "test/values/motion/testing-deep.test.ts",
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D154",
+       "recurrent": false,
+       "files": [
+        "test/values/motion/testing-deep.test.ts"
+       ]
+      },
+      {
+       "id": "D150",
+       "recurrent": false,
+       "files": [
+        "test/values/motion/testing-deep.test.ts",
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D159",
+       "recurrent": false,
+       "files": [
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D155",
+       "recurrent": false,
+       "files": [
+        "test/values/motion/testing-runs.test.ts",
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D162",
+       "recurrent": false,
+       "files": [
+        "test/values/motion/testing-deep.test.ts"
+       ]
+      },
+      {
+       "id": "D152",
+       "recurrent": true,
+       "files": [
+        "test/values/motion/testing-deep.test.ts",
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D156",
+       "recurrent": false,
+       "files": [
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D157",
+       "recurrent": false,
+       "files": [
+        "src/testing.ts"
+       ]
+      },
+      {
+       "id": "D161",
+       "recurrent": false,
+       "files": [
+        "test/values/motion/testing-deep.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D148",
+       "verdict": "fixed",
+       "line": "[D148] Warmup skips live reads (scour) | fixed 6ae9decae",
+       "sha": "6ae9decae"
+      },
+      {
+       "id": "D149",
+       "verdict": "fixed",
+       "line": "[D149] Keys hooks escape the checker (scour) | fixed 6ae9decae",
+       "sha": "6ae9decae"
+      },
+      {
+       "id": "D158",
+       "verdict": "fixed",
+       "line": "[D158] Class-backed patches lose their receiver (scour) | fixed 6ae9decae",
+       "sha": "6ae9decae"
+      },
+      {
+       "id": "D151",
+       "verdict": "not a defect",
+       "line": "[D151] Registry store changes cue validation (scour) | not a defect (no longer applies). Registry defaults strip the store before creating the mix.",
+       "sha": null
+      },
+      {
+       "id": "D153",
+       "verdict": "fixed",
+       "line": "[D153] Initial clones skip packed checks (scour) | fixed 75467b549",
+       "sha": "75467b549"
+      },
+      {
+       "id": "D154",
+       "verdict": "fixed",
+       "line": "[D154] Packed clones compare against a different record (scour) | fixed 75467b549",
+       "sha": "75467b549"
+      },
+      {
+       "id": "D150",
+       "verdict": "fixed",
+       "line": "[D150] A wrong second clone passes (scour) | fixed 75467b549",
+       "sha": "75467b549"
+      },
+      {
+       "id": "D159",
+       "verdict": "fixed",
+       "line": "[D159] Copied wave channels are omitted from the inferred kit (scour) | fixed 71264ee45",
+       "sha": "71264ee45"
+      },
+      {
+       "id": "D155",
+       "verdict": "fixed",
+       "line": "[D155] Nested keep owners cause false nondeterminism reports (scour) | fixed fec9595de",
+       "sha": "fec9595de"
+      },
+      {
+       "id": "D162",
+       "verdict": "fixed",
+       "line": "[D162] Unstable Map metadata hides stable data (scour) | fixed bcd44fed7",
+       "sha": "bcd44fed7"
+      },
+      {
+       "id": "D152",
+       "verdict": "fixed",
+       "line": "[D152] Packed aliases hide changed fields (scour) | fixed bcd44fed7",
+       "sha": "bcd44fed7"
+      },
+      {
+       "id": "D156",
+       "verdict": "fixed",
+       "line": "[D156] A stable empty packed object can disappear (scour) | fixed bcd44fed7",
+       "sha": "bcd44fed7"
+      },
+      {
+       "id": "D157",
+       "verdict": "fixed",
+       "line": "[D157] Packed comparison misses a container kind change (scour) | fixed bcd44fed7",
+       "sha": "bcd44fed7"
+      },
+      {
+       "id": "D161",
+       "verdict": "fixed",
+       "line": "[D161] Packed comparison misses added private data (scour) | fixed bcd44fed7",
+       "sha": "bcd44fed7"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour966-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.7248092400000001,
+     "minutes": 19.28937733333333
+    }
+   ]
+  },
+  {
+   "area": "core.color.blend-modes",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+     "defects": [
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D40",
+       "verdict": "question",
+       "line": "[D40] Stationary packed motion collapses a multilayer stack (scour) | question (where should the prepared solve values live?). Preserving authored stops while averaging on each solve would add work to sampling.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour966-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.color.color",
+   "ledgerCommit": "99595a446e62b6ac388c36d0b360e76225338a82",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/spaces.ts",
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "src/values/color/color.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Replacement lerp erases a folded endpoint (scour) | not a defect (no longer applies). Both replacement lerps now preserve exact tagged endpoints through `travelColor`.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] A tween from a folded layer flashes through (scour) | question (how should release-time conversion preserve exact authored endpoints?). The solver still interpolates a blend tag as signed coverage.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Retargeting promotes a hidden sample to a layer (scour) | question (how should authored-endpoint provenance survive retargeting and paging?). A sampled tag value can still qualify as a layer after it becomes a new start.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Hue motion decodes a blend tag as coverage (scour) | question (how should hue motion consume prepared layer stops?). The hue solver still receives the folded layer’s negative tag as coverage.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Direct replacement merges accept folded ink poses (scour) | fixed 4ba26adb2",
+       "sha": "4ba26adb2"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour966-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.24640132,
+     "minutes": 2.755625333333333
+    }
+   ]
+  },
+  {
+   "area": "core.deep",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/testing/deep.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Small snapshots retain whole backing buffers (scour) | fixed d4359916c",
+       "sha": "d4359916c"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Pool offsets hide nondeterministic steps (scour) | fixed d4359916c",
+       "sha": "d4359916c"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Clone checks compare unviewed bytes (scour) | fixed d4359916c",
+       "sha": "d4359916c"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Pool placement makes equal deltas compare differently (scour) | fixed d4359916c",
+       "sha": "d4359916c"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Disjoint pooled ranges are reported as shared state (scour) | fixed d4359916c",
+       "sha": "d4359916c"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Own-key reordering goes undetected (scour) | fixed 7ea5bc4f0",
+       "sha": "7ea5bc4f0"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour966-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7392039600000001,
+     "minutes": 8.266876
+    }
+   ]
+  },
+  {
+   "area": "core.fold.roles",
+   "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/first.ts",
+        "src/engine/fold/vec/vecwide.ts",
+        "src/engine/fold/vec/members.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/members.ts",
+        "src/engine/fold/vec/axes.ts",
+        "src/engine/fold/roles/rolefold.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/rolefold.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "src/engine/history/history.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] Ordered members bypass a custom vector lerp (scour) | not a defect (no longer applies). Role travel checks for a replaced vector lerp before selecting stock member travel.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "not a defect",
+       "line": "[D34] Packed roles freeze an ordered member’s lerp (scour) | not a defect (no longer applies). Ordered travel checks the member’s current lerp when called.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Nested flat folds overwrite outer axes and weights (scour) | fixed 822a040ed",
+       "sha": "822a040ed"
+      },
+      {
+       "id": "D29",
+       "verdict": "question",
+       "line": "[D29] A lone role member bypasses replacement width checks (scour) | question (can replacement contributions carry their width in the published type?). A function patch can produce a new value after cue, so creation-time validation cannot cover this case.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "question",
+       "line": "[D33] Historical reads revive a band switched off by another lead (scour) | question (where should the role keep its history mark across lead changes?). Writing each switch to every member would add a chain scan to live folding.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour966-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 12,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.36960198000000005,
+     "minutes": 4.133438
+    }
+   ]
+  }
+ ],
+ "commit": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T02:24:11.687Z"
+}

@@ -11,14 +11,16 @@ import { Arg, Per } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
 import { release } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
-import { hostOf, listedMarkOf, markOf, readingAt } from '../marks/marks.js';
-import { stampOf } from '../marks/stamp.js';
+import { markOf, readingAt } from '../marks/marks.js';
+import { markDrivePoint, stampOf } from '../marks/stamp.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
+import { rampTurn } from '../time/clock.js';
 import { nowFor } from '../time/now.js';
 import {
   descendants,
   heldByInput,
+  keeps as ownerKeeps,
   ownerReading,
   ownersWeight,
   signalled,
@@ -26,11 +28,12 @@ import {
 } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { unfit as restoreFitClock } from '../time/span-clock.js';
+import { lingers } from '../time/spans.js';
 import { shifts, stintCount, undozed } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
-import { beginRise, fadeVoice, retire } from '../voice/fade.js';
+import { beginRise, fadeVoice, release as releaseOwner, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
 import { settleParked } from '../voice/phase.js';
@@ -43,7 +46,7 @@ import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
 import { UNREAD } from './signals/blend.js';
-import { reading } from './signals/reading.js';
+import { reading, readLive } from './signals/reading.js';
 import { landed, landsIn } from './signals/rests.js';
 import { heard } from './signals/signals.js';
 
@@ -64,6 +67,9 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get timestamp() {
       return mix.last;
     },
+    get edits() {
+      return mix.transport.edits;
+    },
     get offset() {
       return mix.offset;
     },
@@ -76,15 +82,29 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get nextId() {
       return mix.nextId;
     },
-    hostOf: (t) => hostOf(mix.clock, t),
+    hostOf: (t) => stampOf(mix, t),
     readingAt: (timestamp) => readingAt(mix, mix.clock.hostAt(timestamp)),
+    reachesThrough: (timestamp) => {
+      const clock = mix.clock;
+      const drive = clock.drive;
+      if (drive === null) return readingAt(mix, clock.hostAt(timestamp));
+      let furthest = Math.max(clock.now, clock.time(timestamp));
+      const ramp = drive.clock.ramp;
+      if (ramp !== null && ramp.from > 0 && ramp.to < 0) {
+        const turn = clock.last + (rampTurn(drive.clock, ramp) - drive.wall);
+        if (turn > clock.last && turn < timestamp) furthest = Math.max(furthest, clock.time(turn));
+      }
+      return furthest;
+    },
     endOf: (voice) => markOf(mix, voice, 'end'),
     refuseCancel: () => refuseInRead(mix, 'cancel a booker'),
-    marks: (from, to) => listed(mix, from, to),
+    marks: (from, to) => listed(mix, from, to, true),
     voiceOf: (id) => cuedById(mix, id) ?? mix.unbooked.find((v) => v.id === id) ?? null,
     markAt: (voice, mark) => {
-      const t = listedMarkOf(mix, voice, mark);
-      return t === undefined ? Number.POSITIVE_INFINITY : stampOf(mix, t);
+      const t = markOf(mix, voice, mark);
+      return t === undefined
+        ? Number.POSITIVE_INFINITY
+        : stampOf(mix, t, undefined, markDrivePoint(voice, mark));
     },
     unhook: (b) => {
       const left = (mix.bookers ?? []).filter((x) => x !== b);
@@ -294,6 +314,21 @@ export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
 }
 
 function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
+  function readHandle<T>(read: () => T): T {
+    const outer = reading.mix;
+    const kept = reading.kept;
+    const resume = reading.copies !== null && !mix.projecting ? readLive() : null;
+    reading.mix = mix;
+    mix.readDepth++;
+    try {
+      return read();
+    } finally {
+      resume?.();
+      reading.mix = outer;
+      reading.kept = kept;
+      mix.endRead();
+    }
+  }
   const slept = new WeakMap<
     Voice<I, O>,
     { frame: number; wake: number; anchor: number; moved: number }
@@ -352,17 +387,28 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       if (anchored && !Number.isNaN(mix.wokeTo) && voice.anchorNow !== anchor)
         slept.set(voice, { frame: mix.sampled, wake: mix.wokeTo, anchor, moved: voice.anchorNow });
     },
-    changed: (voice) => {
+    changed: (voice, clock = false) => {
       mix.frame = nextFrame();
+      if (clock) voice.returnFrom = Infinity;
       reorigin(mix, voice, mix.sampled);
       // Its children's marks read its clock, so they move with it.
       if (voice.holding !== null)
         descendants(voice, (v) => {
+          if (clock) v.returnFrom = Infinity;
           reorigin(mix, v, mix.sampled);
         });
       mix.markIx.clockMoved(mix, voice);
       noted(mix, voice);
       mix.lanes?.refill();
+      if (!clock) return;
+      for (let owner: Voice<I, O> | null = voice; owner !== null; owner = owner.owner)
+        if (
+          owner.state === 'live' &&
+          owner.holding?.returning &&
+          !ownerKeeps(owner, mix.sampled) &&
+          !lingers(owner, mix.sampled)
+        )
+          releaseOwner(mix, owner, mix.sampled);
     },
     // A delta read before an owner's seek, or a hit booked, is not taken as standing after it.
     sought: (voice, rebuild, ahead) => {
@@ -406,46 +452,14 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       return true;
     },
     release: (voice) => release(mix, voice),
-    weightOf: (voice, subject) => {
-      if (voice.state === 'done') return 0;
-      if (voice.holding !== null) return voice.subjects.get(subject)?.weight ?? 0;
-      const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
-      if (voice.laned && mix.lanes !== null) {
-        const w = mix.lanes.weightOf(voice.id, slot);
-        if (w !== undefined) return w;
-      }
-      const held = voice.sharing
-        ? undefined
-        : (voice.subjects.get(subject) as Subject<unknown> | undefined);
-      // A voice that stopped sharing makes a subject's record at its next read, from what it kept.
-      if (held !== undefined) return held.weight;
-      return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
-    },
-    landed: (voice) => {
-      mix.readDepth++;
-      try {
-        return landed(mix, voice, mix.sampled);
-      } finally {
-        mix.endRead();
-      }
-    },
-    landsIn: (voice) => {
-      mix.readDepth++;
-      try {
-        return landsIn(mix, voice, mix.sampled);
-      } finally {
-        mix.endRead();
-      }
-    },
-    read: (voice, subject, at) => {
-      mix.readDepth++;
-      try {
+    weightOf: (voice, subject) => subjectWeight(mix, voice, subject),
+    landed: (voice) => readHandle(() => landed(mix, voice, mix.sampled)),
+    landsIn: (voice) => readHandle(() => landsIn(mix, voice, mix.sampled)),
+    read: (voice, subject, at) =>
+      readHandle(() => {
         if (voice.motion !== undefined && !mix.aims(voice, subject)) return undefined;
         return readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
-      } finally {
-        mix.endRead();
-      }
-    },
+      }),
     taping: () => taping(mix),
     writable: (what) => {
       refuseInRead(mix, what);
@@ -471,4 +485,21 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         }
       }),
   };
+}
+
+/** The weight a live or projected fold kept for this voice and subject. */
+export function subjectWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
+  if (voice.state === 'done') return 0;
+  if (voice.holding !== null) return voice.subjects.get(subject)?.weight ?? 0;
+  const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
+  if (voice.laned && mix.lanes !== null) {
+    const w = mix.lanes.weightOf(voice.id, slot);
+    if (w !== undefined) return w;
+  }
+  const held = voice.sharing
+    ? undefined
+    : (voice.subjects.get(subject) as Subject<unknown> | undefined);
+  // A voice that stopped sharing makes a subject's record at its next read, from what it kept.
+  if (held !== undefined) return held.weight;
+  return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
 }

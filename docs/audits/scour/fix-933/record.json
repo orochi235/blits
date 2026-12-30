@@ -1,0 +1,360 @@
+{
+ "run": 933,
+ "areas": [
+  {
+   "area": "core.fold.channels",
+   "ledgerCommit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a25bcbbdaba749340c6c79420d688c4409a299e1",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts",
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts",
+        "src/engine/lanes/pull/gather.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts",
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Stock compatibility after rest or equality edits (scour) — fixed 83327b516",
+       "sha": "83327b516"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Declared width lost on spread (scour) — fixed a2f0696a3",
+       "sha": "a2f0696a3"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Mean input overwritten by a later writer (scour) — fixed ddec289ed. Is the added scan of declared mean fields and copy of borrowed object inputs acceptable when staging role reads?",
+       "sha": "ddec289ed"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Vector mean bypasses the copier (scour) — fixed d15c34cab",
+       "sha": "d15c34cab"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Mean copies its final result twice (scour) — fixed d15c34cab",
+       "sha": "d15c34cab"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Qualified scalar role uses a stale lerp (scour) — fixed 493ee0b02",
+       "sha": "493ee0b02"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Negative-bounded maximum starts at zero (scour) — fixed fd4825b4c",
+       "sha": "fd4825b4c"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Paused handle scrubs grow the step journal (scour) — fixed c912fdd14",
+       "sha": "c912fdd14"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Partial step failures stall history checkpoints (scour) — fixed 90d4b66ca",
+       "sha": "90d4b66ca"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Paging drops same-frame rebuild batches (scour) — fixed de23ecca4 with restore handling in 1594f3e7d",
+       "sha": "de23ecca4"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour933-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "4 of 11269 tests failed, in 1 of 507 test files",
+      "files": 32,
+      "testFiles": {
+       "failed": 1,
+       "passed": 506,
+       "total": 507
+      },
+      "failedFiles": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.6783844285714287,
+     "minutes": 8.820031746031747
+    }
+   ]
+  },
+  {
+   "area": "core.fold.fold",
+   "ledgerCommit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a25bcbbdaba749340c6c79420d688c4409a299e1",
+     "defects": [
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts",
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts",
+        "src/engine/lanes/pull/copyout.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts",
+        "src/engine/lanes/pull/copyout.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/blank.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/typed-bounds.ts",
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/typed-bounds.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/clone.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/rest-equality.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/take.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] `pose()` captures an outdated copier (scour) — fixed 562d584db",
+       "sha": "562d584db"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Reused output bypasses an installed copier (scour) — fixed 562d584db",
+       "sha": "562d584db"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Absent inherited field leaks into spreads (scour) — fixed 9b0e92f1b",
+       "sha": "9b0e92f1b"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Rest writes fail on inherited getter-only fields (scour) — fixed 9b0e92f1b",
+       "sha": "9b0e92f1b"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Failed copy cleanup retains lending entries (scour) — fixed dadc83753",
+       "sha": "dadc83753"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Frozen-array clamping loses metadata (scour) — fixed bd3a3dfa4",
+       "sha": "bd3a3dfa4"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Bounds coerce numeric-looking text (scour) — fixed 6f4eca54b",
+       "sha": "6f4eca54b"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Mutating fold shares nested rest state (scour) — fixed 2ac0233e9",
+       "sha": "2ac0233e9"
+      },
+      {
+       "id": "D79",
+       "verdict": "not a defect",
+       "line": "[D79] Same-time zero weight leaves hysteresis latched (scour) — not a defect (no longer applies). The frozen tree already clears the band using the current read’s weight and preserves the last published probe weight.",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Copied native values compare unequal at rest (scour) — fixed 4357c6327",
+       "sha": "4357c6327"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Shared merge scratch overwrites earlier fields (scour) — fixed f8b2917a9. Is the cost of snapshotting borrowed object accumulators and comparing their contents before later merges acceptable?",
+       "sha": "f8b2917a9"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour933-group-b1",
+     "verify": {
+      "ok": false,
+      "why": "4 of 11269 tests failed, in 1 of 507 test files",
+      "files": 32,
+      "testFiles": {
+       "failed": 1,
+       "passed": 506,
+       "total": 507
+      },
+      "failedFiles": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 2
+     },
+     "repairs": 2,
+     "costUsd": 0.7462228714285715,
+     "minutes": 9.70203492063492
+    }
+   ]
+  }
+ ],
+ "commit": "a25bcbbdaba749340c6c79420d688c4409a299e1",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T18:49:41.008Z",
+ "finished": "2026-12-29T19:14:24.259Z",
+ "landing": "main merged 16effc9bc6 by hand",
+ "landedAt": "2026-12-29T19:14:22.000Z"
+}

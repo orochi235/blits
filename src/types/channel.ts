@@ -24,8 +24,15 @@ export interface Channel<V> {
    * contributions combine with the first.
    */
   rest?: V;
+  /** Stored array length. Declare this when packing a custom array channel without a rest. */
+  width?: number;
   /** Whether a folded value equals its rest. Defaults to the built-in rest comparison. */
   equals?(value: V, rest: V): boolean;
+  /**
+   * Makes an owned, bounded array value when a numeric element exceeds the bounds.
+   * A channel that freezes its copies and tracks metadata by identity can preserve it here.
+   */
+  clamp?(value: V, bounds: readonly [min: number, max: number]): V;
   /** Fold two contributions into one. */
   merge(a: V, b: V): V;
   /** Fade toward `rest` by weight 0..1. Required when `rest` is set; absent otherwise. */
@@ -41,10 +48,12 @@ export interface Channel<V> {
   /**
    * A fresh copy of `v`. Optional. The mix makes one of `rest` for `fold` to write into, and one of
    * each contribution or `merge` result a pose is given, which it never writes into except to clamp
-   * an array that isn't frozen. Without it the mix copies arrays, typed arrays and plain objects
+   * an array that isn't frozen. Supply `clamp` when bounded, frozen arrays carry identity metadata.
+   * Without a copier the mix copies arrays, typed arrays and plain objects
    * itself, and every pose uses any other object, such as a class instance, as-is. Samples kept for velocity, retargets and history don't ask for
    * it: they copy what the mix can copy itself and keep the rest by reference. A channel that mutates such values in place needs `copy`.
-   * Without it, `cue` refuses a channel that has `fold`.
+   * Without it, `cue` refuses a channel that has `fold` and a `rest` the mix cannot copy itself,
+   * such as a class instance or a function.
    */
   copy?(v: V): V;
 }

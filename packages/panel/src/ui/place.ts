@@ -1,4 +1,5 @@
 import {
+  createElement,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
@@ -6,9 +7,31 @@ import {
   useRef,
   useState,
 } from 'react';
-import { enterTopLayer, raiseOverlays } from '../overlay.js';
+import { enterTopLayer, raiseOverlays, restackPanel } from '../overlay.js';
 
 const PLACE = 'blits-panel:place';
+const ATTACHMENT = 'blits-panel-attachment';
+
+/** Custom element reactions also fire for same-task moves and across shadow roots. */
+export function PanelAttachment() {
+  return createElement(ATTACHMENT, { hidden: true });
+}
+
+function defineAttachment(doc: Document) {
+  const view = doc.defaultView;
+  if (!view?.customElements || view.customElements.get(ATTACHMENT)) return;
+  view.customElements.define(
+    ATTACHMENT,
+    class extends view.HTMLElement {
+      connectedCallback() {
+        this.dispatchEvent(new view.Event('blits-panel-connect'));
+      }
+      disconnectedCallback() {
+        this.dispatchEvent(new view.Event('blits-panel-disconnect'));
+      }
+    },
+  );
+}
 
 export interface Place {
   x: number;
@@ -117,7 +140,7 @@ function originOf(el: HTMLElement, r: DOMRect): Point {
  * it, whatever its host does. `place` is in viewport coordinates, and `style` in those of the block it
  * is fixed to, which without popovers can be an ancestor.
  */
-export function usePlace() {
+export function usePlace(modal: number) {
   const [kept, setKept] = useState(placed);
   const openNow = useRef(kept.open);
   const [el, ref] = useState<HTMLElement | null>(null);
@@ -142,6 +165,9 @@ export function usePlace() {
     return now;
   }, []);
 
+  // The pointer moving the panel: another pressed meanwhile neither moves it nor ends the drag.
+  const dragging = useRef<{ target: HTMLElement; stop(): void } | null>(null);
+
   useLayoutEffect(() => {
     if (el === null) return;
     const again = () => {
@@ -152,21 +178,36 @@ export function usePlace() {
       if (entered) raiseOverlays();
       measure(el);
     };
+    const doc = el.ownerDocument;
+    const restack = () => restackPanel(el);
+    doc.addEventListener('fullscreenchange', restack);
     again();
     // The block it is fixed to can scroll, or move as the page is laid out again.
     addEventListener('resize', again);
     addEventListener('scroll', again, { capture: true, passive: true });
-    // Put back on the page at the size it had, it is closed, and only its stylesheet's animation says so.
-    el.addEventListener('animationstart', again);
+    defineAttachment(doc);
+    const attachment = el.querySelector(ATTACHMENT);
+    const detach = () => dragging.current?.stop();
+    attachment?.addEventListener('blits-panel-connect', again);
+    attachment?.addEventListener('blits-panel-disconnect', detach);
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(again);
     watch?.observe(el);
     return () => {
+      doc.removeEventListener('fullscreenchange', restack);
       removeEventListener('resize', again);
       removeEventListener('scroll', again, { capture: true });
-      el.removeEventListener('animationstart', again);
+      attachment?.removeEventListener('blits-panel-connect', again);
+      attachment?.removeEventListener('blits-panel-disconnect', detach);
       watch?.disconnect();
     };
   }, [el, measure]);
+
+  const previousModal = useRef(modal);
+  useLayoutEffect(() => {
+    if (previousModal.current === modal) return;
+    previousModal.current = modal;
+    if (el !== null) restackPanel(el);
+  }, [el, modal]);
 
   useEffect(() => {
     const resized = () => {
@@ -206,8 +247,6 @@ export function usePlace() {
     keep(next);
   };
 
-  // The pointer moving the panel: another pressed meanwhile neither moves it nor ends the drag.
-  const dragging = useRef<{ target: HTMLElement; stop(): void } | null>(null);
   useLayoutEffect(() => {
     const active = dragging.current;
     if (active !== null && !el?.contains(active.target)) active.stop();
@@ -221,7 +260,7 @@ export function usePlace() {
     const control =
       ev.target instanceof Element
         ? ev.target.closest(
-            'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
+            '.bp-host-bar, a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
           )
         : null;
     // Only one inside the surface: what the host wraps the panel in takes no press from it.

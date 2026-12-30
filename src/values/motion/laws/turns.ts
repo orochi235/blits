@@ -8,16 +8,15 @@ import { CRITICAL, UNDER } from './forms.js';
 type Pair = [p: number, q: number];
 
 /**
- * The next ms after `t` where a damped spring's distance or speed turns, given what it stands from
- * its rest at 0 and moves at then: each axis's own, or with a length settle the two lengths'.
- * Between two turns each of them only rises or only falls. Infinity past the last.
+ * The sorted turning times of distance and speed: each axis's own, or the two lengths.
+ * For an underdamped spring these are offsets within one half-period.
  */
 export function turnsOf(
   law: ArrayLike<number>,
   n: number,
   y: ArrayLike<number>,
   v: ArrayLike<number>,
-): (t: number) => number {
+): number[] {
   const form = law[0] as number;
   const distance: Pair[] = [];
   const speed: Pair[] = [];
@@ -37,7 +36,6 @@ export function turnsOf(
   } else for (const [p, q] of [...speed, ...change]) roots.push(-p / q);
 
   const swings = form === UNDER;
-  const cycle = swings ? (Math.PI / (law[4] as number)) * 1000 : Number.POSITIVE_INFINITY;
   const turns: number[] = [];
   for (const r of roots) {
     let ms: number;
@@ -49,13 +47,7 @@ export function turnsOf(
     if (ms >= 0 && ms < Number.POSITIVE_INFINITY) turns.push(ms);
   }
   turns.sort((a, b) => a - b);
-  return (t) => {
-    const base = swings ? Math.floor(t / cycle) * cycle : 0;
-    for (const turn of turns) if (base + turn > t) return base + turn;
-    return swings && turns.length > 0
-      ? base + cycle + (turns[0] as number)
-      : Number.POSITIVE_INFINITY;
-  };
+  return turns;
 }
 
 function pairOf(law: ArrayLike<number>, y: number, v: number): Pair {

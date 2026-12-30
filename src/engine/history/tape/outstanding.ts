@@ -13,6 +13,7 @@ export interface Outstanding {
   readonly nextId: number;
   /** Held weakly, each kept by the projection it is for. */
   readonly made: WeakRef<Settling>[];
+  sweep: number;
 }
 
 /** Keeps a projection just made on `transport` where a drop can find it. */
@@ -20,10 +21,20 @@ export function outstand(transport: Transport, settling: Settling): void {
   const { seq, nextId } = transport;
   let now = transport.outstanding;
   if (now === null || now.seq !== seq || now.nextId !== nextId) {
-    now = { seq, nextId, made: [] };
+    now = { seq, nextId, made: [], sweep: 0 };
     transport.outstanding = now;
   }
-  now.made.push(new WeakRef(settling));
+  const { made } = now;
+  // Check a bounded number of entries per insertion, even when many projections are still held.
+  for (let checked = 0; checked < 4 && made.length > 0; checked++) {
+    if (now.sweep >= made.length) now.sweep = 0;
+    const ref = made[now.sweep] as WeakRef<Settling>;
+    if (ref.deref() === undefined) {
+      const last = made.pop() as WeakRef<Settling>;
+      if (now.sweep < made.length) made[now.sweep] = last;
+    } else now.sweep++;
+  }
+  made.push(new WeakRef(settling));
 }
 
 /**
@@ -39,6 +50,6 @@ export function settleOutstanding<I, O>(mix: Mixer<I, O>, subject: I): void {
     transport.outstanding = null;
     return;
   }
-  for (const ref of outstanding.made)
+  for (const ref of outstanding.made.slice())
     ref.deref()?.settle(mix as unknown as Mixer<unknown, unknown>, subject);
 }

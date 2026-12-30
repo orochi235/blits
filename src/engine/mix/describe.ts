@@ -1,5 +1,5 @@
-import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
-import { anchorOf, type Cued, type Target } from '../time/anchor.js';
+import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement } from '../../types.js';
+import { anchorOf, type Cued, copyQuery, type Target } from '../time/anchor.js';
 import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
 import { endLengthOf } from '../time/place.js';
 import type { Voice } from '../voice/voice.js';
@@ -7,18 +7,6 @@ import { writesChannel } from '../voice/writes.js';
 import type { Mixer } from './mixer.js';
 
 const PARTS = ['enter', 'active', 'exit'] as const;
-
-function copyQuery(query: string | Query): string | Query {
-  if (typeof query === 'string') return query;
-  const { score, name, tag, writes, resolver } = query;
-  return {
-    ...(score === undefined ? {} : { score }),
-    ...(name === undefined ? {} : { name }),
-    ...(tag === undefined ? {} : { tag }),
-    ...(writes === undefined ? {} : { writes }),
-    ...(resolver === undefined ? {} : { resolver }),
-  };
-}
 
 /** A time as the host wrote it, with every query in it copied. */
 function copyTime(at: number | Target): number | Anchor {

@@ -63,11 +63,11 @@ describe.each([true, false])('a weight of level * around read back, lanes %s', (
     expect(x(s.m.project(40))).toBeCloseTo(0.1);
   });
 
-  it('assesses it as exact', () => {
+  it('assesses it as held, since its ball can still move', () => {
     const s = scene({ lanes });
     s.m.cue({ patch: flat(), weight: times(s.knob, s.near) });
     play(s);
-    expect(s.m.project(40).assess(dot).x).toBe('exact');
+    expect(s.m.project(40).assess(dot).x).toBe('held');
   });
 
   it('keeps recording past a seek back', () => {
@@ -109,7 +109,7 @@ describe.each([true, false])('a weight of level * around read back, lanes %s', (
     play(s);
     expect(x(s.m.project(40))).toBeCloseTo(0.2);
     expect(x(s.m.project(140))).toBeCloseTo(0.8);
-    expect(s.m.project(40).assess(dot).x).toBe('exact');
+    expect(s.m.project(40).assess(dot).x).toBe('held');
   });
 
   it("reads a blend's selector", () => {
@@ -307,11 +307,24 @@ it('says a read back is held where the input the weight stopped short of throws'
   expect(past.assess(far).x).toBe('held');
 });
 
-it('gives one signal for one function, however often input is asked', () => {
-  const read = () => 1;
-  expect(input<Dot>(read)).toBe(input<Dot>(read));
-  const near = scene().near;
-  expect(input<Dot>(near)).toBe(near);
+it('sees through an input made of a weight that is one already', () => {
+  const s = scene();
+  s.m.cue({ patch: flat(), weight: input<Dot>(times(s.knob, s.near)) });
+  play(s);
+  expect(x(s.m.project(40))).toBeCloseTo(0.2);
+  expect(x(s.m.project(140))).toBeCloseTo(0.8);
+});
+
+it('dates an input by the last read of its frame', () => {
+  const s = scene();
+  s.m.cue({ patch: flat(), weight: times(s.knob, s.near) });
+  s.m.sync(0);
+  x(s.m);
+  s.m.sync(20);
+  s.knob.set(0.8);
+  x(s.m);
+  expect(x(s.m.project(0))).toBeCloseTo(0.1);
+  expect(x(s.m.project(20))).toBeCloseTo(0.4);
 });
 
 it("leaves a host's own input unread where the weight does, since asking it may move the mix", () => {
@@ -442,7 +455,7 @@ it.each(['voice', 'owner'])('reads back a follower over the ball on a %s as it w
   expect(past.assess(dot).x).toBe('exact');
 });
 
-it("says an owner's weight that keeps state of its own over a ball is stepped", () => {
+it("says an owner's weight that keeps state of its own over a ball is held", () => {
   const s = scene();
   const key = {};
   const weight = input<Dot>(
@@ -455,7 +468,7 @@ it("says an owner's weight that keeps state of its own over a ball is stepped", 
   );
   s.m.cue({ patch: flat(), owner: s.m.owns({ weight }) });
   play(s);
-  expect(s.m.project(150).assess(dot).x).toBe('stepped');
+  expect(s.m.project(150).assess(dot).x).toBe('held');
 });
 
 it('records a combinator marked an input whole, though nothing under it is one', () => {

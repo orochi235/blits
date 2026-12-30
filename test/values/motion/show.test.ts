@@ -459,6 +459,36 @@ describe('a show', () => {
     expect(m.marks(0, 1000).filter((k) => k.name === 'two' && k.mark === 'start')).toHaveLength(1);
   });
 
+  it('counts only real layers toward the show playing backward', async () => {
+    const m = make();
+    const show = play(
+      m,
+      { cues: [{ name: 'two', kind: 'w', start: 100 }] },
+      {
+        w: () => [
+          { patch: patch<Row, Pose>(500, () => ({ a: 1 }), { writes: ['a'] }) },
+          {
+            patch: patch<Row, Pose>(500, () => ({ b: 1 }), { writes: ['b'] }),
+            stagger: () => -100,
+            subjects: [r],
+          },
+        ],
+      },
+    );
+    let played: boolean | undefined;
+    void show.played.then((value) => {
+      played = value;
+    });
+    at(m, 250);
+    show.rate = -1;
+    at(m, 400);
+    await Promise.resolve();
+    expect(played).toBeUndefined();
+    at(m, 500);
+    await Promise.resolve();
+    expect(played).toBe(true);
+  });
+
   it('anchors to the first layer by name and to the layered cue by its marks', () => {
     const m = make({ history: { ms: 1000 } });
     play(
@@ -494,6 +524,9 @@ describe('a show', () => {
     expect(marksOf(m, 'intro').in).toBe(100);
     expect(marksOf(m, 'ready').start).toBe(100);
     expect(marksOf(m, 'beat').start).toBe(60);
+    expect(marksOf(m, 'intro').beat).toBe(60);
+    at(m, 250);
+    expect(marksOf(m, 'intro').beat).toBe(60);
   });
 
   it.each([
@@ -820,6 +853,29 @@ describe('a show', () => {
     expect(fading).toBeGreaterThan(0);
     expect(fading).toBeLessThan(1);
     expect(at(m, 310)[0]).toBe(0);
+  });
+
+  it('measures a length from the selected next start while the cue is pending', () => {
+    const m = make({ history: { ms: 5000, tape } });
+    m.announce('beat', { at: 75, score: 'clock' });
+    m.announce('beat', { at: 150, score: 'clock' });
+    m.sync(100);
+    play(
+      m,
+      {
+        cues: [
+          {
+            name: 'clip',
+            kind: 'fa',
+            start: { before: { name: 'beat', score: 'clock', resolver: 'next' }, by: 100 },
+            length: 40,
+          },
+        ],
+      },
+      KINDS,
+      { start: 0 },
+    );
+    expect(marksOf(m, 'clip')).toMatchObject({ start: 50, end: 90 });
   });
 
   it('plays a numeric end before its start as an instant, as an anchored one', () => {

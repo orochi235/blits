@@ -322,7 +322,7 @@ it('moves a clipped reverse clip to its requested position', () => {
   expect(drawn(moved).clip('a')?.start).toBe(150);
 });
 
-it('omits a hit before the cue even if the booker takes it late', () => {
+it('omits a hit its seek passed, which the booker skips', () => {
   const { clip } = drawn(
     comp([once('a', { start: 1000, seek: 200, hits: [{ at: 100, event: 'hit' }] })]),
   );
@@ -337,7 +337,7 @@ it('omits broken cue targets from query links', () => {
     once('next', { anchor: { start: { with: { tag: 'intro' } } } }),
   ]);
   expect(clipsOf(c, subjects, { built: compile(c, subjects) }).links).toEqual([
-    { from: { clip: 'next', edge: 'start' }, to: { clip: 'good', edge: 'start' }, join: 'any' },
+    { from: { clip: 'next', edge: 'start' }, to: { clip: 'good', edge: 'start' }, join: 'all' },
   ]);
 });
 
@@ -536,15 +536,15 @@ it('can link to a compiled duplicate but cannot link to a failed cue', () => {
   expect(applyEdit(c, edit('solo'), built)).toBe(c);
 });
 
-it('starts fading at the cue when a negative seek delays the body', () => {
+it('starts fading at the body when a negative seek delays an unfrozen voice', () => {
   const a = drawn(comp([once('a', { start: 1000, seek: -300, fade: { in: 200 } })])).clip('a');
   if (!a) throw new Error('missing clip');
   const s = scaleOf(2000, 2000, 0);
   expect(bodyStart(a)).toBe(1300);
-  expect(clipPolygon(a, s, 0, 10, 2000)).toContain('1300,0');
+  expect(clipPolygon(a, s, 0, 10, 2000)).toContain('1300,10 1500,0');
 });
 
-it('books all hits through a stationary voice and group’s initial seek at the cue', () => {
+it('books only the hit a stationary voice and group’s initial seek stands on', () => {
   const hits = [
     { at: 200, event: 'early' },
     { at: 400, event: 'exact' },
@@ -566,8 +566,8 @@ it('books all hits through a stationary voice and group’s initial seek at the 
   );
   const { clips, headers } = clipsOf(c, subjects, { built: compile(c, subjects) });
   const a = clips.find((v) => v.id === 'v');
-  expect(a && tickTimes(a, 1000)).toEqual([500, 500]);
-  expect(headers[0]?.ticks).toEqual([500, 500]);
+  expect(a && tickTimes(a, 1000)).toEqual([500]);
+  expect(headers[0]?.ticks).toEqual([500]);
 });
 
 it('draws a reverse-owned header from its chronological entry, preserving the cue mark', () => {
@@ -581,7 +581,7 @@ it('draws a reverse-owned header from its chronological entry, preserving the cu
   const h = clipsOf(c, subjects, { built: compile(c, subjects) }).headers[1];
   if (!h) throw new Error('missing inner header');
   expect(h).toMatchObject({ start: 500, entry: 100 });
-  expect(headerExtent(h, scaleOf(1000, 1000, 0)).start).toBe(100);
+  expect(headerExtent(h, scaleOf(1000, 1000, 0))?.start).toBe(100);
 });
 
 it.each([
@@ -705,7 +705,7 @@ it('renders one hit pass at undelayed voice time even when the subjects spread a
   expect(a && tickTimes(a, 2000)).toEqual([100]);
 });
 
-it('books a held child’s reached hits and hides a child whose stationary owner starts past its end', () => {
+it('skips a held child’s hits behind its owner’s seek and hides a child whose stationary owner starts past its end', () => {
   const c = comp(
     [
       once('a', { owner: 'o', hits: [{ at: 100, event: 'hit' }], loop: 2 }),
@@ -715,7 +715,7 @@ it('books a held child’s reached hits and hides a child whose stationary owner
   );
   const { clip } = drawn(c);
   const a = clip('a');
-  expect(a && tickTimes(a, 2000)).toEqual([0]);
+  expect(a && tickTimes(a, 2000)).toEqual([]);
   expect(clip('b')).toMatchObject({ passes: 0, empty: true });
 });
 
@@ -868,4 +868,72 @@ it('does not draw stagger spread for subjects entering beyond the cut', () => {
     }),
   ]);
   expect(drawn(c).clip('a')?.spread).toBe(0);
+});
+
+it.each([0, 100, 200, 300])('multiplies coincident voice and owner fades of %s ms', (fade) => {
+  const a = drawn(
+    comp(
+      [once('a', { owner: 'o', loop: true, fade: { out: 200 }, anchor: { end: 600 } })],
+      [group({ id: 'o', anchor: { end: 600 }, fade: { out: fade } })],
+    ),
+  ).clip('a');
+  expect(a?.ownerFades).toEqual(fade ? [{ at: 600, fade }] : []);
+  if (!a) throw new Error('missing clip');
+  const points = clipPolygon(a, scaleOf(1000, 1000, 0), 0, 12, 1000).split(' ');
+  const point =
+    fade === 100 ? '550,10.5' : fade === 300 ? '500,10' : fade === 200 ? '500,9' : '600,12';
+  expect(points).toContain(point);
+});
+
+it('keeps overlapping fades from owners with different anchored ends', () => {
+  const a = drawn(
+    comp(
+      [once('a', { owner: 'inner', loop: true })],
+      [
+        group({ id: 'outer', anchor: { end: 1000 }, fade: { out: 400 } }),
+        group({ id: 'inner', owner: 'outer', anchor: { end: 900 }, fade: { out: 200 } }),
+      ],
+    ),
+  ).clip('a');
+  expect(a?.ownerFades).toEqual([
+    { at: 1000, fade: 400 },
+    { at: 900, fade: 200 },
+  ]);
+  if (!a) throw new Error('missing clip');
+  expect(clipPolygon(a, scaleOf(1000, 1000, 0), 0, 12, 1000).split(' ')).toContain('800,9');
+});
+
+it.each([0, 100])('books hits with %s ms of delay on every subject', (delay) => {
+  const hits = [{ at: 50, event: 'hit' }];
+  const stagger = { code: `() => ${delay}` };
+  const stopped = drawn(comp([once('a', { start: 500, rate: 0, seek: 50, hits, stagger })])).clip(
+    'a',
+  );
+  expect(stopped && tickTimes(stopped, 2000)).toEqual([500]);
+  const forward = drawn(comp([once('a', { start: 500, hits, stagger })])).clip('a');
+  expect(forward && tickTimes(forward, 2000)).toEqual([550]);
+  const reversed = drawn(
+    comp(
+      [once('a', { owner: 'o', start: 100, rate: -1, hits, stagger })],
+      [group({ id: 'o', rate: -1, seek: 1000 })],
+    ),
+  ).clip('a');
+  expect(reversed && tickTimes(reversed, 2000)).toEqual([550]);
+});
+
+it('starts a fade in at the first staggered subject’s visible entry', () => {
+  const a = drawn(comp([once('a', { stagger: { code: '() => 300' }, fade: { in: 200 } })])).clip(
+    'a',
+  );
+  expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('300,10 500,0');
+});
+
+it('retains the slope of a voice fade cut halfway through by its owner', () => {
+  const a = drawn(
+    comp(
+      [once('a', { owner: 'o', fade: { out: 400 } })],
+      [group({ id: 'o', anchor: { end: 600 } })],
+    ),
+  ).clip('a');
+  expect(a && clipPolygon(a, scaleOf(1000, 1000, 0), 0, 10, 1000)).toContain('400,0 600,5');
 });

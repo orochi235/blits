@@ -1,9 +1,14 @@
 // @vitest-environment happy-dom
-import { type Clip, type Header, ScoreLanes, type ScoreLanesProps } from '@pg/widgets/ScoreLanes';
+import {
+  type Clip,
+  type ClipEdit,
+  type Header,
+  ScoreLanes,
+  type ScoreLanesProps,
+} from '@pg/widgets/ScoreLanes';
 import { linkTime } from '@pg/widgets/ScoreLanes/link';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
-import { Controls, Groups } from '@pg/widgets/ScoreLanes/ScoreLanes.stories';
-import { editClips, editLink } from '@pg/widgets/ScoreLanes/story-edits';
+import { Arrangement, Controls, Groups } from '@pg/widgets/ScoreLanes/ScoreLanes.stories';
 
 import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -38,6 +43,19 @@ const clip = (c: Partial<Clip>): Clip => ({
   freezeAfter: false,
   ...c,
 });
+
+// Reflect the edits whose rendering these widget-only fixtures exercise.
+function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
+  return clips.map((clip) => {
+    if (clip.id !== edit.clip) return clip;
+    if (edit.kind === 'move') return { ...clip, start: edit.start };
+    if (edit.kind === 'passes') return { ...clip, passes: edit.passes };
+    if (edit.kind === 'fadeIn' || edit.kind === 'fadeOut') {
+      return edit.kind === 'fadeIn' ? { ...clip, fadeIn: edit.ms } : { ...clip, fadeOut: edit.ms };
+    }
+    return clip;
+  });
+}
 
 function mount(props: Partial<ScoreLanesProps>) {
   const host = document.body.appendChild(document.createElement('div'));
@@ -170,6 +188,10 @@ describe('ScoreLanes', () => {
 
   it('ends a drag where the button that began it is released, with another still held', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    vi.spyOn(Element.prototype, 'hasPointerCapture').mockReturnValue(true);
+    const release = vi
+      .spyOn(Element.prototype, 'releasePointerCapture')
+      .mockImplementation(() => {});
     const onEdit = vi.fn();
     const clips = [clip({ pass: 1000, passes: 1 })];
     const svg = mount({ clips, onEdit, labelWidth: 0 });
@@ -188,6 +210,7 @@ describe('ScoreLanes', () => {
     pointer(strips, 'pointermove', 200, { button: 0, buttons: 2 });
     pointer(strips, 'pointermove', 400, { buttons: 2 });
     pointer(strips, 'pointerup', 400, { button: 2 });
+    expect(release.mock.calls).toEqual([[1], [1]]);
     expect(onScrub.mock.calls).toEqual([[400], [800]]);
     expect(onScrubbing.mock.calls).toEqual([[true], [false]]);
   });
@@ -463,7 +486,7 @@ describe('links and the bars they are dragged between', () => {
   });
   /** Score ms to a pointer's x, with no label column. */
   const at = (ms: number) => ms / 4;
-  const drop = (rows: Partial<ScoreLanesProps>, ms: number) => {
+  const drop = (rows: Partial<ScoreLanesProps>, ms: number, clientY = 82) => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const onEdit = vi.fn();
     const a = clip({ pass: 1000, passes: 1 });
@@ -471,7 +494,7 @@ describe('links and the bars they are dragged between', () => {
     pointer(svg.querySelector('polygon[aria-label^="a,"]') as Element, 'pointerdown', 10, {
       altKey: true,
     });
-    pointer(svg, 'pointerup', at(ms), { clientY: 85 });
+    pointer(svg, 'pointerup', at(ms), { clientY });
     return onEdit.mock.calls[0]?.[0]?.link?.to;
   };
 
@@ -484,6 +507,19 @@ describe('links and the bars they are dragged between', () => {
     expect(drop(late, 1500)).toBeUndefined();
     act(() => root?.unmount());
     expect(drop({ headers: [header({ end: 1000 })] }, 1012)).toEqual({ clip: 'h', edge: 'end' });
+  });
+
+  it.each([
+    ['above the clip', false, 61],
+    ['below the clip', false, 97],
+    ['above the header', true, 72],
+    ['below the header', true, 91],
+    ['above the clip fade', false, 79],
+  ] as const)('leaves the anchor alone when dropped %s', (_, isHeader, y) => {
+    const rows = isHeader
+      ? { headers: [header({ start: 0 })] }
+      : { clips: [clip({ id: 'b', lane: 1, fadeIn: 500 })] };
+    expect(drop({ ...rows, laneHeight: 48 }, 100, y)).toBeUndefined();
   });
 
   it('offers no end on a row that never ends, however near the view’s edge', () => {
@@ -623,47 +659,12 @@ it.each([true, false])(
     expect(last?.parentElement?.getAttribute('clip-path')).toMatch(/-played\)$/);
     const ahead = svg.querySelector('clipPath[id$="-ahead"] rect');
     const played = svg.querySelector('clipPath[id$="-played"] rect');
-    expect(ahead?.getAttribute('x')).toBe(played?.getAttribute('width'));
-    expect(Number(ahead?.getAttribute('width')) + Number(played?.getAttribute('width'))).toBe(1000);
+    expect(played?.getAttribute('x')).toBe('140');
+    const cut = Number(played?.getAttribute('x')) + Number(played?.getAttribute('width'));
+    expect(Number(ahead?.getAttribute('x'))).toBe(cut);
+    expect(cut + Number(ahead?.getAttribute('width'))).toBe(1000);
   },
 );
-
-it('dissolves singleton groups and does not reuse a former member’s active group name', () => {
-  const clips = ['wave', 'pulse', 'spin', 'rewind'].map((id) => clip({ id }));
-  const edit = (items: Clip[], id: string, target: string | null) =>
-    editClips(items, { kind: 'group', clip: id, with: target });
-  const paired = edit(clips, 'pulse', 'wave');
-  expect(edit(paired, 'wave', null).map((item) => item.group)).toEqual([
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-  ]);
-  const rest = edit(edit(paired, 'spin', 'pulse'), 'wave', null);
-  const regrouped = edit(rest, 'rewind', 'wave');
-  expect(regrouped[0]?.group).toBe(regrouped[3]?.group);
-  expect(regrouped[1]?.group).toBe(regrouped[2]?.group);
-  expect(regrouped[0]?.group).not.toBe(regrouped[1]?.group);
-});
-
-it('relinks only the edge being edited and limits the fade-in when a pass is removed', () => {
-  const start = {
-    from: { clip: 'a', edge: 'start' as const },
-    to: { clip: 'b', edge: 'end' as const },
-  };
-  const end = {
-    from: { clip: 'a', edge: 'end' as const },
-    to: { clip: 'b', edge: 'start' as const },
-  };
-  const next = { ...end, to: { ...end.to, clip: 'c' } };
-  expect(editLink([start, end], { clip: 'a', kind: 'link', link: next })).toEqual([start, next]);
-  const [short] = editClips([clip({ pass: 1000, fadeIn: 1400, fadeOut: 250 })], {
-    clip: 'a',
-    kind: 'passes',
-    passes: 1,
-  });
-  expect(short).toMatchObject({ passes: 1, fadeIn: 1000, fadeOut: 250 });
-});
 
 function mountStory(story: { render?: unknown }) {
   root = createRoot(document.body.appendChild(document.createElement('div')));
@@ -679,15 +680,23 @@ it.each(['arrangement', 'groups'])(
     const host = mountStory(Controls);
     const ruler = host.querySelector('[role="slider"][aria-label="playhead"]');
     expect(ruler?.getAttribute('aria-valuenow')).toBe('1000');
+    expect(forge.update).toHaveBeenCalledWith({ playhead: 1000 });
     act(() => ruler?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })));
     expect(forge.update).toHaveBeenCalledWith({ playhead: 0 });
   },
 );
 
+it('keeps an in-range Forge playhead without sending an update', () => {
+  forge.update.mockClear();
+  forge.args = { score: 'arrangement', duration: 2000, playhead: 1300 };
+  mountStory(Controls);
+  expect(forge.update).not.toHaveBeenCalled();
+});
+
 it('commits an unlocked clip’s keyboard move in the Groups story', () => {
   const host = mountStory(Groups);
   const settle = host.querySelector('polygon[aria-label^="settle"]');
-  expect(settle?.getAttribute('aria-label')).toContain('3.3');
+  expect(settle).not.toBeNull();
   const was = settle?.getAttribute('points');
   act(() =>
     settle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
@@ -901,17 +910,6 @@ it('gives a clip with no bar no fade or pass control, but keeps its label and me
   expect(svg.querySelector('foreignObject')).not.toBeNull();
 });
 
-it('refuses circular waits without discarding the earlier arrangement link', () => {
-  const links = [
-    { from: { clip: 'spin', edge: 'start' as const }, to: { clip: 'wave', edge: 'end' as const } },
-  ];
-  const link = {
-    from: { clip: 'wave', edge: 'end' as const },
-    to: { clip: 'spin', edge: 'start' as const },
-  };
-  expect(editLink(links, { clip: 'wave', kind: 'link', link })).toBe(links);
-});
-
 it('previews the fade clamp while a pass is being removed', () => {
   vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
   let clips = [clip({ pass: 1000, passes: 2, fadeIn: 1400 })];
@@ -1012,22 +1010,6 @@ it('keeps a collapsed scrub active across callback updates and ends it when the 
   expect(latest).not.toHaveBeenCalled();
   act(() => updateScore({ open: true }));
   expect(latest.mock.calls).toEqual([[false]]);
-});
-
-it('does not close the remaining branch of an any-join in the score story', () => {
-  const tight = (from: string, to: string) => ({
-    from: { clip: from, edge: 'end' as const },
-    to: { clip: to, edge: 'end' as const },
-  });
-  const initial = [
-    { ...tight('drift', 'wave'), join: 'any' as const },
-    { ...tight('drift', 'settle'), join: 'any' as const },
-  ];
-  const linked = editLink(initial, { clip: 'wave', kind: 'link', link: tight('wave', 'drift') });
-  expect(linked).toHaveLength(3);
-  expect(editLink(linked, { clip: 'settle', kind: 'link', link: tight('settle', 'wave') })).toBe(
-    linked,
-  );
 });
 
 it('takes no property its marks object inherits for a named mark', () => {
@@ -1267,4 +1249,138 @@ it.each([true, false])('makes room on the ruler for a mark’s name as rendered,
   act(() => fonts.dispatchEvent(new Event('loadingdone')));
   expect(ticks()).toContain('1s');
   Reflect.deleteProperty(document, 'fonts');
+});
+
+it('keeps browser navigation chords available on the ruler, clip, and handle', () => {
+  const onEdit = vi.fn();
+  const onScrub = vi.fn();
+  const svg = mount({ clips: [clip({ start: 500 })], onEdit, onScrub });
+  const targets = [
+    control(svg, 'playhead'),
+    svg.querySelector('polygon[aria-label^="a,"]'),
+    control(svg, 'a passes'),
+  ];
+  for (const target of targets) {
+    expect(target).not.toBeNull();
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+      for (const key of ['ArrowLeft', 'Home', 'End']) {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          [modifier]: true,
+          bubbles: true,
+          cancelable: true,
+        });
+        act(() => target?.dispatchEvent(event));
+        expect(event.defaultPrevented).toBe(false);
+      }
+    }
+  }
+  expect(onEdit).not.toHaveBeenCalled();
+  expect(onScrub).not.toHaveBeenCalled();
+});
+
+it('allows a collapsed touch swipe to scroll and seeks on a tap or horizontal drag', () => {
+  const onScrub = vi.fn();
+  const onScrubbing = vi.fn();
+  const svg = mount({ clips: [clip({})], open: false, onScrub, onScrubbing });
+  const touch = { pointerType: 'touch' };
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  pointer(svg, 'pointerdown', 200, touch);
+  pointer(svg, 'pointermove', 203, { ...touch, clientY: 60 });
+  pointer(svg, 'pointerup', 203, { ...touch, clientY: 60 });
+  expect(onScrub).not.toHaveBeenCalled();
+  expect(onScrubbing).not.toHaveBeenCalled();
+  pointer(svg, 'pointerdown', 200, touch);
+  pointer(svg, 'pointerup', 200, touch);
+  expect(onScrub).toHaveBeenCalledTimes(1);
+  pointer(svg, 'pointerdown', 200, touch);
+  pointer(svg, 'pointermove', 240, touch);
+  pointer(svg, 'pointerup', 250, touch);
+  expect(onScrub).toHaveBeenCalledTimes(3);
+  expect(onScrubbing.mock.calls).toEqual([[true], [false], [true], [false]]);
+});
+
+function storyBar(host: HTMLElement, name: string) {
+  const bar = host.querySelector(`polygon[aria-label^="${name} ·"]`);
+  if (!bar) throw new Error(`Missing ${name} bar`);
+  return bar;
+}
+
+function barX(bar: Element, end = false) {
+  const xs = (bar.getAttribute('points') ?? '')
+    .split(' ')
+    .map((point) => Number(point.split(',')[0]));
+  return end ? Math.max(...xs) : Math.min(...xs);
+}
+
+function storyPointerBox(host: HTMLElement) {
+  const svg = host.querySelector('svg[aria-label="score"]') as SVGSVGElement;
+  const height = Number(svg.getAttribute('viewBox')?.split(' ')[3]);
+  svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height }) as DOMRect;
+  return svg;
+}
+
+it('keeps the authored fade after reducing and restoring a pass in Arrangement', () => {
+  const host = mountStory(Arrangement);
+  key(storyBar(host, 'wave'), 'Enter');
+  const svg = storyPointerBox(host);
+  const fade = control(svg, 'wave · keys fade in');
+  const passes = control(svg, 'wave · keys passes');
+  expect(fade).not.toBeNull();
+  expect(passes).not.toBeNull();
+  key(fade, 'ArrowRight', true);
+  key(fade, 'ArrowRight');
+  key(fade, 'ArrowRight');
+  expect(fade?.getAttribute('aria-valuetext')).toBe('1500 ms');
+  key(passes, 'ArrowLeft');
+  key(passes, 'ArrowRight');
+  expect(fade?.getAttribute('aria-valuetext')).toBe('1500 ms');
+});
+
+it('ends the open Arrangement loop where its end link lands', () => {
+  const host = mountStory(Arrangement);
+  const svg = storyPointerBox(host);
+  key(storyBar(host, 'pulse'), 'Enter');
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  const loop = svg.querySelector('[aria-label^="end pulse"]') as Element;
+  expect(loop).not.toBeNull();
+  const settle = storyBar(host, 'settle');
+  const x = barX(settle);
+  const ys = (settle.getAttribute('points') ?? '')
+    .split(' ')
+    .map((point) => Number(point.split(',')[1]));
+  pointer(loop, 'pointerdown', 995, { altKey: true });
+  pointer(svg, 'pointerup', x + 2, { clientY: (Math.min(...ys) + Math.max(...ys)) / 2 });
+  expect(barX(storyBar(host, 'pulse'), true)).toBeCloseTo(x, 1);
+});
+
+it('keeps the drawn Groups member within its span after adding a pass', () => {
+  const host = mountStory(Groups);
+  expect(storyBar(host, 'intro').getAttribute('aria-label')).toContain('fell');
+  expect(storyBar(host, 'flash').getAttribute('aria-label')).toContain('skipped');
+  key(storyBar(host, 'turn'), 'Enter');
+  const svg = storyPointerBox(host);
+  const passes = control(svg, 'turn · keys passes');
+  expect(passes).not.toBeNull();
+  key(passes, 'ArrowRight');
+  expect(barX(storyBar(host, 'turn'), true)).toBeLessThanOrEqual(
+    barX(storyBar(host, 'intro'), true),
+  );
+});
+
+it('leaves fitted starts under the span when a Groups member is linked', () => {
+  const host = mountStory(Groups);
+  const svg = storyPointerBox(host);
+  const rise = storyBar(host, 'rise');
+  const turn = storyBar(host, 'turn');
+  const ys = (turn.getAttribute('points') ?? '')
+    .split(' ')
+    .map((point) => Number(point.split(',')[1]));
+  const links = () =>
+    [...svg.querySelectorAll('path[d*=" C "]')].map((path) => path.getAttribute('d'));
+  const before = links();
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  pointer(rise, 'pointerdown', barX(rise) + 2, { altKey: true });
+  pointer(svg, 'pointerup', barX(turn) + 2, { clientY: (Math.min(...ys) + Math.max(...ys)) / 2 });
+  expect(links()).toEqual(before);
 });

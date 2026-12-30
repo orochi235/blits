@@ -20,12 +20,13 @@ export function seeksAgain(
   want: Baseline,
   line: readonly Stood[],
   first: First,
+  sizeProblem: (what: string) => void,
 ): string[] {
   const problems: string[] = [];
   const end = line.length - 1;
   if (end < 1) return problems;
   try {
-    const sought = run(scene, false, ms);
+    const sought = run(scene, false, ms, sizeProblem);
     for (let f = 0; f <= frames; f++) sought.frame(f);
     const stood = sought.line;
     const last = stood.length - 1;
@@ -58,7 +59,7 @@ export function seeksAgain(
   // Past the frame every seek back here goes to, however few frames the scene plays.
   const callAt = line[Math.max(Math.floor(end / 2), Math.floor(end / 4) + 1)]?.f as number;
   try {
-    let called = run(scene, false, ms);
+    let called = run(scene, false, ms, sizeProblem);
     if (called.r.call === undefined) return problems;
     // A replay makes the call in the sync of its frame, before the driver's frame work, so the
     // first run makes it there too.
@@ -68,11 +69,11 @@ export function seeksAgain(
     const span = historySpan(called);
     if (span > ms) {
       ms = span;
-      called = run(scene, false, ms);
+      called = run(scene, false, ms, sizeProblem);
       wantCalled = collect(called, frames, play);
-      want = collect(run(scene, false, ms), frames);
+      want = collect(run(scene, false, ms, sizeProblem), frames);
     }
-    const sought = run(scene, false, ms);
+    const sought = run(scene, false, ms, sizeProblem);
     for (let f = 0; f <= frames; f++) play(sought, f);
     const stood = sought.line;
     const callOn = stood.findIndex((s) => s.f === callAt);
@@ -98,11 +99,24 @@ export function seeksAgain(
     const original = sought.tape.branches().find((b) => b.current)?.id;
     // A host call no driver sees, made at the frame sought so it stays clear of the driver's call.
     sought.r.mix.call('checkDriver', () => {});
-    off = first(
-      (f) => sought.frame(f),
-      after,
-      (f) => want.at(f),
-    );
+    let expected = (f: number) => want.at(f);
+    const reference = run(scene, false, ms, sizeProblem);
+    for (let f = 0; f <= frames; f++) reference.frame(f);
+    const referenceLine = reference.line;
+    const landing = referenceLine.findIndex(({ f }) => f === back.f);
+    if (landing >= 0) {
+      const target = referenceLine[landing] as Stood;
+      reference.stand();
+      reference.seekBack(target);
+      if (reference.callsAhead) {
+        // Follow the same history as the called run before branching away from other scene calls.
+        for (const f of framesOf(referenceLine, landing + 1)) reference.frame(f);
+        reference.seekBack(target);
+        reference.r.mix.call('checkDriver', () => {});
+        expected = (f) => reference.frame(f);
+      }
+    }
+    off = first((f) => sought.frame(f), after, expected);
     if (off !== undefined)
       return [
         ...problems,

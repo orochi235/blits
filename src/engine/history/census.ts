@@ -82,6 +82,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   axes: { back: 'fixed', copy: 'share' },
   built: { back: 'fixed', copy: 'share' },
   lerps: { back: 'fixed', copy: 'share' },
+  lerpCalls: { back: 'fixed', copy: 'share' },
+  meanWrites: { back: 'fixed', copy: 'share' },
   intos: { back: 'fixed', copy: 'share' },
   rotations: { back: 'fixed', copy: 'share' },
   scratch: { back: 'scratch', copy: 'blank' },
@@ -106,7 +108,11 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   clockSince: { back: 'logged', copy: 'share' },
   lastWay: { back: 'logged', copy: 'share' },
   skipped: { back: 'logged', copy: 'share' },
+  cueBoundary: { back: 'fixed', copy: 'share' },
+  returnFrom: { back: 'derived', copy: 'blank' },
+  returnsAt: { back: 'derived', copy: 'blank' },
   floorSeen: { back: 'logged', copy: 'share' },
+  floorSeenAt: { back: 'logged', copy: 'share' },
   // Stays set by a seek to before its patch first called `setting.keep`, which is a bug: docs/TODO.md.
   keeping: { back: 'host', copy: 'share' },
   // The same whenever it is worked out.
@@ -160,10 +166,13 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cueStaggers: { back: 'host', copy: 'share' },
   fitStaggers: { back: 'host', copy: 'share' },
   restedCount: { back: 'derived', copy: 'share' },
+  followersMoving: { back: 'scratch', copy: 'blank' },
+  followersRebuilt: { back: 'scratch', copy: 'blank' },
   restEpoch: { back: 'scratch', copy: 'share' },
   restedRecords: { back: 'derived', copy: 'blank' },
   parked: { back: 'clock', copy: 'share' },
   cuedAt: { back: 'clock', copy: 'share' },
+  cuedOnDrive: { back: 'fixed', copy: 'share' },
   cueOwnerTime: { back: 'clock', copy: 'share' },
   cuedSeq: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
@@ -178,8 +187,11 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   outAt: { back: 'logged', copy: 'share' },
   outOver: { back: 'logged', copy: 'share' },
   outSet: { back: 'logged', copy: 'share' },
+  outOnDrive: { back: 'logged', copy: 'share' },
   // The host time its start was given at, which a seek pins it to again.
   pinned: { back: 'host', copy: 'share' },
+  hostStart: { back: 'fixed', copy: 'share' },
+  hostOut: { back: 'fixed', copy: 'share' },
   offset: { back: 'fixed', copy: 'share' },
   // A sleep ends once: the cue made in it starts where the sleep ended, as `first` says.
   waking: { back: 'host', copy: 'share' },
@@ -310,9 +322,11 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // Which frame a change of it is dated from.
   movedTo: { back: 'clock', copy: 'share' },
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
-  stirred: { back: 'clock', copy: 'blank' },
+  // A host call since the last sync wakes the next frame, which a read ahead plays and one back does not.
+  stirred: { back: 'clock', copy: { ahead: 'share', back: 'blank' } },
   gained: { back: 'host', copy: 'share' },
   gpuBack: { back: 'host', copy: 'blank' },
+  gpuAnswered: { back: 'host', copy: 'blank' },
   reorigined: { back: 'host', copy: 'blank' },
   unheld: { back: 'host', copy: 'blank' },
   gpuSample: { back: 'host', copy: 'blank' },
@@ -320,6 +334,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   delayed: { back: 'host', copy: 'blank' },
   unseen: { back: 'host', copy: 'blank' },
   folds: { back: 'host', copy: 'blank' },
+  foldDelay: { back: 'host', copy: 'blank' },
   unmet: { back: 'host', copy: 'blank' },
   keepsInputs: { back: 'fixed', copy: 'blank' },
   forgot: { back: 'host', copy: 'blank' },
@@ -332,6 +347,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   dozed: { back: 'logged', copy: 'blank' },
   woke: { back: 'host', copy: 'blank' },
   stirs: { back: 'count', copy: 'blank' },
+  cpuMeetings: { back: 'count', copy: 'blank' },
   syncing: { back: 'scratch', copy: 'blank' },
   unshown: { back: 'derived', copy: 'blank' },
   stirFns: { back: 'host', copy: 'blank' },
@@ -358,13 +374,11 @@ export const mixFields: Readonly<Record<string, Field>> = {
   named: { back: 'derived', copy: 'own' },
   parters: { back: 'derived', copy: 'blank' },
   departed: { back: 'logged', copy: { ahead: 'own', back: 'blank' } },
-  // With `straySubjects` and `strayAll`, only ever says a patch may hold state, so a name too many
-  // costs a lookup.
-  strays: { back: 'host', copy: 'blank' },
   // Journals with anything kept; one a seek emptied leaves at the next prune.
   staggerJournals: { back: 'host', copy: 'blank' },
-  straySubjects: { back: 'host', copy: 'blank' },
-  strayAll: { back: 'host', copy: 'blank' },
+  playedMotions: { back: 'host', copy: 'share' },
+  playedBy: { back: 'fixed', copy: 'own' },
+  releasedMotions: { back: 'host', copy: 'blank' },
   playing: { back: 'derived', copy: 'blank' },
   // Never cleared, so never wrong.
   anyCalls: { back: 'host', copy: 'blank' },
@@ -460,7 +474,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   shared: { back: 'fixed', copy: 'own' },
   members: { back: 'logged', copy: 'own' },
   dropped: { back: 'logged', copy: 'blank' },
-  dropCuts: { back: 'scratch', copy: 'blank' },
+  // Remembers the frame cut revision seen by the last pruning pass.
+  dropCuts: { back: 'host', copy: 'blank' },
   // A seek puts on it each voice it parks, and the cue that brings one back takes it off.
   parked: { back: 'clock', copy: 'blank' },
   // Set on a dropped mix's stopped clock and shared by projections of it.
@@ -489,6 +504,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   replayRebaseGap: { back: 'clock', copy: 'blank' },
   replayRebaseSeq: { back: 'clock', copy: 'blank' },
   taped: { back: 'host', copy: 'blank' },
+  tapedFrame: { back: 'host', copy: 'blank' },
   grids: { back: 'logged', copy: 'own' },
   gridsHeld: { back: 'clock', copy: 'blank' },
   pace: { back: 'logged', copy: 'own' },
@@ -498,6 +514,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   forgotTo: { back: 'host', copy: 'blank' },
   // Read only by a projection of a mix with no history.
   settled: { back: 'host', copy: 'blank' },
+  edits: { back: 'count', copy: 'blank' },
   pacedSeq: { back: 'logged', copy: 'blank' },
   // On a read ahead's own transport, as is `aheadRuns`.
   ahead: { back: 'fixed', copy: 'blank' },
@@ -510,6 +527,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   traceStaggers: { back: 'scratch', copy: 'blank' },
   replaying: { back: 'scratch', copy: 'blank' },
   replayJoins: { back: 'scratch', copy: 'blank' },
+  skippedPlayback: { back: 'scratch', copy: 'blank' },
+  countedPlayback: { back: 'scratch', copy: 'blank' },
   announced: { back: 'logged', copy: 'own' },
   nextId: { back: 'count', copy: 'share' },
   idsTo: { back: 'scratch', copy: 'blank' },
@@ -529,7 +548,9 @@ export const transportFields: Readonly<Record<string, Field>> = {
   hushed: { back: 'scratch', copy: 'blank' },
   wakePending: { back: 'scratch', copy: 'blank' },
   syncing: { back: 'scratch', copy: 'blank' },
+  syncedFrom: { back: 'scratch', copy: 'blank' },
   hosting: { back: 'scratch', copy: 'blank' },
+  booking: { back: 'scratch', copy: 'blank' },
   // Made before the seek, so none waits after it.
   dozedRamp: { back: 'clock', copy: 'blank' },
   seekEffects: { back: 'scratch', copy: 'blank' },
@@ -538,6 +559,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   pausedReplay: { back: 'scratch', copy: 'blank' },
   // Set on a read ahead's own transport alone, where the mix has a tape.
   branch: { back: 'fixed', copy: { ahead: 'own', back: 'blank' } },
+  projectedCall: { back: 'fixed', copy: 'own' },
   // Of every call on the tape, those ahead included.
   stamps: { back: 'host', copy: 'blank' },
 };

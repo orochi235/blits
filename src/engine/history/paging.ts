@@ -1,7 +1,8 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { sampleOf } from '../time/grid.js';
 import { nextPicks } from '../time/resolve.js';
-import type { Announced } from '../time/transport/announce.js';
+import { type Announced, bookingWindow } from '../time/transport/announce.js';
 import { markAt } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { SUBJECT_HOST } from './host-touches.js';
@@ -53,6 +54,8 @@ export class HistoryMiss extends Error {
  * and the number that tells it apart.
  */
 interface GoneMark {
+  driveStart?: Announced['driveStart'];
+  playedAt?: Announced['playedAt'];
   at: number;
   time: number;
   seq: number;
@@ -227,11 +230,16 @@ function loadedExpired(transport: Transport, loaded: NonNullable<Pager['loaded']
   return Math.max(transport.now - loaded.now, transport.u - loaded.u) > ms;
 }
 
-function noteGone(pager: Pager, { score, slot, at, seq, order }: Announced, time: number): void {
+function noteGone(
+  pager: Pager,
+  { score, slot, at, seq, order, driveStart, playedAt }: Announced,
+  time: number,
+): void {
   const bySlot = score === undefined ? pager.markGaps.own : pager.markGaps.scored;
   const list = bySlot.get(slot);
-  if (list === undefined) bySlot.set(slot, [{ at, time, seq, order }]);
-  else list.splice(lastIndex(list, at, true) + 1, 0, { at, time, seq, order });
+  const mark = { at, time, seq, order, driveStart, playedAt };
+  if (list === undefined) bySlot.set(slot, [mark]);
+  else list.splice(lastIndex(list, at, true) + 1, 0, mark);
 }
 
 /**
@@ -253,12 +261,13 @@ export function pageTransport(transport: Transport): void {
       stream: 'frame',
       at: f.at,
       seq: f.seq,
-      data: { u: f.u, k: f.k, end: f.end },
+      data: { u: f.u, k: f.k, end: f.end, ...(f.passed === true && { passed: true }) },
     });
   const pace = transport.pace;
   const timeOf = (a: Announced) => markAt(pace, a, transport.u);
   // Whether that is its time for good, not a guess by a clock set since, the one then being paged.
-  const timed = (a: Announced) => a.t !== undefined || pace === null || pace.holds(a.at);
+  const timed = (a: Announced) =>
+    a.t !== undefined || pace === null || pace.holds(a.placeAt ?? a.at);
   // One paged with a guess goes again once the clocks are back, now with its time.
   const isPaged = (a: Announced) => pager.marks.has(a) && (a.t !== undefined || !timed(a));
   const old = (a: Announced) => !(a.at > transport.u) && timeOf(a) < reach;
@@ -266,18 +275,16 @@ export function pageTransport(transport: Transport): void {
   const marked: Announced[] = [];
   const pruned: { a: Announced; time: number }[] = [];
   if (transport.announced.some((a) => old(a) && (frames.length > 0 || !isPaged(a)))) {
-    let late = 0;
-    for (const m of transport.members) {
-      if (m.bookers === null) continue;
-      for (const booker of m.bookers) if (booker.late > late) late = booker.late;
-    }
-    const bookFrom = transport.u - late;
+    const { from: bookFrom, through, before } = bookingWindow(transport);
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const firstSeq = first?.seq ?? transport.seq;
     const ends = endMarks(transport.announced, timeOf, firstSeq);
-    // `next` looks from a waiting voice's start, which can lie before memory's reach.
-    for (const m of transport.members)
-      if (m.anchored > 0) for (const v of m.cued) nextPicks(m, v, reach, firstSeq, timeOf, ends);
+    // Placement and span floor queries can still use marks from before memory's reach.
+    for (const m of transport.members) {
+      if (m.anchored === 0 && m.owners === null) continue;
+      const firstSample = sampleOf(m, first?.at ?? reach);
+      for (const v of m.cued) nextPicks(m, v, reach, firstSeq, firstSample, timeOf, ends);
+    }
     kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);
@@ -297,7 +304,7 @@ export function pageTransport(transport: Transport): void {
           seq: a.seq,
           data: { ...saved, tags: [...saved.tags] },
         });
-      if (ends.has(a) || a.at >= bookFrom) {
+      if (ends.has(a) || a.at >= bookFrom || a.at > through || a.order >= before) {
         marked.push(saved);
         kept.push(saved);
       } else {
@@ -441,7 +448,8 @@ function scopedHistoryFrom(
     if (snaps.size === 0) return -Infinity;
     for (const snap of snaps.values()) {
       const stepped = (lifeData(snap).data as PackedRecord).stepped;
-      if (stepped < host) since = Math.min(stepped, since ?? stepped);
+      if (stepped < host || (seq !== undefined && stepped === host))
+        since = Math.min(stepped, since ?? stepped);
     }
   }
   return since;

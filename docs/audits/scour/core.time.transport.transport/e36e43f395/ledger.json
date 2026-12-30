@@ -164,6 +164,66 @@
    "at": "2026-12-27T12:02:29.526Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.44522929999999994,
+   "minutes": 3.1855166666666666,
+   "at": "2026-12-29T05:50:40.457Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6092483,
+   "minutes": 3.9138333333333333,
+   "at": "2026-12-29T06:10:28.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5762097,
+   "minutes": 4.18585,
+   "at": "2026-12-29T06:14:58.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5333192,
+   "minutes": 3.4218333333333333,
+   "at": "2026-12-29T06:18:31.980Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.36964070000000004,
+   "minutes": 2.1359,
+   "at": "2026-12-29T06:20:53.577Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1627,10 +1687,235 @@
      14
     ]
    }
+  },
+  {
+   "id": "D63",
+   "claim": "A booking cancellation that seeks forward while a mix is being dropped leaves that mix's later bookers armed",
+   "where": "src/engine/time/transport/transport.ts:756 (unbook)",
+   "severity": "medium",
+   "scenario": "Put two bookers with outstanding future bookings on a mix on a taped transport. Drop it at mix time 100. Have the first booker's cancellation seek to 150, before the bookings are due. The mix stays dropped, but the seek generation changes. The nested seek skips the dropped mix and the outer drop breaks out before canceling the second booker. That booker's external work can still play after its mix is gone.",
+   "size": "function",
+   "cause": "seek generation aborts drop cleanup even when the mix stays detached",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Replaying a recorded jump adds the skipped interval to played time",
+   "where": "src/engine/time/transport/transport.ts:658 (syncChecked)",
+   "severity": "medium",
+   "scenario": "On a taped transport with seek set to 'jump' and a mix without maxDt, pause at mix time 100, save a paused frame, then seek to 300. The direct seek adds nothing to played. Seek back to the saved frame and sync to the recorded jump. Replay jumps straight to 300 while the pace is paused, but the sync adds 200 to the mix's played counter. A driver resolving output from the played difference sees 200 ms of playback that the clock skipped.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "played time is derived from net frame displacement across replayed jumps",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Sync accrues played time for a mix from before it joined the transport",
+   "where": "src/engine/time/transport/transport.ts:706 (played)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport to 100, join a second mix directly from the host, and sync to 200. Seek back to 0 and sync 50 ms forward with no recorded calls in that interval. The transport still answers false for has(secondMix), because it has yet to reach that mix's join. The played counter on that mix nevertheless grows by 50 ms.",
+   "fix": [
+    "src/engine/time/transport/joined.ts"
+   ],
+   "size": "function",
+   "cause": "elapsed time is credited from the physical member list without applying recorded join boundaries",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A nested sync from a booker clears the outer sync's wake suppression, so onWake can fire while the outer sync is still running",
+   "where": "src/engine/time/transport/transport.ts:667 (syncChecked)",
+   "severity": "medium",
+   "scenario": "A booker's take callback calls transport.sync once, guarded by a host boolean, and then cues a voice on a member. The nested sync clears the transport and member syncing flags when it returns. The cue can immediately deliver onWake while the outer sync is still in its booking stage, despite the documented rule that onWake never runs during sync.",
+   "size": "function",
+   "cause": "nested sync cleanup unconditionally clears the outer call's flags",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Reverse playback shifts past clock queries onto the wrong host timeline",
+   "where": "src/engine/time/transport/transport.ts:1260 (time, when)",
+   "severity": "medium",
+   "scenario": "On a taped transport with ample history and an attached mix, sync at host 0 and 100, set rate to -1, and sync at 150. The drive seeks to mix time 50 and reanchors the live pace with offset 100. Now time(25) reads pace position -75, and when(25) reports host 125. The retained forward run read mix time 25 at host 25. A past timestamp within the reverse run also goes through the offset of the latest landing instead of the drive's run.",
+   "size": "function",
+   "cause": "historical queries use the current seek offset during a drive",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Shrinking in-memory history leaves old announced marks visible",
+   "where": "src/engine/time/transport/transport.ts:1207 (historyMs setter)",
+   "severity": "low",
+   "scenario": "On a transport with history.ms 1000 and no store or mixes, sync at 0, announce a named-score mark there, and sync at 500. Set historyMs to 100. marks(0, 0) still lists the announcement even though reducing the length is documented to discard old history immediately. The announcement stays visible until another sync prunes it, and increasing the length again before that sync can keep it.",
+   "size": "function",
+   "cause": "the shortening path skips announcement expiry",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A paging error after a drive lands counts the same playback twice",
+   "where": "src/engine/time/transport/transport.ts:682 (cutShort)",
+   "severity": "medium",
+   "scenario": "Use the throwing voice-page store from the forward-seek recovery test in test/engine/history/paging-recovery.test.ts, and advance through the paging boundary with a forward-running drive over a recorded future. When the deferred page fails, the seek still commits its new mix time. driven has already added the elapsed mix time to each member's played before delivering the deferred error. The sync catch then sees a committed landing and cutShort adds that interval again. Drivers using the difference in played owe twice the elapsed output for that sync.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "committed error recovery counts movement already counted by the drive",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Shortening history while the transport is parked leaves member mixes' history resident instead of releasing it",
+   "where": "src/engine/time/transport/transport.ts:1218 (historyMs setter)",
+   "severity": "low",
+   "scenario": "With long history, run a mix through many finished voices, then stop syncing and set historyMs to 0 to release the old history. The setter sheds transport history but leaves the expired voices in each mix's gone list and does not prune its other member history. The retired voices and their data stay referenced for as long as the mix remains parked, despite the documented immediate release.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "the setter runs transport pruning without member pruning",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A sync inside a booker's take lets the older booking batch resume against a stale clock",
+   "where": "src/engine/time/transport/transport.ts:568 (validateSync)",
+   "severity": "medium",
+   "scenario": "A booker with 100 ms lookahead and zero late tolerance sees announced marks at host times 150 and 160 during sync(100). Its take for 150 calls sync(200) on the transport, with the booker's outside clock also advanced to 200. The nested scan skips the now-late mark at 160, but the outer scan resumes with its original time and still takes it as an upcoming mark. The nested sync needs to be refused before moving the clock, or the obsolete batch must stop.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "sync can reenter a booking pass without invalidating the original scan",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A transport paused from its first frame retains expired tape entries indefinitely",
+   "where": "src/engine/time/transport/transport.ts:1165 (shedHistory)",
+   "severity": "medium",
+   "scenario": "Use finite history with a tape and no store, set rate to zero before the first sync, then keep syncing and writing mix controls on successive frames while paused. Old numbered frames at that mix time age out by host time. The pruning lookup remains at now minus history.ms, before the first frame's mix time, so it never yields a stamp. The tape keeps growing with calls that precede every surviving seekable frame.",
+   "size": "function",
+   "cause": "tape pruning uses only the mix-time floor and ignores the oldest retained held frame",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "lines": 973,
- "reviewAt": "f888b4e5f26d3653568cda13343e016e53985507",
+ "reviewAt": "2f8645f2e15e313423ebdccdcafd9c2acb06853c",
  "fixMoves": [
   {
    "run": 8,
@@ -1652,6 +1937,13 @@
    "from": "f011a60b3a55faeb48ef8bede661bd8bd3c89512",
    "to": "df44de5ce2571a4ef59ea9d0be7289d7ec47f7c2",
    "changed": true
+  },
+  {
+   "run": 829,
+   "after": 14,
+   "from": "f888b4e5f26d3653568cda13343e016e53985507",
+   "to": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1661,6 +1953,23 @@
    "to": "f888b4e5f26d3653568cda13343e016e53985507",
    "kept": 0.603,
    "lost": 2
+  },
+  {
+   "after": 14,
+   "from": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+   "to": "2f8645f2e15e313423ebdccdcafd9c2acb06853c",
+   "kept": 0.927
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D51",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+   "to": "d02ef46619157d2d4f22bfba43f943d8bf338f16",
+   "changed": false
   }
  ]
 }

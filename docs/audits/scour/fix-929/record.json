@@ -1,0 +1,392 @@
+{
+ "run": 929,
+ "areas": [
+  {
+   "area": "apps.stress.scenarios.deck",
+   "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/done.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/done.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/done.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/script.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-detail.test.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "apps/stress/test/deck-oracle.test.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/scenario.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/script.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/build.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/deck/view.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] A second ending reuses a pending completion (scour) | fixed 50c2047cb",
+       "sha": "50c2047cb"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] The watcher accepts an early ending (scour) | fixed 50c2047cb",
+       "sha": "50c2047cb"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A boundary seek hides reuse of a resolved promise (scour) | fixed 50c2047cb",
+       "sha": "50c2047cb"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] A late ending escapes the grace check (scour) | fixed 50c2047cb",
+       "sha": "50c2047cb"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Replacing a live promise hides its early resolution (scour) | fixed 50c2047cb",
+       "sha": "50c2047cb"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] A backward seek carries overdue grace into a new pass (scour) | fixed 50c2047cb",
+       "sha": "50c2047cb"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Scrubbing before the target records false entrance samples (scour) | fixed 2c669cafd",
+       "sha": "2c669cafd"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] A delayed second press fires after the entrance ends (scour) | fixed 2c669cafd",
+       "sha": "2c669cafd"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] A failed replay suppresses the surviving comparison (scour) | fixed 26b51720e",
+       "sha": "26b51720e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] A nonfinite replay value masks a finite mismatch (scour) | fixed 26b51720e",
+       "sha": "26b51720e"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Closing a deck leaves its seek listener subscribed (scour) | fixed b8e04802c",
+       "sha": "b8e04802c"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] A seek that throws after landing leaves the old target active (scour) | fixed 4254eb6f2",
+       "sha": "4254eb6f2"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Start-mark validation accepts the wrong voice (scour) | fixed 423137dd7",
+       "sha": "423137dd7"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Cards overlap on a short canvas (scour) | fixed 6e9ebb6ab",
+       "sha": "6e9ebb6ab"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour929-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8907531181818181,
+     "minutes": 9.414077272727274
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.registry",
+   "ledgerCommit": "b9e31f4e7e3e942f4c886a4bc228420aba80ae4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/build.ts",
+        "apps/stress/src/scenarios/rig/scenario.ts",
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/rig/scenario.ts",
+        "apps/stress/src/scenarios/timeline/build.ts",
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/records.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenario.ts",
+        "apps/stress/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Timeline accepts unconstructible sizes, now capped at 20 and verified with a throwaway test (scour) | fixed d1a5d98a2",
+       "sha": "d1a5d98a2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Rig accepts unconstructible sizes, now capped at 20 and verified with a throwaway test (scour) | fixed 70f61a76a",
+       "sha": "70f61a76a"
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] Recorder byte accounting assumes UTF-8 (scour) | not a defect (input the types exclude). The recorder’s only production caller opens a file stream with the default UTF-8 encoding.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Idle accepts sizes it ignores (scour) | fixed ea37cce8e",
+       "sha": "ea37cce8e"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour929-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2545008909090909,
+     "minutes": 2.6897363636363636
+    }
+   ]
+  },
+  {
+   "area": "apps.stress.scenarios.timeline",
+   "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/script.ts",
+        "apps/stress/test/timeline.test.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/scenario.ts",
+        "apps/stress/test/timeline.test.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/stress/src/scenarios/timeline/view.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Failed reference setup skips mix teardown (scour) | fixed 6e0231e1a",
+       "sha": "6e0231e1a"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Playback corrections can branch history during a scrub (scour) | fixed 1e61ffead",
+       "sha": "1e61ffead"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] A debugger seek can count as a reversal (scour) | fixed d143d2f96",
+       "sha": "d143d2f96"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] A negative clip coordinate shifts unrelated bars (scour) | fixed e9b5a7bf6",
+       "sha": "e9b5a7bf6"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour929-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 18,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.2545008909090909,
+     "minutes": 2.6897363636363636
+    }
+   ]
+  }
+ ],
+ "commit": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T18:08:53.287Z"
+}

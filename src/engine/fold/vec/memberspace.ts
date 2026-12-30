@@ -1,12 +1,15 @@
+import { Loans } from '../../../nest.js';
 import { shared } from '../../../shared.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import {
   COAST,
   closed,
+  DRIFT,
   EASED,
   landsAfter,
   SPEED,
   velocityFor,
+  withinEnergy,
 } from '../../../values/motion/laws/closed.js';
 import type {
   ClosedIn,
@@ -84,13 +87,18 @@ export function spaceOfMembers(
     const i = form === 0 ? -1 : formed.indexOf(p);
     return i < 0 ? 0 : (form >>> i) & 1;
   };
-  const width = straight.reduce((n, p) => n + p.axes, 0);
+  const width = parts.reduce((n, p) => n + p.axes, 0);
   const distances = new Float64Array(width);
   const speeds = new Float64Array(width);
-  const xs = new Float64Array(widest);
-  const vs = new Float64Array(widest);
+  const straightDistances = new Float64Array(widest);
+  const straightSpeeds = new Float64Array(widest);
   const last = members[members.length - 1] as Member;
   const inner = parts.filter((p) => p.space !== null).map((p) => (p.space as Space).is);
+  const scratch = new Loans(() => ({
+    xs: new Float64Array(widest),
+    vs: new Float64Array(widest),
+    settling: { distance: 0, speed: 0, snapOnly: false },
+  }));
   const solve: ClosedIn = (
     law: Float64Array,
     ease: Curve | undefined,
@@ -105,72 +113,48 @@ export function spaceOfMembers(
     t: number,
     xo: Float64Array,
     vo: Float64Array,
-    _measure?: SettleMeasure,
+    asked?: SettleMeasure,
     form = 0,
   ): boolean => {
     const settle = -(law[1] as number);
     const speedCoast = law[0] === COAST && law[3] === SPEED;
-    const measure: SettleMeasure | undefined =
-      settle > 0 && !speedCoast ? { distance: 0, speed: 0 } : undefined;
-    let straightStill = true;
-    let innerStill = true;
-    for (const p of parts) {
-      const o = p.at;
-      if (p.space === null) {
-        const landed = closed(
-          law,
-          ease,
-          p.axes,
-          at,
-          ms,
-          x0,
-          x + o,
-          v0,
-          v + o,
-          to,
-          g + o,
-          t,
-          xs,
-          vs,
-          undefined,
-          0,
-          false,
-          measure,
-        );
-        straightStill &&= landed;
-      } else {
-        const landed = p.space.closed(
-          law,
-          ease,
-          at,
-          ms,
-          x0,
-          x + o,
-          v0,
-          v + o,
-          to,
-          g + o,
-          t,
-          xs,
-          vs,
-          measure,
-          formOf(p, form),
-        );
-        innerStill &&= landed;
-      }
-      for (let i = 0; i < p.axes; i++) {
-        xo[o + i] = xs[i] as number;
-        vo[o + i] = vs[i] as number;
-      }
+    const { xs, vs, settling } = scratch.take();
+    const own =
+      asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast ? settling : undefined;
+    if (own !== undefined) {
+      own.distance = own.speed = 0;
+      own.snapOnly = settle <= 0;
     }
-    if (measure !== undefined) {
-      if (!straightStill || !innerStill || measure.distance > settle || measure.speed > settle)
-        return false;
-      for (const p of parts)
-        if (p.space !== null) {
-          const o = p.at;
-          const own = formOf(p, form);
-          p.space.closed(
+    const measure = asked ?? own;
+    try {
+      let straightStill = true;
+      let innerStill = true;
+      for (const p of parts) {
+        const o = p.at;
+        if (p.space === null) {
+          const landed = closed(
+            law,
+            ease,
+            p.axes,
+            at,
+            ms,
+            x0,
+            x + o,
+            v0,
+            v + o,
+            to,
+            g + o,
+            t,
+            xs,
+            vs,
+            undefined,
+            0,
+            false,
+            measure,
+          );
+          straightStill &&= landed;
+        } else {
+          const landed = p.space.closed(
             law,
             ease,
             at,
@@ -184,22 +168,66 @@ export function spaceOfMembers(
             t,
             xs,
             vs,
-            undefined,
-            own,
+            measure,
+            formOf(p, form),
           );
-          for (let i = 0; i < p.axes; i++) {
-            xo[o + i] = xs[i] as number;
-            vo[o + i] = vs[i] as number;
+          innerStill &&= landed;
+        }
+        for (let i = 0; i < p.axes; i++) {
+          xo[o + i] = xs[i] as number;
+          vo[o + i] = vs[i] as number;
+        }
+      }
+      if (asked?.permanent)
+        return (
+          straightStill &&
+          innerStill &&
+          (settle <= 0 || withinEnergy(law, asked.distance, asked.speed))
+        );
+      if (measure !== undefined) {
+        if (
+          !straightStill ||
+          !innerStill ||
+          (settle > 0 && (measure.distance > settle || measure.speed > settle))
+        )
+          return false;
+        for (const p of parts)
+          if (p.space !== null) {
+            const o = p.at;
+            const own = formOf(p, form);
+            p.space.closed(
+              law,
+              ease,
+              at,
+              ms,
+              x0,
+              x + o,
+              v0,
+              v + o,
+              to,
+              g + o,
+              t,
+              xs,
+              vs,
+              undefined,
+              own,
+            );
+            for (let i = 0; i < p.axes; i++) {
+              xo[o + i] = xs[i] as number;
+              vo[o + i] = vs[i] as number;
+            }
           }
-        }
+      }
+      if (straightStill && law[0] !== EASED)
+        for (const p of straight)
+          for (let i = p.at; i < p.at + p.axes; i++) {
+            xo[i] = to[g + i] as number;
+            vo[i] = 0;
+          }
+      return straightStill && innerStill;
+    } finally {
+      scratch.give();
     }
-    if (straightStill && law[0] !== EASED)
-      for (const p of straight)
-        for (let i = p.at; i < p.at + p.axes; i++) {
-          xo[i] = to[g + i] as number;
-          vo[i] = 0;
-        }
-    return straightStill && innerStill;
   };
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
     let out = 0;
@@ -227,9 +255,10 @@ export function spaceOfMembers(
   };
   // A stretch lands once every part has, so it can land no sooner than its slowest part.
   const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {
-    const joint = (law[1] as number) < 0 && width > 0;
     let most = 0;
     let axis = 0;
+    const length = (law[1] as number) < 0;
+    const spring = law[0] !== COAST && law[0] !== DRIFT;
     for (const p of parts) {
       const o = p.at;
       if (p.space !== null) {
@@ -237,22 +266,30 @@ export function spaceOfMembers(
           most,
           (p.space.landsAfter as LandsAfterIn)(law, x, xi + o, v, vi + o, to, ti + o),
         );
+        if (spring)
+          axis +=
+            p.space.landingCoordinates?.(
+              x,
+              xi + o,
+              v,
+              vi + o,
+              to,
+              ti + o,
+              distances,
+              speeds,
+              axis,
+            ) ?? 0;
         continue;
       }
       for (let i = 0; i < p.axes; i++) {
-        const distance = (x[xi + o + i] as number) - (to[ti + o + i] as number);
-        const speed = v[vi + o + i] as number;
-        if (joint) {
-          distances[axis] = distance;
-          speeds[axis++] = speed;
-        } else {
-          xs[i] = distance;
-          vs[i] = speed;
-        }
+        distances[axis] = straightDistances[i] =
+          (x[xi + o + i] as number) - (to[ti + o + i] as number);
+        speeds[axis++] = straightSpeeds[i] = v[vi + o + i] as number;
       }
-      if (!joint) most = Math.max(most, landsAfter(law, p.axes, xs, vs));
+      if (!length)
+        most = Math.max(most, landsAfter(law, p.axes, straightDistances, straightSpeeds));
     }
-    return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
+    return axis === 0 ? most : Math.max(most, landsAfter(law, axis, distances, speeds));
   };
   const release: ReleaseVelocity = (law, values, velocities) => {
     const settle = law[1] as number;

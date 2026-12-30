@@ -109,6 +109,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D89"
    }
   },
   {
@@ -167,6 +171,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D90"
    }
   },
   {
@@ -218,6 +226,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D91"
    }
   },
   {
@@ -281,6 +293,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D92"
    }
   },
   {
@@ -332,6 +348,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D93"
    }
   },
   {
@@ -382,6 +402,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D94"
    }
   },
   {
@@ -432,6 +456,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D95"
    }
   },
   {
@@ -482,6 +510,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D96"
    }
   },
   {
@@ -534,6 +566,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D97"
    }
   },
   {
@@ -573,6 +609,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D98"
    }
   },
   {
@@ -611,6 +651,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D99"
    }
   },
   {
@@ -639,6 +683,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D100"
    }
   },
   {
@@ -674,6 +722,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D101"
    }
   },
   {
@@ -1103,6 +1155,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D102"
    }
   },
   {
@@ -1127,7 +1183,211 @@
    },
    "fix": [
     "site/src/live/guides/scrubbing.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.live.guides.physics",
+    "id": "D103"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The frame comparison runs three independent playback clocks",
+   "where": "site/src/live/guides/frame-loop-grid.ts:55 (demo setup)",
+   "severity": "medium",
+   "scenario": "Start the comparison or resume after pausing at rate zero. The raw and grid lanes sync on the first display frame, while the capped lane can wait for the ticker's next slot and establish its rebased host time there. The sweeps can therefore compare different elapsed times as well as different sampling policies. The repository requires multiple mixes in a demo to share a transport.",
+   "size": "design",
+   "cause": "independent transports for the comparison lanes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.frame-loop-grid",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The pose-rate readout can stay above zero indefinitely at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:122 (count)",
+   "severity": "medium",
+   "scenario": "Let all three lanes run, then move Rate to zero and leave the page focused. Once all mixes are inert, the demo loop stops calling count, so the readout can keep showing the last nonzero counts even after a full second with no pose changes.",
+   "size": "function",
+   "cause": "wall-time expiry only runs on playback frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.frame-loop-grid",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The pose counter samples during sync and can misreport the poses the guide actually draws.",
+   "where": "site/src/live/guides/frame-loop-grid.ts:116 (count)",
+   "severity": "low",
+   "scenario": "Pause the demo and seek a lane in the panel. The loop calls paint, which draws the sought pose without updating the counter's last-drawn baseline. That pose never enters the readout when drawn, and the next sync can credit a pose change that already appeared during the seek. CLAUDE.md also requires probes to live on the drawing side of the frame boundary.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/demo.ts",
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "design",
+   "cause": "separate sampling path bypasses paint-only frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D38",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "site.src.live.guides.frame-loop-grid",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The frame-loop comparison changes its two clocks at different timestamps, so the compared lanes can drift apart",
+   "where": "site/src/live/guides/frame-loop-grid.ts:58 (demo setup and rate input)",
+   "severity": "medium",
+   "scenario": "move the rate slider between capped ticks → the raw and gridded lanes apply the new rate from the last display frame, while the capped lane applies it from its older sync timestamp. That changes the phase offset even after both clocks are running at the same rate. The lanes should share elapsed mix time, as required by CLAUDE.md, and differ in when they display a pose.",
+   "fix": [
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "design",
+   "cause": "separately advanced mix clocks",
+   "confidence": "sure",
+   "recurs": "D36",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D74",
+    "sightings": [
+     4,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The capped lane still does drawing work at the display frame rate instead of at its capped rate",
+   "where": "site/src/live/guides/frame-loop-grid.ts:117 (count and paint)",
+   "severity": "medium",
+   "scenario": "run the comparison at rate 1 on a 60 Hz screen → the ticker skips most capped syncs, but the outer frame still probes the capped bar in count, probes it again in paint and assigns its CSS position on every display frame. The guide describes the cap as a way to skip this work between capped updates.",
+   "fix": [
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "function",
+   "cause": "rendering independent of ticker callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D75",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The grid readout can credit a seek as a playback pose at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:117 (count)",
+   "severity": "low",
+   "scenario": "Stop the raw lane at rate 0, seek its transport back to a different pose in the panel, and let the panel resume at a time where the recorded rate is still 0. The seek paint shows the new pose without updating the last sampled x. When the next sync runs at the same mix time, count credits that already-drawn pose as a new playback pose for a second, even though the lane stayed still throughout playback.",
+   "size": "function",
+   "cause": "seek paints leave the playback comparison baseline stale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D77",
+    "sightings": [
+     5,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Once the two clocks' rates have split, the rate slider cannot apply its displayed rate to both of them",
+   "where": "site/src/live/guides/frame-loop-grid.ts:111 (rate input handler)",
+   "severity": "low",
+   "scenario": "Run both clocks at rate 1, set the slider to 0, then use the panel to seek just the capped mix to before the rate change. Raw and grid stay at 0 and the capped mix restores rate 1. The slider shows 0. Clicking its zero end or pressing Home on it leaves the input value unchanged and fires no input event, so the capped lane keeps its separate rate. Applying 0 to both requires moving through another rate first.",
+   "size": "function",
+   "cause": "a single range thumb represents only the first clock's rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D82",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Focus settling bypasses the capped lane's frame cap",
+   "where": "site/src/live/guides/frame-loop-grid.ts:153 (demo frame setup)",
+   "severity": "low",
+   "scenario": "Return focus to the page while the capped bar is away from the start. The common loop raises the capped mix's gain before each display frame. Gain affects the next probe immediately, so the capped bar draws new positions on frames its 12 Hz ticker skipped. The readout correctly counts those positions and can show the capped lane running at the display refresh rate during the gain ramp.",
+   "size": "function",
+   "cause": "capped rendering probes gain changes on every display frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D88",
+    "sightings": [
+     9
+    ]
+   }
   }
  ],
  "carried": {

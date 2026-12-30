@@ -78,7 +78,17 @@ export interface MarkLabel {
 }
 
 /** What stands between two names in one label. */
-const JOIN = ' · ';
+export const JOIN = ' · ';
+export const ELLIPSIS = '…';
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+export function labelPrefixes(text: string): string[] {
+  return Array.from(segmenter.segment(text), ({ index, segment }) =>
+    text.slice(0, index + segment.length),
+  );
+}
+
+export const markKey = (m: ScoreMark): string => JSON.stringify([m.label, m.at]);
 
 /**
  * Labels for `marks` in one row, inside `room`: each `gap` from its mark on `side`, or on the other
@@ -93,12 +103,35 @@ export function markLabels(
   widthOf = estimatedWidth,
 ): MarkLabel[] {
   const place = (of: readonly ScoreMark[]): MarkLabel => {
-    let text = of.map((m) => m.label).join(JOIN);
-    let w = of.reduce((sum, m) => sum + widthOf(m.label), (of.length - 1) * estimatedWidth(JOIN));
+    const names = of.map((m) => m.label);
+    let text = names.join(JOIN);
+    let w = names.reduce((sum, name) => sum + widthOf(name), (of.length - 1) * widthOf(JOIN));
     const most = room.to - room.from;
     if (w > most) {
-      text = `${text.slice(0, Math.max(0, Math.floor((text.length * most) / w) - 1))}…`;
-      w = most;
+      const ellipsis = widthOf(ELLIPSIS);
+      text = ellipsis <= most ? ELLIPSIS : '';
+      w = text ? ellipsis : 0;
+      let prefix = '';
+      let used = 0;
+      for (const [i, name] of names.entries()) {
+        if (i > 0) {
+          prefix += JOIN;
+          used += widthOf(JOIN);
+          if (used + ellipsis <= most) {
+            text = prefix + ELLIPSIS;
+            w = used + ellipsis;
+          }
+        }
+        for (const part of labelPrefixes(name)) {
+          const width = used + widthOf(part) + ellipsis;
+          if (width <= most) {
+            text = prefix + part + ELLIPSIS;
+            w = width;
+          }
+        }
+        prefix += name;
+        used += widthOf(name);
+      }
     }
     const start = s.x((of.at(-1) as ScoreMark).at) + gap;
     const end = s.x((of[0] as ScoreMark).at) - gap;
@@ -114,14 +147,24 @@ export function markLabels(
     return { text, x: from, anchor: 'start', from, to: from + w };
   };
   const out: { of: ScoreMark[]; label: MarkLabel }[] = [];
-  for (const m of [...marks].sort((a, b) => a.at - b.at)) {
-    if (out.at(-1)?.of.some((o) => o.at === m.at && o.label === m.label)) continue;
-    let of = [m];
+  const unique = new Map(marks.map((m) => [markKey(m), m]));
+  const ordered = [...unique.values()].sort((a, b) => a.at - b.at);
+  const order = new Map(ordered.map((m, index) => [m, index]));
+  for (const m of ordered) {
+    const of = [m];
     let label = place(of);
     for (;;) {
-      const over = out.findIndex((o) => label.from < o.label.to && o.label.from < label.to);
-      if (over < 0) break;
-      of = [...out.splice(over).flatMap((o) => o.of), ...of];
+      let merged = false;
+      for (let i = out.length - 1; i >= 0; i--) {
+        const cluster = out[i];
+        if (cluster && label.from < cluster.label.to && cluster.label.from < label.to) {
+          of.push(...cluster.of);
+          out.splice(i, 1);
+          merged = true;
+        }
+      }
+      if (!merged) break;
+      of.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
       label = place(of);
     }
     out.push({ of, label });
@@ -149,8 +192,14 @@ export function clearTicks(
     .map((time) => ({ time, ...rulerLabel(time, s, widthOf) }))
     .filter(({ from, to }) => marks.every((m) => to <= m.from || from >= m.to));
   const last = labels.at(-1);
+  let right = -Infinity;
   return labels
-    .filter((label) => last?.anchor !== 'end' || label === last || label.to <= last.from)
+    .filter((label) => {
+      if (last?.anchor === 'end' && label !== last && label.to > last.from) return false;
+      if (label.from < right) return false;
+      right = label.to;
+      return true;
+    })
     .map(({ time }) => time);
 }
 
@@ -160,9 +209,9 @@ export const tickText = (t: number): string => `${t / 1000}s`;
 /** Where the clip's first pass begins: its start, after any lead. */
 export const bodyStart = (c: Clip): number => c.start + (c.lead ?? 0);
 
-/** A fade starts at the cue, which may precede the first visible part of the voice. */
+/** Where the first subject starts fading in. */
 export const fadeStart = (c: Clip): number =>
-  c.entry ?? Math.min(c.start, c.marks?.start ?? c.start);
+  c.fadeFrom ?? c.entry ?? Math.min(c.start, c.marks?.start ?? c.start);
 
 /** Where the clip's last pass ends. */
 export function passEnd(c: Clip): number {
@@ -193,21 +242,26 @@ export interface Extent {
   fadeFrom?: number;
   /** Where the fade out is over, when the bar stops elsewhere. */
   fadeTo?: number;
+  padded?: boolean;
   /** A fade out of the group around it, over at `at`, which multiplies the height of its own. */
-  under?: { at: number; fade: number };
+  under?: Clip['ownerFades'];
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
-export function headerExtent(h: Header, scale: Scale): Extent {
+export function headerExtent(h: Header, scale: Scale): Extent | undefined {
   const entry = h.entry ?? h.start;
   const start = Math.max(0, entry);
+  if (h.end < start) return undefined;
   return {
     start,
     end: Math.max(h.end, scale.t(scale.x(start) + 4)),
     fadeIn: h.fadeIn ?? 0,
     fadeOut: h.fadeOut ?? 0,
     fadePeak: h.fadePeak,
-    fadeFrom: Math.min(h.start, entry),
+    fadeFrom: h.fadeFrom ?? Math.min(h.start, entry),
+    fadeTo: h.fadeEnd ?? h.end,
+    under: h.ownerFades,
+    padded: true,
   };
 }
 
@@ -219,11 +273,12 @@ export function barOf(
   duration: number,
 ): { start: number; end: number } | undefined {
   if (row.pending) return undefined;
-  let bar: { start: number; end: number };
+  let bar: { start: number; end: number } | undefined;
   if ('pass' in row) {
     if (row.empty) return undefined;
     bar = { start: bodyStart(row), end: shownEnd(row) };
   } else bar = headerExtent(row, scale);
+  if (!bar) return undefined;
   const start = Math.max(0, bar.start);
   const end = Math.min(bar.end, duration);
   return end >= start && start < duration ? { start, end } : undefined;
@@ -236,7 +291,14 @@ const CURVE_STEPS = 8;
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
  *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view, as
  *  where it starts just as the view ends. */
-export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEnd: number): string {
+export function slopePolygon(
+  e: Extent | undefined,
+  s: Scale,
+  top: number,
+  h: number,
+  viewEnd: number,
+): string {
+  if (!e) return '';
   const lo = Math.max(0, e.start);
   const hi = Math.min(e.end, viewEnd);
   if (!(hi >= lo) || lo >= viewEnd) return '';
@@ -257,10 +319,10 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
       Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (to - t) / fadeOut : 1),
     );
   };
-  const under = e.under !== undefined && e.under.fade > 0 ? e.under : undefined;
-  const falls = under ? under.at - under.fade : Number.POSITIVE_INFINITY;
-  const level = (t: number) =>
-    under ? own(t) * Math.max(0, Math.min(1, (under.at - t) / under.fade)) : own(t);
+  const under = e.under ?? [];
+  const envelope = (fall: (typeof under)[number], t: number) =>
+    Math.max(0, Math.min(1, (fall.at - t) / fall.fade));
+  const level = (t: number) => under.reduce((y, fall) => y * envelope(fall, t), own(t));
   const overlap = from + fadeIn > to - fadeOut;
   const meet = (from * fadeOut + to * fadeIn) / (fadeIn + fadeOut);
   const turns = peak
@@ -268,20 +330,30 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     : overlap
       ? [lo, meet, hi]
       : [lo, from + fadeIn, to - fadeOut, hi];
-  if (under) turns.push(falls);
+  for (const fall of under) turns.push(fall.at - fall.fade, fall.at);
+  const padded = e.padded && to < hi;
+  if (padded) turns.push(to);
   const times = turns
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
     .sort((a, b) => a - b)
     .flatMap((t, i, all) => {
       const next = all[i + 1];
-      if (next === undefined || t < falls || next === t || own(t) === own(next)) return [t];
+      if (next === undefined || next === t) return [t];
+      let changing = Number(own(t) !== own(next));
+      for (const fall of under) {
+        if (envelope(fall, t) !== envelope(fall, next)) changing++;
+        if (changing > 1) break;
+      }
+      if (changing < 2) return [t];
       return Array.from({ length: CURVE_STEPS }, (_, k) => t + ((next - t) * k) / CURVE_STEPS);
     });
   const round = (n: number) => Math.round(n * 100) / 100;
   const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
+  // Keep a one-unit base on a widened header so the fade never erases its hit area.
+  const aboveBase = padded ? Math.max(0, h - 1) : h;
   const points = [
     fmt(lo, top + h),
-    ...times.map((t) => fmt(t, top + h * (1 - level(t)))),
+    ...times.map((t) => fmt(t, top + aboveBase * (1 - level(t)))),
     fmt(hi, top + h),
   ];
   return points.filter((x, i) => x !== points[i - 1]).join(' ');
@@ -292,7 +364,11 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
   if (c.empty) return '';
   const { cut, ends } = c;
   // A cut at the clip's own end is its own, but for a longer fade there, which is its group's.
-  const under = cut && (!ends || cut.at < ends.at || cut.fade > ends.fade) ? cut : undefined;
+  const under =
+    c.ownerFades ??
+    (cut && cut.fade > 0 && (!ends || cut.at < ends.at || cut.fade > ends.fade)
+      ? [cut]
+      : undefined);
   return slopePolygon(
     {
       start: bodyStart(c),
@@ -309,6 +385,48 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
     h,
     viewEnd,
   );
+}
+
+/** The vertical band occupied by a row's drawn bar. */
+const HEADER_BAR_HEIGHT = 8;
+export const barTop = (row: Clip | Header, laneTop: number, laneH: number) =>
+  'pass' in row ? laneTop + 4 : laneTop + (laneH - HEADER_BAR_HEIGHT) / 2;
+export const barHeight = (row: Clip | Header, laneH: number) =>
+  'pass' in row ? laneH - 12 : HEADER_BAR_HEIGHT;
+
+export function rowPolygon(
+  row: Clip | Header,
+  scale: Scale,
+  laneTop: number,
+  laneH: number,
+  duration: number,
+) {
+  const top = barTop(row, laneTop, laneH);
+  const h = barHeight(row, laneH);
+  if ('pass' in row) return clipPolygon(row, scale, top, h, duration);
+  return slopePolygon(headerExtent(row, scale), scale, top, h, duration);
+}
+
+/** Hit the same polygon as SVG, including its edges. */
+export function hitsBar(points: string, x: number, y: number): boolean {
+  if (!points) return false;
+  const vertices = points.split(' ').map((pair) => pair.split(',').map(Number));
+  let inside = false;
+  for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+    const [ax = 0, ay = 0] = vertices[j] ?? [];
+    const [bx = 0, by = 0] = vertices[i] ?? [];
+    const cross = (x - ax) * (by - ay) - (y - ay) * (bx - ax);
+    if (
+      Math.abs(cross) < 1e-8 &&
+      x >= Math.min(ax, bx) &&
+      x <= Math.max(ax, bx) &&
+      y >= Math.min(ay, by) &&
+      y <= Math.max(ay, by)
+    )
+      return true;
+    if (ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)) inside = !inside;
+  }
+  return inside;
 }
 
 /** Where one of the clip's passes ends and the next begins, inside the score up to `viewEnd`. */

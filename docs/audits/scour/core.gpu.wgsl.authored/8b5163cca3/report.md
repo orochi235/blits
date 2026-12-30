@@ -1,11 +1,11 @@
 # core.gpu.wgsl.authored: saturation
 
-Repeated blind reviews of the area `core.gpu.wgsl.authored` (5 files, 830 lines) at the frozen commit
+Repeated blind reviews of the area `core.gpu.wgsl.authored` (6 files, 830 lines) at the frozen commit
 `8b5163cca3`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.36, or 40 occasions have run.
-Stopped: the next pass is expected to find fewer than 1 new defect (0.98). The next defect should cost about $0.32. `skulkr scour report core.gpu.wgsl.authored` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.42, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.33. `skulkr ledger report core.gpu.wgsl.authored` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -20,11 +20,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   3 | codex  |        5 |   4 |        8 |   7 |   1 |       15.0 |    7.0 |    68.1% | $0.20 |    $0.07 |     2.0 |
 |   4 | codex  |        4 |   3 |       11 |  10 |   1 |       27.9 |   16.9 |    78.1% | $0.34 |    $0.08 |     2.6 |
 |   5 | codex  |        2 |   2 |       13 |  12 |   1 |       39.4 |   26.4 |    82.3% | $0.30 |    $0.09 |     2.4 |
-|   6 | codex  |        4 |   2 |       15 |  13 |   2 |       50.2 |   35.2 |    72.0% | $0.33 |    $0.10 |     2.6 |
-|   7 | codex  |        2 |   2 |       17 |  15 |   2 |       65.2 |   48.2 |    75.6% | $0.28 |    $0.11 |     2.2 |
-|   8 | codex  |        3 |   1 |       18 |  14 |   4 |       39.4 |   21.4 |    58.8% | $0.29 |    $0.12 |     2.3 |
-|   9 | codex  |        3 |   1 |       19 |  15 |   2 |       69.0 |   50.0 |    58.1% | $0.34 |    $0.13 |     2.8 |
-|  10 | codex  |        3 |   0 |       19 |  13 |   4 |       38.0 |   19.0 |    43.5% | $0.32 |    $0.15 |     2.9 |
+|   6 | codex  |        4 |   2 |       14 |  12 |   2 |       44.0 |   30.0 |    70.3% | $0.33 |    $0.11 |     2.6 |
+|   7 | codex  |        2 |   2 |       16 |  14 |   2 |       58.0 |   42.0 |    74.2% | $0.28 |    $0.11 |     2.2 |
+|   8 | codex  |        3 |   1 |       17 |  13 |   4 |       35.5 |   18.5 |    56.9% | $0.29 |    $0.12 |     2.3 |
+|   9 | codex  |        3 |   1 |       18 |  14 |   2 |       61.6 |   43.6 |    56.3% | $0.34 |    $0.14 |     2.8 |
+|  10 | codex  |        3 |   0 |       18 |  12 |   4 |       34.2 |   16.2 |    41.4% | $0.32 |    $0.15 |     2.9 |
+|  11 | codex  |        2 |   2 |       20 |  14 |   4 |       42.3 |   22.3 |    45.7% | $0.39 |    $0.16 |     2.9 |
+|  12 | codex  |        4 |   2 |       22 |  15 |   5 |       42.6 |   20.6 |    44.2% | $0.46 |    $0.16 |     3.8 |
+|  13 | codex  |        3 |   1 |       23 |  15 |   5 |       43.8 |   20.8 |    40.6% | $0.38 |    $0.17 |     2.9 |
+|  14 | codex  |        1 |   0 |       23 |  15 |   5 |       43.9 |   20.9 |    39.6% | $0.41 |    $0.19 |     3.1 |
+|  15 | codex  |        4 |   2 |       25 |  17 |   4 |       58.7 |   33.7 |    41.1% | $0.40 |    $0.19 |     3.8 |
 
 ## Estimates
 
@@ -33,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         7 |       11 |       16.1 |    5.1 |    27.1% |       – |
-| all sources | Chao2     |        16 |       37 |       10.0 |   27.6 |    38.4% |       – |
+| codex       | Chao2     |         5 |        7 |       15.0 |    8.0 |    34.2% |       – |
+| all sources | Chao2     |        24 |       51 |       15.0 |   41.9 |    36.2% |       – |
 
 ## Defects
 
@@ -94,9 +99,25 @@ Each source's column counts the occasions that found the defect.
 | D50 | Copying the subject loses its documented field names                                                                          | src/gpu/wgsl/authored.ts:225 (boundBody)            |     4 |     1 | medium   |
 | D51 | Critical springs lose early displacement when the goal is far from the release point                                          | src/gpu/wgsl/closed.ts:186 (sprung)                 |     5 |     2 | medium   |
 | D52 | A bounded glide can settle an unrelated axis before it reaches a hard edge                                                    | src/gpu/wgsl/closed.ts:104 (blits_closed_bound)     |     5 |     1 | medium   |
-| D53 | Integer lookup coordinates can select an adjacent table cell                                                                  | src/gpu/wgsl/authored.ts:241 (boundBody)            |     6 |     1 | low      |
+| D53 | Integer lookup coordinates can select an adjacent table cell                                                                  | src/gpu/wgsl/authored.ts:241 (boundBody)            |     6 |     2 | low      |
 | D54 | Distinct linear easing stops can distort a short continuous ramp on the GPU                                                   | src/gpu/wgsl/easing.ts:71 (blits_ease_points)       |     6 |     2 | low      |
 | D55 | A bounded glide loses early travel accuracy because the coast subtracts a rounded exponential from one                        | src/gpu/wgsl/closed.ts:110 (blits_closed_bound)     |     7 |     1 | low      |
 | D56 | A flat Bézier can invert to the wrong progress even when its input is exactly representable                                   | src/gpu/wgsl/easing.ts:37 (blits_bezier)            |     7 |     3 | low      |
 | D57 | Distinct shader patches can collide on a pipeline override ID when their helpers are combined                                 | src/gpu/wgsl/authored.ts:271 (scopedHelpers)        |     8 |     1 | medium   |
 | D58 | A coast can snap to its destination on the GPU at release while the CPU still shows its origin                                | src/gpu/wgsl/closed.ts:174 (solved)                 |     9 |     1 | medium   |
+| D59 | Length-settled drift can stay frozen on the GPU while it moves on the CPU                                                     | src/gpu/wgsl/closed.ts:211 (solved)                 |    11 |     5 | medium   |
+| D60 | Copying a subject loses access to fields with valid blits_ names                                                              | src/gpu/wgsl/members.ts:25 (memberOf)               |    11 |     3 | medium   |
+| D61 | Bézier inversion can erase early progress by solving from the far endpoint                                                    | src/gpu/wgsl/easing.ts:38 (blits_bezier)            |    12 |     1 | medium   |
+| D62 | A shader can read a subject field declared only by another patch                                                              | src/gpu/wgsl/authored.ts:201 (boundMembers)         |    12 |     1 | medium   |
+| D63 | A rounded subject coordinate can make a table read the next cell                                                              | src/gpu/wgsl/authored.ts:269 (tableHelper)          |    13 |     1 | medium   |
+| D64 | A tween can lose its remaining travel before its Bézier finishes                                                              | src/gpu/wgsl/closed.ts:172 (easedLaw)               |    15 |     1 | low      |
+| D65 | A channel named binding_array is emitted as a reserved WGSL member                                                            | src/gpu/wgsl/members.ts:2 (memberOf)                |    15 |     1 | low      |
+| D66 | Staggered shaders with an infinite duration receive an invalid phase                                                          | src/gpu/wgsl/timing.ts:50 (blits_clock)             |     – |     0 | medium   |
+| D67 | A staggered subject can switch passes before its clock reaches the seam                                                       | src/gpu/wgsl/timing.ts:57 (blits_clock)             |     – |     0 | low      |
+| D68 | A delayed subject can start on the last key instead of the first                                                              | src/gpu/wgsl/timing.ts:55 (blits_clock)             |     – |     0 | medium   |
+| D69 | A staggered subject can show a frame before its delay expires                                                                 | src/gpu/wgsl/timing.ts:129 (blits_take)             |     – |     0 | low      |
+| D70 | A staggered subject can still show the previous pass at an exact loop seam                                                    | src/gpu/wgsl/timing.ts:60 (blits_clock)             |     – |     0 | medium   |
+| D71 | Large stagger offsets can erase the pass correction and leave the phase at zero                                               | src/gpu/wgsl/timing.ts:93 (blits_clock)             |     – |     0 | low      |
+| D72 | A frozen staggered subject reports clock hold time as its shader lag                                                          | src/gpu/wgsl/timing.ts:196 (blits_take)             |     – |     0 | medium   |
+| D73 | Rebasing a large stagger can give a shader the wrong lag even when that lag fits exactly                                      | src/gpu/wgsl/timing.ts:196 (blits_take)             |     – |     0 | low      |
+| D74 | A beginless staggered child can still contribute before its owner opens                                                       | src/gpu/wgsl/timing.ts:72 (blits_clock)             |     – |     0 | medium   |

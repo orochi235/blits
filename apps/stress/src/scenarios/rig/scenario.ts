@@ -38,7 +38,11 @@ const TOL = 1e-6;
 const POS_TOL = 1e-9;
 const MAX_FAILS = 10;
 
-export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
+export const MAX_RIG_SIZE = 20;
+
+export const rig: Make = ({ seed, size, lanes, frames = 3600, browser }) => {
+  if (!(size > 0 && size <= MAX_RIG_SIZE))
+    throw new RangeError(`rig size must be greater than 0 and at most ${MAX_RIG_SIZE}`);
   const chars = Math.max(1, Math.round(size * PER_SIZE));
   const n = chars * BONES;
   const rand = rng(seed);
@@ -205,7 +209,8 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   }
 
   function checkpoint(f: number): void {
-    const t = f * FRAME_MS;
+    // The panel can hold or rebase clip time. Headless playback checks the host clock too.
+    const t = browser ? m.now : f * FRAME_MS;
     checked++;
     for (const b of bones) {
       const want = wantPos(b, t);
@@ -248,6 +253,14 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     fresh = true;
   }
 
+  function reportOmitted(count: number, column: 'rot' | 'pos'): void {
+    if (count > MAX_FAILS)
+      found.push({
+        kind: 'fail',
+        what: `${count - MAX_FAILS} more ${column} readings are off their role's blend (one bone at one checkpoint per reading)`,
+      });
+  }
+
   /** Plays on through the last checkpoints, then sums up the findings past the cap. */
   function finish(): void {
     for (let k = 0; k < CHECKS; k++) {
@@ -256,16 +269,8 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       pulled();
       checkpoint(last);
     }
-    if (fails > MAX_FAILS)
-      found.push({
-        kind: 'fail',
-        what: `${fails - MAX_FAILS} more bones read a rot off their role's blend`,
-      });
-    if (posFails > MAX_FAILS)
-      found.push({
-        kind: 'fail',
-        what: `${posFails - MAX_FAILS} more bones read a pos off their role's blend`,
-      });
+    reportOmitted(fails, 'rot');
+    reportOmitted(posFails, 'pos');
   }
 
   const scenario: Scenario = {

@@ -127,16 +127,19 @@ describe('the panel over a gridded mix', () => {
   });
 
   it.each([
-    [{ grid: 0, canSetGrid: false }, true, /no grid/],
-    [{ grid: 100, canSetGrid: false }, true, /transport/],
+    [{ grid: 0, canSetGrid: false, gridFixed: 'no grid' }, true, /no grid/],
+    [{ grid: 100, canSetGrid: false, gridFixed: 'transport' }, true, /transport/],
     [{ grid: 100, canSetGrid: true }, false, /^$/],
     // An agent too old to say.
     [{ grid: 100 }, false, /^$/],
+    [{ grid: 100, state: 'held' }, true, /cannot tell/],
+    [{ grid: 100, state: 'elsewhere' }, true, /cannot tell/],
   ])('has its menu say why it is off: %o', (reading, off, why) => {
     const hold = { state: 'free', rate: 1, now: 0, reach: 0, ...reading } as const;
+    type ClockReading = Parameters<typeof GridSelect>[0]['hold'];
     const at = document.createElement('div');
     at.innerHTML = renderToStaticMarkup(
-      createElement(GridSelect, { hold, mix: true, send: () => {} }),
+      createElement(GridSelect, { hold: hold as ClockReading, mix: true, send: () => {} }),
     );
     const menu = at.querySelector('select') as HTMLSelectElement;
     expect(menu.disabled).toBe(off);
@@ -158,4 +161,38 @@ it('offers a grid close to a preset beside it, under a name of its own', () => {
     expect(new Set(grids.map(gridOption)).size).toBe(presets.length + 1);
   }
   expect(presets.map(gridOption)).toEqual(['no grid', '30/s', '24/s', '12/s', '8/s', '6/s']);
+});
+
+it('distinguishes a mix dropped with its own grid from a clock held elsewhere', () => {
+  const t = transport();
+  const picked = mix<unknown, Pose>(K, { transport: t, grid: 40, name: 'grid-dropped' });
+  disposers.push(() => picked.close());
+  const { a, last } = setup();
+  const info = last('mixes')?.mixes.find((m) => m.name === 'grid-dropped');
+  if (info === undefined) throw new Error('missing mix');
+  a.send({ kind: 'mix', id: info.id });
+  const entry = watched()
+    .entries()
+    .find((m) => m.id === info.id);
+  if (entry === undefined) throw new Error('missing watch entry');
+  const hold = entry.hold();
+  try {
+    a.send({ kind: 'grid', grid: 50 });
+    expect(last('hold')?.hold).toMatchObject({
+      canHold: true,
+      canSetGrid: false,
+      gridFixed: 'elsewhere',
+    });
+  } finally {
+    hold.free();
+  }
+  expect(picked.grid).toBe(40);
+  t.drop(picked);
+  a.send({ kind: 'hold', on: true });
+  expect(last('hold')?.hold).toMatchObject({
+    canHold: false,
+    canSetGrid: false,
+    gridFixed: 'dropped',
+    grid: 40,
+  });
 });

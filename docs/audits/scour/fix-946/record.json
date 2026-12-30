@@ -1,0 +1,381 @@
+{
+ "run": 946,
+ "areas": [
+  {
+   "area": "core.motion.key-bend",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/key-face.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/key-bend.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-bend.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Arrival heading with an incompatible base | scour | fixed `5731f0542`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Heading from an instantaneous paced jump | scour | fixed `5731f0542`",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Heading during a hold within a lerp segment | scour | fixed `6f54db5a7`. Accept a bounded search on standstill reads?",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Reversed heading at a stationary point | scour | fixed `e24835571`",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Outgoing heading at an early reversal | scour | fixed `e24835571`",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Missing tangent when pacing starts at the final stop | scour | fixed `ded51fd74`",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Replacement-axis jump counted as motion | scour | fixed `a25104805`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Facing samples outside a custom lerp’s domain | scour | fixed `0e93718f7`",
+       "sha": null
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Backward cubic heading during easing overshoot | scour | fixed `0e93718f7`",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Nullable position lerp throws during facing | scour | fixed `9fdcbe984`",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Repeated stops clip path extrapolation | scour | fixed `a6c9ba570`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Diving easing samples the wrong departure side | scour | fixed `b0cc4f1e7`",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Facing ignores the mix’s angle unit | scour | fixed `5c4ffe15a`",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Facing samples overwrite a borrowed position | scour | fixed `b77cf932e`",
+       "sha": null
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Delayed continuous ramp mistaken for a step | scour | fixed `57e4baee3`",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Antipodal quaternion drops incoming angular velocity | scour | fixed `57e4baee3`",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Long path retarget exceeds the argument limit | scour | fixed `5776acef6`. Verified with a throwaway 162,000-stop regression.",
+       "sha": null
+      }
+     ],
+     "commits": 26,
+     "branch": "scour946-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8860297291666667,
+     "minutes": 12.12990138888889
+    }
+   ]
+  },
+  {
+   "area": "core.motion.easing.easing",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "36f7b292dbb77fe81730963f44385f039c6353e9",
+     "defects": [
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/easing.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/remap.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/stretches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Backward velocity reads the wrong side of a function jump | scour | fixed `891c224d2`. Accept up to two extra callback reads when resolving the backward limit?",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Rounded cosine release mistaken for a hold | scour | fixed `a330193a8`. Accept one additional near-side callback read per function slope query?",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Slow release reports motion during a hold | scour | fixed `a330193a8`",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Out-of-pass stops hide a tween’s landing plateau | scour | fixed `1a4c8ca2a`",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Landing threshold extends beyond the tween duration | scour | fixed `1a4c8ca2a`",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Clamped owner clock reports child motion | scour | fixed `7182b21c5`. Accept an extra source read only for remaps that can clip at a window edge?",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Reversal time rounds to the departing side | scour | fixed `120fe0d3b`",
+       "sha": null
+      }
+     ],
+     "commits": 26,
+     "branch": "scour946-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 17,
+      "testFiles": {
+       "failed": 0,
+       "passed": 513,
+       "total": 513
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.36483577083333335,
+     "minutes": 4.994665277777778
+    }
+   ]
+  }
+ ],
+ "commit": "36f7b292dbb77fe81730963f44385f039c6353e9",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T20:36:00.948Z"
+}

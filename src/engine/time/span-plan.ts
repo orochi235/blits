@@ -11,6 +11,11 @@ import { clockOf } from './span-clock.js';
 import { staggersOf } from './span-staggers.js';
 import type { Fitting } from './spans.js';
 
+/** Lower ranks fit first, with cue order breaking ties. */
+export function rankBy(a: { rank?: number }, b: { rank?: number }): number {
+  return (a.rank ?? 0) - (b.rank ?? 0);
+}
+
 /**
  * Whether a span's clock went back over a child at span ms `local`: it holds one kept quiet that
  * ran back to its start, or that starts after `local`, which only a clock gone back leaves quiet,
@@ -141,26 +146,27 @@ export function lineUp<I, O>(
   kids: Voice<I, O>[];
   floors: (number | undefined)[];
   waiting: Voice<I, O>[];
-  seen: [Voice<I, O>, number][];
+  seen: [Voice<I, O>, number, number][];
 } {
   const live = (span.holding?.children ?? []).filter(
     (c) =>
       !spent(mix, c) &&
       (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
   );
-  const ranked = (a: Voice<I, O>, b: Voice<I, O>) => (a.spec.rank ?? 0) - (b.spec.rank ?? 0);
+  const ranked = (a: Voice<I, O>, b: Voice<I, O>) => rankBy(a.spec, b.spec);
   // In the order they started, which their ranks or floors can have set apart from their cues'.
   const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
   const floors: (number | undefined)[] = kids.map(() => undefined);
   const waiting: Voice<I, O>[] = [];
-  const seen: [Voice<I, O>, number][] = [];
+  const seen: [Voice<I, O>, number, number][] = [];
   const pending = live.filter((c) => !begun(c, by)).sort(ranked);
   const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
-    const t =
+    const answer =
       e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
-    seen.push([c, t ?? Number.NaN]);
+    const t = answer?.time;
+    seen.push([c, t ?? Number.NaN, answer?.floor ?? -Infinity]);
     if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
       waiting.push(c);
       continue;
@@ -181,7 +187,7 @@ export interface Planned<I, O> {
   kids: Voice<I, O>[];
   waiting: Voice<I, O>[];
   /** What each pending child's `earliest` answered, for a fit that moves them to say they have seen. */
-  seen: [Voice<I, O>, number][];
+  seen: [Voice<I, O>, number, number][];
   claim: SpanClaim;
   claims: Claim[];
   plan: FitPlan;

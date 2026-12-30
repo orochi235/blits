@@ -2,6 +2,7 @@ import type { Run } from '../../../values/motion/laws/stretch.js';
 import type { Cut } from '../../history/seek/cut.js';
 import type { Store } from '../../history/seek/store.js';
 import type { AheadRuns } from '../../history/then.js';
+import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 
 /**
@@ -15,7 +16,10 @@ export const reading = {
   roleCopies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   copies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   /** The mix whose probe or pull is reading, whose notes a follower keeps; null outside one. */
-  mix: null as { frame: number } | null,
+  mix: null as { frame: number; readDepth: number } | null,
+  /** The read depth of an isolated weight sample, which leaves no follower notes. */
+  quietMix: null as object | null,
+  quietDepth: 0,
   /**
    * The earliest voice time a read may still ask for; a patch keeping a history may drop what is
    * older. Infinity where the mix keeps none, so only what plays now is kept. It belongs to the read
@@ -28,6 +32,8 @@ export const reading = {
    * without looking into the record it was made on.
    */
   kept: 0,
+  /** The voice whose weight is being evaluated, for live follower marks. */
+  weight: null as Voice<unknown, unknown> | null,
   /**
    * How many retargets and pushes any motion patch has taken, so a mix can tell one came mid-frame.
    * One count for every mix: a change to a spring in one mix refills the lanes of all of them.
@@ -65,16 +71,26 @@ export const reading = {
  * how to put it back.
  */
 export function readLive(): () => void {
-  const { live, copies, ahead, aheadRuns, traceRuns, back, retimed } = reading;
+  const { live, copies, roleCopies, ahead, aheadRuns, traceRuns, back, retimed } = reading;
   reading.live = true;
   reading.copies = null;
+  reading.roleCopies = null;
   reading.ahead = null;
   reading.aheadRuns = null;
   reading.traceRuns = null;
   reading.back = null;
   reading.retimed = null;
   return () => {
-    Object.assign(reading, { live, copies, ahead, aheadRuns, traceRuns, back, retimed });
+    Object.assign(reading, {
+      live,
+      copies,
+      roleCopies,
+      ahead,
+      aheadRuns,
+      traceRuns,
+      back,
+      retimed,
+    });
   };
 }
 

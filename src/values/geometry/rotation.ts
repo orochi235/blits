@@ -9,6 +9,7 @@ import type { Channel } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
 import {
   closedSphere,
+  landingCoordinatesSphere,
   landsAfterSphere,
   placedSphere,
   releaseRatesSphere,
@@ -27,6 +28,7 @@ const SPHERE: Space = {
   releaseVelocity: releaseSphere,
   releaseRates: releaseRatesSphere,
   landsAfter: landsAfterSphere,
+  landingCoordinates: landingCoordinatesSphere,
 };
 
 /**

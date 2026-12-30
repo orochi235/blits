@@ -9,6 +9,8 @@ import type { Reads } from '../mix/signals/taps.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
+import { type PagedStagger, type StaggerKey, trackStaggers } from '../voice/stagger/ledger.js';
+import { Staggers } from '../voice/stagger/staggers.js';
 import type { MetRead, Voice } from '../voice/voice.js';
 import { restoreHostTouch, SUBJECT_HOST, unpackLogged } from './host-touches.js';
 import { watchLeavings } from './leave-expiry.js';
@@ -23,6 +25,7 @@ import {
   pagedLives,
   pageOrder,
 } from './page-records.js';
+import { clockOf } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -93,6 +96,28 @@ function unpageVoice(
       .filter((r) => r.stream === stream)
       .flatMap((r) => (stream === 'left' || stream === 'sent' ? pagedLives(r) : [r]))
       .filter((r) => keys.subject(r.subject, objectPage(r)) !== GONE);
+  const staggerRows = of('stagger');
+  if (staggerRows.length !== 0) {
+    const current = voice.staggers?.pack<StaggerKey>((subject) => {
+      const key = keys.key(subject);
+      return [key ?? null, keys.weak(key)];
+    });
+    const inMemory = new Set(current?.entries.map((e) => JSON.stringify(e)));
+    const entries = staggerRows
+      .flatMap((r) => r.data as PagedStagger[])
+      .filter(
+        (e) =>
+          !inMemory.has(JSON.stringify(e)) &&
+          keys.subject(e.key[0] ?? undefined, e.key[1]) !== GONE,
+      );
+    if (entries.length !== 0) {
+      entries.push(...(current?.entries ?? []));
+      voice.staggers = Staggers.unpack({ entries, sought: current?.sought }, ([key, weak]) =>
+        keys.subject(key ?? undefined, weak),
+      );
+      trackStaggers(mix, voice.id, voice.staggers);
+    }
+  }
   if (voice.log !== null)
     voice.log = before(
       of('controls')
@@ -203,7 +228,10 @@ function unpageVoice(
   }
   const motion = voice.motion;
   if (motion === undefined) return;
-  for (const r of of('released'))
+  // A detached copy of a mix has no owner, so the transport names the clock.
+  const clock = clockOf(mix.transport);
+  const released = of('released');
+  for (const r of released)
     motion.reclaim(
       keys.subject(r.subject),
       r.at,
@@ -211,9 +239,11 @@ function unpageVoice(
       lifeData(r).data as Run,
       mix.owner,
       voice.id,
+      clock,
     );
+  if (released.length !== 0 && motion.released.length !== 0) mix.releasedMotions.add(motion);
   for (const [key, list] of bySubject(of('stretch')))
-    motion.restretch(keys.subject(key), list.map(lifeData));
+    motion.restretch(keys.subject(key), list.map(lifeData), clock);
 }
 
 /**

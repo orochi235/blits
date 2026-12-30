@@ -10,19 +10,22 @@ export interface Finding {
 
 export interface Scenario {
   readonly name: string;
-  /** Simulated ms per frame. */
+  /** Nominal simulated ms per frame. */
   readonly frameMs: number;
   /** Numbers `read` writes. */
   readonly width: number;
-  /** Feeds frame `f`'s workload, then syncs the mix to `f * frameMs`. Frames arrive in order from 0. */
+  /** Feeds frame `f`'s workload, and syncs the mix on its own clock. Frames arrive in order from 0. */
   step(f: number): void;
   /** Reads every subject into `out`, `width` numbers. */
   read(out: Float64Array): void;
-  /** Checks a just-read frame outside the step and read measurements. */
+  /**
+   * Checks a just-read frame outside the step and read measurements. After step, read, and
+   * optional verify, runners must yield for queued promise handlers before stepping again.
+   */
   verify?(f: number): void;
   /** Counts worth recording each window: voices, subjects, anything the demo cares about. */
   stats(): Record<string, number>;
-  /** Runs after the frames have played; empty when all is right. */
+  /** The headless runner calls this after playback. The browser loops without calling it. */
   check(): Finding[] | Promise<Finding[]>;
   /** Draws the current state, scaled to the canvas. Only the page calls it. */
   draw?(ctx: CanvasRenderingContext2D, w: number, h: number): void;
@@ -33,7 +36,7 @@ export interface MakeOptions {
   seed: number;
   /** Scales the workload; each demo says what 1 unit means. */
   size: number;
-  /** `false` runs the general path, as `BLITS_LANES=off` does. */
+  /** `false` runs the general path. Use `--lanes off` in stress or `BLITS_LANES=off` in tests. */
   lanes?: boolean;
   /** Frames the run will play, for demos that spread checks across it. */
   frames?: number;
@@ -50,6 +53,7 @@ export interface Entry {
   /** Size and frames the page and a plain run use. */
   size: number;
   maxSize?: number;
+  fixedSize?: boolean;
   frames: number;
   /** Frames per aggregate record when `--window` isn't given; unset writes one record per frame. */
   window?: number;

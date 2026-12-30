@@ -25,8 +25,9 @@ export function createFrameStore<T>(): FrameStore<T> {
     set,
     update: (fn) => set(fn(value)),
     subscribe(fn) {
-      fns.add(fn);
-      return () => fns.delete(fn);
+      const refresh = () => fn();
+      fns.add(refresh);
+      return () => fns.delete(refresh);
     },
   };
 }

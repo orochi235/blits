@@ -40,6 +40,7 @@ const NO_STOPS: readonly ReadStop[] = [];
 export interface ReplayReads {
   frame: Set<Member>;
   late: Map<Member, number>;
+  waiting?: Set<Member>;
 }
 
 const live: Stage = {
@@ -478,6 +479,7 @@ export function replay(
         ) {
           // A jump or a rebase on the recorded run held the clock, any ramp with it, for a step
           // before the frame.
+          if (syncing) onto.skipPlayback(s.jump ? onto.now : Math.max(onto.now, now), s.at);
           onto.fix(s.at, stepped && !off && transport.drive === null ? from : at);
           now = s.at;
         }
@@ -501,7 +503,11 @@ export function replay(
         if (stop?.depth === tape.undoDepth()) {
           for (const m of transport.members)
             if (stop.reads.has(m.slot)) reads.frame.add(m);
-            else if (stop.calls.has(m.slot)) reads.frame.delete(m);
+            else if (stop.calls.has(m.slot)) {
+              reads.frame.delete(m);
+              reads.waiting ??= new Set();
+              reads.waiting.add(m);
+            }
           onto.pausedReplay = { seq, stops: stops.slice(1) };
           return last;
         }
@@ -509,6 +515,7 @@ export function replay(
       const beforeReplay = transport.replaying;
       const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), stamp: k, reads };
       transport.replaying = true;
+      if (onto.projecting) onto.projectedCall = above(onto.projectedCall);
       try {
         playing.within(call, () => tape.redo());
         if (call.failure !== undefined) throw call.failure.error;
@@ -516,6 +523,7 @@ export function replay(
           for (const m of transport.members)
             if (s.readSlots.includes(m.slot) && !reads.late.has(m)) reads.frame.add(m);
       } finally {
+        if (onto.projecting) onto.projectedCall = madeTo(tape);
         transport.replaying = beforeReplay;
       }
     }

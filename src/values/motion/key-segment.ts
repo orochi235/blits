@@ -146,6 +146,18 @@ export function authored(track: Track, base: unknown): number {
   return base === undefined ? 0 : track.all.length - track.tail.length - 1;
 }
 
+function lastPathPhase(track: Track, path: KeyPath, first: number): number {
+  return path.to.length === 1 ? first : (track.all[track.all.length - 1] as Point).at;
+}
+
+/** How much time the authored stops give whole-path pacing, where they use it. */
+export function authoredPathSpan(track: Track): number | undefined {
+  const path = track.path;
+  if (path === null || path.pace !== 'path') return undefined;
+  const first = (track.all[0] as Point).at;
+  return lastPathPhase(track, path, first) - first;
+}
+
 /**
  * Finds where one track is at a phase, into `seg`, as `segment` does, for a track traveling `path`:
  * under a `'path'` pace, by the length of the whole of it. A value and the heading `face` gives it
@@ -156,11 +168,12 @@ export function place(track: Track, path: KeyPath | null, phase: number, base: u
   const all = track.all;
   const n = path.to.length;
   const first = base === undefined ? (all[0] as Point).at : 0;
-  const last = n === 1 ? first : (all[all.length - 1] as Point).at;
+  const last = lastPathPhase(track, path, first);
   // Its ends are held as they were authored, whatever its easing gives there.
   if (phase <= first || phase >= last) {
     seg.k = phase >= last ? n - 1 : 0;
     seg.a = stopAt(track, base, seg.k);
+    seg.len = last - first;
     return AT;
   }
   const u = fraction(phase, first, last);

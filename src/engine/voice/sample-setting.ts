@@ -115,23 +115,33 @@ export class SampleSetting<S = unknown, H = unknown> implements Setting<S, H> {
  * The setting a blend's selector is called with. Its fields can also be copied with object spread.
  */
 export class SelectorSetting implements Setting {
-  readonly elapsed: number;
+  elapsed: number;
   /** Its own field, not a getter, so a copy spread from the setting has it. */
-  readonly dt: number;
+  dt: number;
   readonly pass = 0;
   readonly weight = 0;
   readonly state = undefined;
-  readonly host: unknown;
-  readonly send: Setting['send'];
-  readonly keep: Setting['keep'];
+  host: unknown;
+  send: Setting['send'];
+  keep: Setting['keep'];
 
   constructor(
-    readonly timestamp: number,
+    public timestamp: number,
     dt: number,
     from: Setting<unknown>,
+    keep = from.keep,
   ) {
     this.elapsed = timestamp;
     this.dt = dt;
+    this.host = from.host;
+    this.send = from.send;
+    this.keep = keep;
+  }
+
+  /** Refresh a solo share's cached adapter from the setting of the current read. */
+  refresh(from: Setting<unknown>): void {
+    this.timestamp = this.elapsed = from.timestamp;
+    this.dt = from.dt;
     this.host = from.host;
     this.send = from.send;
     this.keep = from.keep;

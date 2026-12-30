@@ -3,6 +3,7 @@ import {
   kindOf,
   lerpNumber,
   type NumberOptions,
+  rememberKind,
   times,
 } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
@@ -31,6 +32,7 @@ export const sameArithmetic = (channel: Channel<unknown>, original?: Arithmetic)
 export const extremes = shared<object, Extreme & { arithmetic?: Arithmetic }>('extreme@1');
 
 export function noteExtreme(channel: Channel<unknown>, rule: Extreme): void {
+  rememberKind(channel);
   extremes.set(channel, { ...rule, arithmetic: arithmeticOf(channel) });
 }
 
@@ -45,8 +47,9 @@ export function extremeOf(channel: Channel<unknown>): Extreme | undefined {
  * any.
  *
  * A weight fades a contribution toward that rest before the comparison, so a fading voice gives way
- * once another's value falls below its faded one. For a clip or reveal radius, a speed limit, any
- * value where the most restrictive voice should decide. `darken` is this resting at 1.
+ * once another's value falls below its faded one. No result exceeds the rest. For a radius or speed
+ * limit, set a finite top bound at least as large as the greatest value in those units, such as
+ * `min({ bounds: [0, 400] })` for a radius in pixels. `darken` rests at 1.
  *
  * @category channel
  */
@@ -86,8 +89,9 @@ export interface NormOptions extends NumberOptions {
  * 2 under `sum` and 1 under `max`, and √2 here at the default power of 2. One voice alone gives its
  * own value, and the result is smooth as one overtakes another, where `max` has a corner. A weight
  * scales a contribution toward 0 first. For overlapping lights, glows and intensities that should
- * build up a little but not pile up. Above about power 25, rounding can make the result depend on
- * cue order when loud voices cancel.
+ * build up a little but not pile up. Rounding can lose a quiet contribution when louder voices cancel,
+ * making the result depend on cue order. The quieter the contribution, the lower the power where
+ * this can happen, about 16 for a contribution a tenth as large.
  *
  * @category channel
  */

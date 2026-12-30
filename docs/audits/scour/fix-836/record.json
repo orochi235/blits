@@ -1,0 +1,407 @@
+{
+ "run": 836,
+ "areas": [
+  {
+   "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/track.ts",
+        "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Skipped labels block touch scrolling (scour) | fixed 3f1a06b94",
+       "sha": "3f1a06b94"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Collapsed strips clip channel strokes (scour) | fixed 4c6af8eb2",
+       "sha": "4c6af8eb2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Gradient thinning erases brief colors (scour) | fixed 72fcc1ede",
+       "sha": "72fcc1ede"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Unwritten samples darken color gradients (scour) | fixed a05f69e3b",
+       "sha": "a05f69e3b"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Score controls intercept browser shortcuts (scour) | fixed b574e1af2",
+       "sha": "b574e1af2"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Vertical swipes scrub collapsed lanes (scour) | fixed c54ac3239",
+       "sha": "c54ac3239"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour836-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.5038466285714285,
+     "minutes": 7.5941761904761895
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.FlowDiagram",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/crowded.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/crowded.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/foldOutlines.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/foldOutlines.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/types.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Crowded presets collide on voice names (scour) | fixed df86e0374",
+       "sha": "df86e0374"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Crowded presets lose announced marks (scour) | fixed df86e0374",
+       "sha": "df86e0374"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Releasing one pin resets held nodes (scour) | fixed 019618ac5",
+       "sha": "019618ac5"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Connection docs omit named ports (scour) | fixed 4c4d046ab",
+       "sha": "4c4d046ab"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Bounded outlines pin clamped endpoints (scour) | fixed bf1fc085c",
+       "sha": "bf1fc085c"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Bounded outlines lack converging cutoff lines (scour) | fixed 99dbfe6e1",
+       "sha": "99dbfe6e1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Timing edges drop parameter routing (scour) | fixed a05a410f0",
+       "sha": "a05a410f0"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Controls retains an absent selection (scour) | fixed 6f84a889f",
+       "sha": "6f84a889f"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour836-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6717955047619047,
+     "minutes": 10.125568253968256
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.ScoreLanes.index",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/gesture.ts",
+        "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+        "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+        "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Ended gestures retain pointer capture (scour) | fixed 69ed7e381",
+       "sha": "69ed7e381"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Blank lane space accepts link drops (scour) | fixed 4feb5ccaf",
+       "sha": "4feb5ccaf"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour836-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.1679488761904762,
+     "minutes": 2.531392063492064
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+   "ledgerCommit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/story-clip-edit.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] End links leave open clips running (scour) | fixed e7162c24e",
+       "sha": "e7162c24e"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Fitted clips extend past their span (scour) | fixed e7162c24e",
+       "sha": "e7162c24e"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Fitted members accept start links (scour) | fixed e7162c24e",
+       "sha": "e7162c24e"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Pass edits permanently shorten fades (scour) | fixed e7162c24e",
+       "sha": "e7162c24e"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Controls retains an out-of-range playhead (scour) | fixed ad6d67c9c",
+       "sha": "ad6d67c9c"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour836-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 81,
+       "total": 81
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.41987219047619045,
+     "minutes": 6.328480158730158
+    }
+   ]
+  }
+ ],
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-29T01:59:29.784Z"
+}

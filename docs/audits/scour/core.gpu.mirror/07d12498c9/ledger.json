@@ -309,6 +309,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D75"
    }
   },
   {
@@ -374,6 +378,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D76"
    }
   },
   {
@@ -645,6 +653,10 @@
      10,
      12
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D77"
    }
   },
   {
@@ -667,6 +679,10 @@
     "codex": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D78"
    }
   },
   {
@@ -690,6 +706,10 @@
     "codex": [
      12
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D79"
    }
   },
   {
@@ -761,10 +781,949 @@
      13
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A motion mirror can remain subscribed after GPU folding stops",
+   "where": "src/gpu/mirrors.ts:42 (Mirrors)",
+   "severity": "medium",
+   "scenario": "GPU-fold a motion on the mix's only channel, then cue a CPU-only patch on that channel and retire the motion while the CPU-only patch stays active. Dispatch returns with zero eligible channels before calling Mirrors.place, so the retired motion's mirror, rows, and watch remain indefinitely while the side stays open.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "mirror pruning depends on a successful placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D5",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D54"
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A mirror that throws during construction leaves an orphaned motion watch.",
+   "where": "src/gpu/mirrors.ts:81 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a subject for which a motion's initial-value callback throws. Mirror installs its watch before numbering runs the callback. The constructor throws before Mirrors.of stores the mirror, so clearing the collection or closing the GPU side cannot detach that watch. A caller retaining the motion patch also retains the failed mirror and its subject list.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts",
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "watch installed before fallible initialization",
+   "confidence": "sure",
+   "late": [
+    2,
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D8",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D11",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D55"
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Clearing mirrors retains their previous subject list and size.",
+   "where": "src/gpu/mirrors.ts:121 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "After folding a large registered population with a spring, replace the population with an empty list or a list used only by shader patches. clear detaches the mirrors but leaves their old subject list strongly referenced and their old length exposed. The list is only replaced by the next motion mirror, which these registrations never create.",
+   "size": "line",
+   "cause": "clear leaves the cached subject list and length intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.webgpu",
+     "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+     "id": "D11",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.gpu.timings",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D15",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D56"
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A failed incremental mirror upload drops the rows that a retry needs to re-upload",
+   "where": "src/gpu/mirrors.ts:117 (Mirrors.upload)",
+   "severity": "low",
+   "scenario": "After a successful motion fold, retarget a subject on a mix without history and let the device queue throw once on the incremental mirror write. The due change has already committed and `take()` has drained the dirty rows. The next channel read retries with the same buffer and unchanged layout, so it uploads no rows for the now-settled change and dispatches with the old run. A failed write should leave the rows pending or force a full mirror upload on retry.",
+   "fix": [
+    "src/gpu/submit.ts"
+   ],
+   "size": "line",
+   "cause": "dirty ranges drained before upload succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D18",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D57"
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The motion registry grows for the life of the GPU side while the subject list stays stable",
+   "where": "src/gpu/mirrors.ts:88 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a fixed object pool once and repeatedly cue fresh short-lived motion patches over it. After their voices and patches are collected, their WeakRef entries remain in the side's Set. The only sweep is in relist, so normal frame preparation with a fixed subject list accumulates an entry per patch indefinitely.",
+   "size": "function",
+   "cause": "weak reference entries are swept only on registration changes",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/mirrors.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D36",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D58"
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Closing after a failed shared motion fold can leave a motion watch attached",
+   "where": "src/gpu/mirrors.ts:94 (Mirrors.of), src/gpu/mirrors.ts:151 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "Cue the same bounded glide in two ordinary voices and schedule a push on a numbered subject. Make its bounds callback throw at release. The earlier mirror leaves the registry when the later one is built. During the placement callbacks the earlier mirror retakes the watch, then the release throws before the later mirror can take it back. Closing the GPU side detaches only the later mirror, leaving the externally retained patch listening to the earlier mirror and retaining its registered subjects.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "a placed mirror can own a watch after leaving the teardown registry",
+   "confidence": "sure",
+   "recurs": "D5",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D37",
+    "sightings": [
+     4,
+     5,
+     6,
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D59"
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A mirror constructor that fails can leave an unregistered subject cached on the patch",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register two subjects for a fresh spring whose from callback succeeds for the first subject and throws for the second. Numbering caches the first stretch before construction fails. Close the GPU side or unregister the subjects immediately after catching the error. The motion was never added to the registry consulted by relist, so the still-live patch retains the first subject and can reuse its stale initial stretch on a later registration.",
+   "size": "function",
+   "cause": "first-stretch cache ownership is registered after fallible initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D38",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D60"
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Removing a subject from one GPU mix evicts another mix's shared first stretch",
+   "where": "src/gpu/mirrors.ts:143 (Mirrors.relist)",
+   "severity": "medium",
+   "scenario": "Cue the same spring on two mixes using the same subject, with a from initializer that reads the subject's current position. Both GPU mixes fold without a CPU probe, so the spring still has only a cached first stretch. Change the position field and unregister the subject on the first mix. This deletes the spring's cached stretch globally and the second mix rebuilds it from the new position even though its registration and voice never changed. Its subject should retain the first stretch.",
+   "size": "design",
+   "cause": "registration cleanup ignores other sides using a shared motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D43",
+    "sightings": [
+     7
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D61"
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A motion initializer can attach a watch after the GPU side closes",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "A spring's from callback closes its GPU side when the first GPU fold meets a registered subject. Mirror construction calls the initializer before installing its watch and before Mirrors registers it. Close therefore misses the new mirror, and construction then attaches a listener to a patch the host may retain and reuse. The closed side should leave that patch unwatched.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "mirror published after callback-triggered teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.hosted",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D46",
+    "sightings": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.side",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Re-registering subjects makes an old fold count as a meeting for new or dropped subjects",
+   "where": "src/gpu/met.ts:60 (Met.clear)",
+   "severity": "medium",
+   "scenario": "Fold an all-subject spring for A, drop A, and register [A, B] before dispatching again. Met.clear removes A's drop and the hook tests both subjects against the current index while using the previous fold's voice mark. A and B both get an elapsed voice time for untimed changes before either has been met again. A should remain unheld until another fold or probe, and B has never been folded at all.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "voice marks have no subject membership from the fold they describe",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D58"
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A fully faded-out subject still has a motion clock from its old GPU fold",
+   "where": "src/gpu/met.ts:32 (Met constructor)",
+   "severity": "medium",
+   "scenario": "Fold a spring for A entirely on the GPU, then call the voice handle's fade with { subject: A, over: 0 }. The part operation clears any CPU record and releases A's motion state. A subsequent untimed spring read falls back to Met's old mark, which still reports A reached and returns a voice time. A parted subject should have no current voice time.",
+   "fix": [
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "the fallback checks the original reach answer but ignores completed subject fades",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D3",
+       "sightings": [
+        1,
+        4
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D59"
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A subject's positive weight can keep a motion change pending on the GPU.",
+   "where": "src/gpu/unread.ts:38 (unreadOf)",
+   "severity": "low",
+   "scenario": "Give an otherwise visible motion voice a per-subject weight signal yielding 1e-50 for a subject with a due change. The CPU's double-precision weight is positive and its probe commits the change. The GPU's stored signal read rounds to zero, so unreadOf prevents the mirror from committing. A later increase in the signal can reveal the different stretch history.",
+   "fix": [
+    "src/gpu/reads.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "motion commit uses the quantized shader weight instead of CPU sampling precision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D8",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D60"
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Seeking backward can retain GPU-only subject meetings and drops from the future.",
+   "where": "src/gpu/met.ts:33 (Met constructor unheld hook)",
+   "severity": "medium",
+   "scenario": "Cue a history-enabled motion voice, advance without folding, and later GPU-fold a registered subject without ever probing it on the CPU. Seek to a frame after cue but before that fold. The cue sequence still matches, so a motion read or untimed change can use the future fold as proof that the subject was already met. Conversely, a drop after a valid fold still suppresses that fold after seeking back before the drop.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "fold and drop tracking has no mix history position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D10",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D61"
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Motion changes can commit at a weight that the GPU rounds to zero",
+   "where": "src/gpu/unread.ts:38 (unreadOf)",
+   "severity": "low",
+   "scenario": "Play a GPU motion voice at weight 1e-46 and make an untimed retarget once it has started. The host-side check sees a positive weight and commits the change, but the table stores that weight as zero and the kernel skips the row. If the weight is raised later, the retarget has already advanced from the earlier frame instead of starting at the first visible read.",
+   "fix": [
+    "src/gpu/table.ts",
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "function",
+   "cause": "the unread check tests double-precision weights before the kernel's float conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D15",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A seek landing between two folds erases the earlier GPU meeting",
+   "where": "src/gpu/met.ts:64 (Met constructor seek listener)",
+   "severity": "medium",
+   "scenario": "In a mix with history, fold a named spring at frame A, fold it again at a later frame B, then seek back to A without ever probing that subject on the CPU. The listener deletes B's mark, which had overwritten A's. A spring change made before another GPU fold cannot recover the held clock through unheld, even though a CPU probe at A would already have met the subject.",
+   "size": "design",
+   "cause": "only the newest fold mark survives",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D17",
+       "sightings": [
+        4,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D63"
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A seek landing between two drops brings back a subject the earlier drop released",
+   "where": "src/gpu/met.ts:61 (Met constructor seek listener)",
+   "severity": "medium",
+   "scenario": "Fold a named spring and then call Mix.drop on its registered cell at two distinct frames without an intervening probe or GPU fold. Seek to the first drop's frame. The second drop overwrote the first marker, and seeking deletes it. The pre-drop fold is still marked, so an untimed motion read or change can get a held clock for the cell even though it had already been dropped at that frame.",
+   "size": "design",
+   "cause": "only the newest subject drop survives",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.answers",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D19",
+       "sightings": [
+        4,
+        6
+       ]
+      }
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D64"
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Paged histories retain a meeting in memory for every fold.",
+   "where": "src/gpu/met.ts:119 (Met.mark)",
+   "severity": "medium",
+   "scenario": "Keep a looping GPU voice registered with a paged history and draw each frame. Even after old frames have been paged out, every distinct fold sequence adds a Meeting to the live voice's array because `first()` always supplies 0 for a pager. Memory grows with run time for a fixed scene. Consecutive folds without a subject or cue change could be represented without a per-frame allocation.",
+   "fix": [
+    "src/gpu/met.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "append-only in-memory meeting log for paged history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D40",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D25",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D65"
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An existing CPU record misses later GPU samples when a channel falls back.",
+   "where": "src/gpu/met.ts:73 (Met.sample hook)",
+   "severity": "medium",
+   "scenario": "With lanes off, probe a shader voice at 20 ms while its first kernel compiles, then fold it on the GPU at 40 and 60 ms. At 80 ms cue a CPU-only patch on the same channel and fall back to `probe`. The existing CPU record bypasses the GPU sample hook, so a signal reading `s.dt / 100` gets 60 ms instead of the 20 ms since the last submitted fold. The handoff works only for a subject with no CPU record.",
+   "fix": [
+    "src/engine/voice/records/held.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "committed GPU timing is consulted only when creating a subject record",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D41",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D26",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D66"
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Closing the GPU side leaves meeting histories attached to live voices.",
+   "where": "src/gpu/met.ts:141 (Met.close)",
+   "severity": "low",
+   "scenario": "Fold a long-running spring under history, then close the GPU side or lose the device while the mix stays in use on the CPU. The mix keeps the closed side reachable through gpuOf, and the cued spring keeps the weak key in Met.marks alive. Its accumulated meeting array remains allocated after close, even though no consumer can query or prune it.",
+   "size": "line",
+   "cause": "teardown leaves the meeting WeakMap reachable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.answers",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D42",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.weight",
+      "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+      "id": "D30",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D67"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A paged GPU mix keeps every drop and refold of a registered subject in memory",
+   "where": "src/gpu/met.ts:90 (Met drop hook)",
+   "severity": "medium",
+   "scenario": "With a history store, keep a spring voice alive and a reusable subject registered. Drop that subject, fold it again, and repeat across frames as it is reused. The drop journal keeps an entry for each drop, and each drop splits the voice's paged meeting range so the meeting journal also keeps growing. Paging old frames out should let these records leave memory and restore them when needed.",
+   "fix": [
+    "src/gpu/answers.ts",
+    "src/gpu/reads.ts",
+    "src/engine/history/unpage.ts",
+    "src/gpu/met.ts"
+   ],
+   "size": "design",
+   "cause": "GPU meeting and drop journals never page out",
+   "confidence": "sure",
+   "recurs": "D8",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D25",
+    "sightings": [
+     1,
+     2,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D68"
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A same-frame refold can erase earlier paged GPU meetings",
+   "where": "src/gpu/met.ts:20 (keep)",
+   "severity": "medium",
+   "scenario": "With history and a store, fold a long-lived spring over several frames so its meetings coalesce. Drop a registered subject after the latest fold and force another fold in that same frame, for example by invalidating and re-registering the same list. The drop increments the epoch, so keep replaces the coalesced entry by sequence number and loses its earlier firstSeq. Seek to the previous folded frame. The spring's earlier meeting is now missing, so a read or untimed change can treat the subject as unprobed.",
+   "fix": [
+    "src/gpu/met.ts"
+   ],
+   "size": "function",
+   "cause": "same-sequence replacement discards a coalesced history interval",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.twins",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "id": "D31",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.answers",
+    "id": "D69"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Closed GPU sides retain the last frame's value-region owners and backing array.",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "low",
+   "scenario": "Fold a frame with voices and close the mix or lose the device while the mix remains reachable. GPU-side release clears mirrors and timing blocks, but Regions still holds the last frame's owners and packed values and keeps its peak-sized backing array. The retained mix's close closure still references the GPU side, so these allocations outlive teardown.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "value-region storage has no teardown path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Rebasing a long stagger against the undelayed clock loses motion time.",
+   "where": "src/gpu/run-row.ts:38 (putRun)",
+   "severity": "low",
+   "scenario": "Give a registered subject a delay of 2^27 ms and a 10 ms linear tween starting at its voice time 0. Jump the voice clock to 2^27 + 8 ms, forcing a full re-anchor. The packed release offset -2^27 - 8 rounds to -2^27 in f32. The runner also subtracts the 2^27 ms lag from the rebased clock of 0, making the tween's age zero although its CPU age is 8 ms.",
+   "fix": [
+    "src/gpu/anchors.ts",
+    "src/gpu/mirror.ts",
+    "src/gpu/runners/motion.ts"
+   ],
+   "size": "design",
+   "cause": "large delay and release offsets cancel after independent f32 rounding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D76",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D9",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A length-settled spring can snap to its goal on the release frame",
+   "where": "src/gpu/run-row.ts:78 (putRun)",
+   "severity": "low",
+   "scenario": "Cue a two-axis spring with from [1.00000003, 0], to [0, 0], zero initial velocity, settle 1 and settleBy 'length'. At release the CPU keeps the initial position because the distance exceeds 1. The negative law threshold bypasses clearOf, so the GPU gets a displacement of exactly [1, 0], computes a length of 1 and outputs the goal [0, 0] immediately.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "the length settle test loses the f64 boundary decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D20",
+     "sightings": [
+      9,
+      10,
+      12
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Rounding a hard-edge crossing can snap the other axis a frame early",
+   "where": "src/gpu/run-row.ts:61 (putRun)",
+   "severity": "low",
+   "scenario": "Take the two-axis hard-stop glide used by the GPU motion tests and set its release to `[0, 50]`, velocity to `[100, 0.05]`, upper bounds to `[9.516258467855266, 100]`, friction time to 1000 ms, and settle to 0.1. At 100 ms the CPU is still coasting on the first axis because the crossing is at 100.000003 ms. The packed crossing and the shader's elapsed seconds round to the same f32, so the shader applies the hard stop and snaps both axes. The second axis returns about 50.05 instead of 50.00476.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "hard-stop comparison loses the crossing-time residual",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D21",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Unregistering the last GPU subjects leaves the last fold's voice owners retained",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "medium",
+   "scenario": "Fold a GPU voice naming a list of object subjects, end and drop the voice, and unregister the subjects with `side.subjects([], fieldsOf)` before another fold. Keep the mix open. Regions still strongly references the departed voice and its packed values, so it can retain the named subject list. Empty registration bypasses frame placement, which would discard the old owners, and only closing the GPU side clears the cache.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "subject teardown bypasses packed-region eviction",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.timings",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D22",
+     "sightings": [
+      12
+     ]
+    }
+   }
   }
  ],
  "lines": 607,
- "reviewAt": "53a571c83ac75555904042493b62d19f4f12563c",
+ "reviewAt": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
  "fixMoves": [
   {
    "run": 162,
@@ -779,6 +1738,20 @@
    "from": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
    "to": "22aa61bfedb7a00460f042cec431a47da614374f",
    "changed": true
+  },
+  {
+   "run": 786,
+   "after": 13,
+   "from": "53a571c83ac75555904042493b62d19f4f12563c",
+   "to": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "changed": true
+  },
+  {
+   "run": 936,
+   "after": 13,
+   "from": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+   "to": "628e29671d6b7e793e3e0f82006041d3f67ef70a",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -790,6 +1763,15 @@
    "from": "22aa61bfedb7a00460f042cec431a47da614374f",
    "to": "6acdae03005b6e19d767f6c0f9e0397068a67881",
    "changed": false
+  },
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "to": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "changed": false
   }
  ],
  "drifts": [
@@ -798,6 +1780,14 @@
    "from": "6acdae03005b6e19d767f6c0f9e0397068a67881",
    "to": "53a571c83ac75555904042493b62d19f4f12563c",
    "kept": 0.932
+  },
+  {
+   "after": 13,
+   "from": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "to": "eb4aa207e6d5110a77e878cd0193a56cae09b215",
+   "kept": 0.971,
+   "gained": 3,
+   "lost": 3
   }
  ]
 }

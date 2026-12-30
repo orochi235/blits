@@ -6,7 +6,8 @@ import type { Channel, Setting } from '../../../src/types.js';
 import { multiply, screen } from '../../../src/values/color/blend-modes.js';
 import { color, ink, oklab, toHex } from '../../../src/values/color/color.js';
 import { overlay } from '../../../src/values/color/stack-rules.js';
-import { spring, tween } from '../../../src/values/motion/motion.js';
+import { affine } from '../../../src/values/geometry/affine.js';
+import { motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -178,5 +179,49 @@ it('gives what it contributes to a host that calls at itself, once cued', () => 
   m.sync(0);
   m.probe(a);
   expect(t.at(0, a, { elapsed: 250 } as Setting<void>).tint).toEqual(NONE);
+  m.close();
+});
+
+it('keeps the incoming tween velocity at the exact end when reading backward', () => {
+  const a = { id: 'a' };
+  const blue = oklab(0x0000ff);
+  const packed = (value: number[]) => [...ink().merge([0, 0, 0, 0, 0], value), 0];
+  const cases = [
+    { channel: ink(last()), from: RED, to: blue },
+    { channel: vec([ink(), sum()]), from: packed(RED), to: packed(blue) },
+    { channel: affine(), from: [1, 0, 0, 1, 0, 0], to: [0, 1, -1, 0, 10, 0] },
+  ];
+  for (const { channel, from, to } of cases) {
+    const m = mix<Part, Pose>(kit({ tint: channel }));
+    const t = tween<Part, Pose, number[]>('tint', { from, to, ms: 1000, ease: (u) => u });
+    m.cue({ patch: t });
+    m.sync(0);
+    m.probe(a);
+    const motion = motionOf<Part>(t);
+    const forward = motion?.read(a, 1000, false)?.velocity;
+    expect(Array.isArray(forward) && forward.every((axis) => axis === 0)).toBe(true);
+    const back = motion?.read(a, 1000, true);
+    expect(back?.value).toEqual(to);
+    const velocity = back?.velocity;
+    expect(Array.isArray(velocity) && velocity.some((axis) => Math.abs(axis) > 0.01)).toBe(true);
+    m.close();
+  }
+});
+
+it('covers signed compact samples inside packed ordered members', () => {
+  const channel = vec([sum(), color(overlay({ layers: 1 }))]);
+  const m = mix<Part, Pose>(kit({ tint: channel }));
+  const part = { id: 'a' };
+  const t = tween<typeof part, { tint: number[] }, number[]>('tint', {
+    from: Array(7).fill(0),
+    to: [0, ...RED, 0, 0],
+    ms: 1000,
+    ease: under,
+  });
+  m.cue({ patch: t });
+  m.sync(0);
+  m.probe(part);
+  expect(t.read(part, 250)?.value[4]).toBeCloseTo(-0.125);
+  expect(t.at(0, part, { elapsed: 250 } as Setting<void>).tint).toEqual(Array(7).fill(0));
   m.close();
 });

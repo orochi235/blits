@@ -11,7 +11,9 @@ export function crossfade(
   rise: number,
 ): void {
   const into = from + to;
-  const w = Math.min(1, (weights[into] as number) + rise);
+  const next = (weights[into] as number) + rise;
+  // Round off the accumulated error at the endpoint without skipping a fade tick.
+  const w = next >= 1 - 1e-12 ? 1 : next;
   let leaving = 0;
   for (let j = from; j < from + count; j++) if (j !== into) leaving += weights[j] as number;
   const scale = leaving > 0 ? (1 - w) / leaving : 0;

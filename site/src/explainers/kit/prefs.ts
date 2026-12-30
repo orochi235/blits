@@ -2,9 +2,27 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 /** Settings a viewer chooses once for every explainer: kept across visits, shared by every one mounted. */
 const kept = new Map<string, string | null>();
+const memoryOnly = new Map<string, string | null | undefined>();
 const listeners = new Set<() => void>();
 
 let listening = false;
+
+function storedPref(key: string): string | null | undefined {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return undefined;
+  }
+}
+
+function invalidate(key: string): void {
+  if (memoryOnly.has(key)) {
+    const stored = storedPref(key);
+    if (stored === undefined || stored === memoryOnly.get(key)) return;
+    memoryOnly.delete(key);
+  }
+  kept.delete(key);
+}
 
 /** Keep invalidating the browser cache even when no explainer is mounted. */
 function listenForStorage(): void {
@@ -15,8 +33,9 @@ function listenForStorage(): void {
     } catch {
       return;
     }
-    if (e.key === null) kept.clear();
-    else kept.delete(e.key);
+    if (e.key === null) {
+      for (const key of kept.keys()) invalidate(key);
+    } else invalidate(e.key);
     for (const fn of listeners) fn();
   });
   listening = true;
@@ -26,11 +45,7 @@ function listenForStorage(): void {
 export function readPref(key: string): string | null {
   listenForStorage();
   if (!kept.has(key)) {
-    try {
-      kept.set(key, localStorage.getItem(key));
-    } catch {
-      kept.set(key, null);
-    }
+    kept.set(key, storedPref(key) ?? null);
   }
   return kept.get(key) ?? null;
 }
@@ -41,7 +56,10 @@ export function writePref(key: string, value: string): void {
   kept.set(key, value);
   try {
     localStorage.setItem(key, value);
-  } catch {}
+    memoryOnly.delete(key);
+  } catch {
+    memoryOnly.set(key, storedPref(key));
+  }
   for (const fn of listeners) fn();
 }
 

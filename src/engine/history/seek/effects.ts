@@ -15,8 +15,19 @@ export class SeekEffects {
     if (cancel !== undefined) this.cancel.push(cancel);
   }
 
-  finish(succeeded: boolean): void {
-    for (const effect of succeeded ? this.commit : this.cancel) effect();
-    if (!succeeded) for (const restore of this.kept.values()) restore();
+  finish(): { error: unknown } | undefined {
+    let failure: { error: unknown } | undefined;
+    for (const effect of this.commit)
+      try {
+        effect();
+      } catch (error) {
+        failure ??= { error };
+      }
+    return failure;
+  }
+
+  rollback(): void {
+    for (const effect of this.cancel) effect();
+    for (const restore of this.kept.values()) restore();
   }
 }

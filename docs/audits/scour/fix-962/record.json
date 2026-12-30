@@ -1,0 +1,337 @@
+{
+ "run": 962,
+ "areas": [
+  {
+   "area": "core.fold.vec.members",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/rolefold.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/rolefold.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/first.ts",
+        "src/engine/fold/roles/rolefold.ts",
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts",
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/sphere.ts",
+        "src/values/motion/laws/spaces.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": true,
+       "files": [
+        "src/values/geometry/affine.ts",
+        "src/values/geometry/parts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Zero-weight axes change role interpolation | scour | fixed f26086667",
+       "sha": "f26086667"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Nested roles bypass custom vector interpolation | scour | fixed f26086667",
+       "sha": "f26086667"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Member-resolved roles bypass custom vector folds | scour | fixed f26086667",
+       "sha": "f26086667"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Role interpolation aliases a reusable output buffer | scour | fixed 4db6b2aa9",
+       "sha": "4db6b2aa9"
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Packed roles retain stale ordered-color interpolation | scour | not a defect (no longer applies). Ordered role travel consults the member’s current lerp on each use.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Nested easing reads overwrite packed tween samples | scour | fixed 272f660fb",
+       "sha": "272f660fb"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Packed spring axes snap before the stretch lands | scour | fixed c09d7f359",
+       "sha": "c09d7f359"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Rest-less packed arrays receive scalar operands | scour | fixed 83bc521bf",
+       "sha": "83bc521bf"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Joint spring landing estimates ignore member coordinates | scour | fixed 97048263e",
+       "sha": "97048263e"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Affine drift settles in matrix-entry coordinates | scour | fixed 3a128c2a0",
+       "sha": "3a128c2a0"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour962-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 509,
+       "total": 509
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9026055500000002,
+     "minutes": 13.021241666666668
+    }
+   ]
+  },
+  {
+   "area": "core.fold.channels",
+   "ledgerCommit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/channels.ts",
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts",
+        "src/engine/lanes/pull/gather.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts",
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "not a defect",
+       "line": "[D48] Stock compatibility ignores rest changes | scour | not a defect (no longer applies). Compatibility compares rest by value and checks `equals` and packed member rules.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] Spread copies lose declared widths | scour | not a defect (no longer applies). The stored width travels with object spread.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "not a defect",
+       "line": "[D51] Means lose their first mutable contribution | scour | not a defect (no longer applies). Mean accumulation and role staging both take ownership before another patch can overwrite the value.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "not a defect",
+       "line": "[D50] Vector means skip their copy hook | scour | not a defect (no longer applies). The stock vector shortcut requires an absent copy hook.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "[D53] Means copy the final accumulator twice | scour | not a defect (no longer applies). Mean accumulators are owned immediately and never registered for deferred copying.",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "not a defect",
+       "line": "[D52] Scalar lanes retain stale interpolation | scour | not a defect (no longer applies). Scalar lane gathering selects interpolation from the current callback.",
+       "sha": null
+      },
+      {
+       "id": "D55",
+       "verdict": "not a defect",
+       "line": "[D55] Negative-bounded maximums rest at zero | scour | not a defect (no longer applies). A finite negative lower bound provides both the rest and the fade target.",
+       "sha": null
+      },
+      {
+       "id": "D56",
+       "verdict": "not a defect",
+       "line": "[D56] Paused scrubs grow the step journal | scour | not a defect (no longer applies). Frame cuts expire scrub generations that no reachable frame or retained snapshot needs.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "not a defect",
+       "line": "[D49] Partial step failures grow the batch log | scour | not a defect (no longer applies). A stepping exception checkpoints completed ticks before propagating.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "not a defect",
+       "line": "[D54] Paging drops same-frame rebuilds | scour | not a defect (no longer applies). Paging includes distinct generations that start on the snapshot’s sequence.",
+       "sha": null
+      }
+     ],
+     "commits": 15,
+     "branch": "scour962-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 19,
+      "testFiles": {
+       "failed": 0,
+       "passed": 509,
+       "total": 509
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9026055500000002,
+     "minutes": 13.021241666666668
+    }
+   ]
+  }
+ ],
+ "commit": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T00:44:01.771Z"
+}

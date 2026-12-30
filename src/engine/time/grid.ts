@@ -37,23 +37,36 @@ export function checkGrid(grid: number): void {
  */
 export class GridLine {
   private marks: GridMark[];
+  private shedPauseSeq = -Infinity;
   /**
    * A setting the host made while recorded calls lay ahead, after a seek back: untaped, it stands
    * over the recorded ones from its time on, as a drive's rate does, until a seek drops it or the
    * tape runs out of calls and it is made for real.
    */
   private over: GridMark | null;
+  private edit: GridMark | null;
 
-  constructor(grid: number, marks?: GridMark[], over: GridMark | null = null) {
+  constructor(
+    grid: number,
+    marks?: GridMark[],
+    over: GridMark | null = null,
+    edit: GridMark | null = null,
+  ) {
     this.marks = marks ?? [
       { seq: Number.NEGATIVE_INFINITY, at: Number.NEGATIVE_INFINITY, grid, origin: 0 },
     ];
     this.over = over;
+    this.edit = edit;
   }
 
   /** The setting in force now: the host's over the tape's, else the latest one made. */
-  get current(): GridMark {
+  get hostCurrent(): GridMark {
     return this.over ?? this.made;
+  }
+
+  /** The latest effective setting, including a debugger’s edit. */
+  get current(): GridMark {
+    return this.edit ?? this.hostCurrent;
   }
 
   /** The latest setting made for real, whatever the host holds over it. */
@@ -63,7 +76,9 @@ export class GridLine {
 
   /** Whether any setting it still holds is on. */
   get on(): boolean {
-    return (this.over?.grid ?? 0) > 0 || this.marks.some((m) => m.grid > 0);
+    return (
+      (this.edit?.grid ?? 0) > 0 || (this.over?.grid ?? 0) > 0 || this.marks.some((m) => m.grid > 0)
+    );
   }
 
   /** The setting the host made over the tape's, if any. */
@@ -72,9 +87,9 @@ export class GridLine {
   }
 
   /** Sets `grid` from mix time `at` over the tape's settings, without one of its own. */
-  hold(grid: number, at: number, seq: number, origin: number, debuggerWrite: boolean): void {
+  hold(grid: number, at: number, seq: number, origin: number): void {
     revision++;
-    this.over = { seq, at, grid, origin, debuggerWrite };
+    this.over = { seq, at, grid, origin };
   }
 
   /** Takes back the setting made over the tape's, answering it. */
@@ -89,9 +104,41 @@ export class GridLine {
 
   /** The setting in force at mix time `t`; the latest one for NaN, before the first sync. */
   at(t: number): GridMark {
+    return this.debugAt(t) ?? this.hostAt(t);
+  }
+
+  debugAt(t: number): GridMark | null {
+    const edit = this.edit;
+    return edit !== null && (Number.isNaN(t) || t >= edit.at) ? edit : null;
+  }
+
+  debug(grid: number, at: number, seq: number, origin: number): void {
+    revision++;
+    this.edit = { seq, at: Number.isNaN(at) ? -Infinity : at, grid, origin, debuggerWrite: true };
+  }
+
+  clearDebug(): boolean {
+    if (this.edit === null) return false;
+    revision++;
+    this.edit = null;
+    return true;
+  }
+
+  hostAt(t: number): GridMark {
     const over = this.over;
     if (over !== null && (Number.isNaN(t) || t >= over.at)) return over;
     return this.recordedAt(t);
+  }
+
+  /** A retained host grid that conflicts with a member’s grid after `t`, if one exists. */
+  conflictAfter(t: number, grid: number): number | undefined {
+    const over = this.over;
+    if (over !== null && over.at > t && over.grid > 0 && over.grid !== grid) return over.grid;
+    for (let i = this.marks.length - 1; i >= 0; i--) {
+      const mark = this.marks[i] as GridMark;
+      if (!(mark.at > t)) break;
+      if (mark.grid > 0 && mark.grid !== grid) return mark.grid;
+    }
   }
 
   /** The setting recorded at mix time `t`, beneath any held setting. */
@@ -112,7 +159,6 @@ export class GridLine {
     at: number,
     seq: number,
     origin = Number.isNaN(at) ? 0 : at,
-    debuggerWrite = false,
     cuts = false,
   ): void {
     revision++;
@@ -126,7 +172,6 @@ export class GridLine {
       at: Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at,
       grid,
       origin,
-      debuggerWrite,
     };
     const last = this.made;
     // A second write in the same frame at the same time replaces the first.
@@ -138,9 +183,11 @@ export class GridLine {
 
   /** The mix time of the first setting in force after `t`; Infinity for none. */
   after(t: number): number {
+    const edit = this.edit?.at ?? Infinity;
+    if (t >= edit) return Infinity;
     const over = this.over;
-    if (over !== null && t >= over.at) return Number.POSITIVE_INFINITY;
-    let next = over === null ? Number.POSITIVE_INFINITY : over.at;
+    if (over !== null && t >= over.at) return edit;
+    let next = Math.min(edit, over?.at ?? Infinity);
     for (let i = this.marks.length - 1; i >= 0; i--) {
       const { at } = this.marks[i] as GridMark;
       if (!(at > t)) break;
@@ -150,7 +197,9 @@ export class GridLine {
   }
 
   /** Lets go of the settings made after frame `seq`, which a seek back to it takes back. */
-  cut(seq: number): void {
+  cut(seq: number, held = false): void {
+    if (held && this.over !== null && this.over.seq > seq) this.release();
+    if (this.edit !== null && this.edit.seq > seq) this.clearDebug();
     let n = this.marks.length;
     while (n > 1 && (this.marks[n - 1] as GridMark).seq > seq) n--;
     if (n === this.marks.length) return;
@@ -159,15 +208,44 @@ export class GridLine {
   }
 
   /** Lets go of the settings no read at or after mix time `reach` needs. */
-  shed(reach: number): void {
+  shed(reach: number, paused?: { at: number; seq: number }): void {
     let drop = 0;
     while (drop + 1 < this.marks.length && (this.marks[drop + 1] as GridMark).at <= reach) drop++;
     if (drop > 0) this.marks.splice(0, drop);
+    if (paused === undefined || paused.seq === this.shedPauseSeq) return;
+    this.shedPauseSeq = paused.seq;
+    const { at, seq } = paused;
+    const marks = this.marks;
+    if (marks[marks.length - 2]?.at !== at) return;
+
+    // Keep the newest setting the oldest retained frame can read, as well as everything it cannot
+    // read yet. Settings from earlier mix times may still be read by a seek to before the pause.
+    let lo = 0;
+    let hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if ((marks[mid] as GridMark).at < at) lo = mid + 1;
+      else hi = mid;
+    }
+    const first = lo;
+    hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      const mark = marks[mid] as GridMark;
+      if (mark.at === at && mark.seq <= seq) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > first + 1) marks.splice(first, lo - first - 1);
+  }
+
+  /** A live snapshot for putting a failed seek back. */
+  checkpoint(): GridLine {
+    return new GridLine(0, [...this.marks], this.over, this.edit);
   }
 
   /** A copy that a projection reads by, which later settings on this one leave alone. */
   copy(): GridLine {
-    return new KeptLine(0, [...this.marks], this.over);
+    return new KeptLine(0, [...this.marks], this.over, this.edit);
   }
 }
 
@@ -215,6 +293,9 @@ function gridMarkOn(
     const mark = shared.at(t);
     if (own === null) return mark;
     if (mark.grid > 0) {
+      if (mark.debuggerWrite) return mark;
+      const edited = own.debugAt(t);
+      if (edited !== null) return edited.grid > 0 ? edited : mark;
       const over = own.held;
       // The two agree where the transport's was on as the mix's was written, and then it stands.
       const holds =
@@ -259,11 +340,29 @@ export function nextBoundary(
   if (way > 0) {
     // A cell finer than the clock tells apart there ends at the next time it can read.
     const top = edgeOf(mark, n + 1);
-    return Math.min(top > t ? top : above(t), nextSettingAfter(shared, own, t));
+    const edge = top > t ? top : above(t);
+    for (
+      let at = nextSettingAfter(shared, own, t);
+      at < edge;
+      at = nextSettingAfter(shared, own, at)
+    )
+      if (!sameCells(mark, gridMarkOn(shared, own, at))) return at;
+    return edge;
   }
-  const cell = edgeOf(mark, n);
   // A time an ulp short of an edge samples from it, as if it were past it.
-  return Math.min(t, Math.max(cell, settingAt(shared, t), settingAt(own, t)));
+  const edge = Math.min(t, edgeOf(mark, n));
+  let at = Math.max(settingAt(shared, t), settingAt(own, t));
+  while (at > edge) {
+    const before = -above(-at);
+    if (!sameCells(mark, gridMarkOn(shared, own, before))) return at;
+    at = Math.max(settingAt(shared, before), settingAt(own, before));
+  }
+  return edge;
+}
+
+/** Whether the two effective settings count the same cells. */
+function sameCells(mark: GridMark, other: GridMark | undefined): boolean {
+  return other?.grid === mark.grid && other.origin === mark.origin;
 }
 
 /** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */

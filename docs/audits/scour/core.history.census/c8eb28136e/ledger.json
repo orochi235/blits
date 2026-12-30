@@ -2,7 +2,9 @@
  "area": "core.history.census",
  "commit": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
  "files": [
-  "src/engine/history/census.ts"
+  "src/engine/history/census.ts",
+  "src/engine/history/host-equal.ts",
+  "src/engine/history/then.ts"
  ],
  "occasions": [
   {
@@ -137,6 +139,78 @@
    "at": "2026-12-27T14:56:27.653Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2920288,
+   "minutes": 2.6826833333333333,
+   "at": "2026-12-29T05:02:21.615Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.3326843,
+   "minutes": 2.6369,
+   "at": "2026-12-29T05:05:33.793Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.42149329999999996,
+   "minutes": 2.9238,
+   "at": "2026-12-29T05:09:01.992Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.32286349999999997,
+   "minutes": 2.277333333333333,
+   "at": "2026-12-29T05:11:43.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5100694,
+   "minutes": 3.6913166666666664,
+   "at": "2026-12-29T05:15:43.150Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3837779,
+   "minutes": 2.4014333333333333,
+   "at": "2026-12-29T05:18:20.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -544,10 +618,761 @@
      12
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Historical projection recomputes the bounds of an already committed glide.",
+   "where": "src/engine/history/then.ts:34 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use a glide with a per-subject bounds callback, commit a push with the original bounds, and record a frame while the glide is moving. Change the bounds and commit another push at a later frame. Project the earlier frame. Filtering out the later push rebuilds the chain from its first stretch and lands the earlier push again. That calls the bounds callback with today's bounds and can change the projected value or velocity even though the original committed segment already contains the correct edges.",
+   "size": "function",
+   "cause": "surviving committed segments are reapplied after any cut",
+   "confidence": "sure",
+   "fix": [
+    "src/values/motion/laws/chain.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D3",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D3",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A historical motion read can keep a backdated set made after its frame",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Start a tween at voice time 0 and probe a frame at voice time 60. In a later frame, set its subject at voice times -50 and 80, then probe so both changes commit. Project the frame at 60. The set at 80 triggers a rebuild, but the set at -50 is the first stretch and survives unconditionally. The projection should show the original tween.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional reuse of the earliest stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D11",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D29",
+         "sightings": [],
+         "from": {
+          "area": "core.history.history",
+          "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+          "id": "D15",
+          "sightings": [
+           1
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A historical motion read silently skips pending backdated changes",
+   "where": "src/engine/history/then.ts:44 (sampleThen)",
+   "severity": "medium",
+   "scenario": "A tween already has a retarget stretch starting at voice time 200. Queue a set at voice time 100 and keep it pending by syncing without probing that subject. After advancing another frame, project the intervening frame at voice time 300. The historical sampler starts from the 200 stretch and skips the pending set, while a probe at that frame would have inserted the set and rebuilt the retarget from it.",
+   "fix": [
+    "src/engine/history/then.ts"
+   ],
+   "size": "function",
+   "cause": "historical sampler omits the chain rebuild used by the live sampler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D12",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D30",
+         "sightings": [],
+         "from": {
+          "area": "core.history.history",
+          "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+          "id": "D16",
+          "sightings": [
+           1,
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A backdated future motion change can become the starting state of an earlier projection",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Probe a stationary glide starting at 0, then in a later frame schedule two sets for the same subject at voice times -10 and 20 and probe past both. The retained stretches are the new set at -10, the original stretch at 0, and the new set at 20. Project the earlier frame within the history window → the set at 20 triggers reconstruction, which takes the future set at -10 as its base and drops the original stretch because it has no change. The earlier frame reads the future position instead of 0.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/engine/history/then.ts"
+   ],
+   "size": "design",
+   "cause": "first by effective time is assumed to be the run's original stretch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D16",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D34",
+         "sightings": [],
+         "from": {
+          "area": "core.history.sorted",
+          "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+          "id": "D10",
+          "sightings": [
+           1,
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Historical motion projection can cache initial runs for every requested ID.",
+   "where": "src/engine/history/then.ts:25 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Project a historical frame of a general motion voice over a succession of string IDs that are only inspected in projections. Each ID without a live run is inserted into that live patch's fresh-run cache, whose primitive entries are strong references. Dropping the projection does not free any of them, and the host has no live subjects for those IDs to drop as part of its normal lifetime management.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "read-only sampling uses the live first-run cache",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D59",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D13",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D18",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D36",
+         "sightings": [],
+         "from": {
+          "area": "core.history.sorted",
+          "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+          "id": "D14",
+          "sightings": [
+           2
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Historical motion sampling drops untimed changes already made by the cut.",
+   "where": "src/engine/history/then.ts:36 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Set a motion subject to 10 without a timestamp before its first probe, then project a historical frame after that call while the subject is still unprobed live. The change is already in the run but is waiting for its first sample to stamp it. A live first probe applies it at that sample's voice time. Historical sampling instead breaks on its missing timestamp, or filters it out if a later change is also pending, and returns the initial value.",
+   "size": "function",
+   "cause": "historical replay only applies explicitly timed changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D60",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D19",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D37",
+         "sightings": [],
+         "from": {
+          "area": "core.history.sorted",
+          "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+          "id": "D15",
+          "sightings": [
+           2
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A later tween change makes past projections recompute an already-recorded duration",
+   "where": "src/engine/history/then.ts:19 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Use the supported per-subject tween duration callback with a duration that can change between retargets. Commit a retarget at elapsed 20 with a 200 ms duration and probe at elapsed 70. Change the callback's answer to 400 ms, commit a second retarget at elapsed 100, then project the frame at 70. Filtering out the second retarget also rebuilds the first from scratch, asks the callback again, and uses 400 ms for the stretch that originally took 200 ms.",
+   "fix": [
+    "src/values/motion/laws/chain.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "rebuilding surviving stretches resamples their release-time configuration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D61",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D28",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D51",
+         "sightings": [],
+         "from": {
+          "area": "core.history.history",
+          "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+          "id": "D40",
+          "sightings": [
+           4
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A historical motion read shows a sleeping change in frames before the change woke",
+   "where": "src/engine/history/then.ts:16 (sampleThen)",
+   "severity": "medium",
+   "scenario": "While a history-enabled mix is held at rate 0, sync an already-settled motion, check that the mix is inert before probing that frame, and call an untimed motion set. That frame's live probe still shows the old value. Sync again while still held to wake the change, and probe it to commit the new value. Projecting the earlier numbered frame then shows the new value because the segment's change still has the earlier frame's early stamp, and its retimed voice time is the same under the hold.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/time/transport/doze.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "the motion change has a creation stamp but loses its distinct wake frame",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.paging",
+    "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "core.history.history",
+     "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "core.history.leave-expiry",
+       "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+       "id": "D17",
+       "sightings": [],
+       "from": {
+        "area": "core.history.paging",
+        "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+        "id": "D32",
+        "sightings": [],
+        "from": {
+         "area": "core.history.unpage",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D55",
+         "sightings": [],
+         "from": {
+          "area": "core.history.history",
+          "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+          "id": "D49",
+          "sightings": [
+           7
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The census leaves a late keep decision in force before the patch that made it",
+   "where": "src/engine/history/census.ts:111 (voiceFields)",
+   "severity": "medium",
+   "scenario": "A fading patch first calls `setting.keep` after 250 ms. Seek the handle during its fade, play until the patch keeps state, then seek the mix back into the fade. The restored sample bases the fade on the rebuilding seek instead of reproducing the earlier weight.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/hosts.ts",
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "design",
+   "cause": "the census classifies a frame-dependent keep decision as host state",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The census classifies a frame-pruning marker as scratch while allowing it to hold state between calls",
+   "where": "src/engine/history/census.ts:465 (transportFields)",
+   "severity": "low",
+   "scenario": "A transport with history prunes after a middle frame cut and later prunes again while it still has dropped mixes. The second call uses the previous call's `dropCuts` to decide whether an unstamped, ungrouped drop gets the fast path or needs a scan for surviving frames. The census should classify this field as a retained pruning marker so a reset between calls cannot be treated as permitted scratch behavior.",
+   "size": "line",
+   "cause": "retained frame cut revision classified as scratch",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Comparing a checker output can call its application serializer and throw",
+   "where": "src/engine/history/host-equal.ts:81 (equal)",
+   "severity": "medium",
+   "scenario": "A typed `checkDriver` scene returns a plain log row with a `toJSON` method. The output snapshot falls back to the loose clone because the row contains a function. Comparing two snapshots executes the serializer, which can throw, require an argument, or omit fields that differ. Even a row whose method simply returns a stable public summary can hide changing numeric fields from the checker.",
+   "size": "function",
+   "cause": "platform geometry comparison dispatches on any callable toJSON",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Checker equality ignores symbol fields that the output fallback retains",
+   "where": "src/engine/history/host-equal.ts:100 (equal)",
+   "severity": "medium",
+   "scenario": "A typed driver returns a log row containing a function and an enumerable symbol-keyed status. The function forces the output fallback, which retains the symbol-keyed field. When the status changes during pause, `sameOutput` compares only string keys and accepts the changed row. The two snapshots carry different status values.",
+   "fix": [
+    "src/engine/mix/debug/baseline.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "function",
+   "cause": "enumerable-key comparison omits symbols",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A historical motion read can keep the effect of a retarget it has cut out",
+   "where": "src/engine/history/then.ts:33 (sampleThen)",
+   "severity": "medium",
+   "scenario": "Play the same linear tween from 0 to 100 over 1000 ms on two independent mixes. On the historical mix, keep a frame at 250 ms, then at 300 ms call `set(subject, 80, 100)` and probe to commit it. Next cue the tween on the second mix, let its voice meet the subject, and call `to(subject, 0, 200)` there and probe past 200 ms. Now project the first mix at 250 ms. The cut excludes the first mix's late set and includes the second mix's retarget by voice time. The surviving retarget still starts from the trajectory altered by the set. It should start from 20, the original tween's value at 200 ms.",
+   "fix": [
+    "src/values/motion/laws/chain.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "design",
+   "cause": "historical cuts filter changes without rebuilding retained stretches whose predecessors were removed",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A growing cyclic output log retains a reference to its shorter baseline frame",
+   "where": "src/engine/history/host-equal.ts:28 (pairOutputPrefix)",
+   "severity": "medium",
+   "scenario": "A checkDriver scene returns a cumulative event log whose first entry links back to the log, using the cyclic output shape supported by the checker tests. When the next frame appends an event, the prefix comparison accepts the back-reference and drops the root pair. Baseline reuse leaves the first entry pointing to the previous, shorter frame. The checker can report a difference against an equivalent fresh output for the longer frame.",
+   "fix": [
+    "src/engine/mix/debug/baseline.ts"
+   ],
+   "size": "function",
+   "cause": "reused prefix nodes retain references to the previous array root",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A seek retains a stagger maximum raised by subjects first met later",
+   "where": "src/engine/history/census.ts:157 (voiceFields)",
+   "severity": "medium",
+   "scenario": "Play the staggered motion in the pagedPast fixture in test/values/motion/motion-edges.test.ts, then prepare and seek to an earlier frame where fewer subjects had been met. The kept latest delay makes the rewound mix report a different inert state from straight play at that frame, as the existing failing test records.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "latest stagger delay is treated as host state across rewind",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A cumulative driver log containing maps or sets loses prefix sharing",
+   "where": "src/engine/history/host-equal.ts:50 (equal)",
+   "severity": "medium",
+   "scenario": "Use checkDriver's cumulative log mode with one Map or Set per event, using the collection output supported by its tests. Each comparison puts temporary spread arrays in the returned prefix pair map. Baseline reuse looks up those arrays as snapshot nodes, fails every time, and retains a separate backing array for each frame. A log growing by one event per frame retains quadratic array storage.",
+   "fix": [
+    "src/engine/mix/debug/baseline.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic collection traversal arrays escape into the snapshot identity map",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Driver checking throws when an output holds a detached DataView",
+   "where": "src/engine/history/host-equal.ts:56 (equal)",
+   "severity": "low",
+   "scenario": "A driver outputs a record containing a DataView after its buffer was transferred, the same value shape constructed in the detached-view test in test/engine/mix/debug/clone.test.ts. The output snapshot falls back to keeping the detached view. Comparing two such output records reads DataView.byteOffset, which throws on a detached buffer, so checkDriver reports a playback throw even when the two outputs are equivalent. The comparison should handle the detached state without throwing.",
+   "size": "function",
+   "cause": "view comparison reads throwing accessors on detached views",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Host history treats a fixed-length view and a length-tracking view as equal and merges them",
+   "where": "src/engine/history/host-equal.ts:54 (equal)",
+   "severity": "low",
+   "scenario": "A host replaces a whole-buffer `new Uint8Array(buffer, 0, 4)` with `new Uint8Array(buffer)` on a four-byte resizable ArrayBuffer with capacity eight. Host snapshots can preserve the view modes through native structuredClone, but logHost suppresses the replacement because the current lengths, offsets and bytes are equal. A patch can distinguish the two by cloning its host view and resizing the clone's buffer to eight, after which only the tracking view grows. Host history should retain the replacement.",
+   "size": "function",
+   "cause": "equal current view extents conceal different resize behavior",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A projected replacement drops motion changes queued before its cue",
+   "where": "src/engine/history/then.ts:30 (sampleThen)",
+   "severity": "medium",
+   "scenario": "In the taped replacement sequence from test/engine/voice/replaces.test.ts, schedule an explicit `next.set(a, 50, 100)` before cueing the replacement motion. The live replacement applies the already queued set at voice time 100. Seek to before the replacement cue and project to that boundary. Replaying the replacement cue supplies a velocity loan, so sampleThen skips the original run and looks only at changes added by tape replay. The pre-cue set had no owning voice when made and was never taped. The projection samples a fresh stretch instead of returning 50 at the set boundary.",
+   "size": "function",
+   "cause": "choosing a loaned initial run also discards the patch's own change history",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A historical first probe can reverse the order of a waking set and an older unstamped set",
+   "where": "src/engine/history/then.ts:54 (sampleThen)",
+   "severity": "low",
+   "scenario": "With taped history, queue an untimed set to 10 for an unprobed subject while the mix is awake. Hold the mix at rate zero and let an inert read put it to sleep, then queue an untimed set to 20 for the same subject. Sync to wake it without probing that subject. After advancing another frame, project the wake by frame number and probe the subject. The sleeping set now has a time and sits before the unstamped set in the queue. The historical read assigns both the wake time and keeps that queue order, yielding 10. A first live probe at the wake would reinsert the older set at the tie using wakeOrder and yield 20.",
+   "size": "line",
+   "cause": "historical sort omits wake ordering for tied changes",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 467,
- "reviewAt": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
+ "reviewAt": "018f797e0312d8ff9d3e5eea9d4d8f211f61dad1",
  "fixMoves": [
   {
    "run": 430,
@@ -561,6 +1386,13 @@
    "after": 10,
    "from": "928a4338e3c0520ea23b53eab8edf1517d4c4567",
    "to": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
+   "changed": true
+  },
+  {
+   "run": 828,
+   "after": 12,
+   "from": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
+   "to": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
    "changed": true
   }
  ],
@@ -600,6 +1432,15 @@
    "from": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
    "to": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
    "changed": false
+  },
+  {
+   "id": "D28",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 18,
+   "from": "018f797e0312d8ff9d3e5eea9d4d8f211f61dad1",
+   "to": "018f797e0312d8ff9d3e5eea9d4d8f211f61dad1",
+   "changed": false
   }
  ],
  "drifts": [
@@ -614,6 +1455,13 @@
    "from": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
    "to": "0d91de127936daa7ef794d3fe0d275d2f3f08b6b",
    "kept": 0.971
+  },
+  {
+   "after": 12,
+   "from": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "to": "018f797e0312d8ff9d3e5eea9d4d8f211f61dad1",
+   "kept": 0.995,
+   "gained": 1
   }
  ]
 }

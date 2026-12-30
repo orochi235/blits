@@ -2,6 +2,8 @@
  "area": "core.history.seek.seek",
  "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
  "files": [
+  "src/engine/history/seek/effects.ts",
+  "src/engine/history/seek/entry.ts",
   "src/engine/history/seek/leaps.ts",
   "src/engine/history/seek/seek.ts"
  ],
@@ -70,6 +72,66 @@
    "at": "2026-12-09T02:55:20.361Z",
    "matcher": "claude-opus-5-5",
    "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.41978289999999996,
+   "minutes": 2.751,
+   "at": "2026-12-27T11:11:34.010Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.34002830000000006,
+   "minutes": 2.1361666666666665,
+   "at": "2026-12-27T11:13:50.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.35964710000000005,
+   "minutes": 2.200733333333333,
+   "at": "2026-12-27T11:16:06.310Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.38348810000000005,
+   "minutes": 2.6814833333333334,
+   "at": "2026-12-27T11:18:50.285Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3630491,
+   "minutes": 2.604316666666667,
+   "at": "2026-12-27T11:21:38.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -524,16 +586,438 @@
      6
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "A seek reports a stale destination after a booking cancellation seeks again",
+   "where": "src/engine/history/seek/entry.ts:132 (seekUntold)",
+   "severity": "medium",
+   "scenario": "A seek back to 200 cancels a future booking. Its cancel callback seeks back to 100 once. The inner seek lands and tells listeners, then the outer seek increments the generation and tells listeners it landed at 200, even though the transport stands at 100. The outer notification should be suppressed when the cancellation callback moves the transport again, as it is for a nested seek from onWake.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "seek generation assigned after synchronous booking callbacks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A booking cancellation that seeks again can reset a reverse drive to the superseded time",
+   "where": "src/engine/history/seek/seek.ts:475 (seekTo)",
+   "severity": "medium",
+   "scenario": "While a reverse drive runs, seek back to 200 and have the cancellation of a future booking seek again to 100. The inner seek moves the drive's anchor to 100. The outer seek then resets that anchor to 200. The next sync follows the old target instead of continuing from 100.",
+   "size": "line",
+   "cause": "drive reanchored after reentrant booking cancellation",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A failed forward seek brings back a mix dropped before the attempt",
+   "where": "src/engine/history/seek/seek.ts:426 (seekTo)",
+   "severity": "medium",
+   "scenario": "On a two-mix transport, sync to 50 and drop the first mix in that frame. Seek ahead to 150 with a fit on the remaining mix that throws, as in the forward-seek rollback regression. The rollback restores the saved tape depth, then uses the ordinary exact-frame rewind, which reattaches drops from frame 50. The first mix should still be dropped, and its drop entry is already behind the saved tape cursor.",
+   "size": "function",
+   "cause": "rollback uses exact-frame pre-drop restoration",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A failed seek discards the grid held over recorded playback",
+   "where": "src/engine/history/seek/seek.ts:353 (seekTo)",
+   "severity": "medium",
+   "scenario": "Seek back with recorded calls still ahead, set a different grid, and try to seek forward into a frame where a span fit throws. The attempt releases the grid before saving rollback state. After the error the mix samples using the recorded grid instead of the grid the host had set before the attempt.",
+   "size": "function",
+   "cause": "held grid released before rollback state is captured",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/time/grid-set.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Dropping a mix during booking cancellation can skip the next mix's cancellation",
+   "where": "src/engine/history/seek/seek.ts:471 (seekTo)",
+   "severity": "medium",
+   "scenario": "Two mixes on a transport have future bookings when the transport seeks back. In the first mix's cancel callback, drop that mix. Dropping splices the live member array the seek is iterating. The second mix shifts into the first slot and its booker never hears about the seek, leaving its old future bookings in place.",
+   "size": "line",
+   "cause": "iteration over live members across reentrant callbacks",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rewinding before the first setting.keep call retains the later fade behavior",
+   "where": "src/engine/history/seek/seek.ts:246 (restoreVoice)",
+   "severity": "medium",
+   "scenario": "In the existing failing late-keep test, a voice has a 300 ms fade-in, its handle seeks at 100 ms, and its patch only calls setting.keep after 250 ms of elapsed time. After playing through 600 ms and seeking back to 150, the next probe at mix time 200 measures the fade from the handle seek because the voice still counts as keeping state. Straight playback at 200 counts the fade from the start.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "design",
+   "cause": "first keep is stored as an untimed voice flag",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rewinding retains the longest stagger from subjects that have yet to be met",
+   "where": "src/engine/history/seek/seek.ts:246 (restoreVoice)",
+   "severity": "medium",
+   "scenario": "The stored-history run in test/values/motion/motion-edges.test.ts meets subjects with longer staggers after the times it later prepares and seeks to. Restoring the voice and its subject records retains the later maximum stagger. The mix can stay active waiting for those subjects where its straight-play counterpart was already inert.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "voice end uses a future maximum stagger",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A throwing reduce callback leaves the current frame missing after a backward seek",
+   "where": "src/engine/history/seek/seek.ts:455 (seekTo)",
+   "severity": "medium",
+   "scenario": "Sync at 0, 100 and 200 with a reduce callback that succeeds, then make it throw while seeking back to 100. The rewind has already discarded the 200 frame when it asks reduce. Recovery asks the same callback again and throws before ticking a replacement frame. After reduce starts succeeding again, a forward seek dereferences the missing current frame at before.end instead of working.",
+   "size": "function",
+   "cause": "rewind recovery repeats a failing callback before installing a frame",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A follower's first input after a rewind is applied over time before the landing",
+   "where": "src/engine/history/seek/seek.ts:116 (restore)",
+   "severity": "medium",
+   "scenario": "In test/follower-seek.test.ts, play a lag or slew weight with a 150 ms rise and then seek back between copies to frame 44. Set the input from 0 to 1 immediately and sync once without probing at the landing. The restored follower advances from the old copy using the new input for the entire gap, so it rises farther than in a single frame of straight playback.",
+   "size": "design",
+   "cause": "restored follower lacks the input changes between its snapshot and the next read",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A failed jump can stamp the next ordinary frame with a jump that never happened",
+   "where": "src/engine/history/seek/seek.ts:415 (seekTo)",
+   "severity": "medium",
+   "scenario": "Use the throwing span-fit setup from test/seek-regressions.test.ts with seek mode 'jump'. When the final move throws after transport.jump, rollback restores the sequence and pace but leaves Stamps.hold set for the next sequence number. Sync normally into that number and cue a voice. The cue inherits the aborted jump's held-step metadata, which replay can treat as a clock hold if it reaches that call under a different rate.",
+   "fix": [
+    "src/engine/time/transport/stamps.ts"
+   ],
+   "size": "function",
+   "cause": "jump stamp staging survives rollback and frame number reuse",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A store failure during seek commit can strand later voices' completion promises",
+   "where": "src/engine/history/seek/effects.ts:12 (finish)",
+   "severity": "medium",
+   "scenario": "Seek forward on a paged transport with two mixes. The first has an old completed voice that the seek would page out, and the second has a live finite voice whose done promise is already being awaited. Both moves succeed. If HistoryStore.page throws while the first mix's deferred forget runs, finish skips the second voice's deferred settlement. That voice is already marked finished, so later syncs do not settle its outstanding promise.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "fallible paging and promise settlement share a short-circuiting commit queue",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A seek that fails during deferred paging leaves clock rebasing unfinished",
+   "where": "src/engine/history/seek/seek.ts:434 (seekTo)",
+   "severity": "medium",
+   "scenario": "On a paged transport in 'jump' seek mode, seek past an already completed voice far enough that deferred forget tries to archive it. If HistoryStore.page throws, the seek exits after moving the clock and mixes. It skips the offset update and recording the jump, so a subsequent sync uses the old host offset and later replay lacks the jump that moved the clock.",
+   "size": "design",
+   "cause": "fallible finalization sits outside the move rollback and before clock bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/history/seek/effects.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A gridded mix can forget an owner leap while its frame is still seekable",
+   "where": "src/engine/history/seek/leaps.ts:27 (surviving)",
+   "severity": "medium",
+   "scenario": "With a 100 ms grid and 100 ms of history, sync at 99 ms and seek an owner past a pending child's start. Let the next grid cell start the child, then seek the owner forward again at 150 ms. The second leap prunes the first because it was stamped with sampled time 0, below the 50 ms history cutoff, even though frame 99 is retained. Seeking back to frame 99 then restores the child from the owner's advanced clock without restoring its waiting state.",
+   "size": "function",
+   "cause": "leap retention compares sampled mix time against exact transport history",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A deferred seek can mistake a recreated paged frame for the original",
+   "where": "src/engine/history/seek/entry.ts:102 (pin)",
+   "severity": "low",
+   "scenario": "Prepare a paged frame during a paused run, then queue a seek to its number under a debugger hold. Before freeing the hold, seek to an earlier frame and step or sync so that the discarded number is issued again at the same paused mix time. The queued seek accepts the new frame because its number and time match, even if it contains different calls or precedes newer frames at that same time. A discarded frame should fall back to a seek by time, as it does when pin captured a resident frame's identity.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "paged frame pins use time equality as identity",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Preparing a paged frame by number leaves the hold's seek reach at the memory floor",
+   "where": "src/engine/history/seek/entry.ts:60 (reachOf)",
+   "severity": "medium",
+   "scenario": "With a memory store and 100 ms history, sync at 0, 20, 500 and 1000. Prepare the paged frame at 20 by number and read hold.reach. The numbered preparation loads from -Infinity and keeps that as loaded.t. reachOf tests -Infinity as a seek time, which is refused, then reports the memory floor even though hold.seek(20) can already land. The reported reach should reflect the prepared frames.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "preparation query bound used as a seekable timestamp",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A store cut error during a backward seek can leave the transport without its current history frame",
+   "where": "src/engine/history/seek/seek.ts:544 (backTo)",
+   "severity": "medium",
+   "scenario": "With a store, sync at 0 and 100, then seek to 0 while the store's synchronous cut is failing. backTo removes the frame at 100, then cut throws. The fallback repeats the cut before it can create a replacement frame. Once the store recovers, a forward seek reads before.end from an undefined frame because transport.seq still names the removed frame. A failed cut should leave a coherent current frame so playback can recover.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "live frames truncated before fallible store cut",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Deferred seek paging runs patch packing outside the read guard",
+   "where": "src/engine/history/seek/seek.ts:434 (seekTo)",
+   "severity": "medium",
+   "scenario": "A stateful patch has a `pack` callback and a departed subject due to page during a forward seek. On a normal move, `forget` runs inside `move` with `readDepth` set. On a forward seek it runs after `move` has exited. A `pack` callback that calls `cue` on that mix can therefore change it during paging and before the seek finalizes. The callback should get the same mutation refusal as during ordinary playback.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "deferred forgetting outlives the move's read guard",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A seek within a grid cell can start a child before the mix samples again",
+   "where": "src/engine/history/seek/seek.ts:659 (back)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid, pause a span at mix time 0, and seek its handle past a child's start so the child waits for the next move, as in the owner-leap regression. Sync to 100, then seek the mix back to 50. The seek restores the child to pending from frame 0, then runs move at sampled time 0 and settles the leap, starting the child. A normal sync to 50 from the same state would still be in the same grid cell and leave the child pending.",
+   "fix": [
+    "src/engine/mix/each.ts"
+   ],
+   "size": "function",
+   "cause": "intermediate rewind moves every mix based on transport time alone",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "lines": 606,
- "reviewAt": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+ "reviewAt": "10e0d4a9d0cfc04800e24c3642311a8afeb65840",
  "fixMoves": [
   {
    "run": 132,
    "after": 3,
    "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
    "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "changed": true
+  },
+  {
+   "run": 235,
+   "after": 6,
+   "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
+   "to": "d5add8511f25e5c9e7e93be727de74ed8b2f6809",
    "changed": true
   }
  ],
@@ -546,6 +1030,15 @@
    "from": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
    "to": "a41d45cd8b0e00c815dba62199a7776695dbdc8e",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "d5add8511f25e5c9e7e93be727de74ed8b2f6809",
+   "to": "10e0d4a9d0cfc04800e24c3642311a8afeb65840",
+   "kept": 0.766,
+   "gained": 2
   }
  ]
 }
