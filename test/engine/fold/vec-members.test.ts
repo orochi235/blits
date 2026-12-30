@@ -885,3 +885,13 @@ it('shares a motion between vecs built apart over stacks of one width and way, a
     expect(onto(packed(hue, 2), packed(hue, 3))).toThrow();
   }
 });
+
+it('packs a rest-less custom array at its declared width', () => {
+  const pair = {
+    width: 2,
+    merge: (a: number[], b: number[]) => a.slice(0, 1).concat(b.slice(1)),
+    lerp: (a: number[], b: number[], u: number) => (u < 0.5 ? a : b),
+  };
+  const packed = vec([pair, sum()]);
+  expect(packed.merge([1, 2, 3], [4, 5, 6])).toEqual([1, 5, 9]);
+});

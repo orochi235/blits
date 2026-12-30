@@ -118,6 +118,7 @@ const kindFields = {
   copy: 'ignore',
   bounds: 'value',
   rest: 'value',
+  width: 'value',
   equals: 'identity',
   clamp: 'identity',
   merge: 'identity',
@@ -290,7 +291,9 @@ const widthKey = Symbol.for('blits.channel-width@1');
 type WithWidth = { [widthKey]?: number };
 
 function storedWidth(channel: Channel<unknown> & WithWidth): number | undefined {
-  return channel[widthKey] ?? widths.get(channel);
+  const width = channel.width;
+  if (width !== undefined) checkArrayWidth('channel', width);
+  return width ?? channel[widthKey] ?? widths.get(channel);
 }
 
 /** Validates a channel's declared array length where it is constructed. */

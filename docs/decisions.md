@@ -1398,7 +1398,8 @@ It leaves a replacement donor playing, and a fade is carried by a part that has 
 
 A packed vector lays out each member at a fixed offset. Bare array replacements made with
 `last` carry no stored width, even when the replacement type is a tuple. Use
-`vec(n, last<number>())` to declare the width of a replacement array member.
+`vec(n, last<number>())` to declare the width of a replacement array member. Custom array
+channels without a rest declare `Channel.width` so packing and pulling use the same layout.
 
 ### Reverse rates inside recorded calls
 
