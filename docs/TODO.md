@@ -18,6 +18,31 @@ Owner tags:
 
 ## Engine
 
+- **[agent] Fold `norm` on the CPU as a scaled sum of signed powers** (scour `core.color.blend-modes` D39). `norm`'s
+  merge takes the root after each pair and raises it again for the next, so a rounding error left by a cancellation
+  comes back as its p-th root, about 1e-8 at power 2 and larger as the power rises. Root the sum once, after the last
+  contribution, as the GPU does. This needs a fold accumulator and a finishing step a number channel does not have, in
+  fold, stack, roles and vec members. Closes when equal voices that cancel give 0 at every power in any cue order, and
+  CPU and GPU agree.
+- **[agent] Give a folded blend layer a form no signed coverage can take** (scour `core.color.color` D39). A `color()`
+  average may hold negative coverage, and one landing on -1 to -5, or in [-3.5, -3), is read by `tagged()` as a blend
+  layer. Keep coverage and mode on separate axes: moving the tags further out only makes the collision unlikely. That
+  breaks whoever stores four-number blend poses, which the changelog names. It touches `blend-modes.ts`, `color.ts`,
+  `stacked-modes.ts`, the lanes' axis counts, and the WGSL copies in `channels.ts` and `over.ts`, and the new width must
+  avoid ink's 5 numbers and an ordered stack's 4k+2. Closes when such a sum shows the backdrop through `toHex`,
+  `layHex`, `css` and the GPU, while every folded layer renders as it does now.
+- **[agent] A seek to a mix drop keeps what siblings did after it in that frame** (scour `core.history.seek.places` D38).
+  The tape goes back to before the drop, but placements, subject drops, cues, controls, rates and grids are cut by
+  frame number, so a later one in that frame stays in force and is played again. Give the cut the drop's place on the
+  tape, as announcements have. Closes when, for each of those made on a sibling or the transport after a mix drop in
+  one frame, a seek to that frame reads the state from before the drop, and playing on makes each once.
+- **[agent] Page the older versions of a live motion stretch to the history store** (scour `core.motion.laws.changes`
+  D43). With a store, each backdated correction adds a `prior` version to the current stretch that stays in memory
+  until the stretch is superseded, because `versionsFrom` answers -Infinity. Page versions replaced before
+  `history.ms`, keyed by the frame of the change that replaced them, and relink them in `restretch`
+  (`voice/gone/lives.ts`) when they are loaded, for the current stretch and for released lives. Closes when a test with
+  a `store` corrects one live stretch many times, the versions in memory stay bounded by `history.ms`, and a prepared
+  seek and a projection to a frame before each correction read what live play showed.
 - **[agent] Keep the pull trail per subject, as probes are kept** (2026-12-21, scour `core.lanes.pull.trail` D36 D37
   D38 D40 D42, one cause). Pull keeps its history per batch and by position, holding subjects strongly: an order is
   stamped on the whole batch as it ends, so an outer pull outranks a read nested in it (`pull.ts` `++mix.sampleOrder`,
