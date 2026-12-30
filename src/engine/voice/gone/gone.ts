@@ -135,14 +135,16 @@ export function expireGone<I, O>(
   const ix = goneIndex(mix);
   const frames = mix.transport.frames;
   const seed = frames.at(reach);
+  const first = seed?.seq ?? frames.first?.seq;
   // A seed before reach answers only interpolated reads, which include its departure.
-  const first = seed === undefined ? frames.first?.seq : seed.seq + Number(seed.at < reach);
+  const seedBeforeReach = seed !== undefined && seed.at < reach;
   if (first === undefined) return;
   const gaps = frames.cuts !== ix.sweptCuts;
   const through = gaps ? frames.cutThrough + 1 : -Infinity;
   const expired = (v: Voice<I, O>): boolean => {
     if (v.doneSeq < first) return true;
-    if (v.doneSeq > through) return v.doneSeq === first && doneEarly(v);
+    if (v.doneSeq === first) return seedBeforeReach || doneEarly(v);
+    if (v.doneSeq > through) return false;
     return !frames.landsBetween(Math.max(first, v.cuedSeq), v.doneSeq + Number(!doneEarly(v)));
   };
   const list = mix.gone;
