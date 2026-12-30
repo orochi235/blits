@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Discarded projections release their registry entries during subsequent previews on the same frame.
+
 - Callbacks run by timing and read-ahead previews cannot change the live mixes through handles.
 
 - Historical reads use the recorded owner clock after the owner and child have retired.
