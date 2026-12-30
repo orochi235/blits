@@ -365,7 +365,8 @@ const shared: Record<string, string[]> = {
     'engine/history/tape/tape.ts: calling',
     'engine/history/tape/tape.ts: walking',
   ],
-  'the next capture, which sweeps out each that holds its pointer no longer': ['fling.ts: captors'],
+  'the next drag, which sweeps out each that ended, lost its pointer, or had its target collected':
+    ['fling.ts: claims'],
   'nothing: it holds keys of what was collected': [
     'engine/mix/debug/tap.ts: collected',
     'engine/mix/debug/watch.ts: collected',
