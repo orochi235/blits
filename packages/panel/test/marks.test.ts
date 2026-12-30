@@ -1,6 +1,7 @@
 import { HistoryMiss, kit, mix, patch, sum, watched } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { memoryStore } from '../../../test/store.js';
 import { marksOf } from '../src/marks.js';
 import { lanesOf } from '../src/ui/lanes.js';
 
@@ -95,18 +96,22 @@ describe('a cue canceled before it begins', () => {
     }
   });
 
-  it('is not told apart where the marks before the window are paged out', () => {
-    const { m, e } = clock();
+  it('classifies a canceled cue beside an announcement paged out to the store', () => {
+    const m = mix<unknown, { x: number }>(kit({ x: sum() }), {
+      history: { ms: 100, tape, store: memoryStore() },
+    });
+    const e = watched()
+      .entries()
+      .find((entry) => entry.mix === m);
+    if (e === undefined) throw new Error('mix was not registered');
     try {
       m.sync(0);
-      m.cue({ patch: still, start: 100, loop: true, name: 'cut' }).fade({ at: 50, over: 0 });
-      m.sync(60);
-      const marks = m.marks.bind(m);
-      vi.spyOn(m, 'marks').mockImplementation((from, to) => {
-        if (from === Number.NEGATIVE_INFINITY) throw new HistoryMiss('', 'mark', 0);
-        return marks(from, to);
-      });
-      expect(spans(e, 1000)).toEqual({ cut: [Number.NEGATIVE_INFINITY, 50] });
+      m.announce('old', { at: 10 });
+      for (const at of [25, 50, 100, 150, 200, 250, 300]) m.sync(at);
+      expect(() => m.marks(-Infinity, Infinity)).toThrow(HistoryMiss);
+      m.cue({ patch: still, start: 400, loop: true, name: 'cut' }).fade({ at: 350, over: 0 });
+      m.sync(360);
+      expect(spans(e, 100)).toEqual({ cut: [350, 350] });
     } finally {
       m.close();
     }
@@ -138,64 +143,15 @@ it('shows the marks a turned clock passes both ways, and every one it already pl
   }
 });
 
-it('lists the marks of a copy of blits that does not place them itself', () => {
+it('leaves the plan empty for a copy of blits that cannot place marks itself', () => {
   const { m, e } = clock();
   const old = Object.create(e, { marks: { value: undefined } }) as typeof e;
   try {
     m.sync(0);
-    m.rate = 2;
-    m.announce('played', { at: 40 });
-    m.sync(100);
     m.announce('ahead', { at: 150 });
-    const names = () => marksOf(old, 1000).map(({ name, at }) => [name, at]);
-    expect(names()).toEqual([
-      ['played', 80],
-      ['ahead', 300],
-    ]);
-    m.rate = 0;
-    expect(names()).toEqual([['played', 80]]);
+    expect(marksOf(e, 1000)).toHaveLength(1);
+    expect(marksOf(old, 1000)).toEqual([]);
   } finally {
     m.close();
   }
-});
-
-describe('a copy of blits that does not place marks itself lists what one that does lists', () => {
-  const cases: Record<string, (m: ReturnType<typeof clock>['m']) => void> = {
-    'on a ramp to a stop': (m) => {
-      m.ramp(0, 2000);
-      m.announce('ahead', { at: 1500 });
-      m.announce('never', { at: 9000 });
-    },
-    'running back': (m) => {
-      m.rate = -1;
-      m.announce('ahead', { at: 1010 });
-    },
-    'on a ramp through 0': (m) => {
-      m.ramp(-1, 1000);
-      m.announce('out', { at: 1200 });
-      m.announce('back', { at: 1900 });
-    },
-    paused: (m) => {
-      m.rate = 0;
-      m.announce('never', { at: 1010 });
-    },
-  };
-  it.each(Object.entries(cases))('%s', (_, turn) => {
-    const { m, e } = clock();
-    const old = Object.create(e, { marks: { value: undefined } }) as typeof e;
-    try {
-      m.sync(0);
-      m.cue({ patch: still, start: 300, name: 'v' });
-      m.announce('early', { at: 500 });
-      m.announce('late', { at: 900 });
-      m.sync(1000);
-      turn(m);
-      const listed = marksOf(old, 1000).map(({ name, mark, at }) => [name, mark, at]);
-      const placed = marksOf(e, 1000).map(({ name, mark, at }) => [name, mark, at]);
-      expect(listed).toEqual(placed);
-      expect(placed.length).toBeGreaterThan(3);
-    } finally {
-      m.close();
-    }
-  });
 });

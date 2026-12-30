@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Use engine-placed plan marks and keep canceled cues visible beside paged-out announcements. Older engines without the marks query show no plan marks.
+
 - Fit the outline within the bounds of thin subjects.
 
 - Keep page backdrop styles from dimming the page under panel outlines and circles.
