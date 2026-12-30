@@ -69,6 +69,7 @@ export type FormIn = (
   form: number,
   next: ArrayLike<number>,
   ng: number,
+  deferSettle?: boolean,
 ) => number;
 
 /** Applies drift settle at release, returning the velocity in the channel's stored coordinates. */

@@ -229,7 +229,21 @@ export function spaceOfMembers(
       scratch.give();
     }
   };
+  const formScratch = new Loans(() => ({
+    pose: new Float64Array(width),
+    rate: new Float64Array(width),
+  }));
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
+    const joint = (law[1] as number) < 0 && law[0] !== COAST && law[0] !== DRIFT && law[0] !== EASED;
+    if (joint) {
+      const { pose, rate } = formScratch.take();
+      try {
+        if (solve(law, ease, at, ms, x0, x, v0, v, to, g, t, pose, rate, undefined, form))
+          return 0;
+      } finally {
+        formScratch.give();
+      }
+    }
     let out = 0;
     formed.forEach((p, i) => {
       const o = p.at;
@@ -248,6 +262,7 @@ export function spaceOfMembers(
         (form >>> i) & 1,
         next,
         ng + o,
+        joint,
       );
       if (own) out |= 1 << i;
     });

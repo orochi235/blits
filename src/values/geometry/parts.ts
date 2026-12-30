@@ -224,6 +224,7 @@ function solveParts(
   t: number,
   flips: number,
   measure?: SettleMeasure,
+  snap = true,
 ): boolean {
   const { start, velocity, goal, pose, rate } = loan;
   const form = law[0];
@@ -258,7 +259,7 @@ function solveParts(
     rate,
     undefined,
     0,
-    true,
+    snap,
     measure,
   );
 }
@@ -333,13 +334,17 @@ export function formOfParts(
   flips: number,
   next: ArrayLike<number>,
   ng: number,
+  deferSettle = false,
 ): number {
   const form = law[0];
   // Neither heads for a target, and each coasts the same way in either form.
   if (form === COAST || form === DRIFT) return 0;
   const loan = scratch.take();
   try {
-    if (solveParts(loan, law, ease, at, ms, x0, x, v0, v, to, g, t, flips)) return 0;
+    const still = solveParts(
+      loan, law, ease, at, ms, x0, x, v0, v, to, g, t, flips, undefined, !deferSettle,
+    );
+    if (still && !deferSettle) return 0;
     const { goal: last, start: aim, pose, rate } = loan;
     const sx = pose[4] as number;
     // A flat matrix is read by the way its x axis is growing, so its rate says which it is.

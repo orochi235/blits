@@ -252,7 +252,8 @@ runs at the precision of its runtime.
     target, a spring sent back from a mirrored one would spin half a turn. The turn is measured from the last
     target, not from the rotation shown. A target scaled to 0 on one axis is of either hand, and one scaled to
     0 on both has no rotation: a motion or `lerp` to or from it holds the other end's. In a `vec`, only the first
-    24 affines carry a form; any past those start from what their matrix shows. A tween
+    24 affines carry a form; any past those start from what their matrix shows. With length
+    settling the joint pose decides when a retarget stops inheriting a member’s overshot form. A tween
     therefore matches `lerp`, which always takes the first form, except where the second is nearer,
     as from a mirrored transform; a rotation with unit scales always keeps the first.
   - Motions on `quat`, `affine` and `ink` stay off crowds and the GPU, as `ink`'s already did, and a
@@ -1422,6 +1423,10 @@ A packed vector lays out each member at a fixed offset. Bare array replacements 
 `vec(n, last<number>())` to declare the width of a replacement array member. Custom array
 channels without a rest declare `Channel.width` so packing and pulling use the same layout.
 
+A packed vector requires a stored width on every possible array member, including each arm of a
+conditional channel. A whole-array mean can omit width when used directly; a packed mean must
+declare it before the vector can hand the interpolation its array.
+
 ### Reverse rates inside recorded calls
 
 A grouped negative rate or ramp on a mix steers the host drive during the live call. Replay skips that write so forward playback can pass the call again. Nonnegative writes set the recorded pace and also retarget any drive the same live call started.
@@ -1662,7 +1667,3 @@ outside the pass still hides the subject unless the voice freezes after.
 A weighted heading uses a wrapped reference. When a member is opposite the mean within the
 rounding error of the resultant direction, its offset is the negative half turn, the same
 convention as an exact half turn.
-
-A packed vector requires a stored width on every possible array member, including each arm of a
-conditional channel. A whole-array mean can omit width when used directly; a packed mean must
-declare it before the vector can hand the interpolation its array.
