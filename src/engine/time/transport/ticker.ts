@@ -186,20 +186,13 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     for (const [mix, reg] of held)
       try {
         if (unwakes.get(mix) !== reg) continue;
+        // A boundary on a clock that has since gone back says nothing.
+        const due = dues.get(mix) ?? t;
+        if (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY)) drawn = true;
         mix.sync(t);
       } catch (err) {
         throwLater(err);
       }
-    // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new. A boundary
-    // on a clock that has since gone back says nothing.
-    for (const [mix, reg] of held) {
-      const due = dues.get(mix) ?? t;
-      if (
-        unwakes.get(mix) === reg &&
-        (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY))
-      )
-        drawn = true;
-    }
     if (drawn)
       for (const entry of [...fns]) {
         if (closed) break;

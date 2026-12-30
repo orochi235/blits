@@ -436,4 +436,18 @@ describe('ticker registrations and clocks', () => {
     expect(next).not.toHaveBeenCalled();
     expect(queued).toHaveLength(0);
   });
+  it('draws a final sync that removes its own mix', () => {
+    const { loop, step } = frames();
+    const after = vi.fn();
+    loop.after(after);
+    const off = loop.add({
+      ...busy(),
+      sync(at) {
+        if (at === 16) off();
+      },
+    });
+    step(0);
+    step(16);
+    expect(after.mock.calls).toEqual([[0], [16]]);
+  });
 });

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Ticker after callbacks see a final sync even if the mix was removed during that frame.
+
 - A ticker stops polling a mix if its inert getter removes it or closes the ticker.
 
 - A capped ticker syncs immediately when its clock goes behind its last sync and skips early frames while the clock advances.
