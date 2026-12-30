@@ -93,14 +93,6 @@ Owner tags:
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
   - `back` 93, 985, 1790, and 3148, and `project` 3165: not traced. Most turn or stop an owner and then seek.
-- **[agent] Six hardening tests fail on `main`** (2026-12-30, measured at `ff25466cb`; `npm run test:hardening`). None is traced;
-  trace them before a release. Closes when `test/hardening` passes with no seed added to a known list.
-  - `back.test.ts`: `project` scene 288 reads 1.2 at frame 15 where play read 0.8. Left off `KNOWN` so it keeps failing.
-  - `callbacks.test.ts`: history seed 15, lanes off: callbacks that only read the mix change a pose after a seek back.
-  - `callbacks.test.ts` seed 2988, listed as a known failure, now passes. Not checked whether its bug is fixed or only no
-    longer reached.
-  - `timing.test.ts`: written seed 1897, subject 1 shows at 725.7, where `timing` calls the voice cut.
-  - `crossings.test.ts`: both `originOf` rows; one is "for 96.184…: Infinity, past it by 0".
 - **[agent] A child's start mark moves when its owner's rate changes** (2026-12-17, measured): a child that
   started at 50 reports `start` at 125 once its owner goes to rate 2 at 200, as if the owner had
   always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the

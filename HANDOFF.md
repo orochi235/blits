@@ -17,24 +17,37 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — `weight-inputs` and `hardening-fixes` are in `main`; the hardening failures are next
+## 2026-12-30 — the hardening failures are fixed on `trace-hardening`, which waits on Mike to merge
 
 **Mike asked** (2026-12-28, about 23:15), of the 2026-12-28 section's list: "yes. work your way down that list". This is item 5, the filed
-to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`.
+to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`. On 2026-12-30 he asked to "tidy and merge hardening-fixes and
+anything else that's ready", then "continue", which went to the six hardening failures.
 
-Both branches are merged into local `main`, **not pushed**: a push needs its own go. `apps.playground.blits.expr` D53 is fixed by
-`fa26a5869`, but skulkr cannot record that: a repartition dropped the area, so `defect rule` finds no ledger. On the merged tree, lint, types, bundles, and the suite with lanes on and off pass. Hardening fails six tests, all of which failed on `main` before.
-Calls made in the `weight-inputs` merge, the agent's:
+**In local `main`, not pushed:** `weight-inputs` and `hardening-fixes`. `apps.playground.blits.expr` D53 is fixed by `fa26a5869`, but skulkr cannot
+record that: a repartition dropped the area, so `defect rule` finds no ledger. Merging and pushing each need Mike's own go.
+
+**`trace-hardening`** (worktree `.worktrees/trace-hardening`) fixes all six. Lint, types, bundles, the suite with lanes on and off, and hardening
+pass on it; the `differential` seek sweep timed out once on a busy node and passed run alone. What each was, since the tests do not say:
+- `originOf`, both rows: the fuzzer logged readings of voices that never began. Behind it was a real bug, a child going live under an owner
+  still waiting at its very start (`ownerBegun` in `src/engine/time/owner.ts`).
+- `project` 288, from `5b8b49383`: `ahead` in `src/engine/mix/move.ts` runs stopped clocks forward, and a child begun there kept a start dated on
+  that stand-in clock. Its `rebuiltAt` is still set on the stand-in clock; no test shows that going wrong, and it was not looked into.
+- `callbacks` seed 15, from `f3da0f857`: a projection's running finder hid the answer the live mix already had.
+- `timing` 1897, from `820700a8c`: the engine was right, and `timing` did not know an owner waits for a quiet child to come back.
+- `callbacks` 2988 is **not** fixed. Its pin had gone stale; it is pinned to `peeks: 8` now.
+
+**Calls made in the `weight-inputs` merge,** the agent's:
 - `assess` says `'held'` for a read back of a weight split into its inputs, as `main` has any weight over a ball since `0444142de`.
 - `main`'s `input()` stands: each call gives a signal of its own. The branch's "one signal for one function" is gone.
 - `input()` of a weight that is split already is split too; it would have been recorded whole.
 
-**Next:** trace the six hardening failures ("Six hardening tests fail on `main`" in `docs/TODO.md`), before the next to-do and before any
-release. That order is the agent's advice; Mike has not answered it. **Then** an idle subject's chain (`chain` D23), and on in the order the
-2026-12-27 "building the to-dos" section gives.
+**Next:** ask Mike to merge `trace-hardening`. **Then** an idle subject's chain (`chain` D23), and on in the order the 2026-12-27 "building the
+to-dos" section gives.
 
-`onto do` needs `--task`, `--kind`, `--about`, and `--expect`, runs from the worktree it is sent from, and wants `--ref $(git rev-parse HEAD)` for
-unpushed commits. `bench/ab.sh` with `AB_EACH=1` and no rows named measures nothing and exits 0.
+**Traps:** `onto do` needs `--task`, `--kind`, `--about`, and `--expect`, runs from the worktree it is sent from, and wants `--ref $(git rev-parse HEAD)`
+for unpushed commits. Give vitest its file before `--disable-console-intercept`, which otherwise takes the path as its value and runs
+the whole suite. `BLITS_HARDENING=1` runs only `test/hardening`, so a file named outside it is skipped without a word. `bench/ab.sh` with
+`AB_EACH=1` and no rows named measures nothing and exits 0.
 
 ## 2026-12-29, night — items 1 to 4 of the list are done; item 5 is next
 

@@ -119,7 +119,9 @@ export function chain(seed: number, each?: (c: Chain) => void): Chain {
   // Until it begins it plays nothing, though its clock can be read there.
   const read = () => {
     const at = played.owner === null ? m.now : ownerReading(played.owner, m.now);
-    return at === -Infinity || played.state === 'pending' ? Number.NaN : played.elapsedAt(m.now);
+    return at === -Infinity || !Number.isFinite(played.begunSeq)
+      ? Number.NaN
+      : played.elapsedAt(m.now);
   };
   const lost = new Set<Lost>();
   const seeks: { at: number; rebuilt: boolean }[] = [];

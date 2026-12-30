@@ -163,14 +163,17 @@ function work<I, O>(
     !(voice.out !== null && fades < opens) &&
     // A ramp that took its clock out of its passes and turned before its owner opened counts too.
     (spentAt(course, opens, span, endless) ||
-      exitBeforeTurn(voice, opens, span, endless, movedBy(voice.stints?.at(-1), by)) !== undefined);
+      exitBeforeTurn(voice, opens, span, endless, movedBy(voice.stints?.at(-1), by)) !==
+        undefined) &&
+    // By the staggers it knows as it opens, as it decides then.
+    !returns(course, opens, quietTo(mix, voice, opens), voice.soonest, span + voice.latest);
   // A fade begun in its passes, which it shows through to the end.
   let fadesOn = false;
   if (!owns && !spent && Number.isFinite(opens)) {
     exit = exitOf(course, since, endless ? Infinity : soon, endless ? Infinity : span + late);
     // One already fading stays through its fade, its clock in its passes or not.
     fadesOn = fades < exit;
-    if (fadesOn || returns(course, exit, keptTo(mix, voice, exit), soon, span + late))
+    if (fadesOn || returns(course, exit, quietTo(mix, voice, exit), soon, span + late))
       exit = Number.POSITIVE_INFINITY;
   }
 
@@ -489,8 +492,18 @@ function keptTo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): number 
 }
 
 /**
- * Whether a voice out of its passes at mix time `at` comes back into them, its owner keeping it
- * until `to`, or for as long as its clock runs back toward its end.
+ * The mix time until which a voice out of its passes at `at` can come back into them. Under history its
+ * owner stays for one its clocks will bring back, however long that takes, as `keeps` has it.
+ */
+function quietTo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): number {
+  return mix.holdsQuiet && voice.owner !== null && !voice.skipped
+    ? Number.POSITIVE_INFINITY
+    : keptTo(mix, voice, at);
+}
+
+/**
+ * Whether a voice out of its passes at mix time `at` comes back into them by `to`, or for as long as
+ * its clock runs back toward its end.
  */
 function returns<I, O>(
   { stages }: Course<I, O>,

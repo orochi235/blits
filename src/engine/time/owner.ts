@@ -322,7 +322,20 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], cut?: Cut): void {
  * not running back, where it would leave as it starts, as one passed between frames never starts.
  */
 export function starts<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
-  return hasStarted(voice, t, now) && startsOn(voice.owner, voice.start, t, now);
+  return (
+    hasStarted(voice, t, now) &&
+    ownerBegun(voice.owner, now) &&
+    startsOn(voice.owner, voice.start, t, now)
+  );
+}
+
+/**
+ * Whether an owner, and each above it, has begun or begins at mix time `now`. One waiting at its very start
+ * under a clock running back still reads a time for that frame, which starts nothing it holds.
+ */
+export function ownerBegun<I, O>(owner: Voice<I, O> | null, now: number): boolean {
+  if (owner === null || owner.state !== 'pending') return true;
+  return starts(owner, owner.owner === null ? now : ownerReading(owner.owner, now), now);
 }
 
 export function startsOn<I, O>(

@@ -1566,3 +1566,54 @@ it('keeps an endless child for a scheduled return through its start', () => {
   m.sync(800);
   expect(m.probe(a).x).toBeCloseTo(100);
 });
+
+it.each([{ seek: 100 }, { rate: -1 }, {}])(
+  'leaves a child waiting while its own owner waits at its very start, %o',
+  (spec) => {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    const outer = m.owns({ rate: -1, seek: 100 });
+    // Its start is what `outer` reads now, and `outer` runs back from there.
+    const inner = m.owns({ owner: outer, freeze: 'before', ...spec });
+    const child = m.cue({ owner: inner, start: 0, rate: 1, patch: ten });
+    expect(inner.state).toBe('pending');
+    expect(child.state).toBe('pending');
+    m.sync(10);
+    expect(child.state).toBe('pending');
+    m.seek(0);
+    expect(child.state).toBe('pending');
+    m.sync(20);
+    expect(child.state).toBe('pending');
+    outer.rate = 1;
+    m.sync(80);
+    expect(inner.state).toBe('live');
+    m.close();
+  },
+);
+
+it('dates a child from the seek that opened it, under an owner that stands still', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1e4, tape } });
+  m.sync(0);
+  const outer = m.span({ start: 60, duration: 2000 });
+  const inner = m.span({ owner: outer, duration: 2000 });
+  const child = m.cue({
+    owner: inner,
+    patch: patch<Part, Pose>(60, () => ({ y: 10 }), { writes: ['y'] }),
+    loop: false,
+    freeze: 'after',
+    fade: { in: 100 },
+  });
+  m.sync(40);
+  inner.rate = -1;
+  m.sync(100);
+  outer.rate = 0;
+  m.sync(240);
+  expect(child.state).toBe('pending');
+  inner.seek(700);
+  m.sync(260);
+  m.sync(280);
+  // 40 of its 100 ms fade in, from the seek at 240.
+  expect(m.probe(a).y).toBeCloseTo(4);
+  expect(m.project(280).probe(a).y).toBeCloseTo(4);
+  m.close();
+});

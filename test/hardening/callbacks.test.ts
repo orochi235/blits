@@ -59,7 +59,7 @@ const OPEN: {
     seed: 2988,
     options: { owners: true },
     what: 'peeks',
-    peeks: 1,
+    peeks: 8,
     why: 'a fade’s easing reads subjects an anchored voice in the same frame has yet to meet',
   },
 ];

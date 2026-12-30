@@ -1,3 +1,4 @@
+import { createHistory } from '@weasel-js/history';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../../src/engine/mix/mixer.js';
 import {
@@ -456,3 +457,32 @@ it.each([true, false])('clears a deferred band on leaving the bound, lanes %s', 
   m.sync(96);
   expect(m.probe(b).mark).toBeUndefined();
 });
+
+it.each([true, false])(
+  'keeps an answer it had this frame while a projection runs the finder, lanes %s',
+  (lanes) => {
+    const m = mix<Dot, Pose>(K, { lanes, history: { ms: 1000, tape: createHistory } });
+    const dot = { seed: 0, x: 0, y: 0 };
+    const index = m.place(dot);
+    let inside: number | undefined;
+    let nested = false;
+    m.cue({
+      patch: glowPatch(),
+      weight: () => 1,
+      within: {
+        find(out) {
+          if (nested) inside = m.probe(dot).gain;
+          out[0] = index;
+          return 1;
+        },
+      },
+    });
+    m.sync(0);
+    m.sync(10);
+    const plain = m.probe(dot).gain;
+    nested = true;
+    m.project(5).probe(dot);
+    expect(inside).toBe(plain);
+    m.close();
+  },
+);

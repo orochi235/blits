@@ -187,7 +187,7 @@ const KNOWN: Record<string, { seeds: number[]; chains: Record<string, number> }>
   originOf: { seeds: [], chains: { rebuilt: 4, sought: 1, still: 1 } },
   'originOf, whatever was rebuilt': {
     seeds: [],
-    chains: { behind: 5, rebuilt: 4, sought: 2 },
+    chains: { behind: 3, rebuilt: 2, sought: 2 },
   },
   reaches: { seeds: [], chains: {} },
 };

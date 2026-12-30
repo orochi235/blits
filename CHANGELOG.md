@@ -6,6 +6,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- **A child waits while its own owner waits.** Where an owner's start was the very time its own owner read as it ran back from there,
+  the owner was `'pending'`, yet a child cued under it went `'live'`. It now stays `'pending'` until that owner begins.
+
+- **A child opened by a seek of an owner that stands still, or runs back, fades in from the seek.** Its fade was dated a frame late, so
+  `probe` read less than `project` did for the same frame.
+
+- **A finder run for a projection leaves the live mix its own answer.** A read of the live mix from inside it was told no subject was
+  within, though the finder had already answered for that frame.
+
+- **`timing` counts a pass a quiet child comes back for, whichever way its clock runs.** Under history an owner stays for such a child, and
+  `timing` said it never showed.
+
 - A frozen voice can let its mix go inert as soon as its fade-in easing reaches its final plateau.
 
 - A voice fade dated before a recovery starts without that recovery’s attenuation.

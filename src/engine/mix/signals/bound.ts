@@ -29,10 +29,14 @@ export class Bound<I, O> {
   marks = 0;
   /** The frame `hitAt` was last marked in, set once the finder has answered. */
   markedIn = Number.NaN;
-  /** While the finder runs: a read it makes finds no subject within, and may keep nothing of that. */
+  /** Whether the finder is running, for this bound or a projection's copy of it. */
   asking = { active: false };
+  /**
+   * While the finder runs with no answer had yet for this frame: a read made then finds no subject
+   * within, and may keep nothing of that. An answer already had stands, as asking again would not.
+   */
   get finding(): boolean {
-    return this.asking.active;
+    return this.asking.active && this.markedIn !== this.mix.frame;
   }
   /** A current copy made before its source's finder returned. */
   pendingFind?: { source: Bound<I, O>; frame: number };

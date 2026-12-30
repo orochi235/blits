@@ -1642,6 +1642,8 @@ the member records that carry them.
 A bound and its projection copies share the active finder call. A nested probe sees empty
 membership while that call is active. Once it returns, a current copy can use that frame's
 answer and a copy at another time resolves membership for its own frame.
+A bound that already has this frame's answer keeps it while a copy's finder runs (2026-12-30, the agent's call):
+reading it asks the finder nothing.
 
 ## Negative ranges for maximum channels
 

@@ -23,7 +23,7 @@ import {
 import { place, placeFrame, placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
 import { type Fitting, lapse, lapses } from '../time/spans.js';
-import { holdStart, startedAt } from '../time/started.js';
+import { forgetStart, holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { stampAnnounced } from '../time/transport/announce.js';
 import {
@@ -338,6 +338,8 @@ function ahead<I, O>(
     if (o.state !== 'done') schedule(mix, o);
     descendants(o, (v) => {
       if (v.state === 'done') return;
+      // Begun on the clock run forward, it was dated there, not at the seek that opened it.
+      if (v.begunSeq === mix.transport.seq) forgetStart(v);
       reorigin(mix, v, now);
       schedule(mix, v);
     });

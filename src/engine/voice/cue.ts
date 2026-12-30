@@ -38,7 +38,15 @@ import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
 import { defaultFit } from '../time/fit.js';
 import { hasStarted } from '../time/origin.js';
-import { adopt, Holding, heading, ownerPatch, ownerReading, startsOn } from '../time/owner.js';
+import {
+  adopt,
+  Holding,
+  heading,
+  ownerBegun,
+  ownerPatch,
+  ownerReading,
+  startsOn,
+} from '../time/owner.js';
 import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
@@ -604,6 +612,7 @@ export function startsNow<I, O>(
   start: number,
   local: number,
 ): boolean {
+  if (!ownerBegun(owner, mix.sampled)) return false;
   if (startsOn(owner, start, local, mix.sampled)) return true;
   // A backward owner just cued at zero carries its zero-start child out on the first pass.
   return (
