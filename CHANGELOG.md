@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Seeking to the current frame preserves the remaining pause of a replayed rebase.
+
 - Numbered reads past memory require a numbered preparation so paused frames restore the right checkpoint.
 
 - `book` skips the hits that a cue's `seek`, or its owner's, puts behind the voice. One cued ahead was booked before the voice started,
