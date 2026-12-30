@@ -2370,3 +2370,39 @@ it('settles only projections held when a subject drop begins', () => {
   expect(nested).toHaveLength(1);
   expect(p.probe(a).x).toBe(4);
 });
+
+it('reads an unread sampler at a known mark before the projected frame', () => {
+  const key = {};
+  const m = mix<Part, Pose>(K);
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_phase, _subject, setting) => ({ x: ++setting.keep(key, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.announce('mid', { at: 100 });
+  expect(m.project(200).probe(a).x).toBe(2);
+});
+
+it.each(['grid', 'anchor'] as const)(
+  'reads the first playing sample of a newly placed start on the %s',
+  (where) => {
+    const m = mix<Part, Pose>(K, where === 'grid' ? { grid: 10 } : {});
+    const first = where === 'grid' ? 20 : 80;
+    m.sync(0);
+    m.cue({
+      patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      weight: slew(level(1), { riseMs: 100, from: 0 }),
+      ...(where === 'grid' ? { start: 15 } : { anchor: { start: { after: 'go', by: -20 } } }),
+    });
+    if (where === 'anchor') m.announce('go', { at: 100 });
+    const projected = m.project(first + 10).probe(a).x;
+    m.sync(first);
+    m.probe(a);
+    m.sync(first + 10);
+    expect(m.probe(a).x).toBeGreaterThan(0);
+    expect(projected).toBeCloseTo(m.probe(a).x);
+  },
+);
