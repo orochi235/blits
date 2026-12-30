@@ -2,9 +2,8 @@
  "area": "core.history.tape.project",
  "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
  "files": [
-  "src/engine/history/tape/ahead.ts",
-  "src/engine/history/tape/copy.ts",
   "src/engine/history/tape/doubt.ts",
+  "src/engine/history/tape/outstanding.ts",
   "src/engine/history/tape/project.ts",
   "src/engine/history/tape/standing.ts"
  ],
@@ -85,6 +84,66 @@
    "at": "2026-12-11T18:42:11.502Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.43407830000000003,
+   "minutes": 2.5242666666666667,
+   "at": "2026-12-27T06:21:11.995Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.39571490000000004,
+   "minutes": 2.3804,
+   "at": "2026-12-27T06:23:42.386Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.49496779999999996,
+   "minutes": 3.3722,
+   "at": "2026-12-27T06:27:10.288Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3853355,
+   "minutes": 2.178116666666667,
+   "at": "2026-12-27T06:29:25.946Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3768505,
+   "minutes": 2.1506166666666666,
+   "at": "2026-12-27T06:31:41.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -125,7 +184,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -154,6 +217,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D2"
    }
   },
   {
@@ -185,6 +252,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D3"
    }
   },
   {
@@ -212,6 +283,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D4"
    }
   },
   {
@@ -227,13 +302,11 @@
    "cause": "replay stops by mix time alone and unions frame-read markers across distinct frames",
    "confidence": "sure",
    "sightings": [
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     6
+     3
     ]
    },
    "carried": {
@@ -250,7 +323,14 @@
      ]
     }
    },
-   "firstOccasion": 3
+   "firstOccasion": 3,
+   "late": [
+    6
+   ],
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D5"
+   }
   },
   {
    "id": "D6",
@@ -277,6 +357,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D6"
    }
   },
   {
@@ -303,6 +387,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D7"
    }
   },
   {
@@ -349,7 +437,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D8"
+   }
   },
   {
    "id": "D9",
@@ -378,6 +470,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D9"
    }
   },
   {
@@ -425,14 +521,12 @@
    "confidence": "sure",
    "sightings": [
     1,
-    2,
-    7
+    2
    ],
    "sources": {
     "codex": [
      1,
-     2,
-     7
+     2
     ]
    },
    "carried": {
@@ -451,7 +545,10 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    7
+   ]
   },
   {
    "id": "D12",
@@ -500,19 +597,11 @@
    "cause": "subject ramps copied without applying the historical cut",
    "confidence": "sure",
    "sightings": [
-    1,
-    2,
-    3,
-    4,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     2,
-     3,
-     4,
-     5
+     1
     ]
    },
    "carried": {
@@ -531,7 +620,13 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    2,
+    3,
+    4,
+    5
+   ]
   },
   {
    "id": "D14",
@@ -675,13 +770,11 @@
    "cause": "fixed interval treated as sufficient for exact replay across a capped gap",
    "confidence": "sure",
    "sightings": [
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
-     3,
-     6
+     3
     ]
    },
    "carried": {
@@ -699,7 +792,10 @@
      ]
     }
    },
-   "firstOccasion": 3
+   "firstOccasion": 3,
+   "late": [
+    6
+   ]
   },
   {
    "id": "D19",
@@ -903,13 +999,11 @@
    "cause": "snapshot lookup ignores the frame sequence",
    "confidence": "sure",
    "sightings": [
-    4,
-    5
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     5
+     4
     ]
    },
    "carried": {
@@ -931,6 +1025,9 @@
     "src/engine/fold/contribution.ts",
     "src/engine/subject/subject.ts",
     "src/engine/history/history.ts"
+   ],
+   "late": [
+    5
    ]
   },
   {
@@ -1014,15 +1111,11 @@
    "cause": "drop membership ignores whether the frame was read before removal",
    "confidence": "sure",
    "sightings": [
-    1,
-    4,
-    5
+    1
    ],
    "sources": {
     "codex": [
-     1,
-     4,
-     5
+     1
     ]
    },
    "carried": {
@@ -1039,7 +1132,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "late": [
+    4,
+    5
+   ]
   },
   {
    "id": "D29",
@@ -1065,7 +1162,11 @@
    },
    "fix": [
     "src/engine/history/tape/tape.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D10"
+   }
   },
   {
    "id": "D30",
@@ -1084,6 +1185,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D11"
    }
   },
   {
@@ -1122,6 +1227,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D12"
    }
   },
   {
@@ -1172,6 +1281,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D13"
    }
   },
   {
@@ -1238,6 +1351,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D14"
    }
   },
   {
@@ -1326,6 +1443,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D15"
    }
   },
   {
@@ -1345,6 +1466,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D16"
    }
   },
   {
@@ -1367,6 +1492,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D17"
    }
   },
   {
@@ -1408,11 +1537,13 @@
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    8
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     8
     ]
    },
    "movedTo": {
@@ -1460,6 +1591,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D18"
    }
   },
   {
@@ -1573,6 +1708,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D19"
    }
   },
   {
@@ -1597,6 +1736,10 @@
      6,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D20"
    }
   },
   {
@@ -1642,6 +1785,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D21"
    }
   },
   {
@@ -1706,6 +1853,10 @@
     "codex": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.history.tape.copy",
+    "id": "D22"
    }
   },
   {
@@ -1729,6 +1880,585 @@
      7
     ]
    }
+  },
+  {
+   "id": "D60",
+   "claim": "A voice contributes doubt to a channel even when the channel's band gates it out.",
+   "where": "src/engine/history/tape/doubt.ts:27 (doubts)",
+   "severity": "low",
+   "scenario": "Configure a band with `on: 0.6, off: 0.4` and give a voice writing a channel without a rest an external-input weight of 0.2. The fold leaves the channel untouched, but `assess` returns `held` because the voice had positive weight and supplied a delta. The channel should reflect only the voices that actually fed it.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "design",
+   "cause": "doubt is inferred from weights and deltas before channel-level gating",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D33",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Assessment reads unroled channel bands at the wrong index",
+   "where": "src/engine/history/tape/doubt.ts:37 (doubts)",
+   "severity": "medium",
+   "scenario": "Give a kit numeric channel x followed by a rest-less channel label, and cue a voice that writes only label with a positive input-dependent weight below the on threshold. The fold stores the off band at index 0 in that voice's one-entry band array. Assessment looks at index 1, so it reports label as held although the fold skipped the voice and the result is exact.",
+   "size": "line",
+   "cause": "kit slot used as voice-local band index",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D39",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Fixed-step intervals report exact even when a step reads the frame's weight",
+   "where": "src/engine/history/tape/doubt.ts:70 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Cue a stateful patch with stepMs 10 whose step adds setting.weight to state and whose at returns that state. Give the voice a clock-driven weight that climbs linearly from 0.2 at time 0 to 0.8 at time 30. Probe at 0, then project 30 and compare with live probes at 10, 20 and 30. All three projected steps see weight 0.8, while the live steps see 0.4, 0.6 and 0.8. The projected pose differs and assessment reports exact.",
+   "size": "design",
+   "cause": "fixed tick locations treated as fixed step inputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D40",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Assessment omits a channel named __proto__",
+   "where": "src/engine/history/tape/doubt.ts:11 (doubts)",
+   "severity": "low",
+   "scenario": "Build a kit with a computed own channel name ['__proto__'] and assess its projection. The pose fold handles that channel as an own property. Assessment assigns a string through the ordinary object's inherited prototype setter, so the returned assessment has no own channel entry.",
+   "size": "line",
+   "cause": "channel names assigned through an inherited setter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D44",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Assessment includes a role member whose value on the last channel lost",
+   "where": "src/engine/history/tape/doubt.ts:37 (doubts)",
+   "severity": "low",
+   "scenario": "Cue two members of one role writing a last() channel. Give the earlier member an input-dependent weight of 0.2 and the later member a constant weight of 1. The later member supplies the entire channel and also guarantees the band passes. The earlier member cannot win even if its unknown input makes its weight 1, because ties go to the later member. Assessment still reports held by counting both members' deltas.",
+   "fix": [
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "assessment checks the role's band but not the winning member",
+   "confidence": "sure",
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D45",
+     "sightings": [
+      4
+     ]
+    }
+   },
+   "firstOccasion": 8
+  },
+  {
+   "id": "D65",
+   "claim": "Assessment rates an input on an owner as held even though its recorded value was replayed",
+   "where": "src/engine/history/tape/doubt.ts:63 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Put a child under an owner weighted by `level` with `history.inputs: true`. Probe an earlier frame at a positive level, change that level and probe again, then project the earlier frame. The fold reads the owner's earlier recorded weight through the owner's subject record. Assess still labels the contributing child's channel `held` solely because the owner has an input signal.",
+   "size": "function",
+   "cause": "owner confidence checks ignore the owner's replayed inputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D48",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Assessment marks a saved historical delta held for host fields it never reads",
+   "where": "src/engine/history/tape/doubt.ts:110 (doubtOf)",
+   "severity": "low",
+   "scenario": "Enable `history: { ms: 1000, every: 0 }` without `inputs`. Cue a constant-weight sampler with a declared host field whose `at` updates a counter via `setting.keep` and returns the counter plus that host field. Probe, then advance and change the field. Project the earlier numbered frame. The kept-state snapshot includes the emitted delta and contribution returns it directly, so the channel has the exact original value. Assessment still reports held because no host snapshot exists, even though replay never computes that delta from the host.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "confidence checks ignore exact-frame reuse of a saved contribution",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D54",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Assess reports a projected resting fade as exact even though an intervening read could end it",
+   "where": "src/engine/history/tape/doubt.ts:91 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Fade a stateless voice with fade({ at: 'rest' }). Its patch contributes at the current time and at 200 ms, but returns the channel's rest at 100 ms. When 100 ms is not a known stop, project(200) still shows the voice and assess says exact. A live probe at 100 ms would settle the fade and leave no contribution at 200 ms. The repository's resting-fade decision calls for held in this case.",
+   "size": "function",
+   "cause": "uncertainty from an unobserved resting frame is omitted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D56",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Repeated projections between syncs retain an unbounded list of weak references",
+   "where": "src/engine/history/tape/outstanding.ts:26 (outstand)",
+   "severity": "medium",
+   "scenario": "An editor previews several candidate times while playback stays paused, repeatedly calling `project(t)` and discarding each result without syncing or cueing. Every call permanently adds a WeakRef wrapper to the current batch even after its projection is collected, and the next subject drop scans the whole batch. The registry should release dead entries while the transport remains on that frame.",
+   "size": "function",
+   "cause": "append-only weak-reference registry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Dropping a subject changes existing projections of mixes that use its spatial weight",
+   "where": "src/engine/history/tape/project.ts:241 (settle)",
+   "severity": "medium",
+   "scenario": "Put two mixes on one transport. Plot a subject at the center of a ball in mix A, and use `A.around(ball)` as the weight of a voice in mix B. Make a transport projection at the current time, then drop the subject from A before asking for B's pose. Settlement caches only A's pose. B's copy reads A's shared position table through `reading.copies`, where the drop has removed the subject, so B loses a contribution it would have shown before the drop.",
+   "size": "design",
+   "cause": "settlement ignores cross-mix spatial dependencies",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/copy.ts",
+    "src/engine/history/tape/outstanding.ts"
+   ]
+  },
+  {
+   "id": "D70",
+   "claim": "Drop settlement can replace a successful projection probe with an error from a second read",
+   "where": "src/engine/history/tape/project.ts:253 (settle)",
+   "severity": "low",
+   "scenario": "Cue a voice with a stateful weight signal that uses the documented `setting.keep` storage. Have its first evaluation produce a valid weight and its second evaluation throw. Project the current frame before probing a new subject, then drop that subject. Settlement's probe succeeds, but its subsequent assessment folds again and calls the signal again. The shared catch discards the successful pose and caches the second read's error as the answer to the first probe.",
+   "size": "function",
+   "cause": "settlement samples twice and shares one error result",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A history-free read back silently uses a moved spatial ball",
+   "where": "src/engine/history/tape/standing.ts:19 (unfit)",
+   "severity": "medium",
+   "scenario": "Plot a subject, then cue a voice writing a sum channel with `mix.around(ball)` as its weight. Probe a frame with the ball centered on the subject. Move the ball by writing its coordinates in place, as the spatial signal supports, and sync again. Project the earlier time with no history. The check accepts the voice because `around` has no input flag and the sum channel has a rest. The projection uses the ball's new center and loses the earlier contribution. It should refuse the read because the clock cannot recover the ball.",
+   "size": "function",
+   "cause": "history-free eligibility overlooks mutable spatial input",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/doubt.ts",
+    "src/engine/mix/signals/around.ts"
+   ]
+  },
+  {
+   "id": "D72",
+   "claim": "Historical assessment misses changes in aliasing between host fields",
+   "where": "src/engine/history/tape/doubt.ts:28 (assessHostChanges)",
+   "severity": "medium",
+   "scenario": "Adapt the current/selected reference example in test/engine/history/tape/project.test.ts so that its identity check increments state in a fixed step. Start with both fields pointing to the same selected object, then replace current with an equal-looking object at 30 ms. With 200 ms snapshot spacing, project 40 ms from the initial snapshot after syncing past 40 ms. The reconstruction uses the split references for every step in the gap and gets a different total from live play. Assessment says exact because each field compares equal in isolation, although the recorded reference relationship changed and should make the assessment stepped.",
+   "size": "function",
+   "cause": "independent field comparisons discard shared identity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A subject drop can hang when a projection callback makes another projection while outstanding projections are being settled",
+   "where": "src/engine/history/tape/outstanding.ts:42 (settleOutstanding)",
+   "severity": "medium",
+   "scenario": "A patch callback saves a read-only `m.project(t)` for a later read and returns a contribution. With a projection already outstanding, call `m.drop(subject)`. Settling that projection invokes the patch, which appends another projection to the very array the drop is iterating. Each new entry invokes the callback and adds another entry, so the drop never reaches cleanup. It should settle a finite set of projections held when the drop began.",
+   "size": "function",
+   "cause": "traversal of a list that callbacks can extend",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ]
+  },
+  {
+   "id": "D74",
+   "claim": "A numbered projection can sample an earlier frame on a later grid",
+   "where": "src/engine/history/tape/project.ts:120 (projectAll)",
+   "severity": "medium",
+   "scenario": "With tape history and a 10 ms grid, pause at 125 ms and save the number of a frame that shows a clock-driven ramp sampled at 120 ms. Sync again while paused to start a later frame at 125 ms, then change the grid to 5 ms. Project the earlier saved frame number. The cut selects the earlier frame, but the copied grid line takes the later setting at 125 ms and samples 125 instead of 120.",
+   "fix": [
+    "src/engine/time/grid.ts"
+   ],
+   "size": "design",
+   "cause": "historical sampling uses mix time without the frame cut",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A numbered projection can pick up a scoped host touch made after the frame it reads",
+   "where": "src/engine/history/tape/project.ts:344 (copyBack)",
+   "severity": "medium",
+   "scenario": "Enable history with inputs and cue a stateless patch that declares a host field. Probe a subject after a scoped touch and make a projection of that frame number. Before the next sync or cue, change the field, touch the same subject again, and probe it live. The projection's first probe now uses the later scoped snapshot, because it reads the live touch frame lazily. If the projection had already probed that subject before the second touch, its scoped view would still give the earlier value. Its recorded answer should be independent of when the subject was first asked.",
+   "size": "function",
+   "cause": "lazy scoped host view closes over a mutable frame",
+   "confidence": "sure",
+   "recurs": "D21",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Read-ahead assessment marks subjects that already rested as uncertain",
+   "where": "src/engine/history/tape/doubt.ts:71 (doubts)",
+   "severity": "low",
+   "scenario": "Cue a patch for two named subjects and fade it at rest. In a live frame, probe both and let the first reach rest while the second still contributes, as in the two-subject resting fade in the projection tests. Read ahead before the second subject rests. The first subject's copied record already records its rest and the fold omits the voice, but assessment returns `held` for its channel because the voice still names the subject. The channel should remain `exact` when only rest or exact voices fill it.",
+   "size": "function",
+   "cause": "skipped-frame assessment ignores recorded subject rest",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A paged projection uses a surviving grid setting for frames recorded under a discarded one",
+   "where": "src/engine/history/tape/project.ts:155 (projectAll)",
+   "severity": "medium",
+   "scenario": "Record a clock-driven mix at time 25 under a 10 ms grid, change to a 5 ms grid later, then play until the frame and old grid are outside the resident history window. With a history store, prepare the old frame and project it. The frame comes back but the discarded 10 ms grid does not. The projection samples at 25 instead of the original 20 when the surviving grid line has no mark in force that far back.",
+   "fix": [
+    "src/engine/time/grid.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/unpage.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "grid settings are shed without paging",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Repeated unsubscription removes another registration of the same seek listener",
+   "where": "src/engine/history/tape/onseek.ts:11 (listen)",
+   "severity": "low",
+   "scenario": "Subscribe the same function twice, then invoke the first unsubscribe function twice. The next seek calls neither registration, though the second subscription is still active. The same happens if a component unsubscribes, remounts with the same callback, and its old cleanup runs again.",
+   "size": "function",
+   "cause": "unsubscribe matches callback identity instead of registration identity",
+   "confidence": "sure",
+   "late": [
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D2",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.history.tape",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.history.tape.tape",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A rate write inside Mix.call bypasses the normal reverse-playback path.",
+   "where": "src/engine/history/tape/onseek.ts:58 (call)",
+   "severity": "medium",
+   "scenario": "After syncing a mix without history, run mix.call(\"reverse\", () => { mix.rate = -1 }). A direct write throws because reverse playback requires a tape, and Mix.call without a tape is documented to only invoke the callback. The wrapper sets replaying even for that live, untaped invocation, so ramp bypasses steer and installs a negative pace. On a taped mix it likewise bypasses the drive that restores prior voice state.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "one flag suppresses recording and changes live rate semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.history.tape.tape",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D8",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A mix created by a transport seek listener receives a seek it never took.",
+   "where": "src/engine/history/tape/onseek.ts:29 (told)",
+   "severity": "low",
+   "scenario": "In a transport onSeek callback, join a new mix to that transport and attach its own onSeek callback. The new mix is included when told snapshots membership after invoking the transport listeners, so the mix callback runs for a seek that landed before the mix joined.",
+   "size": "function",
+   "cause": "recipient membership is sampled after running host callbacks",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.tape",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D8",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "core.history.tape",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.history.tape.tape",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D17",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
   }
  ],
  "carried": {
@@ -1737,7 +2467,7 @@
   "occasions": []
  },
  "lines": 859,
- "reviewAt": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
+ "reviewAt": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
  "fixMoves": [
   {
    "run": 78,
@@ -1751,6 +2481,13 @@
    "after": 5,
    "from": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
    "to": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
+   "changed": true
+  },
+  {
+   "run": 374,
+   "after": 7,
+   "from": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
+   "to": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
    "changed": true
   }
  ],
@@ -1772,6 +2509,16 @@
    "from": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
    "to": "1acf98e0a8bf10943548dc8b6bc27e5a1802e80d",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "15b7b66219e7aaa49fd852a757db24e7a8b89544",
+   "to": "583c281cb0bce5b72333bcfd9311f1229fa5cf50",
+   "kept": 0.807,
+   "gained": 1,
+   "lost": 2
   }
  ]
 }

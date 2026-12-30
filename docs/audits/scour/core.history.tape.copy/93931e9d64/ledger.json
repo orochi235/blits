@@ -100,6 +100,66 @@
    "at": "2026-12-27T07:44:23.606Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6395751000000001,
+   "minutes": 4.704366666666667,
+   "at": "2026-12-29T05:51:25.133Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.6763023000000001,
+   "minutes": 3.966333333333333,
+   "at": "2026-12-29T06:10:27.247Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.7191572,
+   "minutes": 4.28985,
+   "at": "2026-12-29T06:15:04.749Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6732683000000002,
+   "minutes": 4.1139833333333335,
+   "at": "2026-12-29T06:21:44.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.7736451,
+   "minutes": 4.249466666666667,
+   "at": "2026-12-29T06:26:10.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -895,12 +955,14 @@
    "firstOccasion": 5,
    "sightings": [
     5,
-    7
+    7,
+    12
    ],
    "sources": {
     "codex": [
      5,
-     7
+     7,
+     12
     ]
    }
   },
@@ -1007,6 +1069,288 @@
      8
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "Prepared debugger reads count late motion changes from their own frame",
+   "where": "src/engine/history/tape/inspect-page.ts:26 (inspectPage)",
+   "severity": "medium",
+   "scenario": "Cue one motion patch first on one transport and then on a second transport with a history store. On the second transport, probe a subject, immediately call the motion's `set` for that subject, then advance until the frame is paged and prepare it. With the change still in the retained motion run, the debugger treats it as a change from another clock and includes the new value at the same voice time. An ordinary history projection excludes the change because it came after the frame was read.",
+   "fix": [
+    "src/engine/history/seek/cut.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "detached transport gets a new history clock identity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A read ahead misses a pending wake inside a paced grid cell",
+   "where": "src/engine/history/tape/copy.ts:58 (standIn)",
+   "severity": "medium",
+   "scenario": "Give a mix a 100 ms grid and set its rate to 2 before its first sync. Sync to mix time 120, read the empty mix's inert flag, and cue a constant patch with no explicit start. Project to mix time 140, then sync to that same mix time. Both times sample at 100, but the live mix has been stirred by the cue, so the paced sync enters a frame and wakes the cue. The projection copy loses the stirred flag, skips the frame, and returns the empty pose.",
+   "size": "line",
+   "cause": "frame eligibility flag omitted from the copy",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Reviving a paged voice can overwrite a resident voice's motion run during debugger inspection",
+   "where": "src/engine/history/tape/inspect-page.ts:36 (inspectPage)",
+   "severity": "medium",
+   "scenario": "Cue a pageable finite voice with a motion patch, let it finish, then cue a long-lived voice using that same patch for the same subject. Retarget the live voice enough to page an earlier stretch and let the first voice page out. Prepare a time during the second voice while the archive still supplies the first voice's descriptor. The debugger's detached motion copy is linked to the resident voice because its stretch is in the page, but the copy has no owner. When the first archived voice is revived with that same patch, the restore treats it as unclaimed and unpacks the old voice's saved run over the resident one. Ordinary restore sees the live owner and gives the archived voice a separate motion.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "function",
+   "cause": "detached motion loses its existing claim before revival",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Timing skips a span fit that the next sync will retry",
+   "where": "src/engine/history/tape/placed.ts:64 (placedCopies)",
+   "severity": "low",
+   "scenario": "A span's fit callback throws once while a child retires, leaving a surviving child's layout owed. Ask for that child's timing before the next sync, with no pin or anchor waiting to move. The placement check returns the old layout because it only looks for misplaced pins and anchors. The next sync retries the owed fit and can move the surviving child.",
+   "size": "function",
+   "cause": "placement preview ignores owed retirement fits",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An unread sampler that keeps state skips the known events before its first projected probe",
+   "where": "src/engine/history/tape/ahead.ts:108 (carries)",
+   "severity": "medium",
+   "scenario": "Cue the counter sampler from the kept-state projection test, which increments setting.keep state in its sampler and has no step or weight signal. Sync to 0 without probing, announce a mark at 100, then project to 200 and probe the subject. The projection returns 1 because the voice has not yet set keeping when the event schedule is built. The documented read at the 100 stop followed by the read at 200 would return 2, as two live syncs and probes do.",
+   "size": "design",
+   "cause": "event eligibility depends on a previous probe discovering sampler state",
+   "confidence": "sure",
+   "recurs": "D18",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Ahead replay skips the samples that carry a role's band through a taped weight change",
+   "where": "src/engine/history/tape/ahead.ts:108 (carries)",
+   "severity": "medium",
+   "scenario": "Use the last-valued role and 0.6-on/0.4-off band from the role projection test, but drive its weight through taped handle writes. Start at weight 0.2 and probe, write 0.8 at 100 ms and probe on the next frame, then write 0.5 at 120 ms and probe at 150 ms. The role stays visible at 150 ms because the sample at 0.8 opened its band. Seek to the initial frame and project to 150 ms. The replay applies both writes, but a stateless patch with a numeric weight never qualifies for the intermediate sample, so the projected role sees 0.5 with its band still closed and omits the channel.",
+   "fix": [
+    "test/engine/history/tape/project.test.ts"
+   ],
+   "size": "function",
+   "cause": "stage selection overlooks band hysteresis",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A historical child reads its retired owner's latest clock",
+   "where": "src/engine/history/tape/copy.ts:176 (copyVoices)",
+   "severity": "medium",
+   "scenario": "Cue a finite clock-driven patch under an owner on a mix with history. Sample the child at 40 ms, change the owner's rate from 1 to 2 at 100 ms, then let the owner and child finish while the 40 ms frame is still retained. Project the 40 ms frame. The historical voice list includes both voices and takes their controls from that frame, but the live owner roster is now empty. The guard skips rewiring, so the copied child computes its local time using the retired owner's latest rate and anchor instead of the historical owner's rate of 1.",
+   "fix": [
+    "test/engine/history/tape/project.test.ts"
+   ],
+   "size": "line",
+   "cause": "owner rewiring gated on the live roster",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A reduce callback can change the live mix while a projection advances its copy",
+   "where": "src/engine/history/tape/ahead.ts:200 (playTo)",
+   "severity": "medium",
+   "scenario": "Cue a voice and sync a mix with a reduce callback that, when armed, clears its flag and sets that voice's handle weight. Arm it after sync and call project at a later time. The move samples reduce on the copy and only raises the copy's read depth. The callback's handle still belongs to the live mix, so the weight write succeeds and changes live playback during a read. The same write during a live sync is refused by the read guard.",
+   "fix": [
+    "test/engine/history/tape/project.test.ts"
+   ],
+   "size": "function",
+   "cause": "only copied mixers are guarded during projection callbacks",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A later live probe can switch on a role in an already-created projection",
+   "where": "src/engine/history/tape/copy.ts:112 (copyAhead)",
+   "severity": "medium",
+   "scenario": "Give a last-valued role a 0.6-on/0.4-off band. Probe the subject at weight 0.2 to close its band, set the handle weight to 0.5, and make two ahead projections at the same time. Probe the subject in the first projection and the channel is absent. Before probing the second projection, set the live weight to 0.8, sync, and probe so the live band opens. The second projection still has its copied weight of 0.5, but its first fold takes the now-open band from the live chain and returns the channel. Both projections should use the band state from when they were made.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts",
+    "test/engine/history/tape/project.test.ts"
+   ],
+   "size": "design",
+   "cause": "lazy role seed reads mutable live chain state",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A read ahead skips the first grid sample that can start an off-grid cue",
+   "where": "src/engine/history/tape/ahead.ts:152 (nextEvent)",
+   "severity": "medium",
+   "scenario": "Sync a mix with a 10 ms grid at 0, cue a long constant patch for mix time 15 with a weight of `slew(level(1), { riseMs: 100, from: 0 })`, then project to 30. The projection stops at 15, which samples 10, so the pending cue cannot start at that stop. Its start mark is now behind the projection's clock and is skipped. The slew first samples at 30 and still has its initial weight, whereas syncing and probing at 20 and 30 gives it 10 ms to rise. The stop needs to land where the grid first samples the start.",
+   "fix": [
+    "src/engine/time/grid.ts"
+   ],
+   "size": "function",
+   "cause": "event times compared and visited before rounding to an eligible sample",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A read ahead misses a start placed before a newly announced mark",
+   "where": "src/engine/history/tape/ahead.ts:44 (playAhead)",
+   "severity": "medium",
+   "scenario": "Sync at 0, cue a long constant patch with `anchor: { start: { after: 'go', by: -20 } }` and a weight of `slew(level(1), { riseMs: 100, from: 0 })`, then announce `go` at host time 100. Project to 90 before another sync. The cue was waiting when it was made, and the projection repins starts without settling anchors before looking for events. It sees the announcement at 100 but misses the resulting start at 80, so the slew first samples at 90 with weight 0. Syncing and probing at 80 and 90 gives a positive weight at 90.",
+   "size": "function",
+   "cause": "event selection precedes anchor placement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Timing throws when placing a pinned start with frame-based catch-up",
+   "where": "src/engine/history/tape/placed.ts:77 (standingCopies)",
+   "severity": "medium",
+   "scenario": "Make a mix with history and `catchUp: 'frames'`. Sync, cue a voice starting at a future host time, change the mix rate, and call `timing(handle)` before syncing again. The rate change makes the pin need placement. The placement copy has neither history nor a reference to the live frames, so the Mixer constructor rejects the inherited catch-up option. Timing should return the start under the new rate. The pinned-start rate-change sequence is covered without frame-based catch-up in test/timing.test.ts.",
+   "fix": [
+    "src/engine/history/tape/placed.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "line",
+   "cause": "placement transport omits live frame source",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Read-ahead samples a sibling before its recorded pre-read call",
+   "where": "src/engine/history/tape/ahead.ts:77 (playAhead)",
+   "severity": "medium",
+   "scenario": "On a taped transport with mixes A and B, probe A in a frame and then write an A handle's weight. Next, write a B handle's weight from 1 to 0.5 before probing B, then make another taped call on B. B has a patch whose step accumulates dt times setting.weight. Seek the transport back and project beyond the frame. Replay stops before A's late write and identifies B as still having a pre-read call to play. The projection nonetheless warms B at that stop because moving the frame advanced B's frame counter. This spends B's steps at weight 1. Its recorded read at the same sample time should spend them at 0.5.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "function",
+   "cause": "frame movement overrides the per-mix replay read phase",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
   }
  ],
  "carried": {
@@ -1096,7 +1440,7 @@
   "lines": 859
  },
  "lines": 751,
- "reviewAt": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+ "reviewAt": "c7ff121a3263e92847702706560ae330bdac91ad",
  "fixMoves": [
   {
    "run": 506,
@@ -1111,6 +1455,13 @@
    "from": "281673b44e122138a7619434a1314d3c3258be54",
    "to": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
    "changed": true
+  },
+  {
+   "run": 815,
+   "after": 8,
+   "from": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+   "to": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1119,6 +1470,18 @@
    "from": "f90ccbebb0bdd062d6b1b7f7d5c90c246426201f",
    "to": "281673b44e122138a7619434a1314d3c3258be54",
    "kept": 0.912
+  },
+  {
+   "after": 8,
+   "from": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+   "to": "2f8645f2e15e313423ebdccdcafd9c2acb06853c",
+   "kept": 0.976
+  },
+  {
+   "after": 11,
+   "from": "2f8645f2e15e313423ebdccdcafd9c2acb06853c",
+   "to": "c7ff121a3263e92847702706560ae330bdac91ad",
+   "kept": 1
   }
  ]
 }

@@ -1,0 +1,376 @@
+{
+ "run": 969,
+ "areas": [
+  {
+   "area": "core.history.tape.project",
+   "ledgerCommit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+     "defects": [
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/doubt.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/doubt.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/doubt.ts",
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/tape/outstanding.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts",
+        "src/engine/history/tape/outstanding.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/history/unpage.ts",
+        "src/types/history.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Host-field aliasing (scour) | fixed e98a4d473",
+       "sha": "e98a4d473"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Doubt for subjects already at rest (scour) | fixed b124032b3",
+       "sha": "b124032b3"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] History-free reads of moved spatial weights and bounds (scour) | fixed 2a6449791",
+       "sha": "2a6449791"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Drop settlement grows when callbacks project (scour) | fixed 1c9e2b0e0",
+       "sha": "1c9e2b0e0"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] A second sample can discard a successful pose (scour) | fixed e8a22050b",
+       "sha": "e8a22050b"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Later scoped touches leak into numbered projections (scour) | fixed b93ebf4cb",
+       "sha": "b93ebf4cb"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Dead projection references accumulate between syncs (scour) | fixed a85da7425",
+       "sha": "a85da7425"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] A drop changes projected spatial weights on sibling mixes (scour) | fixed 017208c4f",
+       "sha": "017208c4f"
+      },
+      {
+       "id": "D74",
+       "verdict": "not a defect",
+       "line": "[D74] A numbered projection uses a later grid (scour) | not a defect (no longer applies). The frozen tree cuts both copied grid lines at the selected frame and releases later held settings.",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "not a defect",
+       "line": "[D77] Grid settings disappear before archived frames are restored (scour) | not a defect (no longer applies). Store-backed transports retain their grid lines, and the archived projection and seek both matched the original sample.",
+       "sha": null
+      }
+     ],
+     "commits": 24,
+     "branch": "scour969-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.438058681818182,
+     "minutes": 19.283863636363638
+    }
+   ]
+  },
+  {
+   "area": "core.history.tape.copy",
+   "ledgerCommit": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/ahead.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/placed.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/ahead.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/tape/project.test.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/tape/project.test.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "test/engine/history/tape/project.test.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "test/engine/history/tape/project.test.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/placed.ts",
+        "src/engine/history/tape/ahead.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/cut.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Read-ahead misses a start placed by an announcement (scour) | fixed c5b23b177",
+       "sha": "c5b23b177"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Timing skips an owed span fit (scour) | fixed c5b23b177",
+       "sha": "c5b23b177"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] An unread sampler skips known stops (scour) | fixed b685081eb. Custom samplers can now incur additional reads at known stops. Is that replay cost acceptable?",
+       "sha": "b685081eb"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Replay skips the sample that opens a channel band (scour) | fixed b685081eb",
+       "sha": "b685081eb"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Preview callbacks can write through live handles (scour) | fixed bdbdc3bcd",
+       "sha": "bdbdc3bcd"
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] A live probe can change a projection’s band seed (scour) | question (where should band versions be captured?). Both role and voice bands need to preserve their state when a projection is made. Should live probes capture those versions while projections are outstanding?",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A historical child uses its retired owner’s latest clock (scour) | fixed 57604c47a",
+       "sha": "57604c47a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Timing lacks frame history during pinned placement (scour) | fixed e6502eaeb",
+       "sha": "e6502eaeb"
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Prepared reads include late motion changes from their own frame (scour) | not a defect (no longer applies). The detached inspection transport already shares the live history clock identity.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Reviving an archived voice overwrites a resident motion run (scour) | fixed 44538578e",
+       "sha": "44538578e"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Read-ahead samples a sibling before its recorded pre-read call (scour) | fixed 92ee96273",
+       "sha": "92ee96273"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Read-ahead skips an off-grid cue’s first playable sample (scour) | fixed 953824d5a",
+       "sha": "953824d5a"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A copy loses a pending wake inside a paced grid cell (scour) | fixed dcc3da566",
+       "sha": "dcc3da566"
+      }
+     ],
+     "commits": 24,
+     "branch": "scour969-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 508,
+       "total": 508
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.725670418181818,
+     "minutes": 23.14063636363636
+    }
+   ]
+  }
+ ],
+ "commit": "fd2c2082307a4d47d6dfdcf2dd3c3e0da5fc24bf",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T03:10:15.258Z"
+}
