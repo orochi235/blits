@@ -34,8 +34,9 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
   const changed: HostChange<I> = (subject, from, reads) => {
     const base = log[sampledIndex(log, from)]?.fields;
     if (base === undefined) return true;
-    const differs = (fields: Record<string, unknown>) =>
-      reads.some((name) => !sameHostValue(base[name], fields[name]));
+    const values = reads.map((name) => base[name]);
+    const differs = (fields: HostFields) =>
+      !sameHostValue(values, reads.map((name) => fields[name]));
     for (const entry of log) {
       if (entry.at < from) continue;
       // Those of the frame it starts from were read before it.
