@@ -84,7 +84,7 @@ function partsRate(
     turn = (ux * db - uy * da) / sx;
     grow = ux * da + uy * db;
   } else {
-    const r = Math.hypot(c, d);
+    const r = da === 0 && db === 0 ? Math.hypot(c, d) : 0;
     turn = r > 0 ? ((c / r) * dd - (d / r) * dc) / r : 0;
     grow = cos * da + sin * db;
   }
@@ -174,10 +174,14 @@ function placeParts(
   x: number,
   v0: ArrayLike<number>,
   v: number,
+  goalAngle?: number,
 ): void {
   let flatAngle: number | undefined;
-  if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
-    flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
+  if (x0[x] === 0 && x0[x + 1] === 0) {
+    if (v0[v] !== 0 || v0[v + 1] !== 0)
+      flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
+    else if (x0[x + 2] === 0 && x0[x + 3] === 0) flatAngle = goalAngle;
+  }
   parts(start, x0, x, flatAngle);
   partsRate(velocity, x0, x, v0, v, start);
 }
@@ -222,18 +226,19 @@ function solveParts(
   measure?: SettleMeasure,
 ): boolean {
   const { start, velocity, goal, pose, rate } = loan;
-  placeParts(start, velocity, x0, x, v0, v);
   const form = law[0];
+  const aimed = form !== COAST && form !== DRIFT;
+  if (aimed) parts(goal, to, g);
+  const goalFlat = aimed && drawsNothing(goal);
+  placeParts(start, velocity, x0, x, v0, v, aimed && !goalFlat ? goal[2] : undefined);
   if (form === COAST) {
     const tau = law[2] as number;
     for (let i = 0; i < 6; i++) goal[i] = (start[i] as number) + (velocity[i] as number) * tau;
   } else if (form === DRIFT) goal.set(start);
   else {
-    parts(goal, to, g);
     // Drawing nothing at one end, it holds the other's rotation, as the lerp does. The second form's
     // is half a turn on.
-    if (drawsNothing(goal)) goal[2] = (start[2] as number) + (flips !== 0 ? Math.PI : 0);
-    else if (drawsNothing(start) && drawsNothing(velocity)) start[2] = goal[2] as number;
+    if (goalFlat) goal[2] = (start[2] as number) + (flips !== 0 ? Math.PI : 0);
     nearer(start, velocity, goal, flips !== 0);
   }
   return closed(
