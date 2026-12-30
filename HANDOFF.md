@@ -44,11 +44,6 @@ moved is the stranded runs, 9 when he asked: `skulkr fix ls --json | jq -c '[.st
   `fb7da6110`. **Local `main` is not pushed:** the push he asked for came before all of these, so the next needs its own go.
 - **The drain** was started detached, under his `msb` account (`skulkr fix drain --account ~/.claude-msb`), logging to
   `~/.local/state/skulkr/blits/fix-drain-hand.log`. From a `pw` session, always name the account.
-- **Measure before a release:** 916 has every cue into a span, or under a pending owner, run the placement check
-  (`src/engine/time/check.ts`). It is no longer exponential in a queue's length, but its cost against 3.1.1 is not measured.
-- **Next: item 2 of the list below,** the placement cycle check. 916 rewrote part of it (`core.time.check` D30, D33, D35 to D38: a graph with
-  bounds and offsets), so test which of the `core.time.cue-layer` five still fail before designing anything.
-- **Clean up:** the worktree and branch `land-stranded` are merged and can go.
 
 **Calls made while merging,** which no doc holds:
 - A motion release or rewind goes by the clock it was made on, not its owner (938 over 945). A seek skips a patch only when another
