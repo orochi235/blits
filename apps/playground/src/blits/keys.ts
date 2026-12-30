@@ -1,19 +1,15 @@
-import { curve, type Kit, mixHex, oklab, toHex } from '@msb235/blits';
+import { curve, type Kit, oklab, toHex } from '@msb235/blits';
 import type { KeyEasing, SampledTrack } from '@weasel-js/animator';
 import { alongSpan, pathOf } from '../../../../src/values/motion/key-path';
 import type { Stop } from './composition';
 import type { Ease } from './easing';
 import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
 
-const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-/** How a channel's track samples between keys: a color as `kit`'s color channel travels. */
-function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
-  if (ch === 'turn') return kit?.turn.lerp;
-  if (ch !== 'color') return undefined;
-  const travel = kit?.color.lerp;
-  return travel
-    ? (a: number, b: number, u: number) => toHex(travel(oklab(a), oklab(b), u))
-    : (a: number, b: number, u: number) => mixHex(a, b, u);
+/** How a channel's track samples between authored values. */
+function interpolateOf(ch: ChannelName, kit: Kit<Mixed>) {
+  if (ch !== 'color') return kit[ch].lerp;
+  const travel = kit.color.lerp ?? KIT.color.lerp;
+  return travel && ((a: number, b: number, u: number) => toHex(travel(oklab(a), oklab(b), u)));
 }
 
 const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
@@ -22,12 +18,15 @@ const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
 /** What a keys patch's tracks sample by besides their stops. */
 type Delays = Partial<Record<ChannelName, number>>;
 
-/** Whether a channel waits out its whole patch: it holds its first value and jumps at the end. */
-const holds = (period: number, delay: number) => period > 0 && delay >= period;
+/** The authored editing scale, including when playback has no duration. */
+export const editingPeriod = (period: number) => period || 1000;
+
+/** Whether a channel holds its first value throughout playback. */
+const holds = (period: number, delay: number) => delay >= period;
 
 /** When a key plays, or where it was authored in a channel that holds and plays none between its ends. */
 const timeOf = (at: number, period: number, delay: number) =>
-  period === 0 ? 0 : holds(period, delay) ? at * period : delay + at * (period - delay);
+  holds(period, delay) ? at * editingPeriod(period) : delay + at * (period - delay);
 
 /** The keyed channels whose delay lasts the whole patch, so the keys between their ends never play. */
 export const heldChannels = (
@@ -38,15 +37,6 @@ export const heldChannels = (
   CHANNELS.filter(
     (ch) => holds(period, delayBy[ch] ?? 0) && stops.some((s) => s.delta[ch] !== undefined),
   );
-
-/** An ease from `a` to `b` that stays on `first` until its end, for a graph drawn from the keys. */
-const holdAt = (first: unknown, a: unknown, b: unknown) => {
-  const u =
-    typeof first === 'number' && typeof a === 'number' && typeof b === 'number' && a !== b
-      ? (first - a) / (b - a)
-      : 0;
-  return (t: number) => (t < 1 ? u : 1);
-};
 
 export interface TrackContext {
   /** The kit the voice plays in, whose color channel a color track travels as. */
@@ -74,83 +64,86 @@ export function tracksOf(
   period: number,
   cx: TrackContext = {},
 ): SampledTrack<unknown>[] {
+  const chronological = stops
+    .map((stop, index) => ({ stop, index }))
+    .sort((a, b) => a.stop.at - b.stop.at);
+  const sorted = chronological.map(({ stop }) => stop);
   const keyed = CHANNELS.filter((ch) => stops.some((s) => s.delta[ch] !== undefined));
   const ordered = [...keyed].sort(
-    (a, b) => firstAt(stops, a) - firstAt(stops, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
+    (a, b) => firstAt(sorted, a) - firstAt(sorted, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
   );
   const lanes = [...ordered, ...CHANNELS.filter((ch) => !keyed.includes(ch))];
   return lanes.map((ch) => {
-    const offset = new WeakMap<number[], Stop>();
-    const segments = new WeakMap<
-      number[],
-      {
-        left: number[];
-        path: NonNullable<ReturnType<typeof pathOf>>;
-      }
-    >();
     const delay = cx.delayBy?.[ch] ?? 0;
     const held = holds(period, delay);
-    const first = stops.find((s) => s.delta[ch] !== undefined)?.delta[ch];
-    let last: unknown = first;
-    const keys = stops.flatMap((stop, index) => {
+    const first = sorted.find((s) => s.delta[ch] !== undefined)?.delta[ch];
+    // Weasel passes only values to interpolate. The destination's ease identifies its segment,
+    // including equal color values on different stops and keys copied during editing.
+    let destination = -1;
+    const handles: NonNullable<Stop['handles']>[ChannelName][] = [];
+    const keys = chronological.flatMap(({ stop, index }) => {
       const authored = stop.delta[ch];
       if (authored === undefined) return [];
-      const read = held
-        ? holdAt(first, last, authored)
-        : curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
-      last = authored;
-      const easing = (u: number) => read(u);
+      const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
+      const segment = handles.length;
+      handles.push(stop.handles?.[ch]);
+      const easing = (u: number) => {
+        destination = segment;
+        return read(u);
+      };
       sources.set(easing, { stop, index });
       const value = ch === 'offset' && Array.isArray(authored) ? [...authored] : authored;
-      if (Array.isArray(value)) offset.set(value, stop);
       return [{ t: timeOf(stop.at, period, delay), value, easing }];
     });
     const initial = keys[0];
     const final = keys.at(-1);
-    if (held && cx.graph && initial && final && final.t < period && final.value !== initial.value) {
-      const resetAt = final.t + Math.max(Number.MIN_VALUE, final.t * Number.EPSILON);
+    const authoredValues = keys.map(({ value }) => value);
+    const values = authoredValues.map((value) =>
+      ch === 'color' && typeof value === 'number' ? oklab(value) : value,
+    );
+    const path = held ? null : pathOf(values, handles, undefined, undefined);
+    if (held && cx.graph && initial && final) {
+      const end = editingPeriod(period);
       const display = (t: number, value: typeof final.value) => {
         const easing = (u: number) => (u < 1 ? 0 : 1);
         displayKeys.add(easing);
-        keys.push({ t, value, easing });
+        return { t, value, easing };
       };
-      if (resetAt < period) display(resetAt, initial.value);
-      display(period, final.value);
-    }
-    if (ch === 'offset') {
-      const ordered = [...keys].sort((a, b) => a.t - b.t);
-      let left: number[] | undefined;
-      for (const { value } of ordered) {
-        if (!Array.isArray(value)) continue;
-        if (left !== undefined) {
-          const out = offset.get(left)?.handles?.offset?.out;
-          const inn = offset.get(value)?.handles?.offset?.in;
-          if (out !== undefined || inn !== undefined) {
-            const path = pathOf(
-              [left, value],
-              [
-                out === undefined ? undefined : { out },
-                inn === undefined ? undefined : { in: inn },
-              ],
-              undefined,
-              undefined,
-            );
-            if (path !== null) segments.set(value, { left, path });
-          }
-        }
-        left = value;
+      const displayPoints = [];
+      for (const key of keys) {
+        if (key.value === initial.value) continue;
+        const step = Math.max(Number.MIN_VALUE, key.t * Number.EPSILON);
+        if (key.t > 0) displayPoints.push(display(key.t - step, initial.value));
+        if (key.t < end) displayPoints.push(display(key.t + step, initial.value));
       }
+      if (period === 0 || final.t < end)
+        displayPoints.push(display(end, period === 0 ? initial.value : final.value));
+      keys.push(...displayPoints);
+      keys.sort((a, b) => a.t - b.t);
     }
+    const fallback = interpolateOf(ch, cx.kit ?? KIT) as
+      | ((a: unknown, b: unknown, u: number) => unknown)
+      | undefined;
     const interpolate = held
-      ? (_: unknown, b: unknown, u: number) => (u === 1 ? b : first)
-      : ch === 'offset'
-        ? (a: number[], b: number[], u: number) => {
-            const segment = segments.get(b);
-            return segment?.left === a
-              ? alongSpan(segment.path, 1, a, b, u)
-              : a.map((x, i) => lerp(x, b[i] ?? x, u));
-          }
-        : interpolateOf(ch, cx.kit);
+      ? (a: unknown, b: unknown, u: number) => (cx.graph ? (u === 1 ? b : a) : first)
+      : path === null
+        ? fallback
+        : (a: unknown, b: unknown, u: number) => {
+            const segment = destination;
+            destination = -1;
+            const left = values[segment - 1];
+            const right = values[segment];
+            if (
+              Array.isArray(left) &&
+              Array.isArray(right) &&
+              authoredValues[segment - 1] === a &&
+              authoredValues[segment] === b
+            ) {
+              const value = alongSpan(path, segment, left, right, u);
+              return ch === 'color' ? toHex(value) : value;
+            }
+            return fallback?.(a, b, u);
+          };
     return {
       kind: 'sampled',
       label: ch,
@@ -166,10 +159,26 @@ export function seedEmptyTracks(
   next: readonly SampledTrack<unknown>[],
   old: readonly SampledTrack<unknown>[],
   kit: Kit<Mixed>,
+  held: readonly ChannelName[] = [],
 ): SampledTrack<unknown>[] {
   const empty = new Set(old.filter((track) => track.keys.length === 0).map((track) => track.label));
   return next.map((track) => {
-    if (!empty.has(track.label) || track.keys.length === 0) return track;
+    if (track.keys.length === 0) return track;
+    if (held.some((ch) => ch === track.label)) {
+      const prior = old.find((lane) => lane.label === track.label);
+      const first = prior?.keys[0];
+      if (first === undefined) return track;
+      const times = new Set(prior?.keys.map((key) => key.t));
+      return {
+        ...track,
+        keys: track.keys.map((key) =>
+          stopOfKey(key.easing) || isDisplayKey(key.easing) || times.has(key.t)
+            ? key
+            : { ...key, value: first.value },
+        ),
+      };
+    }
+    if (!empty.has(track.label)) return track;
     const ch = track.label as ChannelName;
     const rest = kit[ch].rest ?? KIT[ch].rest;
     const value =
@@ -194,20 +203,33 @@ export function stopsOf(
     const delay = delayBy[ch] ?? 0;
     for (const key of track.keys) {
       if (isDisplayKey(key.easing)) continue;
+      const value = key.value;
+      const delta: Stop['delta'] | undefined =
+        ch === 'offset'
+          ? Array.isArray(value) &&
+            value.length === 2 &&
+            typeof value[0] === 'number' &&
+            typeof value[1] === 'number'
+            ? { offset: [value[0], value[1]] }
+            : undefined
+          : typeof value === 'number'
+            ? { [ch]: value }
+            : undefined;
+      if (delta === undefined) continue;
       const origin = typeof key.easing === 'function' ? sources.get(key.easing) : undefined;
       const prior = origin?.stop;
       const at =
         prior !== undefined && timeOf(prior.at, period, delay) === key.t
           ? prior.at
-          : period === 0
-            ? 0
-            : Math.max(
-                0,
-                Math.min(
-                  1,
-                  holds(period, delay) ? key.t / period : (key.t - delay) / (period - delay),
-                ),
-              );
+          : Math.max(
+              0,
+              Math.min(
+                1,
+                holds(period, delay)
+                  ? key.t / editingPeriod(period)
+                  : (key.t - delay) / (period - delay),
+              ),
+            );
       const entries = byAt.get(at) ?? [];
       let entry = entries.find(
         ({ source, stop }) => source === prior && stop.delta[ch] === undefined,
@@ -221,7 +243,7 @@ export function stopsOf(
         entries.push(entry);
         byAt.set(at, entries);
       }
-      (entry.stop.delta as Record<string, unknown>)[ch] = key.value;
+      entry.stop = { ...entry.stop, delta: { ...entry.stop.delta, ...delta } };
       const handles = prior?.handles?.[ch];
       if (handles !== undefined)
         entry.stop = { ...entry.stop, handles: { ...entry.stop.handles, [ch]: handles } };

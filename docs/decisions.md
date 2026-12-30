@@ -1075,7 +1075,8 @@ so a diagonal scrub can follow the finger through release. The open playground s
 - **A clip dragged under a group that ends stops 1 ms short of that end** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D48). Past it the clip has no bar left to drag back. The preview, the
   release, and the arrow keys share the limit. An end that moves with the clip does not hold it: its own, where that
-  waits on its start, or a group's that ends with its last member.
+  waits on its start, or a group's that ends with its last member. A group with an unresolved own end
+  follows its members until the engine places that end.
 - **A touch on what the open score drags never scrolls the page** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none` for open-score drag targets. Collapsed strips allow vertical panning and pinch zoom,
   and seek on a tap or a horizontal drag. Blank lanes, group bars, and clips that cannot move still scroll it, but for
@@ -1136,7 +1137,8 @@ reports bookings and jumps in the configured clock’s units.
 - **A keyed channel that waits its whole period shows its keys where they were authored** (Mike, 2026-12-24, scour
   `apps.playground.blits.load` D177), marked as not playing, over stacking them on the last, making them immovable, or capping the
   wait. They used to stack at the end, and dragging one wrote phase 0. The graph holds the first
-  value until the end but for a spike at each key between, as weasel's timeline draws its line through every key.
+  value until the end but for a spike at each key between, as weasel's timeline draws its line through every key. A
+  zero-period patch uses a nominal 1000 ms editing scale and plays only the first value.
 - **A letter's `col` is its column on screen and its `index` its place in reading order** (Mike, 2026-12-24, scour
   `apps.playground.blits.stages` D14), since `place` and `around` read a place by its column. Joined scripts are not supported:
   one letter to a cell breaks the joins.

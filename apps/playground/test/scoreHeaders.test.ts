@@ -218,3 +218,39 @@ it('retains a shortened group fade when the enclosing cut falls inside it', () =
   );
   expect(laid(c).headers[1]).toMatchObject({ end: 200, fadeEnd: 300, fadeOut: 200 });
 });
+
+it('lets a member extend an owner whose end waits on a looping voice', () => {
+  const c = comp(
+    [
+      voice({ id: 'member', patch: keys, loop: false, owner: 'owner' }),
+      voice({ id: 'endless', patch: keys, loop: true }),
+    ],
+    [group({ id: 'owner', anchor: { end: { after: 'endless' } } })],
+  );
+  const score = laid(c);
+  expect(score.headers[0]).toMatchObject({ end: 400, endsWithMembers: true });
+  expect(score.clips.find((clip) => clip.id === 'member')?.cut?.moves).toEqual({
+    until: Infinity,
+    grows: true,
+  });
+});
+
+it('lets a member move and grow until the other branch of an owner end', () => {
+  const c = comp(
+    [
+      voice({ id: 'member', name: 'member', patch: keys, loop: false, owner: 'owner' }),
+      voice({ id: 'later', name: 'later', start: 400, patch: keys, loop: false }),
+    ],
+    [
+      group({
+        id: 'owner',
+        anchor: { end: { any: [{ after: 'member' }, { after: 'later' }] } },
+      }),
+    ],
+  );
+  const score = laid(c);
+  expect(score.clips.find((clip) => clip.id === 'member')?.cut).toMatchObject({
+    at: 400,
+    moves: { until: 800, grows: true },
+  });
+});

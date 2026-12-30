@@ -337,7 +337,7 @@ it('omits broken cue targets from query links', () => {
     once('next', { anchor: { start: { with: { tag: 'intro' } } } }),
   ]);
   expect(clipsOf(c, subjects, { built: compile(c, subjects) }).links).toEqual([
-    { from: { clip: 'next', edge: 'start' }, to: { clip: 'good', edge: 'start' }, join: 'any' },
+    { from: { clip: 'next', edge: 'start' }, to: { clip: 'good', edge: 'start' }, join: 'all' },
   ]);
 });
 

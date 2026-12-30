@@ -476,7 +476,7 @@ it('names an announcement as the last of its tag, past a voice of its name too',
   }
 });
 
-it("draws a wire's anchor as one link to the voice it came from", () => {
+it("draws a wire's anchor as one link to its voice until an announcement answers first", () => {
   const c = comp([voice({ id: 'a', patch: keys, loop: false }), voice({ id: 'b', patch: keys })]);
   const next = wired(c, new Map(), end('voice:a', 'e'), end('voice:b', 'w'));
   if (next === null) throw new Error('expected the wire');
@@ -484,8 +484,11 @@ it("draws a wire's anchor as one link to the voice it came from", () => {
   const link = { from: { clip: 'b', edge: 'start' }, to: { clip: 'a', edge: 'end' } };
   expect(linksOf(next)).toEqual([link]);
   const rival = { ...next, announced: [{ name: 'a', at: 100 }] };
-  expect(timingOf(rival).nodes.some((n) => n.kind === 'query')).toBe(true);
-  expect(linksOf(rival)).toEqual([{ ...link, join: 'any' }]);
+  const mark = markId(undefined, 'a');
+  // `first` picks the announcement made before the voice was cued, so no link reaches the voice.
+  expect(Object.values(timingOf(rival).picks).map((p) => p.from)).toEqual([[mark]]);
+  expect(linksOf(rival)).toEqual([]);
+  expectPlacement(rival, 'b', 100);
 });
 
 it('references a blank custom mark but still requires a mark field', () => {

@@ -228,6 +228,26 @@ describe('logo', () => {
         expect(at(phase, s).color).toBe(turnedHex(hueAt(phase * CYCLE, s.col, s.row, cols, rows)));
   });
 
+  it('cuts the rainbow on the next frame while the halo still falls', () => {
+    const { p, subjects } = play(0);
+    const dot = subjects.find(({ row, col }) => col === 10 && row === 5);
+    if (!dot) throw new Error('no pointer dot');
+    const color = () => toHex(p.built.mix.probe(dot).color);
+    const weight = () => p.built.handles.get('rainbow')?.weightOf(dot);
+    const off = color();
+    p.setLevel('hover', 1);
+    p.sync(p.host + FRAME);
+    expect(weight()).toBe(1);
+    expect(color()).not.toBe(off);
+    for (let i = 0; i < 12; i++) p.sync(p.host + FRAME);
+    const on = color();
+    p.setLevel('hover', 0);
+    p.sync(p.host + FRAME);
+    expect(weight()).toBe(0);
+    expect(color()).not.toBe(on);
+    expect(p.columns.glow[dot.index]).toBeGreaterThan(0);
+  });
+
   it('lights its halo only while hovered, as the rail does', () => {
     const at = (p: Player, subjects: readonly Subject[]) =>
       p.columns.glow[subjects.findIndex((s) => s.col === 10 && s.row === 5)];
@@ -380,4 +400,57 @@ it('stagger wave: every dot is at rest where the score wraps, and moves between'
   p.lap(comp.length);
   expect(last).toEqual(pose());
   expect(moving).not.toEqual(last);
+});
+
+it('keeps the backward preset’s forward dot on stage at peak rise', () => {
+  const comp = PRESETS.find((x) => x.name === 'backward')?.comp;
+  if (comp?.stage.kind !== 'dots') throw new Error('no backward preset');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  p.seek(1490);
+  const first = subjects.find(({ row, col }) => row === 1 && col === 0);
+  if (!first) throw new Error('no forward dot');
+  for (const [w, h] of [
+    [900, 320],
+    [1400, 900],
+  ] as const) {
+    const dot = dotsLayout(comp.stage, w, h, first.index);
+    expect(dot.y - 18 - dot.size).toBeGreaterThanOrEqual(0);
+  }
+  expect(p.columns.offset[first.index * 2 + 1]).toBeLessThan(-17);
+});
+
+it('cues the middle sweep within its first pass', () => {
+  const comp = PRESETS.find((x) => x.name === 'backward')?.comp;
+  if (!comp) throw new Error('no backward preset');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  p.seek(500);
+  const dot = subjects.find(({ row, col }) => row === 3 && col === 0);
+  if (!dot) throw new Error('no middle dot');
+  const pose = p.built.mix.probe(dot);
+  expect(pose.offset?.[1]).toBeCloseTo(-9);
+  expect(pose.turn).toBeCloseTo(90);
+});
+
+it('fades the blend tint in over the stage color', () => {
+  const comp = PRESETS.find((x) => x.name === 'blend')?.comp;
+  if (!comp) throw new Error('no blend preset');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+  const subject = subjects[0] as Subject;
+  const sample = (at: number) => {
+    p.seek(at);
+    return toHex(p.built.mix.probe(subject).color, 0x223344);
+  };
+  expect(sample(0)).toBe(0x223344);
+  expect(sample(150)).not.toBe(0x223344);
+  expect(sample(150)).not.toBe(0xff8f3f);
+  expect(sample(300)).toBe(0xff8f3f);
+  const between = subjects[1] as Subject;
+  const mixed = p.built.mix.probe(between).color;
+  expect(toHex(mixed, 0x223344)).toBe(toHex(mixed, 0xffeeee));
+  p.seek(comp.length);
+  p.lap(comp.length);
+  expect(toHex(p.built.mix.probe(subject).color, 0x223344)).toBe(0x223344);
 });

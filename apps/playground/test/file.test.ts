@@ -22,6 +22,11 @@ describe('file', () => {
     expect(fileName({ ...DEFAULT, title: 'Café Noël' })).toBe('café-noël.blits.json');
   });
 
+  it('keeps joiners inside letter clusters', () => {
+    const title = 'क्‍ष';
+    expect(fileName({ ...DEFAULT, title })).toBe(`${title}.blits.json`);
+  });
+
   it('fits multibyte titles and the full suffix in a filename component', () => {
     const name = fileName({ ...DEFAULT, title: '東'.repeat(100) });
     expect(name).toBe(`${'東'.repeat(81)}.blits.json`);

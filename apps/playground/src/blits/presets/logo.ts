@@ -84,7 +84,7 @@ const c: Composition = {
       rate: 1,
       loop: true,
       fade: {},
-      weight: { code: "slew(level('hover'), { riseMs: 150, fallMs: 500 })" },
+      weight: { code: "level('hover')" },
       patch: {
         kind: 'fn',
         period: CYCLE / 10,
