@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Read-ahead wakes newly cued voices even within a paced grid cell.
+
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
   again at the next drop or late meeting, so a stagger that answers differently each time played on differently.
 

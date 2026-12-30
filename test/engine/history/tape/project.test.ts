@@ -2319,3 +2319,16 @@ it('assesses a projected spatial weight as held while its ball can move', () => 
   m.sync(100);
   expect(m.probe(subject).x).toBe(0);
 });
+
+it('carries a cue wake into an ahead read in the same paced grid cell', () => {
+  const m = mix<Part, Pose>(K, { grid: 100 });
+  m.rate = 2;
+  m.sync(0);
+  m.sync(60);
+  expect(m.inert).toBe(true);
+  m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+  const projected = m.project(140).probe(a).x;
+  m.sync(70);
+  expect(m.probe(a).x).toBe(4);
+  expect(projected).toBe(4);
+});

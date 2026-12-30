@@ -61,6 +61,7 @@ function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): v
   copy.playedMotions = mix.playedMotions;
   copy.playedBy = mix.playedBy ?? mix.owner;
   copy.unmoved = mix.unmoved;
+  copy.stirred = mix.stirred;
   copy.owesFit = mix.owesFit;
   copy.gained = mix.gained;
   if (copy.lanes !== null) copy.lanes.gain = mix.gained;
