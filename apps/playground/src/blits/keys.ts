@@ -1,19 +1,15 @@
-import { curve, type Kit, mixHex, oklab, toHex } from '@msb235/blits';
+import { curve, type Kit, oklab, toHex } from '@msb235/blits';
 import type { KeyEasing, SampledTrack } from '@weasel-js/animator';
 import { alongSpan, pathOf } from '../../../../src/values/motion/key-path';
 import type { Stop } from './composition';
 import type { Ease } from './easing';
 import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
 
-const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-/** How a channel's track samples between keys: a color as `kit`'s color channel travels. */
-function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
-  if (ch === 'offset') return undefined;
-  if (ch !== 'color') return (kit ?? KIT)[ch].lerp;
-  const travel = kit?.color.lerp;
-  return travel
-    ? (a: number, b: number, u: number) => toHex(travel(oklab(a), oklab(b), u))
-    : (a: number, b: number, u: number) => mixHex(a, b, u);
+/** How a channel's track samples between authored values. */
+function interpolateOf(ch: ChannelName, kit: Kit<Mixed>) {
+  if (ch !== 'color') return kit[ch].lerp;
+  const travel = kit.color.lerp ?? KIT.color.lerp;
+  return travel && ((a: number, b: number, u: number) => toHex(travel(oklab(a), oklab(b), u)));
 }
 
 const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
@@ -76,29 +72,34 @@ export function tracksOf(
   );
   const lanes = [...ordered, ...CHANNELS.filter((ch) => !keyed.includes(ch))];
   return lanes.map((ch) => {
-    const offset = new WeakMap<number[], Stop>();
-    const segments = new WeakMap<
-      number[],
-      {
-        left: number[];
-        path: NonNullable<ReturnType<typeof pathOf>>;
-      }
-    >();
     const delay = cx.delayBy?.[ch] ?? 0;
     const held = holds(period, delay);
     const first = sorted.find((s) => s.delta[ch] !== undefined)?.delta[ch];
+    // Weasel passes only values to interpolate. The destination's ease identifies its segment,
+    // including equal color values on different stops and keys copied during editing.
+    let destination = -1;
+    const handles: (NonNullable<Stop['handles']>[ChannelName])[] = [];
     const keys = chronological.flatMap(({ stop, index }) => {
       const authored = stop.delta[ch];
       if (authored === undefined) return [];
       const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
-      const easing = (u: number) => read(u);
+      const segment = handles.length;
+      handles.push(stop.handles?.[ch]);
+      const easing = (u: number) => {
+        destination = segment;
+        return read(u);
+      };
       sources.set(easing, { stop, index });
       const value = ch === 'offset' && Array.isArray(authored) ? [...authored] : authored;
-      if (Array.isArray(value)) offset.set(value, stop);
       return [{ t: timeOf(stop.at, period, delay), value, easing }];
     });
     const initial = keys[0];
     const final = keys.at(-1);
+    const authoredValues = keys.map(({ value }) => value);
+    const values = authoredValues.map((value) =>
+      ch === 'color' && typeof value === 'number' ? oklab(value) : value,
+    );
+    const path = held ? null : pathOf(values, handles, undefined, undefined);
     if (held && cx.graph && initial && final) {
       const end = editingPeriod(period);
       const display = (t: number, value: typeof final.value) => {
@@ -117,40 +118,29 @@ export function tracksOf(
       keys.push(...displayPoints);
       keys.sort((a, b) => a.t - b.t);
     }
-    if (ch === 'offset') {
-
-      let left: number[] | undefined;
-      for (const { value } of keys) {
-        if (!Array.isArray(value)) continue;
-        if (left !== undefined) {
-          const out = offset.get(left)?.handles?.offset?.out;
-          const inn = offset.get(value)?.handles?.offset?.in;
-          if (out !== undefined || inn !== undefined) {
-            const path = pathOf(
-              [left, value],
-              [
-                out === undefined ? undefined : { out },
-                inn === undefined ? undefined : { in: inn },
-              ],
-              undefined,
-              undefined,
-            );
-            if (path !== null) segments.set(value, { left, path });
-          }
-        }
-        left = value;
-      }
-    }
+    const fallback = interpolateOf(ch, cx.kit ?? KIT) as
+      | ((a: unknown, b: unknown, u: number) => unknown)
+      | undefined;
     const interpolate = held
       ? (a: unknown, b: unknown, u: number) => (cx.graph ? (u === 1 ? b : a) : first)
-      : ch === 'offset'
-        ? (a: number[], b: number[], u: number) => {
-            const segment = segments.get(b);
-            return segment?.left === a
-              ? alongSpan(segment.path, 1, a, b, u)
-              : a.map((x, i) => lerp(x, b[i] ?? x, u));
-          }
-        : interpolateOf(ch, cx.kit);
+      : path === null
+        ? fallback
+        : (a: unknown, b: unknown, u: number) => {
+            const segment = destination;
+            destination = -1;
+            const left = values[segment - 1];
+            const right = values[segment];
+            if (
+              Array.isArray(left) &&
+              Array.isArray(right) &&
+              authoredValues[segment - 1] === a &&
+              authoredValues[segment] === b
+            ) {
+              const value = alongSpan(path, segment, left, right, u);
+              return ch === 'color' ? toHex(value) : value;
+            }
+            return fallback?.(a, b, u);
+          };
     return {
       kind: 'sampled',
       label: ch,
