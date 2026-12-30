@@ -42,10 +42,10 @@ export function flatten(pose: unknown, out: Record<string, number> = {}, key = '
       for (let i = values.length - 1; i >= 0; i--)
         stack.push({ pose: values[i], key: `${key}[${i}]` });
     } else {
-      const entries = Object.entries(pose);
+      const entries = pose instanceof Map ? [...pose] : Object.entries(pose);
       for (let i = entries.length - 1; i >= 0; i--) {
-        const [k, v] = entries[i] as [string, unknown];
-        stack.push({ pose: v, key: segment(key, k) });
+        const [k, v] = entries[i] as [unknown, unknown];
+        if (typeof k === 'string') stack.push({ pose: v, key: segment(key, k) });
       }
     }
   }

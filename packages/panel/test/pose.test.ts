@@ -163,3 +163,10 @@ it('keys a channel alike pulled, probed and read, an array of one number too', (
   for (const stop of watchers) stop();
   m.close();
 });
+
+it('plots numeric fields inside named map entries', () => {
+  expect(flatten(new Map([['home', { x: 2, y: 3 }]]), {}, 'landmarks')).toEqual({
+    'landmarks.home.x': 2,
+    'landmarks.home.y': 3,
+  });
+});

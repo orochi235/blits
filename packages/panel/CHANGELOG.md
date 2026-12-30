@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Plot numeric pose values nested in maps with string keys.
+
 - Preserve signed zero in values sent across the panel wire.
 
 - Fit wide lane names and compact emoji tick labels to the available plot space.
