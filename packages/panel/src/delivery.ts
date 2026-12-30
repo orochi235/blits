@@ -5,7 +5,7 @@ interface Subscriber {
   readonly fn: (event: Event) => void;
   live: boolean;
   ready: boolean;
-  /** Whether nothing newer than the state it opens with has reached it, or been delivered. */
+  /** Whether nothing newer than its opening state has reached it. */
   opening: boolean;
   heard: boolean;
   /** Lets it go for what it threw from that state. */
@@ -65,8 +65,8 @@ export class Delivery {
    * `event` goes ahead of it.
    */
   renew(event: Event): void {
-    const to = this.subscribers.filter((sub) => sub.heard);
-    for (const sub of to) sub.opening = false;
+    const queued = new Set(this.pending.flatMap(({ to }) => to));
+    const to = this.subscribers.filter((sub) => sub.heard || queued.has(sub));
     if (!this.ended && to.length > 0) this.pending.push({ event, to });
   }
 

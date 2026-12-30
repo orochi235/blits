@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Deliver wire renewals in order after queued state, including during opening callbacks.
+
 - Keep unfinished subscription snapshots silent when a label callback disposes the agent.
 
 - Plot numeric pose values nested in maps with string keys.
