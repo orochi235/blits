@@ -224,8 +224,12 @@ export function resolve<I, O>(
   k.axisTakenOf[slot] ??= new Array<number>(axes).fill(0);
   const out = k.axisOut[slot];
   const taken = k.axisTakenOf[slot];
-  if (channel.rest !== undefined && channel.scale !== undefined) k.axisTaken[slot] = taken;
-  resolveMembers(k, slot, name, membersOf(channel) ?? [], 0, out, taken);
+  const wholeFold = customVecFold(channel);
+  const weight = resolveMembers(k, slot, name, membersOf(channel) ?? [], 0, out, taken, wholeFold);
+  if (channel.rest !== undefined && channel.scale !== undefined) {
+    if (weight === undefined) k.axisTaken[slot] = taken;
+    else k.taken[slot] = weight;
+  }
   return out;
 }
 
@@ -238,7 +242,10 @@ function resolveMembers<I, O>(
   offset: number,
   out: number[],
   taken: number[],
-): void {
+  compareWeights: boolean,
+): number | undefined {
+  let same = true;
+  let common: number | undefined;
   const picks = k.picks[slot] as number[];
   for (const m of members) {
     const at = offset + m.at;
@@ -248,7 +255,11 @@ function resolveMembers<I, O>(
       !customVecLerp(m.of) &&
       (m.nestedLast || memberTurns(m.of) !== undefined)
     ) {
-      resolveMembers(k, slot, name, children, at, out, taken);
+      const weight = resolveMembers(k, slot, name, children, at, out, taken, compareWeights);
+      if (compareWeights && m.axes > 0) {
+        common ??= weight;
+        same &&= weight !== undefined && common === weight;
+      }
       continue;
     }
     const rest = m.of.rest;
@@ -290,11 +301,16 @@ function resolveMembers<I, O>(
       sum = total;
     }
     if (m.turn > 0 && sum > 0) acc = meanTurn(k.turnVs, k.turnWs, 0, picks.length, m.turn);
+    if (compareWeights && m.axes > 0) {
+      common ??= sum;
+      same &&= common === sum;
+    }
     for (let i = 0; i < m.axes; i++) {
       out[at + i] = m.array ? ((acc as number[])[i] ?? 0) : (acc as number);
       taken[at + i] = sum;
     }
   }
+  return same ? common : undefined;
 }
 
 /** Folds what `resolve` gave a `vec` into the pose's value, each axis at the weight it took. */
@@ -305,11 +321,6 @@ export function foldTaken(
   taken: readonly number[],
   gain: number,
 ): number[] {
-  if (customVecFold(channel)) {
-    const weight = uniform(taken);
-    if (weight !== undefined)
-      return weight > 0 ? foldWhole(channel, into, value, Math.min(weight, gain)) : into;
-  }
   if (isWide(channel)) {
     for (const m of membersOf(channel) as readonly Member[]) {
       const t = taken[m.at] as number;
