@@ -33,7 +33,7 @@ import { type ScoreHolders, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { forget, forgetHeld, latestFrame } from '../../mix/move.js';
+import { forget, forgetHeld, latestFrame, sweepFiled } from '../../mix/move.js';
 import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { timeRounding } from '../../trace/trace-time.js';
@@ -918,7 +918,7 @@ export class Transport implements TransportApi {
       const opens = !this.idleHeldFrame(now);
       const was = this.now;
       if (opens && this.members.length === 0) this.tick(now);
-      moveEach(this.members, now, (m) => advances(m, was, now, lands), opens);
+      moveEach(this.members, now, (m) => advances(m, was, now, lands), opens, sweepFiled);
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
     }

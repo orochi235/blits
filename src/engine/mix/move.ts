@@ -211,6 +211,11 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
         mix.endRead();
       }
     });
+  sweepFiled(mix);
+}
+
+/** Continues incremental removal of dead subject groups, even when the pose holds. */
+export function sweepFiled<I, O>(mix: Mixer<I, O>): void {
   mix.named.sweep();
   mix.goneIx.named.sweep();
 }

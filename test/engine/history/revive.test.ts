@@ -636,16 +636,18 @@ it('lets a store project while a batch of gone voices is being paged', () => {
   };
   const m = archive(store, () => ({ patch }));
   m.sync(0);
-  const [a, b, c] = ['a', 'b', 'c'].map((id) => m.cue({ patch, as: as(id) }));
-  cId = c!.id;
+  const a = m.cue({ patch, as: as('a') });
+  const b = m.cue({ patch, as: as('b') });
+  const c = m.cue({ patch, as: as('c') });
+  cId = c.id;
   m.sync(10);
-  a!.fade({ over: 0 });
+  a.fade({ over: 0 });
   m.sync(20);
-  c!.fade({ over: 0 });
+  c.fade({ over: 0 });
   m.sync(60);
   m.probe('a');
   m.sync(80);
-  b!.fade({ over: 0 });
+  b.fade({ over: 0 });
   m.sync(85);
   m.sync(90);
   m.seek(85);
@@ -681,4 +683,19 @@ it('keeps a gridded voice while its last live frame is still reachable', () => {
   m.sync(200);
   expect(m.gone.some((v) => v.id === h.id)).toBe(true);
   expect(m.project(140).probe('a').x).toBe(1);
+});
+
+it.each([2048, 5000])('sweeps a held mix’s dead gone group of %i subjects', (count) => {
+  const m = mix<object, P>(K, { history: { ms: 100, tape } }) as Mixer<object, P>;
+  const subjects = Array.from({ length: count }, () => ({}));
+  const p = patch<object, P>(1000, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.rate = 0;
+  m.sync(1);
+  m.cue({ patch: p, subjects }).fade({ over: 0 });
+  m.sync(2);
+  for (const subject of subjects) m.goneIx.named.get(subject);
+  for (let t = 3; t <= 500; t++) m.sync(t);
+  expect(m.gone).toHaveLength(0);
+  expect(m.goneIx.named).toMatchObject({ dead: [] });
 });
