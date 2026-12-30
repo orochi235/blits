@@ -276,6 +276,37 @@ it('says which cuts move with the voice’s start', () => {
   expect(cutOf({ anchor: { end: { after: 'b' } } }, 400)).toEqual(own);
 });
 
+it.each([
+  ['all', 800, 800, 900, 1000, 1400],
+  ['any', 400, 500, 800, 799, 800],
+] as const)(
+  'follows the winning %s anchor as its clip moves',
+  (join, initial, near, past, limit, final) => {
+    const members = [{ after: 'b' }, { after: 'c' }];
+    const end = join === 'all' ? { all: members } : { any: members };
+    const c = comp([
+      once('a', { loop: true, anchor: { end } }),
+      once('b', { anchor: { start: { with: 'a' } } }),
+      once('c', { start: 400 }),
+    ]);
+    const { built, clip } = drawn(c);
+    const a = clip('a');
+    if (!a) throw new Error('missing clip');
+    expect(shownEnd(a)).toBe(initial);
+    for (const [delta, start, shown] of [
+      [100, 100, near],
+      [500, 500, past],
+      [1000, limit, final],
+    ] as const) {
+      const edit = dragEdit(a, 'body', delta);
+      expect(edit).toMatchObject({ start });
+      if (!edit) throw new Error('missing edit');
+      const moved = drawn(applyEdit(c, edit, built)).clip('a');
+      expect(moved && shownEnd(moved)).toBe(shown);
+    }
+  },
+);
+
 it('holds no member to the end of a group that ends when its members do', () => {
   const c = (over: Partial<Group>[]) =>
     comp(
@@ -939,10 +970,7 @@ it('retains the slope of a voice fade cut halfway through by its owner', () => {
 });
 
 it('locks a visible clip whose enclosing clock has stopped', () => {
-  const c = comp(
-    [once('a', { owner: 'o' })],
-    [group({ id: 'o', start: 100, seek: 100, rate: 0 })],
-  );
+  const c = comp([once('a', { owner: 'o' })], [group({ id: 'o', start: 100, seek: 100, rate: 0 })]);
   const a = drawn(c).clip('a');
   expect(a).toMatchObject({ start: 100, locked: true });
   expect(a && dragEdit(a, 'body', 100)).toBeNull();

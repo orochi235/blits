@@ -1091,7 +1091,9 @@ so a diagonal scrub can follow the finger through release. The open playground s
   `apps.playground.widgets.ScoreLanes.index` D48). Past it the clip has no bar left to drag back. The preview, the
   release, and the arrow keys share the limit. An end that moves with the clip does not hold it: its own, where that
   waits on its start, or a group's that ends with its last member. A group with an unresolved own end
-  follows its members until the engine places that end.
+  follows its members until the engine places that end. For a joined clip end, the score asks the engine
+  which deadline remains when the cue moves later. The rebuilt preview draws the winning member at
+  the actual drag position, including where the winner changes.
 - **A touch on what the open score drags never scrolls the page** (2026-12-23, the agent's call, scour
   `apps.playground.widgets.ScoreLanes.index` D42): `touch-action: none` for open-score drag targets. Collapsed strips allow vertical panning and pinch zoom,
   and seek on a tap or a horizontal drag. Blank lanes, group bars, and clips that cannot move still scroll it, but for

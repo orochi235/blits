@@ -1,4 +1,8 @@
 import type { Anchor, Placement } from '@msb235/blits';
+import { Mixer } from '../../../../src/engine/mix/mixer';
+import { readAnchor } from '../../../../src/engine/time/anchor';
+import { resolve } from '../../../../src/engine/time/resolve';
+import { VoiceHandle } from '../../../../src/engine/voice/handle';
 import { announced, hears, type Item, matches, queried } from './anchor';
 import { type Built, close, compile, scoreNamesOf } from './compile';
 import { type Announced, blendBy, type Composition, type Group, type Voice } from './composition';
@@ -97,6 +101,32 @@ export function heldEnd(
   const end = at !== undefined && (probe?.edit !== 'move' || at < LATE) ? at : undefined;
   of.set(key, end);
   return end;
+}
+
+/** The latest end an anchor can impose as the clip moves later. */
+export function heldVoiceEnd(c: Composition, v: Voice, end: Anchor): number | undefined {
+  const role = blendBy(c, v.role) === undefined ? undefined : v.role;
+  const late = {
+    ...c,
+    voices: c.voices.map((voice) => {
+      if (voice !== v && (role === undefined || voice.role !== role)) return voice;
+      const { anchor: _, ...rest } = voice;
+      return { ...rest, start: LATE };
+    }),
+  };
+  const built = compile(late, subjectsOf(c.stage), { listed: false, name: 'end probe' });
+  try {
+    built.transport.sync(0);
+    const h = built.handles.get(v.id);
+    if (!(h instanceof VoiceHandle) || !(built.mix instanceof Mixer)) return undefined;
+    const voice = VoiceHandle.voiceOf(h);
+    if (voice === null) return undefined;
+    // Read the target before placement clamps it to the probe's own late start.
+    const { at } = resolve(built.mix, readAnchor(end, 'end'), voice, undefined, 'out', false);
+    return at !== undefined && at < LATE ? at : undefined;
+  } finally {
+    close(built);
+  }
 }
 
 const heldEnds = new WeakMap<Composition, Map<string, number | undefined>>();
