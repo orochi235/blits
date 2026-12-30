@@ -26,13 +26,13 @@ const sweep = (id: string, row: number, hue: number, over: Partial<Voice>): Voic
 const c: Composition = {
   version: 1,
   title: 'backward',
-  stage: { kind: 'dots', cols: 10, rows: 3 },
+  stage: { kind: 'dots', cols: 10, rows: 4 },
   length: 4000,
   levels: [],
   voices: [
-    sweep('forward', 0, 200, {}),
-    sweep('backward', 1, 20, { rate: -1 }),
-    sweep('from the middle', 2, 120, { seek: 1000 }),
+    sweep('forward', 1, 200, {}),
+    sweep('backward', 2, 20, { rate: -1 }),
+    sweep('from the middle', 3, 120, { seek: 1000 }),
   ],
 };
 export default c;
