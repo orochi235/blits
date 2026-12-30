@@ -319,6 +319,10 @@ export function PatchPanel({
     });
     const held = heldChannels(p.stops, p.period, p.delayBy);
     const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
+    const authoredIndexes = tracks.map((track) =>
+      track.keys.flatMap((key, i) => (isDisplayKey(key.easing) ? [] : [i])),
+    );
+    const selectedIndex = authoredIndexes[selectedTrack]?.[selectedKey?.index ?? -1];
     renderers['keys.timeline'] = () => (
       <>
         <div
@@ -347,10 +351,10 @@ export function PatchPanel({
             mode={mode}
             onModeChange={setMode}
             selection={
-              selectedKey && selectedTrack >= 0
+              selectedIndex !== undefined
                 ? {
                     trackPath: [selectedTrack],
-                    keyIndex: selectedKey.index,
+                    keyIndex: selectedIndex,
                   }
                 : null
             }
@@ -360,7 +364,8 @@ export function PatchPanel({
                 track && next && !isDisplayKey(track.keys[next.keyIndex]?.easing)
                   ? track.label
                   : undefined;
-              setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
+              const index = next && authoredIndexes[next.trackPath[0] ?? -1]?.indexOf(next.keyIndex);
+              setSelectedKey(channel && index != null && index >= 0 ? { channel, index } : null);
             }}
             onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop, playhead))}
             renderKeyEditor={(editor) => {
@@ -398,7 +403,7 @@ export function PatchPanel({
               set({
                 ...p,
                 stops: stopsOf(
-                  seedEmptyTracks(next as SampledTrack<unknown>[], tracks, kit),
+                  seedEmptyTracks(next as SampledTrack<unknown>[], tracks, kit, held),
                   p.period,
                   p.delayBy,
                 ),

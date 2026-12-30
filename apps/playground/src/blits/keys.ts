@@ -166,10 +166,26 @@ export function seedEmptyTracks(
   next: readonly SampledTrack<unknown>[],
   old: readonly SampledTrack<unknown>[],
   kit: Kit<Mixed>,
+  held: readonly ChannelName[] = [],
 ): SampledTrack<unknown>[] {
   const empty = new Set(old.filter((track) => track.keys.length === 0).map((track) => track.label));
   return next.map((track) => {
-    if (!empty.has(track.label) || track.keys.length === 0) return track;
+    if (track.keys.length === 0) return track;
+    if (held.some((ch) => ch === track.label)) {
+      const prior = old.find((lane) => lane.label === track.label);
+      const first = prior?.keys[0];
+      if (first === undefined) return track;
+      const times = new Set(prior?.keys.map((key) => key.t));
+      return {
+        ...track,
+        keys: track.keys.map((key) =>
+          stopOfKey(key.easing) || isDisplayKey(key.easing) || times.has(key.t)
+            ? key
+            : { ...key, value: first.value },
+        ),
+      };
+    }
+    if (!empty.has(track.label)) return track;
     const ch = track.label as ChannelName;
     const rest = kit[ch].rest ?? KIT[ch].rest;
     const value =
