@@ -4,7 +4,6 @@ import { Ref } from '../ref.js';
 import { releaseReserved } from '../stagger/delay.js';
 import { writesStaggers } from '../stagger/ledger.js';
 import type { Voice } from '../voice.js';
-import { forgetVoiceReleases } from './lives.js';
 
 /**
  * Lets go of a voice: as it leaves the list without history, or once history no longer reaches it.
@@ -13,10 +12,7 @@ import { forgetVoiceReleases } from './lives.js';
  * `test/owners.test.ts` lists every table and how it lets go.
  */
 function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-  if (voice.motion !== undefined && mix.owner !== null) {
-    forgetVoiceReleases(voice.motion, mix.owner, voice.id);
-    voice.motion.passOut(mix.owner, voice.id);
-  }
+  if (voice.motion !== undefined && mix.owner !== null) voice.motion.passOut(mix.owner, voice.id);
   mix.parters.delete(voice);
   releaseReserved(mix.transport, voice);
   // Its other answers stay for the branches that hold them, until history lets go of each.

@@ -214,25 +214,9 @@ function pageLives<I>(owner: MotionOwner, voice: number, out: readonly Released<
 }
 
 /** Pages one voice's releases, leaving another voice's lives on the shared patch. */
-export function pageVoiceReleases<I>(
-  motions: Motions<I>,
-  owner: MotionOwner,
-  voice: number,
-  flush = false,
-): void {
+export function pageVoiceReleases<I>(motions: Motions<I>, owner: MotionOwner, voice: number): void {
   const runs = motions.released.filter((e) => e.owner === owner && e.voice === voice);
   pageLives(owner, voice, runs);
-  if (flush && runs.length > 0) forgetVoiceReleases(motions, owner, voice);
-}
-
-/** Lets go of the lives of one voice after history has finished with them. */
-export function forgetVoiceReleases<I>(
-  motions: Motions<I>,
-  owner: MotionOwner,
-  voice: number,
-): void {
-  if (motions.released.length !== 0)
-    motions.released = motions.released.filter((e) => e.owner !== owner || e.voice !== voice);
 }
 
 /** Puts back each subject released after frame `seq`, as it stood when released. */

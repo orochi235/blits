@@ -263,9 +263,6 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     const records = pages.packed();
     if (records.length > 0) page(mix.transport, records, reach);
   }
-  const motion = voice.motion;
-  if (motion !== undefined && mix.owner !== null)
-    pageVoiceReleases(motion, mix.owner, voice.id, true);
   const data = packVoice(mix, voice, keys);
   pageOut(
     mix,

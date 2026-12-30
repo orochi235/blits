@@ -408,8 +408,7 @@ test('a table of a module is weak, or says what bounds it', () => {
 });
 
 test('only gone/release.ts lets go of a voice for good', () => {
-  const steps =
-    /\bforgetVoiceReleases\(\w+\.motion|\bdeparted\.add\(|\bmarkIx\.drop\(|\bref\.voice = |\bparters\.delete\(/;
+  const steps = /\bdeparted\.add\(|\bmarkIx\.drop\(|\bref\.voice = |\bparters\.delete\(/;
   const taking = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter(
     (path) => path.endsWith('.ts') && steps.test(readFileSync(new URL(path, src), 'utf8')),
   );

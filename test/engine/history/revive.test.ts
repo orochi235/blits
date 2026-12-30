@@ -762,3 +762,29 @@ it.each([false, true])('rewinds a replaced but unread loan, paged %s', async (pa
   m.seek(40);
   expect(m.probe('a').x).toBeCloseTo(want, 10);
 });
+
+it.each([false, true])('keeps a release newer than its expired voice, store %s', (stored) => {
+  const store = stored ? memoryStore() : undefined;
+  let from = 1;
+  const p = motion(() => from);
+  const m = mix<string, P>(K, {
+    history: { ms: 100, tape, store, revive: () => ({ patch: p }) },
+  });
+  m.sync(0);
+  const h = m.cue({ patch: p, as: as('released') });
+  expect(m.probe('a').x).toBe(1);
+  m.sync(100);
+  h.fade({ over: 0 });
+  m.sync(180);
+  m.sync(190);
+  m.drop('a');
+  expect(motionOf(p)?.released).toHaveLength(1);
+  m.sync(220);
+  expect((m as Mixer<string, P>).gone).toHaveLength(0);
+  expect(motionOf(p)?.released).toHaveLength(1);
+  m.cue({ patch: p });
+  from = 9;
+  m.seek(180);
+  m.cue({ patch: p });
+  expect(m.probe('a').x).toBe(1);
+});
