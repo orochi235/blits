@@ -92,7 +92,11 @@ function watch(): () => void {
   const onToggle = (ev: Event) => {
     const { target } = ev;
     // Raising an overlay sends one too, another copy of the panel's among them.
-    if (target instanceof Element && target.hasAttribute('data-blits-panel')) return;
+    if (target instanceof Element && target.hasAttribute('data-blits-panel')) {
+      if ((ev as ToggleEvent).newState === 'closed' && shown.some(({ el }) => el === target))
+        raiseOverlays();
+      return;
+    }
     if ((ev as ToggleEvent).newState === 'open') raiseOverlays();
   };
   const dialogs = new MutationObserver((records) => {
