@@ -467,4 +467,17 @@ describe('ticker registrations and clocks', () => {
     wake();
     expect(queued).toHaveLength(0);
   });
+  it('clears registrations before teardowns run on close', () => {
+    const { loop } = frames();
+    const first = vi.fn(() => {
+      offFirst();
+      offSecond();
+    });
+    const second = vi.fn();
+    const offFirst = loop.add({ ...busy(), onWake: () => first });
+    const offSecond = loop.add({ ...busy(), onWake: () => second });
+    loop.close();
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });

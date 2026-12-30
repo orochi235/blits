@@ -304,22 +304,23 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     close() {
       if (closed) return;
       closed = true;
+      const registrations = [...unwakes.values()];
+      for (const reg of registrations) reg.adds = 0;
+      unwakes.clear();
+      dues.clear();
+      fns.length = 0;
+      holds = 0;
       try {
         stop();
       } catch (err) {
         throwLater(err);
       }
-      for (const reg of unwakes.values()) reg.adds = 0;
-      for (const { unwake } of unwakes.values())
+      for (const { unwake } of registrations)
         try {
           unwake();
         } catch (err) {
           throwLater(err);
         }
-      unwakes.clear();
-      dues.clear();
-      fns.length = 0;
-      holds = 0;
     },
   };
 }
