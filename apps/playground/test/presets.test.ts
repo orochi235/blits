@@ -228,6 +228,26 @@ describe('logo', () => {
         expect(at(phase, s).color).toBe(turnedHex(hueAt(phase * CYCLE, s.col, s.row, cols, rows)));
   });
 
+  it('cuts the rainbow on the next frame while the halo still falls', () => {
+    const { p, subjects } = play(0);
+    const dot = subjects.find(({ row, col }) => col === 10 && row === 5);
+    if (!dot) throw new Error('no pointer dot');
+    const color = () => toHex(p.built.mix.probe(dot).color);
+    const weight = () => p.built.handles.get('rainbow')?.weightOf(dot);
+    const off = color();
+    p.setLevel('hover', 1);
+    p.sync(p.clock.now + FRAME);
+    expect(weight()).toBe(1);
+    expect(color()).not.toBe(off);
+    for (let i = 0; i < 12; i++) p.sync(p.clock.now + FRAME);
+    const on = color();
+    p.setLevel('hover', 0);
+    p.sync(p.clock.now + FRAME);
+    expect(weight()).toBe(0);
+    expect(color()).not.toBe(on);
+    expect(p.columns.glow[dot.index]).toBeGreaterThan(0);
+  });
+
   it('lights its halo only while hovered, as the rail does', () => {
     const at = (p: Player, subjects: readonly Subject[]) =>
       p.columns.glow[subjects.findIndex((s) => s.col === 10 && s.row === 5)];
@@ -427,4 +447,10 @@ it('fades the blend tint in over the stage color', () => {
   expect(sample(150)).not.toBe(0x223344);
   expect(sample(150)).not.toBe(0xff8f3f);
   expect(sample(300)).toBe(0xff8f3f);
+  const between = subjects[1] as Subject;
+  const mixed = p.built.mix.probe(between).color;
+  expect(toHex(mixed, 0x223344)).toBe(toHex(mixed, 0xffeeee));
+  p.seek(comp.length);
+  p.lap(comp.length);
+  expect(toHex(p.built.mix.probe(subject).color, 0x223344)).toBe(0x223344);
 });

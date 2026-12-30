@@ -234,3 +234,23 @@ it('lets a member extend an owner whose end waits on a looping voice', () => {
     grows: true,
   });
 });
+
+it('lets a member move and grow until the other branch of an owner end', () => {
+  const c = comp(
+    [
+      voice({ id: 'member', name: 'member', patch: keys, loop: false, owner: 'owner' }),
+      voice({ id: 'later', name: 'later', start: 400, patch: keys, loop: false }),
+    ],
+    [
+      group({
+        id: 'owner',
+        anchor: { end: { any: [{ after: 'member' }, { after: 'later' }] } },
+      }),
+    ],
+  );
+  const score = laid(c);
+  expect(score.clips.find((clip) => clip.id === 'member')?.cut).toMatchObject({
+    at: 400,
+    moves: { until: 800, grows: true },
+  });
+});
