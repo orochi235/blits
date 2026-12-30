@@ -17,29 +17,20 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-29, latest — landing the stranded scour runs by hand, then the drain again
+## 2026-12-29, latest — the stranded scour runs are landed, and the drain is running
 
-**Mike asked** (2026-12-29, about 17:35): "push. stop the landings and do them all here, then start the drain again".
-The number it moves is the stranded runs, 9 when he asked: `skulkr fix ls --json | jq -c '[.stranded[].run]'`, down to `[]`.
+**Mike asked** (2026-12-29, about 17:35): "push. stop the landings and do them all here, then start the drain again". Done. The number it
+moved is the stranded runs, 9 when he asked: `skulkr fix ls --json | jq -c '[.stranded[].run]'` now prints `[]`.
 
-- **Done:** `main` was pushed before any of this landed (that go is spent; the landings since are not pushed, and need their own).
-  The fix queue is paused and its drain stopped, with fix runs 956 and 958, which had no commits and were largely fixing again
-  what 922 and 933 already hold. 938, 943 and 945 are in `main` and recorded.
-- **All six left are merged on branch `land-stranded`** (`.worktrees/land-stranded`): 928, 933, 937, 940, 922, 916. The commit to land
-  is `fb7da6110`, the branch head. It is not in `main`.
-- **Next: read the gate of `fb7da6110`.** Its four parts run on the fleet from `.worktrees/gate-w7`, logging to
-  `/private/tmp/claude-501/s/785279379775/scratchpad/w7.{1of3,2of3,3of3,types}.log`; `gate7.sh <1/3|2/3|3/3|types>` beside them runs a
-  part again and prints a verdict. No failure is expected. Two files hung every earlier run (`test/span.test.ts`, `apps/stress/test/timeline.test.ts`):
-  916's placement check took time exponential in a queue's length. `fb7da6110` fixes that. Its cost against 3.1.1 is not measured: every cue into
-  a span now runs the check, so A/B it before a release.
-- **Then:** merge into `main` from the main checkout with `--no-ff`, `skulkr fix record` (over two minutes, so in the background), and start
-  the drain: `skulkr fix resume`, then `skulkr fix drain` detached if `skulkr fix ls --json | jq .drain` is null. Tell Mike the
-  landings are unpushed.
-- **Then read `src/engine/time/check.ts` before item 2 of the list below:** 916 rewrote part of the placement cycle check
-  (`core.time.check` D30, D33, D35 to D38), so some of the `core.time.cue-layer` five may be fixed already.
-
-**Most of these runs failed on an inventory test,** which the repair job never edits: a new field goes in `src/engine/history/census.ts`,
-a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `test/demos.test.ts`.
+- **Landed by hand:** 938, 943, 945, then 916, 922, 928, 933, 937 and 940. The last six passed the full suite, types and lint together as
+  `fb7da6110`. **Local `main` is not pushed:** the push he asked for came before all of these, so the next needs its own go.
+- **The drain** was started detached, under his `msb` account (`skulkr fix drain --account ~/.claude-msb`), logging to
+  `~/.local/state/skulkr/blits/fix-drain-hand.log`. From a `pw` session, always name the account.
+- **Measure before a release:** 916 has every cue into a span, or under a pending owner, run the placement check
+  (`src/engine/time/check.ts`). It is no longer exponential in a queue's length, but its cost against 3.1.1 is not measured.
+- **Next: item 2 of the list below,** the placement cycle check. 916 rewrote part of it (`core.time.check` D30, D33, D35 to D38: a graph with
+  bounds and offsets), so test which of the `core.time.cue-layer` five still fail before designing anything.
+- **Clean up:** the worktree and branch `land-stranded` are merged and can go.
 
 **Calls made while merging,** which no doc holds:
 - A motion release or rewind goes by the clock it was made on, not its owner (938 over 945). A seek skips a patch only when another
@@ -56,10 +47,6 @@ a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `
 - 916 also ended a voice at once when its owner's clock turned back short of the voice's `out`. It now plays until that clock runs back
   past its start, as `main` had it and `timing` says. An `out` dated by something the clock did read, as an announcement, keeps
   916's date.
-
-**Clean up at the end:** the `gate-w1` to `gate-w7` worktrees and `land-stranded` are this work's, with the local branch `tmp-922`. The `w2` and
-`w3` gates are superseded; let them finish before removing their worktrees. Mike's Mac was at load
-280: run one test file at a time here, and everything larger on the fleet.
 
 **Also found, not fixed:** `skulkr fix ls` says a queue is paused only on its last line, under the whole queue, so the drain looked broken.
 
