@@ -128,15 +128,26 @@ function unpageVoice(
   const paged = leftPages.filter((r) => keys.subject(r.subject, objectPage(r)) !== GONE);
   if (paged.length > 0) {
     const left = [...(voice.left?.all() ?? [])];
+    const seen = new Map<unknown, Set<string>>();
+    const negativeZero = Symbol();
+    const take = (subject: unknown, seq: number, order: number): boolean => {
+      // Preserve Object.is equality for numeric subjects.
+      const key = Object.is(subject, -0) ? negativeZero : subject;
+      let rows = seen.get(key);
+      if (rows === undefined) {
+        rows = new Set();
+        seen.set(key, rows);
+      }
+      const frame = `${seq}:${order}`;
+      if (rows.has(frame)) return false;
+      rows.add(frame);
+      return true;
+    };
+    for (const e of left) take(e.subject, e.seq, e.order ?? 0);
     for (const r of paged) {
       const subject = keys.subject(r.subject);
       const order = pageOrder(r);
-      if (
-        left.some(
-          (e) => e.seq === r.seq && (e.order ?? 0) === order && Object.is(e.subject, subject),
-        )
-      )
-        continue;
+      if (!take(subject, r.seq, order)) continue;
       // A store written before a leaving kept its fades holds two.
       const [, sync, ramp = null, parted = null] = lifeData(r).data as [
         PackedRecord | null,

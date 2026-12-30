@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Restoring a batch of departed subjects checks for duplicate leavings without scanning the batch for each row.
+
 - Paused history lets go of unprobed subject fades once no retained frame can restore them.
 
 - A queued numbered seek keeps its frame when a store pages it out and it is prepared before the seek runs.
