@@ -174,6 +174,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cuedAt: { back: 'clock', copy: 'share' },
   cuedOnDrive: { back: 'fixed', copy: 'share' },
   cueOwnerTime: { back: 'clock', copy: 'share' },
+  joinedPlaying: { back: 'clock', copy: 'share' },
   cuedSeq: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
   doneAt: { back: 'clock', copy: 'share' },

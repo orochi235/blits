@@ -1662,3 +1662,10 @@ outside the pass still hides the subject unless the voice freezes after.
 A fade in or recovery that has reached full progress, and a fade out at its starting
 edge, have full weight. Easing shapes the ramp between its edges. The center of an
 `around` ball still reads its easing curve at full progress.
+
+### An owned fade dates from how its cue was placed
+
+A child whose start its owner has already reached when the cue is placed inherits
+the first start. A clock held exactly at that start dates it from the cue.
+A child still pending at the end of placement dates from its first eligible
+opening, even if an owner seek opens it in the cue frame.

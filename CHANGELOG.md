@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- An owner opened by a seek in its cue frame fades from that opening. An owner cued on a moving clock at a repeated crossing inherits the first start.
+
 - Repeated fades and rises during one uninterrupted hold keep a single fade-in stall.
 
 - A fade out starts at full weight even when its easing curve ends below one.

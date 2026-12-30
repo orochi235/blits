@@ -93,6 +93,7 @@ interface PackedVoice {
   cuedAt: number;
   cuedOnDrive?: DrivePoint;
   cueOwnerTime?: number;
+  joinedPlaying?: boolean;
   cuedSeq: number;
   /** Absent from a store written before a voice kept it. */
   cuedEarly?: boolean;
@@ -354,6 +355,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     cuedAt: voice.cuedAt,
     ...(voice.cuedOnDrive === undefined ? {} : { cuedOnDrive: voice.cuedOnDrive }),
     cueOwnerTime: voice.cueOwnerTime,
+    joinedPlaying: voice.joinedPlaying,
     cuedSeq: voice.cuedSeq,
     cuedEarly: cuedEarly(voice),
     begunSeq: voice.begunSeq,
@@ -471,6 +473,7 @@ export function reviveVoice<I, O>(
   voice.cuedSeq = d.cuedSeq;
   noteCue(voice, d.cuedEarly ?? true);
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
+  voice.joinedPlaying = d.joinedPlaying ?? voice.begunSeq === voice.cuedSeq;
   voice.doneAt = d.doneAt;
   voice.doneSeq = d.doneSeq;
   noteDone(voice, d.doneEarly ?? true);
