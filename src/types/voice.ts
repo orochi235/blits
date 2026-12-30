@@ -174,8 +174,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * A remap of its clock: each pass plays `window` of its patch's time along `curve`, over
    * `length` ms of the voice's own clock, so `loop` repeats the window and `rate` runs through it.
    * A window from a later time to an earlier plays the patch backward, a curve that turns back
-   * scrubs it, and a window of one time freezes a frame. The patch is read at the time the remap
-   * gives, held to its one pass, and `setting.elapsed` is that time; `setting.pass`, `marks`, `hits`
+   * scrubs it, and a window of one time freezes a frame. The patch phase is held to its one pass.
+   * `setting.elapsed` is the unclamped source time from the remap. `setting.pass`, `marks`, `hits`
    * and `seek` count on the voice's own clock. Not for a motion, which runs by its own laws.
    */
   remap?: Remap;
