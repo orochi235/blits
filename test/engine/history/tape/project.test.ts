@@ -2367,6 +2367,6 @@ it('settles only projections held when a subject drop begins', () => {
   m.sync(0);
   const p = m.project(0);
   m.drop(a);
-  expect(nested).toHaveLength(2);
+  expect(nested).toHaveLength(1);
   expect(p.probe(a).x).toBe(4);
 });

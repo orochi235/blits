@@ -294,6 +294,21 @@ export function projectAll(
       reading.retimed = outerRetimed;
     }
   };
+  function warm<I>(key: Mixer<unknown, unknown>, subject: I): void {
+    const stages = earlier?.get(key);
+    if (stages === undefined) return;
+    // Count each stop as it is read, so a read that throws leaves the rest for a retry.
+    for (let i = stages.met.get(subject) ?? 0; i < stages.at.length; i++) {
+      const stage = stages.at[i];
+      if (stage !== undefined && !stages.skipped?.has(stage)) {
+        const pose = fold(stage, subject);
+        if (playedThrough === undefined || stage.now > playedThrough)
+          stage.keep(subject, pose, undefined);
+      }
+      stages.met.set(subject, i + 1);
+    }
+  }
+
   // Read by `probe` and `assess`, so it lasts as long as anything the host can ask.
   const settling: Settling & {
     answers: Map<Mixer<unknown, unknown>, Store<unknown, Settled>> | null;
@@ -305,13 +320,15 @@ export function projectAll(
       if (copy === undefined || of?.get(subject) !== undefined) return;
       let answer: Settled;
       try {
-        const p = projection.of(mix);
-        const pose = p.probe(subject) as Record<string, unknown>;
-        const kept = copy.names.map((name, i) => {
-          const v = pose[name];
-          return v === undefined ? undefined : owned(copy.channels[i] as Channel<unknown>, v);
+        answer = read(mix, () => {
+          warm(mix, subject);
+          const pose = fold(copy, subject) as Record<string, unknown>;
+          const kept = copy.names.map((name, i) => {
+            const v = pose[name];
+            return v === undefined ? undefined : owned(copy.channels[i] as Channel<unknown>, v);
+          });
+          return { kept, doubts: doubts(copy, subject, earlier !== null) };
         });
-        answer = { kept, doubts: p.assess(subject) as Record<string, Doubt> };
       } catch (threw) {
         // The host's to meet where it asks, not in its drop.
         answer = { threw };
@@ -331,35 +348,13 @@ export function projectAll(
       const copy = copies.get(key) as Mixer<I, O> | undefined;
       if (copy === undefined)
         throw new Error('blits: that mix is not on this transport at the time read');
-      const stages = earlier?.get(key);
-      // A subject asked about is read at every stop first, in order, so the state it carries
-      // crosses each event as a frame there would carry it.
-      const warm =
-        stages === undefined
-          ? null
-          : (subject: I) => {
-              // Counted as each stop is read, so a read that throws leaves the rest for a retry.
-              const at = stages.at;
-              for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                const stage = at[i];
-                if (stage === undefined || stages.skipped?.has(stage)) {
-                  stages.met.set(subject, i + 1);
-                  continue;
-                }
-                const pose = fold(stage, subject);
-                // A replayed cue can still take its base from probes on the recorded run.
-                if (playedThrough === undefined || stage.now > playedThrough)
-                  stage.keep(subject, pose, undefined);
-                stages.met.set(subject, i + 1);
-              }
-            };
       return {
         timestamp: t,
         probe: (subject, out) => {
           const was = settling.answers?.get(key)?.get(subject);
           if (was !== undefined) return copyKept(copy, keptBy(was).kept, out ?? copy.pose());
           return read(key, () => {
-            warm?.(subject);
+            warm(key, subject);
             return fold(copy, subject, out);
           });
         },
@@ -367,7 +362,7 @@ export function projectAll(
           const was = settling.answers?.get(key)?.get(subject);
           if (was !== undefined) return { ...keptBy(was).doubts } as { [K in keyof O]-?: Doubt };
           return read(key, () => {
-            warm?.(subject);
+            warm(key, subject);
             fold(copy, subject);
             return doubts(copy, subject, earlier !== null);
           });

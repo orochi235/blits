@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Drop settlement preserves the pose and assessment from one projected sample.
+
 - A subject drop completes when a projection callback creates another projection.
 
 - History-free reads back refuse spatial weights and bounds whose earlier geometry cannot be recovered.
