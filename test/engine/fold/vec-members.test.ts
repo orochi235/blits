@@ -898,21 +898,31 @@ it('packs a rest-less custom array at its declared width', () => {
 });
 
 it.each([
-  [0.08, 1],
-  [1, 0.08],
-])('keeps every axis moving until a packed spring can land (%s, %s)', (distance, rotation) => {
-  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
-  const m = mix<Part, Wide>(kit({ v: channel }));
-  const from = [distance, ...about(0, rotation)];
-  const to = [0, ...about(0, 0)];
-  const s = spring<Part, Wide, number[]>('v', { from, to, settle: 0.1 });
-  const p = { id: 0 };
-  m.cue({ patch: s, subjects: [p] });
-  m.sync(0);
-  m.probe(p);
-  close(s.read(p, 0)?.value as number[], from);
-  close(s.read(p, 2000)?.value as number[], to);
-});
+  [0.08, 1, false],
+  [1, 0.08, false],
+  [1, 0.08, true],
+])(
+  'keeps every axis moving until a packed spring can land (%s, %s, affine=%s)',
+  (distance, rotation, transform) => {
+    const channel = (transform
+      ? vec([sum(), affine()])
+      : vec([sum(), quat()])) as unknown as Channel<number[]>;
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const value = (x: number, rotate: number) => [
+      x,
+      ...(transform ? matrix({ rotate }) : about(0, rotate)),
+    ];
+    const from = value(distance, rotation);
+    const to = value(0, 0);
+    const s = spring<Part, Wide, number[]>('v', { from, to, settle: 0.1 });
+    const p = { id: 0 };
+    m.cue({ patch: s, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    close(s.read(p, 0)?.value as number[], from);
+    close(s.read(p, 2000)?.value as number[], to);
+  },
+);
 
 it.each([false, true])('settles affine drift in solve coordinates (packed=%s)', (packed) => {
   const channel = (packed ? vec([affine(), quat()]) : affine()) as unknown as Channel<number[]>;
