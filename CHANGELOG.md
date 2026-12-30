@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A wake already dispatched by a removed mix cannot restart its ticker.
+
 - Ticker after callbacks see a final sync even if the mix was removed during that frame.
 
 - A ticker stops polling a mix if its inert getter removes it or closes the ticker.

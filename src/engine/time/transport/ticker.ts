@@ -248,7 +248,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         held = { unwake: () => {}, adds: 1 };
         unwakes.set(mix, held);
         try {
-          held.unwake = mix.onWake(wake);
+          const reg = held;
+          held.unwake = mix.onWake(() => {
+            if (unwakes.get(mix) === reg) wake();
+          });
         } catch (err) {
           if (unwakes.get(mix) === held) unwakes.delete(mix);
           throw err;

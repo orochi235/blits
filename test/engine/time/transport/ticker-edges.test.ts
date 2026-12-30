@@ -450,4 +450,21 @@ describe('ticker registrations and clocks', () => {
     step(16);
     expect(after.mock.calls).toEqual([[0], [16]]);
   });
+  it('ignores a wake already dispatched when its mix was removed', () => {
+    const { loop, step, queued } = frames();
+    let wake = () => {};
+    const off = loop.add({
+      ...busy(),
+      onWake(fn) {
+        wake = fn;
+        return () => {};
+      },
+    });
+    step(0);
+    off();
+    loop.stop();
+    queued.length = 0;
+    wake();
+    expect(queued).toHaveLength(0);
+  });
 });
