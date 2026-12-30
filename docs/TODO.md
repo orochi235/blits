@@ -92,7 +92,7 @@ Owner tags:
   that fails.
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
-  - `back` 93, 985, 1790, and 3148, and `project` 3165 and 3597: not traced. Most turn or stop an owner and then seek.
+  - `back` 93, 985, 1790, and 3148, and `project` 3165: not traced. Most turn or stop an owner and then seek.
 - **[agent] A child's start mark moves when its owner's rate changes** (2026-12-17, measured): a child that
   started at 50 reports `start` at 125 once its owner goes to rate 2 at 200, as if the owner had
   always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
