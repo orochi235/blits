@@ -178,10 +178,16 @@ function keysOf(x: object): PropertyKey[] {
 }
 
 /** An empty `x` to fill in. A detached buffer's is attached, so that views can be made on it first. */
-function shellOf(x: object, kind: string, copy: (value: unknown) => unknown): object {
+function shellOf(
+  x: object,
+  kind: string,
+  copy: (value: unknown) => unknown,
+  compact?: { buffer: ArrayBufferLike; start: number },
+): object {
   if (ArrayBuffer.isView(x)) {
-    const { name, buffer, offset, length } = viewOf(x);
-    const backing = copy(buffer) as ArrayBufferLike;
+    const { name, buffer, offset: original, length } = viewOf(x);
+    const backing = compact?.buffer ?? (copy(buffer) as ArrayBufferLike);
+    const offset = original - (compact?.start ?? 0);
     if (name === undefined) return new DataView(backing, offset, length);
     const ArrayType = (globalThis as unknown as Record<string, TypedArrayOf>)[name] as TypedArrayOf;
     return new ArrayType(backing, offset, length);
@@ -232,6 +238,7 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
   const made = new Map<object, object>();
   const pending: { source: object; out: object; kind: string }[] = [];
   const storageOf = storages();
+  const compact = compactViews(memoryGraph(v, storages()));
   const copy = (x: unknown): unknown => {
     if (!reference(x)) return x;
     const was = made.get(x);
@@ -243,7 +250,7 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
       typeof x === 'function'
         ? () => {}
         : storage === x
-          ? shellOf(x, kind, copy)
+          ? shellOf(x, kind, copy, compact.get(x))
           : structuredClone(made.get(storage) as object);
     const proto = Object.getPrototypeOf(x);
     if (Object.getPrototypeOf(out) !== proto) Object.setPrototypeOf(out, proto);
@@ -289,9 +296,10 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
  * carries properties of its own: then the buffers and the view's place in them must match. Either
  * way both buffers must be shared ones or neither. A function compares by the data it carries and
  * by its code: the same function, or, where both carry data, one that reads the same (`sameCode`).
- * With `origins`, `b` is a snapshot taken of `a`: a view's place and its buffer must be the ones it
- * had, but bytes no view covers count only where the buffer is held some other way too, so a write
- * to them through `view.buffer` goes unseen, as does a method swapped on a function.
+ * Overlaps between views match at the same relative offsets. With `origins`, `b` is a snapshot
+ * taken of `a`. Bytes no view covers count only where the buffer is held some other way too, so a write
+ * to them through `view.buffer` goes unseen, as does a method swapped on a function. Own-key
+ * order counts for nonfunctions in this snapshot comparison.
  */
 export function equal(
   a: unknown,
@@ -301,41 +309,16 @@ export function equal(
 ): boolean {
   const ab = new Map<object, object>();
   const ba = new Map<object, object>();
-  // The third says the two are methods on a pair of functions, or buffers met through views on them.
-  const pending: [unknown, unknown, ('method' | 'viewed')?][] = [[a, b]];
-  // The buffers met so far only through views, whose other bytes are not compared.
-  const viewed = new Set<object>();
-  const views: [ArrayBufferView, ArrayBufferView][] = [];
-  // Which storage of one side is which of the other's.
+  // The third says the two are methods on a pair of functions.
+  const pending: [unknown, unknown, 'method'?][] = [[a, b]];
+  const views: [ViewRange, ViewRange][] = [];
   const storedAB = new Map<object, object>();
   const storedBA = new Map<object, object>();
   const storageOfA = storages();
   const storageOfB = storages();
-  // How many views each side has on a storage, apart, since the two may look at one buffer.
-  const viewedA = new Map<object, number>();
-  const viewedB = new Map<object, number>();
-  const count = (viewed: Map<object, number>, buffer: object) =>
-    viewed.set(buffer, (viewed.get(buffer) ?? 0) + 1);
-  while (pending.length > 0 || views.length > 0) {
-    if (pending.length === 0) {
-      // Every object has been reached, so what else holds each view's buffer is known.
-      for (const [v, w] of views.splice(0)) {
-        const a = viewOf(v);
-        const b = viewOf(w);
-        const from = storageOfA(a.buffer);
-        const to = storageOfB(b.buffer);
-        if (
-          storedAB.has(from) ||
-          storedBA.has(to) ||
-          (viewedA.get(from) as number) > 1 ||
-          (viewedB.get(to) as number) > 1
-        ) {
-          if (a.offset !== b.offset) return false;
-          pending.push([a.buffer, b.buffer]);
-        } else if (!sameView(v, w)) return false;
-      }
-      continue;
-    }
+  const graphA = memoryGraph(a, storageOfA);
+  const graphB = memoryGraph(b, storageOfB);
+  while (pending.length > 0) {
     const [x, y, how] = pending.pop() as (typeof pending)[number];
     if (!reference(x) || !reference(y)) {
       if (!Object.is(x, y)) return false;
@@ -348,7 +331,6 @@ export function equal(
     const paired = ab.get(x);
     if (paired !== undefined) {
       if (paired !== y) return false;
-      if (how !== 'viewed' && viewed.delete(x) && !sameBuffer(x, y)) return false;
       continue;
     }
     if (ba.has(y)) return false;
@@ -380,27 +362,18 @@ export function equal(
         storedAB.set(from, to);
         storedBA.set(to, from);
       }
-      if (how === 'viewed') {
-        if (detached(x) !== detached(y)) return false;
-        viewed.add(x);
-      } else if (!sameBuffer(x, y)) return false;
+      if (!sameBuffer(x, y)) return false;
     } else if (ArrayBuffer.isView(x)) {
       if (!ArrayBuffer.isView(y)) return false;
-      const a = viewOf(x);
-      const b = viewOf(y);
+      const a = graphA.views.get(x) as ViewRange;
+      const b = graphB.views.get(y) as ViewRange;
       if (a.name !== b.name || a.length !== b.length || brand(a.buffer) !== brand(b.buffer))
         return false;
-      if (origins !== undefined) {
-        if (a.offset !== b.offset || !sameView(x, y)) return false;
-        pending.push([a.buffer, b.buffer, 'viewed']);
-      } else if (Reflect.ownKeys(a.buffer).length > 0 || Reflect.ownKeys(b.buffer).length > 0) {
+      if (!sameView(x, y)) return false;
+      if (graphA.held.has(a.storage) || graphB.held.has(b.storage)) {
         if (a.offset !== b.offset) return false;
         pending.push([a.buffer, b.buffer]);
-      } else {
-        count(viewedA, storageOfA(a.buffer));
-        count(viewedB, storageOfB(b.buffer));
-        views.push([x, y]);
-      }
+      } else views.push([a, b]);
     } else if (ArrayBuffer.isView(y)) return false;
     if (kind === '[object Map]' || kind === '[object Set]') {
       const size = kind === '[object Map]' ? mapSize : setSize;
@@ -431,6 +404,7 @@ export function equal(
       ky = ky.filter(kept);
     }
     if (kx.length !== ky.length) return false;
+    if (!callable && origins !== undefined && kx.some((key, i) => key !== ky[i])) return false;
     for (const k of kx) {
       const dx = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
       const dy = Object.getOwnPropertyDescriptor(y, k);
@@ -451,7 +425,7 @@ export function equal(
       else if (dx.get !== dy.get || dx.set !== dy.set) return false;
     }
   }
-  return true;
+  return sameOverlaps(views);
 }
 
 /** Whether two buffers hold the same bytes, or are both detached. */
@@ -551,7 +525,7 @@ function mutableCallable(fn: object): boolean {
 }
 
 /** What `x` holds, each with its path from `at`: own data properties, map keys and entries, set entries, and a view's buffer. */
-function* partsOf(x: object, at: string): Generator<[unknown, string]> {
+function* partsOf(x: object, at: string, buffers = true): Generator<[unknown, string]> {
   if (typeof x === 'function') {
     for (const [key, data] of callableData(x))
       yield [data.value, typeof key === 'symbol' ? `${at}[${String(key)}]` : `${at}.${key}`];
@@ -567,7 +541,10 @@ function* partsOf(x: object, at: string): Generator<[unknown, string]> {
   } else if (kind === '[object Set]') {
     let i = 0;
     for (const entry of Set.prototype.values.call(x)) yield [entry, `${at} entry ${i++}`];
-  } else if (ArrayBuffer.isView(x)) yield [viewOf(x).buffer, `${at}.buffer`];
+  } else if (ArrayBuffer.isView(x)) {
+    const { buffer } = viewOf(x);
+    if (buffers || Reflect.ownKeys(buffer).length > 0) yield [buffer, `${at}.buffer`];
+  }
   for (const k of keysOf(x)) {
     const d = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
     if (!('value' in d)) continue;
@@ -640,22 +617,139 @@ function storages(): (x: object, kind?: string) => object {
   };
 }
 
+type ViewRange = ReturnType<typeof viewOf> & {
+  storage: object;
+  bytes: number;
+};
+
+function rangeOf(view: ArrayBufferView, storageOf: ReturnType<typeof storages>): ViewRange {
+  const range = viewOf(view);
+  return {
+    ...range,
+    storage: storageOf(range.buffer),
+    bytes: range.name === undefined ? range.length : (typedBytes.call(view) as number),
+  };
+}
+
+function memoryGraph(root: unknown, storageOf: ReturnType<typeof storages>) {
+  const seen = new Set<object>();
+  const held = new Set<object>();
+  const views = new Map<object, ViewRange>();
+  const pending = [root];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (!reference(value) || seen.has(value)) continue;
+    seen.add(value);
+    if (ArrayBuffer.isView(value)) views.set(value, rangeOf(value, storageOf));
+    else {
+      const kind = brand(value);
+      if (kind === '[object ArrayBuffer]' || kind === '[object SharedArrayBuffer]')
+        held.add(storageOf(value, kind));
+    }
+    for (const [part] of partsOf(value, '', false)) pending.push(part);
+  }
+  return { seen, held, views };
+}
+
+function endOf(range: ViewRange): number {
+  return range.offset + range.bytes;
+}
+
+function groupedRanges<T>(values: Iterable<T>, rangeOf: (value: T) => ViewRange): Map<object, T[]> {
+  const groups = new Map<object, T[]>();
+  for (const value of values) {
+    const range = rangeOf(value);
+    if (range.bytes === 0) continue;
+    const group = groups.get(range.storage);
+    if (group === undefined) groups.set(range.storage, [value]);
+    else group.push(value);
+  }
+  for (const group of groups.values()) group.sort((a, b) => rangeOf(a).offset - rangeOf(b).offset);
+  return groups;
+}
+
+function compactViews(graph: ReturnType<typeof memoryGraph>) {
+  const compact = new Map<object, { buffer: ArrayBufferLike; start: number }>();
+  const ranges = [...graph.views].filter(
+    ([, range]) => !graph.held.has(range.storage) && !detached(range.buffer),
+  );
+  const groups = groupedRanges(ranges, ([, range]) => range);
+  for (const [view, range] of ranges) {
+    if (range.bytes !== 0) continue;
+    const BufferType =
+      brand(range.buffer) === '[object SharedArrayBuffer]' ? SharedArrayBuffer : ArrayBuffer;
+    compact.set(view, { buffer: new BufferType(0), start: range.offset });
+  }
+  for (const group of groups.values()) {
+    let first = 0;
+    while (first < group.length) {
+      const [, range] = group[first] as [object, ViewRange];
+      const start = Math.floor(range.offset / 8) * 8;
+      let end = endOf(range);
+      let last = first + 1;
+      while (last < group.length) {
+        const [, next] = group[last] as [object, ViewRange];
+        if (next.offset >= end) break;
+        end = Math.max(end, endOf(next));
+        last++;
+      }
+      const BufferType =
+        brand(range.buffer) === '[object SharedArrayBuffer]' ? SharedArrayBuffer : ArrayBuffer;
+      const buffer = new BufferType(end - start);
+      new Uint8Array(buffer).set(
+        new Uint8Array(range.buffer, range.offset, end - range.offset),
+        range.offset - start,
+      );
+      for (; first < last; first++) compact.set(group[first]?.[0] as object, { buffer, start });
+    }
+  }
+  return compact;
+}
+
+function sameOverlaps(pairs: [ViewRange, ViewRange][]): boolean {
+  // Every overlap in either graph must occur at the same offsets in its paired ranges.
+  for (const side of [0, 1] as const) {
+    const other = side === 0 ? 1 : 0;
+    for (const group of groupedRanges(pairs, (pair) => pair[side]).values()) {
+      for (let i = 0; i < group.length; i++) {
+        const first = group[i] as [ViewRange, ViewRange];
+        const a = first[side];
+        const x = first[other];
+        for (let j = i + 1; j < group.length; j++) {
+          const second = group[j] as [ViewRange, ViewRange];
+          const b = second[side];
+          if (b.offset >= endOf(a)) break;
+          const y = second[other];
+          if (x.storage !== y.storage || y.offset - x.offset !== b.offset - a.offset) return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+/** References reachable through data properties and collection entries. */
+export function referencesIn(root: unknown): Set<object> {
+  const seen = new Set<object>();
+  const pending = [root];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (!reference(value) || seen.has(value)) continue;
+    seen.add(value);
+    for (const [part] of partsOf(value, '')) pending.push(part);
+  }
+  return seen;
+}
+
 /**
  * Where a copy holds an object reachable from its source rather than its own, as a path from
  * `name`; undefined when it holds none. A frozen object can be shared, as nothing can change it,
  * but what it holds is looked through, and a frozen map, set, date or buffer still changes.
  */
 export function sharedIn(copy: unknown, source: unknown, name: string): string | undefined {
-  const theirs = new Set<object>();
-  const buffers: object[] = [];
-  const reachable = [source];
-  while (reachable.length > 0) {
-    const x = reachable.pop();
-    if (!reference(x) || theirs.has(x)) continue;
-    theirs.add(x);
-    if (brand(x) === '[object SharedArrayBuffer]') buffers.push(x);
-    for (const [part] of partsOf(x, '')) reachable.push(part);
-  }
+  const storageOf = storages();
+  const theirs = memoryGraph(source, storageOf);
+  const ranges = groupedRanges(theirs.views.values(), (range) => range);
   const met = new Set<object>();
   const root = function* (): Generator<[unknown, string]> {
     yield [copy, name];
@@ -669,16 +763,27 @@ export function sharedIn(copy: unknown, source: unknown, name: string): string |
     }
     const [x, at] = next.value;
     if (!reference(x)) continue;
-    if (theirs.has(x) && (typeof x === 'function' ? mutableCallable(x) : !inert(x))) return at;
+    if (theirs.seen.has(x) && (typeof x === 'function' ? mutableCallable(x) : !inert(x))) return at;
     if (met.has(x)) continue;
     met.add(x);
-    if (
-      buffers.length > 0 &&
-      brand(x) === '[object SharedArrayBuffer]' &&
-      buffers.some((source) => sameStorage(source, x))
-    )
-      return at;
-    path.push(partsOf(x, at));
+    if (ArrayBuffer.isView(x)) {
+      const range = rangeOf(x, storageOf);
+      if (
+        range.bytes > 0 &&
+        (theirs.held.has(range.storage) ||
+          ranges
+            .get(range.storage)
+            ?.some((source) => source.offset < endOf(range) && range.offset < endOf(source)))
+      )
+        return `${at}.buffer`;
+    } else {
+      const kind = brand(x);
+      if (kind === '[object ArrayBuffer]' || kind === '[object SharedArrayBuffer]') {
+        const storage = storageOf(x, kind);
+        if (theirs.held.has(storage) || ranges.has(storage)) return at;
+      }
+    }
+    path.push(partsOf(x, at, false));
   }
   return undefined;
 }

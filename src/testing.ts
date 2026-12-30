@@ -4,8 +4,9 @@ import { mix } from './engine/mix/mixer.js';
 import { fitsKit, hostLacks, motionChannel, waveWrites } from './engine/voice/cue.js';
 import { VoiceHandle } from './engine/voice/handle.js';
 import { keepIn, SampleSetting } from './engine/voice/sample-setting.js';
-import { equal, roundTrip, sharedIn, snapshot } from './testing/deep.js';
+import { equal, referencesIn, roundTrip, sharedIn, snapshot } from './testing/deep.js';
 import type { Channel, Kit, Patch, Setting } from './types.js';
+import { wavePlanOf } from './values/motion/easing/wave.js';
 import { historyPatch, motionOf } from './values/motion/motion.js';
 import { Motions } from './values/motion/motions.js';
 
@@ -70,7 +71,7 @@ export interface CheckOptions<I, O, H = unknown> {
 
 /**
  * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It plays the
- * patch in a mix of its own, so each callback is handed what play would hand it, and reads
+ * patch in a mix of its own, so each callback is handed what play would hand it, including warmup reads, and samples
  * `at` across its phase in the next full pass after the steps, twice from fresh state. A patch
  * without a finite pass stays at phase zero as elapsed time advances. It checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,
@@ -80,11 +81,12 @@ export interface CheckOptions<I, O, H = unknown> {
  * A custom clone's packed data is also compared where `pack` is given. Private fields go unchecked
  * without `pack`, and so do the values a callback closes over or is bound to: where `state` holds a
  * function that carries data, such as a `count`, the copy may hold another function of the same
- * source with an equal `count`. A frozen class instance with mutable private state can be shared without a
+ * source with an equal `count`. Keep owners held only in private fields are compared by identity.
+ * A frozen class instance with mutable private state can be shared without a
  * diagnostic, and weak collection entries go unchecked. A change that shows only through a proxy, an
  * object from another realm, replaced built-in methods, or a getter whose answer changes may be
- * missed. A subject that holds a view but not its buffer answers only for the bytes viewed, so a
- * write through `view.buffer` to the rest goes unseen. To detect aliases in shared storage,
+ * missed. A view answers only for the bytes viewed unless its buffer is held separately or carries own properties, so a
+ * write through `view.buffer` to the rest goes unseen. Copies can separate disjoint views. To detect aliases in shared storage,
  * the checker briefly writes to shared buffers. The default clone is checked for whether it can
  * copy the state. A
  * callback that throws is a problem too. Meant for a library's own tests:
@@ -123,8 +125,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
   );
 
   let kit: Kit<O> | undefined;
+  let wave: ReturnType<typeof wavePlanOf>;
   try {
     waveWrites(patch);
+    wave = wavePlanOf(patch);
     if (opts.kit !== undefined) {
       fitsKit(patch, opts.kit);
       kit = opts.kit;
@@ -197,9 +201,16 @@ export function checkPatch<I, O, S = void, H = unknown>(
     let value: unknown = failed;
     let kept = () => new Map<object, unknown>();
     // What the first read starts from, taken before it can keep anything more.
-    let before: { start: unknown; owners: unknown[] } | undefined;
+    let before: ReturnType<typeof keepState> | undefined;
     let state = undefined as S;
     let start: unknown;
+    const built = patch.form === 'keys' && patch.keys !== undefined;
+    const copy = motion === undefined ? undefined : new Motions(motion.shape);
+    const captureStart = () => {
+      before ??= keepState(kept(), state);
+    };
+    const motionPatch = copy === undefined ? undefined : historyPatch(patch, copy);
+    const fromVoice = built || copy !== undefined;
     const watched = {
       // Told of above, and refused by the mix.
       reads: { value: undefined },
@@ -229,15 +240,12 @@ export function checkPatch<I, O, S = void, H = unknown>(
       },
       at: {
         value: (phase: number, s: I, setting: Setting<S, H>) => {
-          if (broke || !reading) return {};
-          before ??= {
-            start: snapshot([state, ...kept().values()]),
-            owners: keepOwners(kept(), state),
-          };
+          if (broke) return {};
+          if (reading) captureStart();
           const delta = attempt('at()', () =>
             observed(() => {
-              const fields = taken(patch.at(phase, s, setting));
-              if (fields !== failed) value = snapshot(fields);
+              const fields = taken((motionPatch ?? patch).at(phase, s, setting));
+              if (reading && fields !== failed) value = snapshot(fields);
               return fields;
             }),
           );
@@ -245,16 +253,16 @@ export function checkPatch<I, O, S = void, H = unknown>(
         },
       },
     };
-    // A motion keeps its subjects on the patch, so it plays on storage of its own.
-    const played = (
-      motion !== undefined
-        ? historyPatch(patch, new Motions(motion.shape))
-        : patch.form === 'keys' && patch.keys
-          ? patch
-          : Object.create(patch, watched)
-    ) as Patch<I, O, S, H>;
-    const own = played === patch || motion !== undefined;
-    const m = mix<I, O, H>(kit ?? openKit(patch), {
+    const played = new Proxy(Object.defineProperties({}, watched) as Patch<I, O, S, H>, {
+      get(target, key) {
+        if (Object.hasOwn(target, key)) return Reflect.get(target, key);
+        if (motionPatch !== undefined && Object.hasOwn(motionPatch, key))
+          return Reflect.get(motionPatch, key);
+        const value = Reflect.get(patch, key, patch);
+        return typeof value === 'function' ? value.bind(patch) : value;
+      },
+    });
+    const m = mix<I, O, H>(kit ?? openKit(patch, wave, opts.kit !== undefined), {
       name: 'checkPatch',
       lanes: false,
       host: host as H,
@@ -275,22 +283,22 @@ export function checkPatch<I, O, S = void, H = unknown>(
       const frame = (at: number) => {
         const probed = attempt('at()', () =>
           observed(() => {
+            if (fromVoice && reading) captureStart();
             m.sync(at);
             return m.probe(subject);
           }),
         );
-        if (own && probed !== failed) value = snapshot(held()?.delta);
+        if (fromVoice && reading && probed !== failed) value = snapshot(held()?.delta);
       };
       const reads = sampling ? samplesAt : [];
       const samples: unknown[] = [];
       // Every frame up to the last step is played; the read at that moment is a frame of its own only
       // where it is later, since a mix reads a subject once a frame.
-      if (!own)
-        for (let n = 0; n <= steps && !broke; n++) {
-          if (patch.step === undefined && n > 0) break;
-          if (n * tick === reads[0]) break;
-          frame(n * tick);
-        }
+      for (let n = 0; n <= steps && !broke; n++) {
+        if (patch.step === undefined && n > 0) break;
+        if (n * tick === reads[0]) break;
+        frame(n * tick);
+      }
       for (const at of reads) {
         if (broke) break;
         value = failed;
@@ -305,17 +313,13 @@ export function checkPatch<I, O, S = void, H = unknown>(
     }
   };
 
-  const read = () => {
-    const r = run(false, true);
-    return r === failed ? failed : { ...r, start: r.before?.start, owners: r.before?.owners ?? [] };
-  };
+  const read = () => run(false, true);
   const first = read();
   const second = read();
   for (const key of stray) note(`at() writes ${String(key)}, which is not in writes`);
   if (first !== failed && second !== failed) {
     if (
-      sameOwners(first.owners, second.owners) &&
-      equal(first.start, second.start) &&
+      sameKeepState(first.before, second.before) &&
       first.samples.some((delta, i) => !equal(delta, second.samples[i]))
     )
       note('at() gives a different delta for the same phase, subject and state');
@@ -348,14 +352,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
     const step = patch.step !== undefined && steps > 0;
     const a = run(step);
     // Copy the first landing before the second run can change anything they share.
-    const landed = a === failed || !step ? failed : snapshot([a.state, ...a.kept.values()]);
-    const owners = a === failed ? [] : keepOwners(a.kept, a.state);
+    const landed = a === failed || !step ? undefined : keepState(a.kept, a.state);
     const b = step ? run(true) : a;
-    if (a !== failed && landed !== failed && b !== failed && equal(a.start, b.start)) {
-      if (
-        !sameOwners(owners, keepOwners(b.kept, b.state)) ||
-        !equal(landed, [b.state, ...b.kept.values()])
-      )
+    if (a !== failed && landed !== undefined && b !== failed && equal(a.start, b.start)) {
+      if (!sameKeepState(landed, keepState(b.kept, b.state)))
         note('step() lands somewhere else from the same start and steps');
     }
     if (step && a !== failed && b !== failed) {
@@ -387,9 +387,22 @@ export function checkPatch<I, O, S = void, H = unknown>(
       const initial = attempt('state()', fresh);
       if (initial !== failed) {
         if (patch.clone === undefined) checkDefault(initial, note, attempt);
-        else checkClone(patch.clone.bind(patch), undefined, initial, failed, note, attempt);
-        if (patch.pack && patch.unpack)
-          checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), initial, note, attempt);
+        else {
+          const baseline = patch.pack === undefined ? failed : attempt('state()', fresh);
+          checkClone(
+            patch.clone.bind(patch),
+            patch.pack?.bind(patch),
+            initial,
+            baseline,
+            note,
+            attempt,
+          );
+        }
+        if (patch.pack && patch.unpack) {
+          const record = attempt('state()', fresh);
+          if (record !== failed)
+            checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), record, note, attempt);
+        }
       }
     }
   }
@@ -400,23 +413,46 @@ export function checkPatch<I, O, S = void, H = unknown>(
   return problems;
 }
 
-/** A kit for a patch checked without one: its own channels, else ones that take any value. */
-function openKit<I, O, S, H>(patch: Patch<I, O, S, H>): Kit<O> {
+/**
+ * A kit for a patch checked without one, or with one that was `refused`: its wave's channels, its own
+ * kit's, else ones that take any value. After a refusal its own come first, since `cue` holds it to
+ * those and would refuse it again for the same mismatch.
+ */
+function openKit<I, O, S, H>(
+  patch: Patch<I, O, S, H>,
+  wave: ReturnType<typeof wavePlanOf>,
+  refused: boolean,
+): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
+  const channels = new Map(wave?.writes.map((key, i) => [key, wave.channels[i]]));
   return Object.fromEntries(
-    patch.writes.map((key) => [key, ownChannel(patch.kit, key as keyof O) ?? open]),
+    patch.writes.map((key) => {
+      const waved = typeof key === 'symbol' ? undefined : channels.get(String(key));
+      const own = ownChannel(patch.kit, key as keyof O);
+      return [key, (refused ? (own ?? waved) : (waved ?? own)) ?? open];
+    }),
   ) as unknown as Kit<O>;
 }
 
 const failed: unique symbol = Symbol('failed');
 type Attempt = <T>(what: string, f: () => T) => T | typeof failed;
 
-const stateOwner = Symbol();
-const keepOwners = (kept: Map<object, unknown>, state: unknown) =>
-  [...kept.keys()].map((owner) => (owner === state ? stateOwner : owner));
+function keepState(kept: Map<object, unknown>, state: unknown) {
+  const reachable = kept.size === 0 ? undefined : referencesIn(state);
+  const owners = [...kept.keys()];
+  const local = owners.map((owner) => (reachable?.has(owner) ? owner : undefined));
+  return {
+    owners,
+    graph: snapshot([state, local, [...kept.values()]]),
+  };
+}
 
-const sameOwners = (a: readonly unknown[], b: readonly unknown[]): boolean =>
-  a.length === b.length && a.every((owner, i) => owner === b[i]);
+function sameKeepState(a: ReturnType<typeof keepState> | undefined, b: typeof a): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  if (!equal(a.graph, b.graph)) return false;
+  const local = a.graph[1] as (object | undefined)[];
+  return a.owners.every((owner, i) => local[i] !== undefined || owner === b.owners[i]);
+}
 
 function checkDefault(
   state: unknown,
@@ -462,31 +498,72 @@ function packState<S>(
 
 /** Retain the fields stable across two encodings of the same state. */
 function matchesPacked(a: unknown, b: unknown, actual: unknown): boolean {
-  const pending = [[a, b, actual]];
-  const visited = new Set<object>();
-  const plain = (v: unknown): v is Record<PropertyKey, unknown> =>
-    typeof v === 'object' &&
-    v !== null &&
-    (Array.isArray(v) ||
-      Object.getPrototypeOf(v) === Object.prototype ||
-      Object.getPrototypeOf(v) === null);
+  const pending: [unknown, unknown, unknown][] = [[a, b, actual]];
+  const visited = new Map<object, Map<object, Set<object>>>();
+  const object = (v: unknown): v is object => typeof v === 'object' && v !== null;
+  const kind = (v: object) => {
+    if (Array.isArray(v)) return Array;
+    if (v instanceof Map) return Map;
+    if (v instanceof Set) return Set;
+    const proto = Object.getPrototypeOf(v);
+    return proto === Object.prototype ? Object : proto === null ? null : undefined;
+  };
+  const entries = (value: object): Map<unknown, unknown> => {
+    if (value instanceof Map) return value;
+    if (value instanceof Set)
+      return new Map([...value].filter((key) => !object(key)).map((key) => [key, key]));
+    return new Map(Reflect.ownKeys(value).map((key) => [key, Reflect.get(value, key)]));
+  };
   while (pending.length > 0) {
-    const [x, y, z] = pending.pop() as unknown[];
-    if (!plain(x)) {
-      if (equal(x, y) && !equal(x, z)) return false;
+    const [x, y, z] = pending.pop() as [unknown, unknown, unknown];
+    if (equal(x, y)) {
+      if (!equal(x, z)) return false;
       continue;
     }
-    if (visited.has(x)) continue;
-    visited.add(x);
-    if (!plain(y)) continue;
-    if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) {
-      if (!Array.isArray(z) || z.length !== x.length) return false;
+    if (!object(x) || !object(y)) continue;
+    const container = kind(x);
+    if (container === undefined || container !== kind(y)) continue;
+    if (!object(z) || container !== kind(z)) return false;
+    let bySecond = visited.get(x);
+    if (bySecond === undefined) {
+      bySecond = new Map();
+      visited.set(x, bySecond);
     }
-    for (const key of Reflect.ownKeys(x)) {
-      if (!Object.hasOwn(y, key)) continue;
-      if ((!plain(z) || !Object.hasOwn(z, key)) && equal(x[key], y[key])) return false;
-      pending.push([x[key], y[key], plain(z) ? z[key] : undefined]);
+    let compared = bySecond.get(y);
+    if (compared === undefined) {
+      compared = new Set();
+      bySecond.set(y, compared);
     }
+    if (compared.has(z)) continue;
+    compared.add(z);
+
+    const first = entries(x);
+    const second = entries(y);
+    const actual = entries(z);
+    const objectKeys = (map: Map<unknown, unknown>) => [...map.keys()].filter(object);
+    const secondObjects = x instanceof Map ? objectKeys(second) : [];
+    const actualObjects = x instanceof Map ? objectKeys(actual) : [];
+    let ordinal = 0;
+    let common = 0;
+    for (const [key, value] of first) {
+      const positional = x instanceof Map && object(key);
+      const next = positional ? secondObjects[ordinal] : key;
+      const found = positional ? actualObjects[ordinal++] : key;
+      if (positional && next === undefined) continue;
+      if (!second.has(next)) continue;
+      if (positional && found === undefined) return false;
+      if (!actual.has(found)) return false;
+      common++;
+      if (positional) pending.push([key, next, found]);
+      pending.push([value, second.get(next), actual.get(found)]);
+    }
+    if (
+      !(x instanceof Set) &&
+      common === first.size &&
+      common === second.size &&
+      actual.size !== common
+    )
+      return false;
   }
   return true;
 }
@@ -499,49 +576,64 @@ function checkClone<S>(
   note: (problem: string) => void,
   attempt: Attempt,
 ): void {
-  // Read private fields from an independent matching record, before the clone can change them.
-  const was = snapshot(state);
-  const origins = new WeakMap<object, object>();
-  const identities = snapshot(state, origins);
-  const packedBefore = () => {
-    if (pack === undefined || baseline === failed || !equal(baseline, was, true)) return null;
-    const start = snapshot(baseline);
-    const first = packState(pack, baseline, 'pack()', note, attempt);
-    if (first === failed || !equal(start, baseline, true)) return null;
-    const firstCopy = snapshot(first);
-    const second = packState(pack, baseline, 'pack()', note, attempt);
-    return second === failed || !equal(start, baseline, true)
-      ? null
-      : [firstCopy, snapshot(second)];
+  const copiesOf = (source: S) => {
+    const origins = new WeakMap<object, object>();
+    const before = snapshot(source);
+    const identities = snapshot(source, origins);
+    const copy = (): S | typeof failed => {
+      const made = attempt('clone()', () => clone(source));
+      if (!equal(source, identities, true, origins)) note('clone() changed the state it was given');
+      return made;
+    };
+    const copies: (S | typeof failed)[] = [copy(), copy()];
+    const independent = copies.filter((made) => {
+      if (made === failed) return false;
+      if (!equal(made, before, true)) note('clone() gives a state unequal to the one it was given');
+      else if (typeof source === 'object' && source !== null && made === source)
+        note('clone() hands back the state itself, not a copy');
+      else {
+        const at = sharedIn(made, source, 'state');
+        if (at === undefined) return true;
+        note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
+      }
+      return false;
+    });
+    const [first, second] = independent;
+    if (independent.length === 2 && sharedIn(second, first, 'state') !== undefined)
+      note('clone() shares mutable state between copies');
+    return copies;
   };
-  const packed = packedBefore();
-  const c = attempt('clone()', () => clone(state));
-  if (!equal(state, identities, true, origins)) note('clone() changed the state it was given');
-  if (c === failed) return;
-  if (!equal(c, was, true)) {
-    note('clone() gives a state unequal to the one it was given');
-    return;
-  }
-  if (typeof state === 'object' && state !== null && c === state) {
-    note('clone() hands back the state itself, not a copy');
-    return;
-  }
-  const at = sharedIn(c, state, 'state');
-  if (at !== undefined) {
-    note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
-    return;
-  }
-  const other = attempt('clone()', () => clone(state));
-  if (!equal(state, identities, true, origins)) note('clone() changed the state it was given');
-  if (other !== failed && sharedIn(other, c, 'state') !== undefined)
-    note('clone() shares mutable state between copies');
-  if (pack !== undefined && packed !== null) {
-    const [first, stable] = packed;
-    const live = packState(pack, state, 'pack()', note, attempt);
-    if (live !== failed && !matchesPacked(first, stable, live))
-      note('clone() changed the state it was given');
-    const copy = packState(pack, c, 'pack(clone())', note, attempt);
-    if (copy !== failed && !matchesPacked(first, stable, copy))
+  // The packed checks stay on a record of their own, so `pack` cannot change what `clone` is given.
+  if (pack !== undefined && baseline !== failed)
+    checkPackedClone(pack, baseline, copiesOf, note, attempt);
+  copiesOf(state);
+}
+
+/** Compares the packed data of `source`, before and after it is cloned, with that of its copies. */
+function checkPackedClone<S>(
+  pack: (state: S) => unknown,
+  source: S,
+  copiesOf: (source: S) => (S | typeof failed)[],
+  note: (problem: string) => void,
+  attempt: Attempt,
+): void {
+  const origins = new WeakMap<object, object>();
+  const start = snapshot(source, origins);
+  const encode = () => packState(pack, source, 'pack()', note, attempt);
+  const first = encode();
+  if (first === failed || !equal(source, start, true, origins)) return;
+  const firstCopy = snapshot(first);
+  const second = encode();
+  if (second === failed || !equal(source, start, true, origins)) return;
+  const stable = snapshot(second);
+  const copies = copiesOf(source);
+  const live = encode();
+  if (live !== failed && !matchesPacked(firstCopy, stable, live))
+    note('clone() changed the state it was given');
+  for (const made of copies) {
+    if (made === failed) continue;
+    const packed = packState(pack, made, 'pack(clone())', note, attempt);
+    if (packed !== failed && !matchesPacked(firstCopy, stable, packed))
       note('clone() gives a state with different packed data');
   }
 }

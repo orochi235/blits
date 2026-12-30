@@ -310,3 +310,33 @@ it.each([true, false])('chooses each stock last member by weight (lanes %s)', (l
     ).toEqual([2, 1.5]);
   }
 });
+
+it('preserves packed results and weights through a nested flat role fold', () => {
+  const inner = new Float64Array(3);
+  const result = new Float64Array(3);
+  const taken = new Float64Array(3);
+  let reading = false;
+  const pair: Channel<number[]> = {
+    kind: 'pair',
+    rest: [0, 0],
+    merge: (_a, b) => b,
+    scale: (value, weight) => value.map((axis) => axis * weight),
+    lerp: (a, b, u) => a.map((axis, i) => axis + ((b[i] ?? 0) - axis) * u),
+    fold: (_base, value) => {
+      if (!reading) {
+        reading = true;
+        try {
+          flat([30, 5, 6], [1, 1, 1], 1, inner, 0);
+        } finally {
+          reading = false;
+        }
+      }
+      return value;
+    },
+  };
+  const flat = role(vec([sum(), pair]) as Channel<number[]>);
+  flat([10, 2, 3], [0.5, 1, 1], 1, result, 0, taken);
+  expect(Array.from(inner)).toEqual([30, 5, 6]);
+  expect(Array.from(result)).toEqual([5, 2, 3]);
+  expect(Array.from(taken)).toEqual([0.5, 1, 1]);
+});

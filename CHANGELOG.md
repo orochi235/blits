@@ -9,6 +9,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
   again at the next drop or late meeting, so a stagger that answers differently each time played on differently.
 - Let a watcher request a subject’s pose and voice weights as part of the watched visit.
+- Patch checks compare, snapshot and detect sharing through the viewed byte ranges of pooled buffers.
+
+- Flat roles preserve the outer values and taken weights when a channel callback folds another subject.
+
+- Patch checks recognize corresponding nested keep owners in fresh records.
+
+- Patch checks compare stable packed shapes, aliases and Map entries through clone and unpack.
+
+- Patch checks compare both clones and check packed data against the specific record copied, including before the first step.
+
+- Patch checks detect own-key reordering when checking for mutation.
+
+- Direct replacement color merges enforce the four-number incoming color contract.
+
+- Patch checks infer channels declared by a copied wave.
+
+- Patch checks play warmup reads and watch state hooks on keys and motion patches, while preserving the receiver of patch accessors.
 
 - Packed roles honor custom vector interpolation and folding at equal axis weights. Zero-weight axes no longer change how the other writers blend.
 
