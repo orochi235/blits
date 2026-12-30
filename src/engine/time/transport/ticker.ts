@@ -281,12 +281,20 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         if (--mine.adds > 0) return;
         unwakes.delete(mix);
         dues.delete(mix);
-        // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
-        if (until > Number.NEGATIVE_INFINITY) {
-          until = soonest();
-          settle();
+        try {
+          // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
+          if (until > Number.NEGATIVE_INFINITY) {
+            until = soonest();
+            settle();
+          }
+        } catch (err) {
+          try {
+            mine.unwake();
+          } catch (cleanup) {
+            throwLater(cleanup);
+          }
+          throw err;
         }
-        // Last, so one that throws leaves the mix off.
         mine.unwake();
       };
     },

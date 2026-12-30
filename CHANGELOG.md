@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Removing a sleeping mix releases its wake subscription even if the ticker clock throws.
+
 - A rejected ticker frame request leaves existing grid waits intact and acquires no extra registration or hold.
 
 - Closing a ticker unsubscribes each mix once even when teardown calls a returned remove.

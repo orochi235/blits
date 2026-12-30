@@ -518,4 +518,23 @@ describe('ticker registrations and clocks', () => {
       timed.close();
     },
   );
+  it('unsubscribes a removed mix when reading the sleeping clock fails', () => {
+    let fail = false;
+    const queued: ((at: number) => void)[] = [];
+    const loop = ticker({
+      now() {
+        if (fail) throw new Error('no clock');
+        return 0;
+      },
+      raf: (cb) => queued.push(cb),
+    });
+    const unwake = vi.fn();
+    const off = loop.add({ ...busy(), next: () => 100, onWake: () => unwake });
+    loop.add({ ...busy(), next: () => 200 });
+    queued.shift()?.(0);
+    fail = true;
+    expect(off).toThrow('no clock');
+    expect(unwake).toHaveBeenCalledTimes(1);
+    loop.close();
+  });
 });
