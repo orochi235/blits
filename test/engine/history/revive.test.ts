@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { Store } from '../../../src/engine/history/seek/store.js';
+import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { type PackedVoice, reviveVoice } from '../../../src/engine/voice/gone/revive.js';
 import type { HistoryOptions, Paged } from '../../../src/types.js';
@@ -58,6 +59,26 @@ describe('rebuilding a voice from an immutable archive', () => {
     await m.prepare(20);
     m.seek(20);
     expect(m.probe('a').x).toBe(0.5);
+  });
+
+  it('can change the rate after restoring a complete stint log', async () => {
+    const store = immutableStore();
+    const spec = { patch: voice(1000) };
+    const m = archive(store, () => spec);
+    m.sync(0);
+    const h = m.cue({ ...spec, as: as('clock') });
+    m.sync(20);
+    h.rate = 0.5;
+    m.sync(40);
+    m.probe('a');
+    m.sync(60);
+    h.fade({ over: 0 });
+    m.sync(250);
+    expect(pages(store, 'voice', h.id)).toHaveLength(1);
+    await m.prepare(40);
+    m.seek(40);
+    h.rate = 2;
+    expect(h.rate).toBe(2);
   });
 
   it('can commit a pending change from a frozen archived run', async () => {
@@ -434,6 +455,59 @@ it('keeps a paged target rejection without calling the target again', async () =
   expect(asked).toBe(before);
 });
 
+it('preserves a retired motion when an older voice is loaded onto the same patch', async () => {
+  const store = memoryStore();
+  const shared = motion();
+  const m = archive(store, () => ({ patch: shared }));
+  m.sync(0);
+  const a = m.cue({ patch: shared, as: as('first') });
+  m.probe('a');
+  m.sync(20);
+  a.fade({ over: 0 });
+  m.sync(100);
+  const b = m.cue({ patch: shared, as: as('second') });
+  shared.set('a', 7);
+  m.sync(130);
+  expect(m.probe('a').x).toBe(7);
+  m.sync(140);
+  b.fade({ over: 0 });
+  m.sync(170);
+  expect(pages(store, 'voice', a.id)).toHaveLength(1);
+  expect(pages(store, 'voice', b.id)).toHaveLength(0);
+  await m.prepare(10);
+  cover((m as Mixer<string, P>).transport, 10);
+  m.seek(130);
+  expect(m.probe('a').x).toBe(7);
+});
+
+it('restores the cue-time stagger for an unread named subject', async () => {
+  const store = memoryStore();
+  let delay = 20;
+  let asked = 0;
+  const spec = {
+    patch: voice(1000),
+    subjects: ['a'],
+    stagger: () => {
+      asked++;
+      return delay;
+    },
+  };
+  const m = archive(store, () => spec);
+  m.sync(0);
+  const h = m.cue({ ...spec, as: as('named') });
+  m.sync(50);
+  m.sync(80);
+  h.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  delay = 80;
+  await m.prepare(50);
+  expect(m.project(50).probe('a').x).toBe(1);
+  m.seek(50);
+  expect(m.probe('a').x).toBe(1);
+  expect(asked).toBe(1);
+});
+
 it('revives each paged run independently when the reviver returns one idle motion', async () => {
   const store = memoryStore();
   const shared = motion();
@@ -525,4 +599,207 @@ it('orders a new owner seek after a same-time clock write from a restored store'
   expect(m.cued.find((v) => v.spec.name === 'owner')?.stints?.at(-1)?.order).toBeGreaterThan(
     savedOrder,
   );
+});
+
+it('requires a missing voice in the frame it left after being read', async () => {
+  const store = memoryStore();
+  const spec = { patch: voice(1000) };
+  const m = archive(store, () => spec) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ ...spec, as: as('late departure') });
+  m.sync(40);
+  expect(m.probe('a').x).toBe(1);
+  const frame = m.transport.seq;
+  h.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  for (const [key, row] of store.held) if (row.stream === 'voice') store.held.delete(key);
+  await m.prepare(40);
+  expect(() => m.project(40)).toThrow(/voice/);
+  expect(() => m.project({ frame })).toThrow(/voice/);
+  m.seek(40);
+  expect(m.probe('a').x).toBe(0);
+});
+
+it('lets a store project while a batch of gone voices is being paged', () => {
+  const memory = memoryStore();
+  const patch = voice(1000);
+  let cId = -1;
+  let during: number | undefined;
+  const store = {
+    ...memory,
+    page(records: readonly Paged[]) {
+      if (records.some((r) => r.stream === 'voice' && r.voice === cId))
+        during = m.project(60).probe('a').x;
+      memory.page(records);
+    },
+  };
+  const m = archive(store, () => ({ patch }));
+  m.sync(0);
+  const a = m.cue({ patch, as: as('a') });
+  const b = m.cue({ patch, as: as('b') });
+  const c = m.cue({ patch, as: as('c') });
+  cId = c.id;
+  m.sync(10);
+  a.fade({ over: 0 });
+  m.sync(20);
+  c.fade({ over: 0 });
+  m.sync(60);
+  m.probe('a');
+  m.sync(80);
+  b.fade({ over: 0 });
+  m.sync(85);
+  m.sync(90);
+  m.seek(85);
+  const before = m.project(60).probe('a').x;
+  expect(before).toBe(1);
+  m.sync(150);
+  expect(during).toBe(before);
+});
+
+it('keeps a gone voice through a pause when earlier frames still showed it', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape } }) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ patch: voice(100), loop: false });
+  m.sync(90);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(100);
+  m.rate = 0;
+  for (let t = 101; t <= 360; t++) m.sync(t);
+  expect(m.gone.some((v) => v.id === h.id)).toBe(true);
+  expect(m.project(90).probe('a').x).toBe(1);
+});
+
+it('keeps a gridded voice while its last live frame is still reachable', () => {
+  const m = mix<string, P>(K, { grid: 100, history: { ms: 65, tape } }) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ patch: voice(1000) });
+  m.sync(100);
+  m.sync(140);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(150);
+  h.fade({ over: 0 });
+  m.sync(151);
+  m.sync(200);
+  expect(m.gone.some((v) => v.id === h.id)).toBe(true);
+  expect(m.project(140).probe('a').x).toBe(1);
+});
+
+it.each([2048, 5000])('sweeps a held mix’s dead gone group of %i subjects', (count) => {
+  const m = mix<object, P>(K, { history: { ms: 100, tape } }) as Mixer<object, P>;
+  const subjects = Array.from({ length: count }, () => ({}));
+  const p = patch<object, P>(1000, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  m.rate = 0;
+  m.sync(1);
+  m.cue({ patch: p, subjects }).fade({ over: 0 });
+  m.sync(2);
+  for (const subject of subjects) m.goneIx.named.get(subject);
+  for (let t = 3; t <= 500; t++) m.sync(t);
+  expect(m.gone).toHaveLength(0);
+  expect(m.goneIx.named).toMatchObject({ dead: [] });
+});
+
+it('leaves an open stretch page unchanged when the store throws', () => {
+  const memory = memoryStore();
+  let fail = true;
+  const store = {
+    ...memory,
+    page(records: readonly Paged[]) {
+      if (fail && records.some((r) => r.stream === 'stretch'))
+        throw new Error('stretch write failed');
+      memory.page(records);
+    },
+  };
+  const m = mix<string, P>(K, { history: { ms: 100, tape, store } });
+  const p = motion();
+  const runs = motionOf<string>(p);
+  m.sync(0);
+  const h = m.cue({ patch: p });
+  m.probe('a');
+  m.sync(20);
+  p.set('a', 2, 30);
+  p.set('a', 3, 1000);
+  m.sync(40);
+  m.probe('a');
+  const read = () => {
+    m.sync(200);
+    m.probe('a');
+  };
+  expect(read).toThrow('stretch write failed');
+  expect(runs?.paged?.get('a')).toBeUndefined();
+  fail = false;
+  read();
+  expect(pages(memory, 'stretch', h.id)).toHaveLength(1);
+});
+
+it.each([false, true])('rewinds a replaced but unread loan, paged %s', async (paged) => {
+  const store = memoryStore();
+  const p = glide<string, P>('x', { from: 0, velocity: 0 });
+  const make = () => ({ patch: glide<string, P>('x', { from: 0, velocity: 0 }), subjects: ['a'] });
+  const m = archive(store, make);
+  m.sync(0);
+  m.cue({
+    patch: glide<string, P>('x', { from: 0, velocity: 400 }),
+    subjects: ['a'],
+    tags: ['old'],
+  });
+  m.probe('a');
+  m.sync(20);
+  const h = m.cue({ patch: p, subjects: ['a'], as: as('loan'), replaces: 'old' });
+  m.sync(40);
+  const want = m.project(40).probe('a').x;
+  expect(want).toBeGreaterThan(1);
+  m.sync(60);
+  h.fade({ over: 0 });
+  m.sync(80);
+  m.cue({ patch: p, subjects: ['a'], replaces: 'old' });
+  m.sync(paged ? 250 : 100);
+  if (paged) {
+    expect(pages(store, 'voice', h.id)).toHaveLength(1);
+    await m.prepare(40);
+  }
+  m.seek(40);
+  expect(m.probe('a').x).toBeCloseTo(want, 10);
+});
+
+it.each([false, true])('keeps a release newer than its expired voice, store %s', (stored) => {
+  const store = stored ? memoryStore() : undefined;
+  let from = 1;
+  const p = motion(() => from);
+  const m = mix<string, P>(K, {
+    history: { ms: 100, tape, store, revive: () => ({ patch: p }) },
+  });
+  m.sync(0);
+  const h = m.cue({ patch: p, as: as('released') });
+  expect(m.probe('a').x).toBe(1);
+  m.sync(100);
+  h.fade({ over: 0 });
+  m.sync(180);
+  m.sync(190);
+  m.drop('a');
+  expect(motionOf(p)?.released).toHaveLength(1);
+  m.sync(220);
+  expect((m as Mixer<string, P>).gone).toHaveLength(0);
+  expect(motionOf(p)?.released).toHaveLength(1);
+  m.cue({ patch: p });
+  from = 9;
+  m.seek(180);
+  m.cue({ patch: p });
+  expect(m.probe('a').x).toBe(1);
+});
+
+it('lists the marks of a voice that left before the first sync until history passes them', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape } }) as Mixer<string, P>;
+  m.cue({ patch: voice(100), name: 'early' }).fade({ over: 0 });
+  const listed = () => m.marks(-1e3, 1e3).some((k) => k.name === 'early');
+  m.sync(0);
+  expect(listed()).toBe(true);
+  m.sync(50);
+  expect(listed()).toBe(true);
+  m.seek(0);
+  m.sync(60);
+  expect(listed()).toBe(true);
+  for (let t = 70; t <= 400; t += 10) m.sync(t);
+  expect(m.gone).toHaveLength(0);
 });

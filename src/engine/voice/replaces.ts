@@ -2,11 +2,13 @@ import type { Channel } from '../../types.js';
 import { lends, velocityUnder } from '../../values/motion/easing/velocity.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { rotationsOf } from '../fold/vec/members.js';
+import { releasing } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { askIn } from '../mix/refuse.js';
 import type { Cued } from '../time/anchor.js';
 import { nowFor } from '../time/now.js';
 import { clockSpeed } from '../time/owner.js';
+import { releaseMotion } from './drop.js';
 import { beginFade, fadeSubject, part, retire } from './fade.js';
 import type { Voice } from './voice.js';
 
@@ -170,7 +172,18 @@ export function replace<I, O>(
 ): void {
   const subjects = voice.named?.list ?? [];
   if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
-  else voice.motion?.lend(lent, rotations, subjects);
+  else if (voice.motion !== undefined) {
+    const motion = voice.motion;
+    // A cue being replayed can find its own loan or a run it already started.
+    if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id) {
+      const kept = releasing(mix);
+      if (kept[0] !== undefined)
+        for (const subject of subjects)
+          if (motion.loanFor(subject) !== undefined && motion.known(subject) === undefined)
+            releaseMotion(mix, motion, subject, kept);
+    }
+    motion.lend(lent, rotations, subjects);
+  }
   for (const [v, out] of going) leave(mix, v, subjects, out);
 }
 

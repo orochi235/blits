@@ -1,10 +1,12 @@
 import type { Paged } from '../../types.js';
 import type { Motions } from '../../values/motion/motions.js';
+import { clone } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { HistoryMiss, type Pager, residentFrame } from './paging.js';
+import type { Cut } from './seek/cut.js';
 import { before, stageMix } from './unpage-voice.js';
 
 type Member = Mixer<unknown, unknown>;
@@ -13,9 +15,9 @@ type Member = Mixer<unknown, unknown>;
  * Makes memory reach mix time `t` for a seek or read there, from what `prepare` loaded; true where
  * it took records from the store. Throws before anything moves where it cannot.
  */
-export function cover(transport: Transport, t: number, seq?: number): boolean {
+export function cover(transport: Transport, t: number, seq?: number, read = false): boolean {
   if (transport.reaches(t)) return false;
-  restore(transport, covering(transport, t, seq));
+  restore(transport, covering(transport, t, seq, read));
   return true;
 }
 
@@ -23,7 +25,7 @@ export function restore(
   transport: Transport,
   loaded: Pick<NonNullable<Pager['loaded']>, 't' | 'records'>,
 ): void {
-  unpage(transport, loaded.records);
+  unpage(transport, clone(loaded.records));
   const pager = transport.pager as Pager;
   pager.loaded = null;
   // Each announcement has its own archive key, so a full preparation restores the whole gap.
@@ -47,19 +49,19 @@ export function preparedFloor(transport: Transport): number {
  * The frame numbered `seq` for a seek or read to it, memory made to reach it from what `prepare`
  * loaded. Throws before anything moves for a frame history does not hold.
  */
-export function coverFrame(transport: Transport, seq: number): Frame {
+export function coverFrame(transport: Transport, seq: number, read = false): Frame {
   whole(seq);
   let frame = transport.frames.numbered(seq);
   const pager = transport.pager;
   if (frame === undefined && pager !== null && seq <= transport.seq) {
     const paged = preparedFrame(transport, seq);
     if (paged !== undefined) {
-      restore(transport, covering(transport, paged.at, seq));
+      restore(transport, covering(transport, paged.at, seq, read));
       frame = transport.frames.numbered(seq);
     }
   }
   if (frame === undefined) throw unheld(seq);
-  cover(transport, frame.at, seq);
+  cover(transport, frame.at, seq, read);
   return frame;
 }
 
@@ -72,11 +74,16 @@ export function pageForRead(transport: Transport, at: number): NonNullable<Pager
     transport.reaches(at)
   )
     return null;
-  return covering(transport, at);
+  return covering(transport, at, undefined, true);
 }
 
 /** What `prepare` loaded that reaches mix time `t`, out of memory's reach; throws where none does. */
-function covering(transport: Transport, t: number, seq?: number): NonNullable<Pager['loaded']> {
+function covering(
+  transport: Transport,
+  t: number,
+  seq?: number,
+  read = false,
+): NonNullable<Pager['loaded']> {
   const pager = transport.pager;
   if (pager === null) throw new Error(`blits: ${t} is older than this mix's history reaches`);
   const loaded = pager.loaded;
@@ -88,16 +95,24 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
     const last = pager.last;
     throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t, seq);
   }
-  if (
-    seq === undefined &&
-    t < transport.now &&
-    transport.frames.at(t) === undefined &&
-    !loaded.records.some((r) => r.stream === 'frame' && r.mix === '' && r.at <= t)
-  )
-    throw new HistoryMiss('', 'frame', t);
+  let frame: Pick<Frame, 'seq' | 'at'> | undefined;
+  if (seq === undefined) {
+    frame = transport.frames.at(t);
+    for (const r of loaded.records)
+      if (
+        r.stream === 'frame' &&
+        r.mix === '' &&
+        r.at <= t &&
+        (frame === undefined || r.seq > frame.seq)
+      )
+        frame = r;
+    if (frame === undefined && t < transport.now) throw new HistoryMiss('', 'frame', t);
+  } else frame = { at: t, seq };
+  const cut: Cut | undefined =
+    frame === undefined ? undefined : { seq: frame.seq, strict: read && frame.at === t };
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)]) {
     const name = m.name ?? '';
-    const id = m.outs?.missing(t, seq, (v) =>
+    const id = m.outs?.missing(t, cut, (v) =>
       loaded.records.some((r) => r.stream === 'voice' && r.voice === v && r.mix === name),
     );
     if (id !== undefined) throw new HistoryMiss(name, 'voice', t);

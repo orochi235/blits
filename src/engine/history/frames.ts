@@ -19,6 +19,8 @@ export class Frames {
   private run = 0;
   /** How many times frames have been cut from anywhere but the front, or replaced. */
   cuts = 0;
+  /** Highest numbered frame trimmed from inside the retained range. */
+  cutThrough = -Infinity;
 
   get length(): number {
     return this.list.length - this.head;
@@ -51,6 +53,7 @@ export class Frames {
     let end = from;
     while (end < list.length - 1 && (list[end] as Frame).u < frame.u - heldMs) end++;
     if (end - from >= HELD_SLACK) {
+      this.cutThrough = Math.max(this.cutThrough, (list[end - 1] as Frame).seq);
       list.splice(from, end - from);
       this.cuts++;
     }
@@ -58,6 +61,7 @@ export class Frames {
     let start = keep;
     while (start > from && list[start - 1]?.u === frame.u) start--;
     if (start < keep) {
+      this.cutThrough = Math.max(this.cutThrough, (list[keep - 1] as Frame).seq);
       list.splice(start, keep - start);
       this.cuts++;
     }
@@ -172,7 +176,9 @@ export class Frames {
     this.list = frames;
     this.head = 0;
     this.cuts++;
-    const at = frames[frames.length - 1]?.at;
+    const last = frames[frames.length - 1];
+    this.cutThrough = last?.seq ?? -Infinity;
+    const at = last?.at;
     let run = frames.length - 1;
     while (run > 0 && (frames[run - 1] as Frame).at === at) run--;
     this.run = Math.max(run, 0);

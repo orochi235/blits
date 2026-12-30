@@ -98,13 +98,13 @@ export function release<I>(
   clock?: object,
 ): void {
   if (at !== undefined) expireReleased(this, reach, frames, clock);
-  const forgot = this.firsts?.has(subject);
+  const first = this.firsts?.get(subject);
   this.firsts?.delete(subject);
   const loan = this.loanFor(subject);
   this.unlend(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
-  if (at !== undefined && (s !== undefined || loan !== undefined))
+  if (at !== undefined && (s !== undefined || first !== undefined || loan !== undefined))
     this.released.push({
       subject,
       at,
@@ -114,10 +114,12 @@ export function release<I>(
       owner: this.owner ?? this.pagedBy,
       clock,
       voice: this.ownerId,
-      ...(s === undefined ? { flags: 0, stretches: [], pending: undefined, loan } : this.runAt(s)),
+      ...(s === undefined
+        ? (first ?? { flags: 0, stretches: [], pending: undefined, loan })
+        : this.runAt(s)),
     });
   if (s === undefined) {
-    if (forgot) this.firstForgotten?.(subject);
+    if (first !== undefined) this.firstForgotten?.(subject);
     return;
   }
   this.slots.delete(subject);
@@ -212,25 +214,9 @@ function pageLives<I>(owner: MotionOwner, voice: number, out: readonly Released<
 }
 
 /** Pages one voice's releases, leaving another voice's lives on the shared patch. */
-export function pageVoiceReleases<I>(
-  motions: Motions<I>,
-  owner: MotionOwner,
-  voice: number,
-  flush = false,
-): void {
+export function pageVoiceReleases<I>(motions: Motions<I>, owner: MotionOwner, voice: number): void {
   const runs = motions.released.filter((e) => e.owner === owner && e.voice === voice);
   pageLives(owner, voice, runs);
-  if (flush && runs.length > 0) forgetVoiceReleases(motions, owner, voice);
-}
-
-/** Lets go of the lives of one voice after history has finished with them. */
-export function forgetVoiceReleases<I>(
-  motions: Motions<I>,
-  owner: MotionOwner,
-  voice: number,
-): void {
-  if (motions.released.length !== 0)
-    motions.released = motions.released.filter((e) => e.owner !== owner || e.voice !== voice);
 }
 
 /** Puts back each subject released after frame `seq`, as it stood when released. */
@@ -602,11 +588,11 @@ export function prune<I>(this: Motions<I>, s: number): void {
     const still = new Map<number, Paging>();
     if (before !== undefined) for (const [seq, r] of before) if (open.has(seq)) still.set(seq, r);
     for (const [seq, r] of records) if (open.has(seq)) still.set(seq, r);
+    owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
     if (still.size > 0) {
       this.paged ??= new Store();
       this.paged.set(subject, still);
     } else this.paged?.delete(subject);
-    owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
   }
   for (let i = paused.length - 1; i >= 0; i--) list.splice(paused[i] as number, 1);
   list.splice(0, n);

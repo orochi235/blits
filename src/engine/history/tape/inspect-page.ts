@@ -1,7 +1,6 @@
 import type { MotionOwner } from '../../../values/motion/laws/stretch.js';
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
-import { clone } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
@@ -106,7 +105,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
       if (motion.owner !== null) motion.owner = claims.get(motion.owner) ?? motion.owner;
     past.members = live.members.map((m) => originals.get(m) as Member);
     past.dropped = live.dropped.map((d) => ({ ...d, mix: originals.get(d.mix) as Member }));
-    restore(past, { t: loaded.t, records: clone(loaded.records) });
+    restore(past, loaded);
     const source = originals.get(mix) as Member;
     return { pose: projectAll(past, at, undefined, originals).of(source).probe(subject) };
   } finally {

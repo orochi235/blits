@@ -43,6 +43,29 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - History-free reads back refuse spatial weights and bounds whose earlier geometry cannot be recovered.
 
 - Read-ahead wakes newly cued voices even within a paced grid cell.
+- A dropped motion run remains rewindable for its own history window after its voice expires.
+
+- Departed children retain fixed fade and end marks and absolute start floors when their owner’s clock changes.
+
+- Rewinding a replacing cue recovers the previous voice’s unread borrowed velocity on a reused patch.
+
+- Retrying a failed stretch page no longer duplicates stretches in the stored record.
+
+- Held mixes continue to release dead groups of named subjects after their voices expire.
+
+- Paused and gridded mixes retain gone voices while their live frames remain reachable.
+
+- Projections inside a history store’s page callback see each gone voice once.
+
+- Rewinding a subject drop restores a motion’s first pose even when only the GPU had prepared it.
+
+- A history projection reports a missing paged voice if it was still playing when the requested frame was read.
+
+- Loading an older voice preserves the motion runs still held by a newer retired voice.
+
+- Paged voices preserve cue-time stagger answers for named subjects.
+
+- Voices restored from immutable history stores can change rate and update their controls.
 
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
   again at the next drop or late meeting, so a stagger that answers differently each time played on differently.

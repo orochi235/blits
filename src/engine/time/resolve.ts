@@ -373,7 +373,9 @@ function pickMark<I, O>(
     const departed = score !== undefined && m.departed.hasScore(score);
     for (const d of m.departed.all) {
       if (!departedMatches(d, q, score, anywhere, owner)) continue;
-      const at = departedMark(d, mark);
+      const sibling = d.clock !== null && d.clock === self.owner;
+      const floor = sibling && mark === 'start' && Number.isFinite(d.startFloor);
+      const at = departedMark(d, mark, sibling && !floor);
       const retained = nextSource(previous, d.id, m.slot, false);
       if (retained) present = true;
       if (retained || resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
@@ -381,7 +383,7 @@ function pickMark<I, O>(
           d.id,
           at,
           true,
-          d.clock !== null && d.clock === self.owner ? 'sibling' : 'mix',
+          floor ? 'floor' : sibling ? 'sibling' : 'mix',
           m.slot,
           false,
           retained,

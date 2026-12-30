@@ -1581,7 +1581,7 @@ time it would have started places a cue by something that never plays, and
 
 Stagger replays and projections use the tape place to decide which subject departures have happened. The place orders calls and distinguishes frames that share a clock time while paused.
 
-Store-backed mixes page stagger answers and departures on the `stagger` stream as they leave memory. Preparing an older frame restores those entries before replay, so an ongoing voice keeps the answers it gave on the recorded run.
+Store-backed mixes page stagger answers and departures on the `stagger` stream as they leave memory. Preparing an older frame restores those entries before replay, so an ongoing voice keeps the answers it gave on the recorded run. A paged voice also keeps the answers it took at cue for its named subjects. Older records, and subjects absent from the saved list, take their answers from the revived spec.
 
 ### A blend selector owns separate kept state
 

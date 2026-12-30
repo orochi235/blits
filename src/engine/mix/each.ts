@@ -13,6 +13,7 @@ export function moveEach<I, O>(
   now: number,
   moves: (mix: Mixer<I, O>) => boolean = () => true,
   frame = false,
+  skipped?: (mix: Mixer<I, O>) => void,
 ): void {
   const transport = mixes[0]?.transport;
   if (transport === undefined) return;
@@ -21,6 +22,7 @@ export function moveEach<I, O>(
   for (const mix of mixes) {
     asking = Math.min(asking, sampleOf(mix, now));
     if (moves(mix)) going.push(mix);
+    else skipped?.(mix);
   }
   const outer = transport.askingAt;
   transport.askingAt = asking;

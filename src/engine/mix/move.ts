@@ -210,6 +210,11 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
         mix.endRead();
       }
     });
+  sweepFiled(mix);
+}
+
+/** Continues incremental removal of dead subject groups, even when the pose holds. */
+export function sweepFiled<I, O>(mix: Mixer<I, O>): void {
   mix.named.sweep();
   mix.goneIx.named.sweep();
 }
@@ -829,8 +834,7 @@ export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
 export function forgetGone<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history === undefined || mix.gone.length === 0) return;
-  if (mix.transport.pager !== null) expireGone(mix, mix.sampled - history.ms, pageVoice);
-  else expireGone(mix, mix.transport.keepsFrom());
+  expireGone(mix, mix.transport.memoryFrom(), mix.transport.pager === null ? undefined : pageVoice);
 }
 
 /** Warns when the first sync lands past the end of a voice cued before it with no start of its own. */

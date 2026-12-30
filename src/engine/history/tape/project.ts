@@ -134,10 +134,10 @@ export function projectAll(
       t === transport.now &&
       transport.dropped.some((d) => d.at === t && d.seq === transport.seq)
     )
-      numbered = coverFrame(transport, transport.seq);
+      numbered = coverFrame(transport, transport.seq, true);
   } else {
     if (!kept) throw new Error('blits: reading a frame back needs a mix made with history');
-    numbered = coverFrame(transport, at.frame);
+    numbered = coverFrame(transport, at.frame, true);
     t = numbered.at;
   }
   const ahead = numbered === undefined && (Number.isNaN(transport.now) || t >= transport.now);
@@ -146,7 +146,7 @@ export function projectAll(
   let cut: Cut = { seq: transport.seq, strict: false, clock: clockOf(transport) };
   let u = ahead ? transport.u : hostAt(transport, t);
   if (!ahead && kept) {
-    if (numbered === undefined) cover(transport, t);
+    if (numbered === undefined) cover(transport, t, undefined, true);
     const frame = numbered ?? transport.frames.at(t);
     if (frame === undefined)
       throw new Error(`blits: ${t} is older than this mix's history reaches`);

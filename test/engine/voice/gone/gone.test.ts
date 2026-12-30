@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { expireGone, GoneIndex, goneIndex } from '../../../../src/engine/voice/gone/gone.js';
+import { Frames } from '../../../../src/engine/history/frames.js';
+import type { Frame } from '../../../../src/engine/time/transport/transport.js';
+import {
+  expireGone as expire,
+  GoneIndex,
+  goneIndex,
+} from '../../../../src/engine/voice/gone/gone.js';
 
-/** The part of a mix `expireGone` reads and writes, over gone voices finished at `reached`. */
+/**
+ * The part of a mix `expireGone` reads and writes, over gone voices finished at `reached`, each in
+ * the frame numbered for its time.
+ */
 const stub = (reached: number[]) => {
   const gone = reached.map((reachedTo) => ({
     reachedTo,
     doneAt: reachedTo,
+    cuedSeq: Number.NEGATIVE_INFINITY,
+    doneSeq: reachedTo,
     named: null,
     staggers: null,
     spec: {},
@@ -17,10 +28,17 @@ const stub = (reached: number[]) => {
     parters: new Set(),
     departed: { add() {} },
     markIx: { drop() {} },
-    transport: { forgotTo: Number.NEGATIVE_INFINITY },
+    transport: { forgotTo: Number.NEGATIVE_INFINITY, frames: new Frames() },
     scored: { gone: null },
   };
 };
+
+/** Expires `mix` back to `reach`, where history holds the frame that landed there. */
+function expireGone(mix: never, reach: number, page?: Parameters<typeof expire>[2]): void {
+  const { frames } = (mix as ReturnType<typeof stub>).transport;
+  frames.push({ at: reach, seq: reach, k: 0, u: reach } as Frame);
+  expire(mix, reach, page);
+}
 
 describe('expireGone', () => {
   it('lets go of the voices finished before the reach, keeping the rest in order', () => {
