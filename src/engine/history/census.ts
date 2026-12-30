@@ -82,6 +82,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   axes: { back: 'fixed', copy: 'share' },
   built: { back: 'fixed', copy: 'share' },
   lerps: { back: 'fixed', copy: 'share' },
+  lerpCalls: { back: 'fixed', copy: 'share' },
+  meanWrites: { back: 'fixed', copy: 'share' },
   intos: { back: 'fixed', copy: 'share' },
   rotations: { back: 'fixed', copy: 'share' },
   scratch: { back: 'scratch', copy: 'blank' },
@@ -188,6 +190,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   outOnDrive: { back: 'logged', copy: 'share' },
   // The host time its start was given at, which a seek pins it to again.
   pinned: { back: 'host', copy: 'share' },
+  hostStart: { back: 'fixed', copy: 'share' },
+  hostOut: { back: 'fixed', copy: 'share' },
   offset: { back: 'fixed', copy: 'share' },
   // A sleep ends once: the cue made in it starts where the sleep ended, as `first` says.
   waking: { back: 'host', copy: 'share' },
@@ -321,6 +325,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   stirred: { back: 'clock', copy: 'blank' },
   gained: { back: 'host', copy: 'share' },
   gpuBack: { back: 'host', copy: 'blank' },
+  gpuAnswered: { back: 'host', copy: 'blank' },
   reorigined: { back: 'host', copy: 'blank' },
   unheld: { back: 'host', copy: 'blank' },
   gpuSample: { back: 'host', copy: 'blank' },

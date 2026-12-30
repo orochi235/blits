@@ -384,7 +384,7 @@ export interface Patch<I, O, S = void, H = unknown> {
  *
  * @category patch
  */
-// biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
+// biome-ignore lint/suspicious/noExplicitAny: patch state is local to its callbacks
 export type PatchFor<I, O, H = unknown> = Patch<I, O, any, H> & {
   // biome-ignore lint/suspicious/noExplicitAny: a patch owns its own state type
   readonly at: (phase: number, subject: I, setting: Setting<any, H>) => Partial<O>;

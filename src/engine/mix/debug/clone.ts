@@ -1,3 +1,5 @@
+import { callableData } from '../../../callable-data.js';
+
 // Every runtime blits targets has it; the package's lib setting names no environment.
 declare function structuredClone<T>(value: T): T;
 
@@ -487,6 +489,44 @@ export function dataViewBytes(v: object): Uint8Array {
 /** Whether `copy` can copy `v` faithfully, when it is an object. */
 export function copyable(v: object): boolean {
   return Array.isArray(v) || ArrayBuffer.isView(v) || plainObject(v);
+}
+
+/** Whether a mutating fold would share mutable rest data through the default copier. */
+export function sharesRestData(value: unknown): boolean {
+  if (typeof value === 'object' && value !== null && !copyable(value)) return true;
+  return sharesCopiedData(value);
+}
+
+function sharesCopiedData(value: unknown, seen = new Set<object>()): boolean {
+  if (typeof value === 'function') return !callableData(value).next().done;
+  if (typeof value !== 'object' || value === null || seen.has(value)) return false;
+  seen.add(value);
+  if (ArrayBuffer.isView(value)) return false;
+  if (Array.isArray(value) || plainObject(value)) {
+    for (const key of Reflect.ownKeys(value)) {
+      if (!enumerable.call(value, key)) continue;
+      let item: unknown;
+      try {
+        item = (value as Record<PropertyKey, unknown>)[key];
+      } catch {
+        continue;
+      }
+      if (sharesCopiedData(item, seen)) return true;
+    }
+    return false;
+  }
+  if (!builtIn(value)) return true;
+  if (value instanceof Map) {
+    for (const [key, item] of Map.prototype.entries.call(value))
+      if (sharesCopiedData(key, seen) || sharesCopiedData(item, seen)) return true;
+    return false;
+  }
+  if (value instanceof Set) {
+    for (const item of Set.prototype.values.call(value))
+      if (sharesCopiedData(item, seen)) return true;
+    return false;
+  }
+  return engineCopy(value) === value;
 }
 
 export function plainObject(v: object): boolean {

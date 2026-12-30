@@ -57,6 +57,11 @@ export function begunOffset({ drive, last, offset }: Transport): number {
   return drive === null ? offset : last - drive.wall - drive.u;
 }
 
+/** Fix a host timestamp on the host clock that will reach it. */
+export function hostTime(t: Transport, timestamp: number): number {
+  return timestamp - (timestamp > t.last ? begunOffset(t) : t.offset);
+}
+
 /** What `drive` read at `wall`: by the clock it ran on then. */
 export function readDriven({ ran, clock }: Drive, wall: number): number {
   let c = clock;
@@ -162,7 +167,10 @@ export function driven(
     if (rate !== transport.pacedRate || (transport.pace?.rampAt(transport.u) ?? null) !== null)
       transport.rampPaced(rate, 0);
   }
-  placeDue(transport, transport.drive === null ? transport.u : heldHost(drive));
+  // Held where it stood, only an edge host time reached since the last sync is due; one that moved can
+  // have come to an earlier edge.
+  if (transport.drive === null) placeDue(transport, transport.u);
+  else placeDue(transport, heldHost(drive), t === before ? drive.u + from : undefined);
   if (t === before)
     for (const m of transport.members) {
       m.frame = nextFrame();
@@ -171,32 +179,39 @@ export function driven(
 }
 
 /** Places a held or handed-off clock's due work at the clock's current landing. */
-function placeDue(transport: Transport, host: number): void {
-  if (Number.isNaN(host) || !heldNeedsFrame(transport, host)) return;
+function placeDue(transport: Transport, host: number, from?: number): void {
+  if (Number.isNaN(host) || !heldNeedsFrame(transport, host, from)) return;
   transport.tick(transport.now);
   moveEach(transport.members, transport.now, waits);
 }
 
 /** Whether a sync at a held time has something to land. */
-export function heldNeedsFrame(transport: Transport, host: number): boolean {
-  return transport.members.some((m) => m.stirred || misplaced(m) || startReached(m, host));
+export function heldNeedsFrame(transport: Transport, host: number, from = -Infinity): boolean {
+  return transport.members.some((m) => m.stirred || misplaced(m) || edgeReached(m, host, from));
 }
 
-/** Whether host time has reached a pending top-level start. */
-function startReached<I, O>(mix: Mixer<I, O>, host: number): boolean {
-  if (mix.pins !== null)
-    for (const [voice, u] of mix.pins) if (voice.state === 'pending' && u <= host) return true;
-  if (mix.anchored > 0)
-    for (const voice of mix.cued) {
-      const start = voice.spec.anchor?.start;
-      if (
-        voice.state === 'pending' &&
-        voice.owner === null &&
-        typeof start === 'number' &&
-        start - voice.offset <= host
-      )
-        return true;
+/**
+ * Whether host time has reached an edge a voice of `mix` waits on: a pending start, or an out still to
+ * come. An anchored edge at or before `from` was landed by an earlier sync, so it asks for no frame.
+ */
+function edgeReached<I, O>(mix: Mixer<I, O>, host: number, from: number): boolean {
+  if (mix.pins === null) return false;
+  for (const voice of mix.pins.keys()) {
+    if (voice.state === 'pending') {
+      const start = voice.hostStart ?? voice.pinned;
+      if (start <= host && (voice.hostStart === undefined || start > from)) return true;
     }
+    const out = voice.hostOut;
+    if (
+      out !== undefined &&
+      out > from &&
+      out <= host &&
+      !voice.outSet &&
+      voice.state !== 'fading' &&
+      voice.state !== 'done'
+    )
+      return true;
+  }
   return false;
 }
 

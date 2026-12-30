@@ -1052,3 +1052,23 @@ it.each([false, true])(
     expect(names(a.transport.pager?.loaded?.records ?? [])).toEqual(['before']);
   },
 );
+
+it.each([false, true])('keeps a playing voice’s next out across paging (%s)', (paged) => {
+  const m = mix<string, P>(K, {
+    grid: 200,
+    history: { ms: paged ? 20 : 10000, tape, ...(paged && { store: memoryStore() }) },
+  }) as Mixer<string, P>;
+  m.sync(0);
+  const voice = m.cue({
+    patch: ramp(1000),
+    loop: true,
+    anchor: { out: { with: { name: 'beat', score: 's', resolver: 'next' } } },
+  });
+  m.sync(200);
+  for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+  for (const at of [200, 220, 380, 390]) m.sync(at);
+  expect(m.announced.map((mark) => mark.at)).toContain(250);
+  m.announce('unrelated');
+  m.sync(395);
+  expect(m.cued.find((v) => v.id === voice.id)?.outAt).toBe(250);
+});

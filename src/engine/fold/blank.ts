@@ -1,6 +1,6 @@
 import type { Channel } from '../../types.js';
 import { written } from '../lanes/pull/written.js';
-import { copyable, copy as copyValue, hasArrayFields } from '../mix/debug/clone.js';
+import { copy as copyValue, hasArrayFields, sharesRestData } from '../mix/debug/clone.js';
 
 // A local const for the reason `fold.ts` gives: `owned` runs on every fold of an array channel.
 const copy = copyValue;
@@ -18,19 +18,19 @@ export function blanks<O>(
   channels: readonly Channel<unknown>[],
 ): () => O {
   const keys: string[] = [];
-  const starts: unknown[] = [];
-  const copies: ((value: unknown) => unknown)[] = [];
+  const rested: Channel<unknown>[] = [];
   for (let i = 0; i < names.length; i++) {
     const channel = channels[i] as Channel<unknown>;
     const rest = channel.rest;
     if (rest === undefined) continue;
     keys.push(names[i] as string);
-    starts.push(rest);
-    copies.push(channel.copy?.bind(channel) ?? copy);
+    rested.push(channel);
   }
   function Pose(this: Record<string, unknown>): void {
-    for (let i = 0; i < keys.length; i++)
-      this[keys[i] as string] = (copies[i] as (value: unknown) => unknown)(starts[i]);
+    for (let i = 0; i < keys.length; i++) {
+      const channel = rested[i] as Channel<unknown>;
+      if (channel.rest !== undefined) this[keys[i] as string] = owned(channel, channel.rest);
+    }
   }
   Pose.prototype = Object.prototype;
   const P = Pose as unknown as new () => O;
@@ -48,11 +48,7 @@ export function checkFold(channel: Channel<unknown>, key: PropertyKey): void {
     throw new TypeError(`blits: channel ${String(key)} needs a rest to fold into`);
   if (rest !== undefined && channel.scale === undefined)
     throw new TypeError(`blits: channel ${String(key)} has a rest but no scale`);
-  if (
-    channel.fold &&
-    !channel.copy &&
-    (typeof rest === 'function' || (typeof rest === 'object' && rest !== null && !copyable(rest)))
-  )
+  if (channel.fold && !channel.copy && sharesRestData(rest))
     throw new TypeError(
       `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
     );
@@ -71,6 +67,41 @@ export function spreads(channel: Channel<unknown>, rest: readonly number[]): boo
   return channel.copy === undefined && !hasArrayFields(rest);
 }
 
+/** Writes a pose field, shadowing an inherited property that refuses a plain store. */
+export function writeField(pose: Record<string, unknown>, key: string, value: unknown): void {
+  try {
+    pose[key] = value;
+  } catch (error) {
+    shadowField(pose, key, value, error);
+  }
+}
+
+/** The slow path of a plain store, also used by the generated lanes copier. */
+export function shadowField(
+  pose: Record<string, unknown>,
+  key: string,
+  value: unknown,
+  error: unknown,
+): void {
+  if (Object.hasOwn(pose, key)) throw error;
+  for (
+    let proto = Object.getPrototypeOf(pose);
+    proto !== null;
+    proto = Object.getPrototypeOf(proto)
+  ) {
+    const descriptor = Object.getOwnPropertyDescriptor(proto, key);
+    if (descriptor === undefined) continue;
+    if ('value' in descriptor ? descriptor.writable : descriptor.set !== undefined) throw error;
+    defineField(pose, key, value);
+    return;
+  }
+  throw error;
+}
+
+function defineField(pose: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(pose, key, { value, writable: true, configurable: true, enumerable: true });
+}
+
 /**
  * Clears a channel no voice contributed to from a pose that has it, its own or inherited: its own
  * is deleted, and one still inherited, whatever it reads as, is covered by an undefined of the pose's
@@ -81,10 +112,10 @@ export function clearAbsent(pose: Record<string, unknown>, key: string): void {
   if (Object.hasOwn(pose, key)) delete pose[key];
   if (key in pose)
     Object.defineProperty(pose, key, {
-      value: undefined,
-      writable: true,
+      set(this: Record<string, unknown>, value: unknown) {
+        defineField(this, key, value);
+      },
       configurable: true,
-      enumerable: true,
     });
 }
 

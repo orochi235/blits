@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { mixerOf } from '../../../src/gpu/engine.js';
 import { keys, kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
 import type { MixOptions, Watched } from '../../../src/types.js';
 
@@ -509,4 +510,66 @@ it('schedules a gridless transport only while its clock moves', () => {
   expect(t.next(50)).toBe(50);
   expect(m.next(100)).toBe(Infinity);
   expect(t.next(100)).toBe(Infinity);
+});
+
+it.each([false, true])('projects a paused frame with its own grid writes (shared %s)', (shared) => {
+  const history = { ms: 5000, tape };
+  const t = transport({ history });
+  const m = made(shared ? { transport: t } : { history });
+  const line = m;
+  const driver = shared ? t : m;
+  const clock = mixerOf(m).transport;
+  driver.sync(0);
+  driver.sync(130);
+  driver.rate = 0;
+  driver.sync(140);
+  const before = clock.frames.all().at(-1)?.seq ?? -1;
+  driver.sync(150);
+  line.grid = 25;
+  driver.sync(160);
+  const after = clock.frames.all().at(-1)?.seq ?? -1;
+  expect(m.project({ frame: before }).probe(dot).x).toBe(100);
+  expect(m.project({ frame: after }).probe(dot).x).toBe(130);
+  driver.seek({ frame: before });
+  expect(m.probe(dot).x).toBe(100);
+});
+
+it('skips a member grid write masked by a shared grid in either direction', () => {
+  const t = transport({ grid: 100, history: { ms: 5000, tape } });
+  const m = made({ transport: t });
+  t.sync(0);
+  t.sync(230);
+  m.grid = 100;
+  t.sync(240);
+  expect(m.next(210)).toBe(300);
+  expect(m.trace(210, 310).of(dot, 'x').at).toEqual([210, 300, 300, 310]);
+  t.rate = -1;
+  expect(m.next(240)).toBe(280);
+});
+
+it.each([false, true])('sheds expired paused grid writes (shared %s)', (shared) => {
+  const history = { ms: 100, tape };
+  const t = transport({ history });
+  const m = made(shared ? { transport: t } : { history });
+  const driver = shared ? t : m;
+  driver.sync(0);
+  driver.sync(75);
+  m.grid = 50;
+  driver.sync(150);
+  driver.rate = 0;
+  const engine = mixerOf(m);
+  const sets = new Map<number, number>();
+  for (let host = 151; host < 600; host++) {
+    driver.sync(host);
+    const grid = host % 2 === 0 ? 16 : 33;
+    m.grid = grid;
+    sets.set(engine.transport.seq, grid);
+  }
+  const oldest = engine.transport.pausedFrame()?.seq ?? -1;
+  const line = shared ? engine.grids : engine.transport.grids;
+  expect((line as unknown as { marks: unknown[] }).marks.length).toBeLessThan(150);
+  driver.seek({ frame: oldest });
+  expect(m.grid).toBe(sets.get(oldest));
+  driver.seek(100);
+  expect(m.grid).toBe(50);
 });

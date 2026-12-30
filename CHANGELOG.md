@@ -6,7 +6,32 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Cueing into a long queue whose placements follow other voices no longer takes time that doubles with each voice.
+
+- A voice whose owner turns back short of its out goes out where its owner's clock runs back past its start, as `timing` says.
+
+- After a seek back, a CPU read of a subject the GPU had already answered for takes that answer, not a later meeting’s.
+
 - Diving easings preserve incoming speed when the value lerp clamps negative progress.
+- Fitting GPU stand-ins can fold channels even when the requested layout exceeds binding limits.
+
+- Seeking leaves the first stagger lookup for new GPU subjects to their first fold.
+
+- Zero-duration staggered shaders can fold when they read the pass index.
+
+- Only completed GPU folds publish fallback warnings.
+
+- Dropping a subject twice in one frame restores the right clock when seeking.
+
+- Seeking through paged history preserves GPU meetings before a same-frame refold.
+
+- Reusing an output buffer for ordinary channels no longer produces spurious GPU stack warnings.
+
+- A failed GPU refold cannot supply the next frame’s readback.
+
+- Abandoned GPU folds release motion starts for subjects removed by their callbacks.
+
+- GPU callbacks that replace their registration can rebuild even if the abandoned fold throws.
 
 - Retargets carry incoming speed through delayed ramps and equivalent angle and quaternion keys.
 
@@ -157,6 +182,58 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Clarified when solved and cued springs land between sampled frames.
 
 - Solved coasts land at the first representable time that satisfies their settling threshold.
+- Arc fades skip empty parts even at their nominal handoff, so a zero-duration exit cannot cut the fade short.
+
+- Projection assessment reports channels driven by unrecorded spatial weights as held.
+
+- Motion controls accept the widened values returned by read, even when the authored endpoints are literals. The shared input type is exported as `MotionInput`.
+
+- Clarify when a released arc without an exit leaves during forward or reverse playback.
+
+- Clarify that either kind of explicit arc hold loops active voices by default.
+
+- Document the history requirement for reversing into retired arc parts.
+
+- Correct the patch duration documentation for ordinary loop pass numbers.
+
+- Clarify when a custom fold requires a copy function.
+
+- Clarify around easing at the center and when the signal supplies an implicit bound.
+
+- Document reserved placement indices and spare plot rows for history.
+
+- Document that closing a GPU mix permanently ends GPU output.
+
+- Clarify that current-time projections see immediate changes such as gain.
+
+- Clarify how gain affects mean channels when their patches read the scaled weight.
+
+- Clarify that unlisted mixes inherit their transport’s history.
+- Children report stillness where their owner remap holds them at a window edge.
+
+- Function remaps recognize resting cosine starts and report no motion along holds near slow releases.
+
+- Backward remap velocity uses the source on the leaving side of a function jump.
+
+- Remap stretches report reversal times at which the playhead has crossed the jump.
+
+- Linear tweens land on the final hold within the pass, including holds that extend beyond its end.
+
+- Keyed channels remain independent when a custom lerp reuses an array, object, or view.
+
+- Custom channel lerp methods keep their receiver for keyframes, retargets, headings, and vector folds.
+
+- Paced straight spans honor channel lerps. Handles accept single-stop straight retargets and reject channels that clamp extrapolation.
+
+- Repeated endpoints preserve paced overshoot and its heading.
+
+- Keyframes snapshot mutable built-ins nested inside authored arrays and records.
+
+- Standalone keyframes and headings can use prototype-named tracks omitted from a partial patch kit.
+
+- Copied keyframe patches reject orphan handles even when the handle property is hidden.
+
+- Function patches keep their declared host reads when the options array is reused.
 
 - Hit booking follows the voice’s clock across reversals and starts a new playback watermark after a voice seek.
 
@@ -249,9 +326,80 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Square and saw waves preserve their initial side of a jump when the GPU snaps a phase.
 
 - GPU eligibility checks key segments where steep ramps cross zero.
+- Object merges can reuse scratch results without overwriting the values of other pose fields.
+
+- Custom bounded channels can keep metadata when clamping frozen arrays.
+
+- Mutating channels must copy nested mutable rest data so later probes start at the declared rest.
+
+- Pose makers and reused output arrays honor channel copy and fold callbacks installed after mix construction.
+
+- Paused handle scrubs release fixed-step generations once the corresponding frames expire.
+
+- Rest comparisons recognize copied regular expressions, errors, and boxed primitives.
+
+- A failed channel copy preserves its error and releases borrowed values from writable sealed outputs.
+
+- Already-qualified scalar roles use the current channel interpolation.
+
+- Reused poses shadow read-only inherited fields and omit absent inherited channels from spreads.
+
+- Paged fixed-step history keeps rebuilds recorded after a snapshot in the same frame.
+
+- A failed step preserves the history checkpoint due after any ticks already completed.
+
+- A max channel with a finite negative lower bound now selects negative contributions correctly and idles at that lower bound.
+
+- Spread copies of array channels keep their declared width when pulling columns.
+
+- Cue compatibility catches altered stock rests and rest comparisons, including vector members.
+
+- Bounds preserve text and other nonnumeric elements of mixed arrays.
+
+- Means preserve each writer’s value and honor custom copies for each new accumulator.
 
 - Watched mixes report whether their transport clock can be held.
 - An input that forwards an around signal carries its spatial bound and ball.
+- A solo share presents the mix clock and blend selector fields even when its voice runs on a different clock.
+
+- Shared peak graphs reuse node values within a read, avoiding exponential evaluation.
+
+- Long-lived inputs release collected sleeper subscriptions even when their subscriber count stays flat.
+
+- A subject already read on CPU retains its GPU landing estimate before the first dispatch.
+
+- A landsIn read calls an unread staggered tween’s duration once.
+
+- A landed child keeps the mix awake when its owner can rewind into the child’s ramp.
+
+- A motion voice with a stopped clock can let its mix sleep before reaching the target.
+
+- Seeking a voice before a committed retarget keeps its mix awake to play the later stretch.
+
+- Development cutoff diagnostics read at most four subjects per sample.
+
+- A subject that leaves a bound at zero provisional weight must cross the on threshold again on reentry.
+
+- Probing from a finder leaves steps, replacement bands, and recorded weights for the resolved read.
+
+- Role and time projections inside a finder see unresolved membership without invoking it again.
+
+- Callbacks into a live mix on another transport resume live routing until the role read continues.
+
+- Reading an unprobed subject through a handle leaves a settled mix at rest.
+
+- A blend selector and its member patches keep independent state when they reuse an owner, including in isolated reads.
+
+- Blend followers can settle after an interrupted selector read.
+
+- Reusing a dependency array leaves existing inputs subscribed to their original sources.
+
+- Derived inputs can let the mix rest once they report and their dependencies settle.
+- GPU queries from callbacks inside the same side’s fold return null.
+
+- Projection callbacks can query live GPU mixes without changing their fold eligibility.
+
+- Compiled stand-ins reconsider hosted shaders when the subject registration changes.
 
 - Packed ordered color motions preserve the launch tangent near full opacity.
 
@@ -313,6 +461,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Stop the driver pause comparison when the scene resumes its clock.
 
 - Preserve history-free projections across a debugger step.
+- Accept starts resolved by independent outs and refuse impossible placements through owner openings, span floors, coast marks, and fade-in bounds.
+
+- Keep next anchors on usable marks across coarse syncs, rate changes, voice departures, and paging of open fade-out edges.
+
+- Land numeric placement edges at their host timestamps while a reverse drive holds the mix clock still.
+
+- Refuse member grids that conflict with a transport grid preserved ahead of a rewound clock.
+
+- Apply debugger grid edits immediately while preserving pending host grids and checking taped writes against replayable settings.
+
+- Reconcile held grid conflicts when live playback or a projection runs out of recorded calls.
+
+- Order anchor joins in mix time while an owner is stopped or reversing, and keep the dates of backdated outs and marks on stationary owner clocks.
+
+- Release superseded grid writes once the paused frames that used them expire.
+
+- Preserve voice options supplied by prototype getters when capturing a cue spec.
+
+- Date an owned start no earlier than the anchor floors of its owners.
+
+- Skip masked grid writes when scheduling the next sample or tracing grid boundaries.
+
+- Measure a show cue’s length from its selected start, even while the cue is pending.
+
+- Project historical frames with the grid settings in force in those frames, including during a pause.
+
+- Keep a pending child’s anchored end open while its owner’s clock cannot reach its start.
 
 - `catchUp: 'frames'` no longer steps a subject at a recorded call or jump the tape plays again partway through a sync, a frame no
   read could see. A clock sought ahead, back, and run on split the step there in two.
@@ -477,6 +652,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Document the reserved voice field on paged subject touches so history stores preserve it.
 
 ### Breaking
+
+- Cues reject patches whose callbacks need a narrower subject or an incompatible host, including a patch that needs a typed host on a mix whose host is unknown. Such patches could throw when a callback read a missing field.
+
+- `touch` rejects an optional subject unless undefined is a subject of the mix. Passing a missing lookup result could silently leave cached poses stale.
+
+- `pull` rejects reused buffers with nullable columns and channels whose pose variants disagree on scalar or vector layout or fixed vector width. These previously passed type checking and could throw during playback.
 
 - A nullable keyframe channel’s `lerpBy` callback receives and may return null.
 - `pull` rejects columns when every channel is excluded, including all-nullable poses, and rejects channels that can hold both a scalar and a vector.

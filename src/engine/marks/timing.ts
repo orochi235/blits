@@ -531,16 +531,16 @@ function outOf<I, O>(
   if (anchor === undefined || above === null || voice.outSet || voice.out !== null)
     return undefined;
   if (voice.state === 'done') return undefined;
-  const { time: t, floor } = outTarget(mix, voice, anchor, false);
+  const { time: t, at } = outTarget(mix, voice, anchor, false);
   if (t === undefined || t === null) return undefined;
   const turned = onceTurned(above, [t, voice.start]);
-  if (turned === undefined && floor === undefined) return undefined;
-  const by = floor ?? (turned?.[0] as number);
+  const by = at !== undefined && Number.isFinite(at) ? at : turned?.[0];
+  if (by === undefined) return undefined;
   const begins = turned?.[1] ?? startOf(voice);
   // As `place` sets it: no earlier than the start, and an `end` is where the fade is over.
   const start = Number.isFinite(begins) ? begins : by;
-  const at = Math.max(start, anchor.out === undefined ? by - over : by);
-  return { at, end: anchor.out === undefined ? Math.max(by, start) : at + over };
+  const out = Math.max(start, anchor.out === undefined ? by - over : by);
+  return { at: out, end: anchor.out === undefined ? Math.max(by, start) : out + over };
 }
 
 /**

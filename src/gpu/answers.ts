@@ -187,6 +187,8 @@ export class Answers<I> {
         if (last === undefined || (run.length === 1 && last.to === Infinity))
           known.closed.delete(subject);
       }
+      // A CPU read before the next fold takes the answers put back, rather than asking again.
+      if (this.list.some((subject) => known.by.has(subject))) this.hook(voice);
     }
     this.made = new WeakMap();
     this.candidate = new WeakMap();
@@ -197,6 +199,11 @@ export class Answers<I> {
   private knownOf(voice: Voice<I, unknown>, backs = this.backs): Known<I> | undefined {
     const known = this.known.get(voice);
     return known?.backs === backs && known.cuedSeq === voice.cuedSeq ? known : undefined;
+  }
+
+  /** Whether a fold's answer for `subject` stands. */
+  has(voice: Voice<I, unknown>, subject: I): boolean {
+    return this.knownOf(voice)?.by.has(subject) === true;
   }
 
   /** Forgets `voice`'s answer for `subject`, so its next `of` asks for it afresh. */
@@ -379,6 +386,11 @@ export class Answers<I> {
     }
     // Answered again for the next fold, by the meetings that stand.
     if (!stood) this.made.delete(voice);
+    this.hook(voice);
+  }
+
+  /** Has the CPU take the voice's standing answers in place of asking its host. */
+  private hook(voice: Voice<I, unknown>): void {
     const life = this.life;
     const read = (subject: I) => {
       const { answers } = life;

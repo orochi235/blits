@@ -33,6 +33,7 @@ function atStart(held: Slewed, setting: Setting<unknown, unknown>): boolean {
 /** Notes a read that left a follower at `value`, heading for `target`. */
 function note(f: Followed | undefined, value: number, target: number): void {
   if (f === undefined || !reading.live || reading.mix === null) return;
+  if (reading.quietMix === reading.mix && reading.quietDepth === reading.mix.readDepth) return;
   const frame = reading.mix.frame;
   f.readAt = frame;
   if (!Object.is(value, target)) f.movedAt = frame;
@@ -47,7 +48,12 @@ function noteFollower(
 ): void {
   note(f, held.value, target);
   const voice = reading.weight;
-  if (voice === null || !reading.live || setting.keep !== voice.setting.keep) return;
+  if (
+    voice === null ||
+    !reading.live ||
+    setting.keep !== (voice.blend === null ? voice.setting.keep : voice.setting.selectorKeep)
+  )
+    return;
   const moving = !Object.is(held.value, target);
   if (moving === (held.moving === true)) return;
   held.moving = moving;

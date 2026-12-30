@@ -359,3 +359,154 @@ it.each(['target', 'weight', 'fields'] as const)(
     m.close();
   },
 );
+
+it.each(['target', 'field'] as const)(
+  'submits the reach established by a %s callback',
+  async (when) => {
+    const [cell, other] = [{ id: 0 }, { id: 1 }];
+    const device = fakeDevice();
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(device) });
+    const side = gpuOf(m);
+    let probing = false;
+    let reaches = false;
+    let armed = false;
+    const meet = () => {
+      if (!armed || reaches || probing) return;
+      probing = true;
+      reaches = true;
+      m.probe(cell);
+      probing = false;
+    };
+    const patch = shaderPatch<C, P>(1000, {
+      fields: { id: 'f32' },
+      wgsl: 'out.y = subject.id;',
+      at: (_, subject) => ({ y: subject.id }),
+      writes: ['y'],
+    });
+    side.subjects([cell, other], (s) => {
+      if (when === 'field') meet();
+      return { id: s.id };
+    });
+    m.sync(0);
+    m.cue({ patch, loop: true, target: (s) => s === other || reaches });
+    if (when === 'target')
+      m.cue({
+        patch,
+        loop: true,
+        target: () => {
+          meet();
+          return true;
+        },
+      });
+    try {
+      side.channel('y');
+      await side.ready;
+      m.sync(16);
+      armed = true;
+      expect(side.channel('y')).not.toBeNull();
+      expect(reaches).toBe(true);
+      const table = device.written('table') as Float32Array;
+      expect(new Uint32Array(table.buffer)[Col.MASK]).toBe(NONE);
+      expect(device.log.filter((line) => line === 'dispatch')).toHaveLength(1);
+    } finally {
+      m.close();
+    }
+  },
+);
+
+it('asks target again when a kernel first folds in a later frame', async () => {
+  const cell = { id: 0 };
+  const device = fakeDevice({ compile: 'held' });
+  const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu(device) });
+  const side = gpuOf(m);
+  let reaches = false;
+  let asks = 0;
+  side.subjects([cell], () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: one(),
+    loop: true,
+    target: () => {
+      asks++;
+      return reaches;
+    },
+  });
+  try {
+    expect(side.channel('y')).toBeNull();
+    expect(side.channel('y')).toBeNull();
+    expect(asks).toBe(1);
+    m.sync(16);
+    reaches = true;
+    device.compiled();
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    expect(asks).toBe(2);
+    expect(m.probe(cell).y).toBe(1);
+  } finally {
+    m.close();
+  }
+});
+
+it('forgets a first GPU target answer made after the sought frame', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, side, fold } = made([cell, other]);
+  let reaches = false;
+  m.cue({ patch: one(), loop: true, target: (c) => c === other || reaches });
+  m.sync(8);
+  const stood = m.seq;
+  await fold();
+  expect(answered(m)).toEqual([null, 0]);
+  m.seek({ frame: stood });
+  reaches = true;
+  side.channel('y');
+  expect(answered(m)).toEqual([0, 0]);
+  m.close();
+});
+
+it('restores the GPU target answer across re-registration and a later CPU meeting', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, side, fold } = made([cell, other]);
+  let reaches = false;
+  m.cue({ patch: one(), loop: true, target: (c) => c === other || reaches });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  side.subjects([other], () => ({}));
+  reaches = true;
+  expect(m.probe(cell).y).toBe(1);
+  side.subjects([cell, other], () => ({}));
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: stood });
+  await fold(0);
+  expect(answered(m)).toEqual([null, 0]);
+  expect(m.probe(cell).y).toBe(0);
+  m.close();
+});
+
+it('gives a CPU read the GPU target answer sought before the next fold', async () => {
+  const [cell, other] = [{ id: 0 }, { id: 1 }];
+  const { m, fold } = made([cell, other]);
+  let reaches = false;
+  let asks = 0;
+  m.cue({
+    patch: one(),
+    loop: true,
+    target: (c) => {
+      asks++;
+      return c === other || reaches;
+    },
+  });
+  await fold();
+  const stood = m.seq;
+  await fold();
+  m.drop(cell);
+  reaches = true;
+  await fold();
+  expect(answered(m)).toEqual([0, 0]);
+  m.seek({ frame: stood });
+  const before = asks;
+  expect(m.probe(cell).y).toBe(0);
+  expect(asks).toBe(before);
+  m.close();
+});

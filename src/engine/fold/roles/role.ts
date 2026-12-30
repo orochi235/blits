@@ -4,6 +4,7 @@ import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
 import { owned } from '../blank.js';
+import { isMean, meansOwned, type StagedDelta } from '../mean.js';
 import { markAxial, resolve, together } from '../vec/axes.js';
 import { checkWidth, memberValue } from '../vec/member-value.js';
 import { isWide } from '../vec/members.js';
@@ -28,6 +29,7 @@ export interface RoleScratch<I, O> {
   mWeights: number[];
   mGroups: number[];
   values: unknown[];
+  valuesOwned: Uint8Array;
   taken: Float64Array;
   /** Per slot of a stock `last` channel, the weight of the member its value came from. */
   heaviest: Float64Array;
@@ -61,6 +63,7 @@ export function roleScratch<I, O>(channels: number): RoleScratch<I, O> {
     mWeights: [],
     mGroups: [],
     values: new Array(channels).fill(undefined),
+    valuesOwned: new Uint8Array(channels),
     taken: new Float64Array(channels),
     heaviest: new Float64Array(channels),
     met: new Uint8Array(channels),
@@ -76,20 +79,31 @@ export function roleScratch<I, O>(channels: number): RoleScratch<I, O> {
   };
 }
 
-/** Keeps a keyed delta's borrowed interpolation arrays stable through later patch calls. */
+/** Keeps borrowed interpolation arrays and mean inputs stable through later patch calls. */
 export function keepDelta<I, O>(
   voice: Voice<I, O>,
   delta: Record<string, unknown>,
 ): Record<string, unknown> {
   const tracks = voice.built?.tracks;
-  if (tracks === undefined || voice.scratch.length === 0) return delta;
-  const kept = { ...delta };
-  for (let i = 0; i < tracks.length; i++) {
-    const key = tracks[i]?.channel as string;
-    const value = voice.scratch[i];
-    if (value !== undefined && delta[key] === value) kept[key] = value.slice();
+  let kept: StagedDelta | undefined;
+  if (tracks !== undefined && voice.scratch.length !== 0) {
+    kept = { ...delta };
+    for (let i = 0; i < tracks.length; i++) {
+      const key = tracks[i]?.channel as string;
+      const value = voice.scratch[i];
+      if (value !== undefined && delta[key] === value) kept[key] = value.slice();
+    }
   }
-  return kept;
+  if (voice.meanWrites !== undefined) {
+    for (const { key, channel } of voice.meanWrites) {
+      const value = delta[key];
+      if (value === null || (typeof value !== 'object' && typeof value !== 'function')) continue;
+      kept ??= { ...delta };
+      kept[key] = owned(channel, value);
+      kept[meansOwned] = true;
+    }
+  }
+  return kept ?? delta;
 }
 
 /**
@@ -161,7 +175,10 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
         k.touched.push(slot);
         taken[slot] = weight;
         k.heaviest[slot] = weight;
-        const first = this.roleTravels[slot]?.first(value as number[]) ?? value;
+        const travel = this.roleTravels[slot];
+        const first = travel?.first(value as number[]) ?? value;
+        k.valuesOwned[slot] =
+          first === value && (delta as StagedDelta)[meansOwned] && isMean(channel) ? 1 : 0;
         k.values[slot] =
           this.lerpsInto[slot] !== undefined && channel.scale && Array.isArray(first)
             ? own(k, slot, first, channel)
@@ -186,13 +203,16 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
           : lerp !== undefined && was === k.owned[slot]
             ? lerp(was as unknown[], was, value, weight / total)
             : channel.lerp(was, value, weight / total);
-      k.values[slot] =
+      const copied =
         ordered === undefined &&
         lerp === undefined &&
         result !== null &&
-        (typeof result === 'object' || typeof result === 'function')
-          ? owned(channel, result)
-          : result;
+        (typeof result === 'object' || typeof result === 'function');
+      if (result !== was || k.valuesOwned[slot] !== 1) {
+        const supplied = result === value && (delta as StagedDelta)[meansOwned] && isMean(channel);
+        k.valuesOwned[slot] = copied || supplied ? 1 : 0;
+        k.values[slot] = copied && !supplied ? owned(channel, result) : result;
+      }
     }
   }
   for (let t = 0; t < k.touched.length; t++) {
@@ -200,6 +220,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
     k.met[slot] = 0;
     if (!together(k, slot, this.roleByMember[slot] === true)) continue;
     const name = this.names[slot] as string;
+    k.valuesOwned[slot] = 0;
     k.values[slot] = resolve(
       k,
       slot,

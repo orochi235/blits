@@ -1,5 +1,5 @@
 import type { MarkName, Query } from '../../types.js';
-import { markOf } from '../marks/marks.js';
+import { markNeeds, markOf, type PlacementRelation, voiceMarks } from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
@@ -9,12 +9,55 @@ import { matchesCueLayer } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
-import { startOf } from './place.js';
-import { hears, mixAt, nextCutoff, priorNext } from './resolve.js';
+import {
+  hears,
+  mixAt,
+  nextAnnouncement,
+  nextCutoff,
+  nextFrom,
+  nextSource,
+  priorNext,
+} from './resolve.js';
+import { rankBy } from './span-plan.js';
+import { hostTime } from './transport/drive.js';
 import { markAt } from './transport/pace.js';
 
-/** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
-type Side = 'start' | 'out';
+/** The accumulated timing relations along a path back to the cue being checked. */
+interface Path {
+  readonly delta: number;
+  readonly unknown: boolean;
+  readonly upper: boolean;
+  readonly lower: boolean;
+  readonly strict: boolean;
+}
+
+function followed(path: Path, relation: PlacementRelation): Path {
+  return {
+    delta: path.delta + (relation.delta ?? 0),
+    unknown: path.unknown || relation.delta === undefined,
+    upper: path.upper || relation.bound === 'upper',
+    lower: path.lower || relation.bound === 'lower',
+    strict: path.strict || relation.strict === true,
+  };
+}
+
+/** Whether no way on from here can contradict: a bound with no known distance, or bounds both ways. */
+function moot(path: Path): boolean {
+  return (path.upper && path.lower) || (path.unknown && (path.upper || path.lower));
+}
+
+/** What of a path decides whether it contradicts, however it goes on. */
+function keyOf(mark: MarkName, path: Path): string {
+  const delta = path.unknown ? '?' : path.delta;
+  return `${path.upper ? 'u' : path.lower ? 'l' : '-'}${path.strict ? 's' : '-'}${delta}|${mark}`;
+}
+
+function contradicts(path: Path): boolean {
+  if (!path.upper && !path.lower) return true;
+  if (moot(path)) return false;
+  const delta = path.upper ? path.delta : -path.delta;
+  return delta < -1e-9 || (path.strict && Math.abs(delta) <= 1e-9);
+}
 
 /** What a placement check knows of a voice, cued or about to be. */
 interface Waiting<I, O> {
@@ -30,6 +73,16 @@ interface Waiting<I, O> {
   outFixed: boolean;
 }
 
+/** Whether a placement names a mark to follow, rather than a time. */
+function follows<I, O>({ anchor, earliest }: Cued<I, O>): boolean {
+  const named = (a: number | Target | undefined) => a !== undefined && typeof a !== 'number';
+  return (
+    named(earliest) ||
+    (anchor !== undefined &&
+      (named(anchor.start) || named(anchor.in) || named(anchor.out) || named(anchor.end)))
+  );
+}
+
 /**
  * Refuses a placement that waits on itself. `pending` are voices about to be cued before this one,
  * on the same owner, counted as if cued already.
@@ -40,6 +93,13 @@ export function checkPlacement<I, O>(
   owner: Voice<I, O> | null,
   pending: readonly Cued<I, O>[] = [],
 ): void {
+  // With none that follows another, a voice waits only on its owner and on those ahead of it.
+  if (
+    !follows(spec) &&
+    !pending.some(follows) &&
+    !mix.transport.members.some((m) => (m.cued as Voice<I, O>[]).some((v) => follows(v.spec)))
+  )
+    return;
   const placed = (s: Cued<I, O>, i: number): Waiting<I, O> => ({
     id: mix.nextId + i,
     voice: null,
@@ -82,7 +142,12 @@ export function checkPlacement<I, O>(
       }
     return false;
   };
-  const announcesTo = (asker: Waiting<I, O>, q: Query, cutoff: number | undefined) => {
+  const announcesTo = (
+    asker: Waiting<I, O>,
+    q: Query,
+    cutoff: number | undefined,
+    retained?: ReturnType<typeof nextAnnouncement>,
+  ) => {
     const m = asker.mix;
     return m.announced.filter(
       (a) =>
@@ -95,57 +160,104 @@ export function checkPlacement<I, O>(
           m.slot,
         ) &&
         m.clock.keeps(a) &&
-        (cutoff === undefined || Number.isNaN(a.at) || meetsNext(markAt(m.pace, a, m.u), cutoff)),
+        (cutoff === undefined ||
+          nextSource(retained, a.order, a.slot, true) ||
+          Number.isNaN(a.at) ||
+          meetsNext(markAt(m.pace, a, m.u), cutoff)),
     );
   };
   // Where a waiting voice's `next` looks from before it has picked: a start already past.
   const startsAt = (p: Waiting<I, O>): number | undefined => {
-    if (p.voice !== null) return p.voice.state === 'pending' ? startOf(p.voice) : undefined;
+    if (p.voice !== null) return;
     const at = p.spec.start ?? p.spec.anchor?.start;
     if (typeof at !== 'number') return undefined;
-    return p.owner === null ? mixAt(p.mix, at - p.mix.offset) : mixTime(p.owner, at);
+    return p.owner === null ? mixAt(p.mix, hostTime(p.mix.clock, at)) : mixTime(p.owner, at);
   };
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
   };
-  // Whether placing `p`'s side waits on the side of the voice being cued that `from` names, so it
-  // can never be placed. A join of all waits where any member does; a join of any, or a query
-  // picking by time among several voices, only where every one does.
-  let from: Side = 'start';
-  const done = { start: new Map<Waiting<I, O>, boolean>(), out: new Map<Waiting<I, O>, boolean>() };
-  const waits = (p: Waiting<I, O>, side: Side): boolean => {
-    if (p === self && side === from) return true;
-    const known = done[side].get(p);
-    if (known !== undefined) return known;
-    // A loop that does not pass through the voice being cued is not this cue's to refuse.
-    done[side].set(p, false);
-    const w = sideWaits(p, side);
-    done[side].set(p, w);
-    return w;
+  const byVoice = new Map(voices.filter((p) => p.voice !== null).map((p) => [p.voice, p]));
+  /** How deep on the way here each mark being followed is. */
+  const active = new Map<Waiting<I, O>, Map<MarkName, number>>();
+  let depth = 0;
+  /** The least depth at which the walk since was cut off by a mark already being followed. */
+  let cut = Infinity;
+  // Voices in a queue each wait on all those ahead, so there are far more ways through than marks.
+  const answered = new Map<Waiting<I, O>, Map<string, boolean>>();
+  let root: MarkName = 'start';
+  const waits = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
+    if (p === self && mark === root) return contradicts(route);
+    return markWaits(p, mark, route);
   };
-  const sideWaits = (p: Waiting<I, O>, side: Side): boolean => {
-    if (side === 'start' ? p.startFixed : p.outFixed) return false;
-    const a = p.spec.anchor;
-    const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
-    if (side === 'out' && waits(p, 'start')) return true;
-    for (const b of by)
-      if (b !== undefined && typeof b !== 'number' && anchorWaits(p, b, side)) return true;
-    // A plain owner with no out of its own ends with its last child.
-    if (side === 'out' && by.every((b) => b === undefined) && holds(p))
-      for (const c of voices)
-        if (c.owner !== null && c.owner === p.voice && waits(c, 'out')) return true;
+  const markWaits = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
+    if (moot(route)) return false;
+    let known = answered.get(p);
+    if (known === undefined) {
+      known = new Map();
+      answered.set(p, known);
+    }
+    const key = keyOf(mark, route);
+    const answer = known.get(key);
+    if (answer !== undefined) return answer;
+    let reading = active.get(p);
+    if (reading === undefined) {
+      reading = new Map();
+      active.set(p, reading);
+    }
+    // A loop that does not pass through the voice being cued is not this cue's to refuse.
+    const above = reading.get(mark);
+    if (above !== undefined) {
+      cut = Math.min(cut, above);
+      return false;
+    }
+    const at = depth++;
+    const outer = cut;
+    cut = Infinity;
+    reading.set(mark, at);
+    const found = needsWait(p, mark, route);
+    reading.delete(mark);
+    depth--;
+    // A no that a mark further up cut short can be a yes by another way, so it is not kept.
+    if (found || cut >= at) known.set(key, found);
+    cut = Math.min(outer, cut >= at ? Infinity : cut);
+    return found;
+  };
+  const needsWait = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
+    for (const need of markNeeds(p.mix, p, mark)) {
+      const path = followed(route, need);
+      if (need.from === 'anchor') {
+        if (anchorWaits(p, need.target, need.path, path)) return true;
+      } else if (need.from === 'same') {
+        if (waits(p, need.mark, path)) return true;
+      } else if (need.from === 'owner') {
+        const owner = byVoice.get(p.owner);
+        if (owner !== undefined && waits(owner, need.mark, path)) return true;
+      } else if (need.from === 'children') {
+        if (voices.some((child) => child.owner === p.voice && waits(child, need.mark, path)))
+          return true;
+      } else {
+        if (
+          voices.some((earlier) => {
+            if (
+              earlier.owner !== p.owner ||
+              (earlier.voice !== null && earlier.voice.state !== 'pending')
+            )
+              return false;
+            const by = rankBy(earlier.spec, p.spec);
+            return (by < 0 || (by === 0 && earlier.id < p.id)) && waits(earlier, need.mark, path);
+          })
+        )
+          return true;
+      }
+    }
     return false;
   };
-  const holds = (p: Waiting<I, O>): boolean =>
-    p.voice !== null && p.voice.holding !== null && p.voice.fitting === null;
-  // Where the marks a query asks for are fixed: a voice's start, in and inner marks by its start's
-  // anchors, its out and end by its out's anchors and its start; its coast by its start's, or a
-  // plain owner's by its children's.
-  const sideOf = (v: Waiting<I, O>, mark: MarkName): Side =>
-    mark === 'out' || mark === 'end' || (mark === 'coast' && holds(v)) ? 'out' : 'start';
-  const anchorWaits = (asker: Waiting<I, O>, a: Target, path: string): boolean => {
-    if (a.form === 'all') return a.members.some((m, i) => anchorWaits(asker, m, `${path}.${i}`));
-    if (a.form === 'any') return a.members.every((m, i) => anchorWaits(asker, m, `${path}.${i}`));
+  const anchorWaits = (asker: Waiting<I, O>, a: Target, path: string, route: Path): boolean => {
+    if (a.form === 'all' || a.form === 'any') {
+      const branch = (m: Target, i: number) =>
+        anchorWaits(asker, m, `${path}.${i}`, followed(route, {}));
+      return a.form === 'all' ? a.members.some(branch) : a.members.every(branch);
+    }
     const { mark, query } = a;
     const q = typeof query === 'string' ? { name: query } : query;
     const score = q.score ?? asker.spec.score;
@@ -156,14 +268,21 @@ export function checkPlacement<I, O>(
       resolver === 'next'
         ? nextCutoff(
             nowSoFar(asker.mix),
-            typeof prior === 'number' ? prior : (prior?.time ?? startsAt(asker)),
+            prior,
+            prior === undefined && asker.voice !== null ? nextFrom(asker.voice) : startsAt(asker),
           )
         : undefined;
-    // An aged-out announcement is still a candidate for the pending voice that picked it.
+    const announcement = nextAnnouncement(prior);
     const kept =
+      announcement !== undefined &&
+      asker.mix.clock.keeps(announcement) &&
+      !asker.mix.announced.some((a) => a.order === announcement.order);
+    const gone =
       typeof prior === 'object' &&
-      asker.mix.clock.keeps(prior) &&
-      !asker.mix.announced.some((a) => a.order === prior.order);
+      'from' in prior &&
+      prior.order !== undefined &&
+      !prior.announced &&
+      !voices.some((v) => nextSource(prior, v.id, v.mix.slot, false));
     const met = voices
       .filter(
         (v) =>
@@ -176,7 +295,8 @@ export function checkPlacement<I, O>(
           (q.writes === undefined || writesChannel(v.writes, q.writes)),
       )
       .filter((v) => {
-        if (cutoff === undefined || v.voice === null) return true;
+        if (cutoff === undefined || v.voice === null || nextSource(prior, v.id, v.mix.slot, false))
+          return true;
         const at = markOf(v.mix, v.voice, mark);
         return at === undefined ? v.voice.state !== 'done' : meetsNext(at, cutoff);
       });
@@ -191,8 +311,9 @@ export function checkPlacement<I, O>(
       (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
       score === spec.score &&
       !kept &&
+      !gone &&
       !forgotten(q, score, anywhere, mark, cutoff) &&
-      announcesTo(asker, q, cutoff).length === 0
+      announcesTo(asker, q, cutoff, announcement).length === 0
     )
       return true;
     if (met.length === 0) return false;
@@ -201,16 +322,16 @@ export function checkPlacement<I, O>(
       const hostWins = announcesTo(asker, q, cutoff).some((a) =>
         resolver === 'last' ? a.order > v.id : a.order < v.id,
       );
-      return !hostWins && waits(v, sideOf(v, mark));
+      return !hostWins && waits(v, mark, followed(route, { delta: a.shift }));
     }
     // A resolver picking by time takes whichever is known, so one candidate free of the cue frees it.
-    if (kept || announcesTo(asker, q, cutoff).length > 0) return false;
-    return met.every((v) => waits(v, sideOf(v, mark)));
+    if (kept || gone || announcesTo(asker, q, cutoff, announcement).length > 0) return false;
+    return met.every((v) => waits(v, mark, followed(route, {})));
   };
-  for (const side of ['start', 'out'] as const) {
-    from = side;
-    done.start.clear();
-    done.out.clear();
-    if (sideWaits(self, side)) refuse();
+  const initial: Path = { delta: 0, unknown: false, upper: false, lower: false, strict: false };
+  for (const mark of [...voiceMarks, ...Object.keys(spec.marks ?? {})]) {
+    root = mark;
+    answered.clear();
+    if (markWaits(self, mark, initial)) refuse();
   }
 }

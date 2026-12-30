@@ -43,6 +43,7 @@ export function motionLanded<I>(
     if (flags & RunFlag.PENDING) return false;
     const since = runs[b + RunField.AT] as number;
     if (t < since && flags & RunFlag.OLDER) {
+      if (permanent) return false;
       const earlier = motion.playing(s, t);
       if (
         t < earlier.at ||
@@ -150,8 +151,8 @@ function segmentLandsIn<I>(motion: Motions<I>, seg: Segment, t: number): number 
     const left = seg.at + seg.ms * end - t;
     return left > 0 ? left : (end - u) * seg.ms;
   }
-  if (space !== null && space.landsAfter === undefined) return Number.NaN;
   if (motion.evaluateSegment(seg, t, xs, vs)) return 0;
+  if (space !== null && space.landsAfter === undefined) return Number.NaN;
   if (space?.landsAfter !== undefined) return space.landsAfter(law, xs, 0, vs, 0, seg.to, 0);
   for (let i = 0; i < n; i++) xs[i] = (xs[i] as number) - (seg.to[i] as number);
   return landsAfter(law, n, xs, vs);

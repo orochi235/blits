@@ -67,3 +67,25 @@ it('publishes fallback reasons in production without retaining warning identitie
     vi.unstubAllEnvs();
   }
 });
+
+it('warns only when the fold publishes its fallback reasons', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    const reasons = new Reasons();
+    const voice = { spec: {}, patch: { writes: ['x'] } } as unknown as Voice<unknown, unknown>;
+    reasons.begin();
+    reasons.note([{ voice, why: 'CPU voice' }]);
+    reasons.finish(false);
+    reasons.begin();
+    reasons.all(['x'], 'abandoned registration');
+    reasons.clear();
+    reasons.note([{ voice, why: 'CPU voice' }]);
+    expect(warn).not.toHaveBeenCalled();
+    reasons.finish(true);
+    expect(warn.mock.calls).toEqual([
+      ['blits: x: CPU voice, so the gpu engine leaves it on the CPU'],
+    ]);
+  } finally {
+    warn.mockRestore();
+  }
+});

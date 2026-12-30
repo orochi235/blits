@@ -16,7 +16,7 @@ import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
-import { place } from '../../time/place.js';
+import { pinVoice, place } from '../../time/place.js';
 import { announcedOnDrive, unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
@@ -94,7 +94,12 @@ function restore<I, O>(
   const bandLog = live.bandLog;
   const snaps = live.snaps;
   if (snaps === undefined) {
-    if (live.metSeq > at.seq && voice.patch.state !== undefined) return undefined;
+    // Where a gpu side's fold had met the subject by then, that answer stands, not this later one.
+    if (
+      live.metSeq > at.seq &&
+      (voice.patch.state !== undefined || mix.gpuAnswered?.(voice, subject) === true)
+    )
+      return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
@@ -213,14 +218,22 @@ function putBack<I, O>(
           ? 0
           : Math.max(0, log[end - 1] as number);
     let rebuilt: number | undefined;
-    for (let i = end - 3; rebuilt === undefined && i >= 0 && (log[i] as number) > copied; i -= 3)
+    const snapshotPrecedesRebuild = h.rebuilt !== voice.rebuilds;
+    for (let i = end - 3; rebuilt === undefined && i >= 0; i -= 3) {
+      const frame = log[i] as number;
+      if (frame < copied || (frame === copied && !snapshotPrecedesRebuild)) break;
       if (isRebuild(log[i + 2])) rebuilt = log[i + 2];
+    }
     const prior = log.priorRebuild;
     const kept: SendLog = h === live ? log : log.slice(0, end);
     kept.length = end;
     kept.priorRebuild = prior !== undefined && prior.seq <= seq ? prior : undefined;
     if (kept !== log && log.lives !== undefined) kept.lives = new Map(log.lives);
-    if (kept.priorRebuild !== undefined && kept.priorRebuild.seq > copied)
+    if (
+      kept.priorRebuild !== undefined &&
+      (kept.priorRebuild.seq > copied ||
+        (kept.priorRebuild.seq === copied && snapshotPrecedesRebuild))
+    )
       rebuilt ??= kept.priorRebuild.n ?? 0;
     redone = rebuilt === 0 || rebuilt === rebuildMark(voice.rebuilds);
     mix.sends?.set(h, kept);
@@ -405,7 +418,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     let u: number;
     let last = Number.NaN;
     try {
-      if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+      if (!transport.driving) dropGrids(transport);
       last = replay(transport, (s) => s.at <= t);
       const ticked = transport.ticked;
       const paced = transport.pace !== null;
@@ -478,7 +491,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
       if (drop.seq >= frame.seq) reduced.set(drop.mix, drop.mix.reduced);
     const pager = transport.pager;
     if (pager !== null) pager.store.cut(frame.seq);
-    if (transport.gridsHeld && !transport.driving) dropGrids(transport);
+    if (!transport.driving) dropGrids(transport);
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
     const stamp = Number.isNaN(end) ? hostBack(transport, t, frame) : end;
@@ -836,11 +849,7 @@ function back<I, O>(
   mix.heldTo = t;
   mix.movedTo = t;
   mix.pins = null;
-  for (const voice of kept)
-    if (voice.state === 'pending' && !Number.isNaN(voice.pinned)) {
-      mix.pins ??= new Map();
-      mix.pins.set(voice, voice.pinned);
-    }
+  for (const voice of kept) pinVoice(mix, voice);
   mix.due.clear();
   for (const voice of kept) schedule(mix, voice);
   mix.stir();

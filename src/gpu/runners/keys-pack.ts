@@ -1,3 +1,4 @@
+import { ownChannel } from '../../engine/fold/channels.js';
 import type { Patch } from '../../types.js';
 import { asColor } from '../../values/color/blend-modes.js';
 import { GRAY, lchPair } from '../../values/color/lch.js';
@@ -51,7 +52,7 @@ function sameLerp(
 ): boolean {
   if (!code.stockLerp) return false;
   if (source === undefined || source === code.source) return true;
-  const channel = patch.kit?.[track];
+  const channel = ownChannel(patch.kit, track);
   if (channel === undefined) return false;
   const authored = codeFor(channel);
   return (

@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { fold } from '../../../src/engine/fold/stack.js';
-import { kit, last, mean, mix, patch } from '../../../src/index.js';
+import { kit, last, mean, mix, patch, vec } from '../../../src/index.js';
 import type { Channel, Kit } from '../../../src/types.js';
 
 /** Folds `deltas` in order, each by a voice of its own. */
@@ -148,4 +148,187 @@ it('compares a bounded rest as the channel’s own copy makes it', () => {
   m.sync(0);
   m.probe(null);
   expect(m.atRest(null)).toBe(true);
+});
+
+describe.each(ways)('mean ownership in %s', (_name, folds) => {
+  it('copies each accumulator once, including stock vector interpolation', () => {
+    const copied = new WeakSet<object>();
+    const point = mean<{ x: number }>({ lerp: (a, b, u) => ({ x: a.x + (b.x - a.x) * u }) });
+    point.copy = (v) => {
+      expect(copied.has(v)).toBe(false);
+      const result = { ...v };
+      copied.add(result);
+      return result;
+    };
+    const vector = vec(2, mean());
+    vector.copy = (v) => {
+      const result: [number, number] = [...v];
+      Object.freeze(result);
+      return result;
+    };
+    const channels = kit<{ point?: { x: number }; vector?: [number, number] }>({ point, vector });
+    const deltas: { point: { x: number }; vector: [number, number] }[] = [2, 6, 10].map((x) => ({
+      point: { x },
+      vector: [x, x],
+    }));
+    for (const n of [1, 2, 3]) {
+      const pose = folds(channels, deltas.slice(0, n));
+      expect(pose.point?.x).toBe(2 * n);
+      expect(pose.vector).toEqual([2 * n, 2 * n]);
+      expect(Object.isFrozen(pose.vector)).toBe(true);
+    }
+  });
+});
+
+it.each([undefined, 'r'])('keeps a mean writer’s buffer stable with role %s', (role) => {
+  const channels = kit<{ point?: { x: number } }>({
+    point: mean({
+      lerp: (a: { x: number }, b: { x: number }, u) => ({ x: a.x + (b.x - a.x) * u }),
+    }),
+  });
+  const buffer = { x: 0 };
+  const shared = patch<null, { point?: { x: number } }>(
+    100,
+    (phase) => {
+      buffer.x = phase * 10;
+      return { point: buffer };
+    },
+    { writes: ['point'] },
+  );
+  const m = mix<null, { point?: { x: number } }>(channels, { lanes: false });
+  m.sync(0);
+  m.cue({ patch: shared, ...(role === undefined ? {} : { role }) });
+  m.sync(40);
+  m.cue({ patch: shared, ...(role === undefined ? {} : { role }) });
+  m.sync(60);
+  expect(m.probe(null).point?.x).toBe(4);
+});
+
+it('clamps only numeric elements of a mixed tuple', () => {
+  const channel = last<[number, string]>();
+  channel.bounds = [0, 100];
+  const channels = kit<{ value?: [number, string] }>({ value: channel });
+  for (const folds of [fold, mixed()]) {
+    expect(folds(channels, [{ value: [120, '2026'] }]).value).toEqual([100, '2026']);
+  }
+});
+
+it('releases lent values when a sealed output refuses deletion', () => {
+  const original = new Error('copy failed');
+  const rest = { n: 0 };
+  const bad = { n: 1 };
+  const other = { n: 2 };
+  const channels = kit({
+    first: {
+      rest,
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (_a, b) => b,
+      copy: (v) => {
+        if (v === bad) throw original;
+        return { ...v };
+      },
+    },
+    second: {
+      rest,
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (_a, b) => b,
+    },
+  });
+  const m = mix<string, { first: typeof rest; second: typeof rest }>(channels, { lanes: false });
+  m.cue({
+    patch: patch(0, () => ({ first: bad, second: other }), { writes: ['first', 'second'] }),
+  });
+  m.sync(0);
+  const output = Object.seal({ first: rest, second: rest });
+  expect(() => m.probe('a', output)).toThrow(original);
+  expect(output.first).not.toBe(bad);
+  expect(output.second).not.toBe(other);
+  expect(fold(kit<{ item?: typeof rest }>({ item: last() }), [{ item: other }]).item).toEqual(
+    other,
+  );
+});
+
+it('recognizes copied native values in a rest', () => {
+  const pairs = [
+    [/draft/i, /final/i],
+    [new Error('draft'), new Error('final')],
+    [Object(2) as object, Object(3) as object],
+    [Object('draft') as object, Object('final') as object],
+    [Object(true) as object, Object(false) as object],
+    [Object(2n) as object, Object(3n) as object],
+  ];
+  for (const [value, different] of pairs) {
+    const rest = { value };
+    const channel: Channel<typeof rest> = {
+      rest,
+      scale: (v) => v,
+      merge: (_a, b) => b,
+      lerp: (_a, b) => b,
+    };
+    const m = mix<null, { v: typeof rest }>(kit({ v: channel }), { lanes: false });
+    m.sync(0);
+    expect(m.atRest(null)).toBe(true);
+    m.cue({ patch: patch(0, () => ({ v: { value: different } }), { writes: ['v'] }) });
+    expect(m.atRest(null)).toBe(false);
+  }
+});
+
+describe.each(ways)('bounded copies in %s', (_name, folds) => {
+  it('keeps metadata on frozen clamped arrays', () => {
+    const units = new WeakMap<object, string>();
+    const tag = (v: readonly number[], unit: string | undefined) => {
+      const out = Object.freeze([...v]);
+      if (unit !== undefined) units.set(out, unit);
+      return out;
+    };
+    const value: Channel<readonly number[]> = {
+      bounds: [0, 2.5],
+      rest: tag([0, 3], 'px'),
+      copy: (v) => tag(v, units.get(v)),
+      clamp: (v, [lo, hi]) =>
+        tag(
+          v.map((x) => Math.max(lo, Math.min(x, hi))),
+          units.get(v),
+        ),
+      merge: (_a, b) => b,
+      scale: (v) => v,
+      lerp: (_a, b) => b,
+      equals: (a, b) => a.every((v, i) => v === b[i]) && units.get(a) === units.get(b),
+    };
+    const channels = kit<{ value: readonly number[] }>({ value });
+    const pose = folds(channels, [{ value: tag([2, 3], 'em') }]);
+    expect(pose.value).toEqual([2, 2.5]);
+    expect(units.get(pose.value)).toBe('em');
+    expect(Object.isFrozen(pose.value)).toBe(true);
+    expect(mix<null, { value: readonly number[] }>(channels).atRest(null)).toBe(true);
+  });
+});
+
+describe.each(ways)('scratch merge results in %s', (name, folds) => {
+  it('keeps the value returned for each field through later merges', () => {
+    const scratch = { n: 0 };
+    const channel: Channel<{ n: number }> = {
+      rest: { n: 0 },
+      scale: (v) => v,
+      merge: (a, b) => {
+        scratch.n = a.n + b.n;
+        return scratch;
+      },
+      lerp: (_a, b) => b,
+      copy: (v) => ({ ...v }),
+    };
+    const channels = kit({ a: channel, b: channel });
+    const deltas = [
+      { a: { n: 2 }, b: { n: 7 } },
+      { a: { n: 3 }, b: { n: 11 } },
+    ];
+    if (name === 'a role') {
+      // One role contributes one result to each field.
+      expect(folds(channels, deltas.slice(0, 1))).toEqual(deltas[0]);
+    } else {
+      expect(folds(channels, deltas)).toEqual({ a: { n: 5 }, b: { n: 18 } });
+    }
+  });
 });

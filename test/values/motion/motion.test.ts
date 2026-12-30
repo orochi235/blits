@@ -1232,3 +1232,82 @@ it('reads a held pre-start value with zero velocity', () => {
   expect(p.read(a, -10)).toEqual({ value: 0, velocity: 0 });
   expect(p.read(a, 10)).toEqual({ value: 1, velocity: 100 });
 });
+
+it('keeps ticking after a handle seek before a committed retarget', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000 } });
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  p.to(a, 20, 500);
+  m.sync(1000);
+  expect(m.probe(a).x).toBe(20);
+  h.seek(200);
+  m.sync(1016);
+  expect(m.probe(a).x).toBe(10);
+  expect(h.landed).toBe(true);
+  expect(m.inert).toBe(false);
+  m.sync(1370);
+  expect(m.probe(a).x).toBeGreaterThan(10);
+});
+
+it('rests a paused tween at its current pose and wakes when its clock resumes', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000, ease: 'linear' });
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(500);
+  expect(m.probe(a).x).toBe(5);
+  h.rate = 0;
+  m.sync(516);
+  expect(m.probe(a).x).toBe(5);
+  expect(h.landed).toBe(false);
+  expect(m.inert).toBe(true);
+  h.rate = 1;
+  expect(m.inert).toBe(false);
+});
+
+it('stays awake as an owner rewinds toward a landed child’s ramp', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const owner = m.owns({});
+  const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
+  const h = m.cue({ owner, patch: p });
+  m.sync(0);
+  m.probe(a);
+  m.sync(120);
+  expect(m.probe(a).x).toBe(10);
+  h.ramp(0, 200);
+  m.sync(450);
+  expect(m.probe(a).x).toBe(10);
+  owner.rate = -1;
+  m.sync(466);
+  expect(m.probe(a).x).toBe(10);
+  expect(m.inert).toBe(false);
+  m.sync(860);
+  expect(m.probe(a).x).toBeLessThan(10);
+});
+
+it('asks for an unread staggered tween’s duration once per landsIn read', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  let reads = 0;
+  const p = tween<Part, Pose>('x', {
+    from: 0,
+    to: 10,
+    ms: () => {
+      reads++;
+      return 100;
+    },
+  });
+  const h = m.cue({ patch: p, stagger: () => 50 });
+  m.sync(0);
+  m.probe(a);
+  m.sync(70);
+  reads = 0;
+  expect(h.landsIn).toBeCloseTo(80);
+  expect(reads).toBe(1);
+});

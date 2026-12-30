@@ -368,6 +368,9 @@ runs at the precision of its runtime.
 - **A grid set under a reverse drive starts where it was written** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D18), over starting wherever the drive ended. Until the clock comes to that time again it stays held and
   off the tape, whose calls are made at the present. A seek drops it, as it does any held grid, and so does a new write.
+- **Debugger grid edits sit over host grid writes.** A debugger edit takes effect immediately.
+  Host writes and tape replay validate against host settings. A live host write clears debugger
+  edits on the mixes it reaches, while replay and promotion leave those edits in place.
 - **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
@@ -377,6 +380,10 @@ runs at the precision of its runtime.
   longer. Freed as soon as a new branch starts, it could go to another placement, even of the same subject, whose `put` would move the first one's
   position before the host picked its branch back. Held for as long as history reaches, a host that keeps seeking back and
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
+- **A member grid must agree with preserved transport settings ahead of a rewind.** Joining and
+  writing a member grid check the transport’s retained future grid marks. A join also checks
+  future taped grid writes because its initial setting exists during replay. A later member write
+  held over the tape follows the usual promotion rule.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
   anywhere, and which grid it read there turned on when it last synced. A new one replaces those at or after its own time.
@@ -566,7 +573,8 @@ runs at the precision of its runtime.
 - **`pull` takes no column for a channel that can be null** (2026-12-27, the agent's call, scour `core.types.mix` D86), over
   writing NaN for null: NaN says a subject has no value, and null is a value its pose holds, so the two would read alike.
   `Columns` strips only `undefined`, refuses scalar-or-vector channels because each column has one
-  layout, and accepts no columns when every channel is excluded. The throw stays for untyped callers. A trace still takes such a channel, since it
+  layout across all pose variants, including one fixed vector width where lengths are known. An excluded key
+  refuses a buffer even on a reused object, and no columns are accepted when every channel is excluded. The throw stays for untyped callers. A trace still takes such a channel, since it
   documents NaN wherever a channel holds no number.
 - **An outline names a blend by a number of its own, not by a role** (2026-12-27, the agent's call, scour
   `core.types.place` D119), over making the generated role string rarer: the engine folds a blend under a private key, so any
@@ -776,6 +784,9 @@ runs at the precision of its runtime.
 - **A keyframe path uses channels that interpolate along plain axes** (scour `core.motion.patch` D54).
   Pace passes over other channels, including rotations and vectors with turning members. Handles there are refused.
   A face follows the same placement as its track and takes the heading from its lerp when it has no path.
+  Straight spans use the channel's lerp at the paced fraction, including overshoot. Handles replace that
+  lerp, so a custom channel must travel straight beyond both ends too. Single and coincident stops
+  are checked on a nonzero span, since a retarget can start elsewhere.
 - **A `face` channel takes no delay of its own** (2026-12-27, the agent's call, scour `core.motion.patch` D36). Its angle is the
   way the followed track moves at each phase, so a separate delay would show a heading the subject is not traveling. An
   equal delay, or 0, passes, so a `delayBy` that answers every channel alike still works.
@@ -1220,7 +1231,8 @@ between reads restores the recorded batches first, then takes any remaining due 
 capped batch. With a store, each copy of a record is paged with the reads made up to the next copy.
 Older pages with ending ticks still replay those boundaries. When the reads do not reach the
 restored state, the mix falls back to transport frames and retains the warning for missing times.
-A sampler that throws after stepping still keeps the state copy due at that frame.
+A sampler that throws after stepping, or a step that throws after earlier ticks completed,
+still keeps the state copy due at that frame.
 
 ## Stress demos
 
@@ -1328,7 +1340,12 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
 
 Mike, 2026-12-27. Each GPU side runs up to two pipeline compilations and keeps only the newest waiting shape. Readiness already handed out for a superseded waiting shape follows its replacement. Closing a side or losing its device settles readiness for work still waiting to start.
 
+A compiled GPU stand-in can fold the channels it supports when the requested kernel exceeds
+the device’s binding limits. The oversized kernel is not queued for compilation.
+
 ### Subject registration during a GPU fold
+
+A query on the same GPU side from a callback inside its fold answers null.
 
 A fold belongs to one subject registration. A host callback that replaces it abandons that fold and the next attempt uses the latest list and fields. Any exception from the abandoned fold is discarded with it. Repeated replacement fails after a bounded number of attempts so the host can fix the callback and retry.
 
@@ -1425,12 +1442,27 @@ record at an earlier time. A numbered preparation passes the frame to the store 
 bound is the last record at or before that frame for each archive key. A time preparation asks
 for the timestamp boundary and keeps subsequent frame records as well.
 
+### Placement cycles distinguish prerequisites from bounds
+
+The cue checks the marks it can affect, including marks projected through an owner and the floors and
+rank order a span uses. A cycle of prerequisites cannot place. A bound, such as the start clamping an
+out or the out cutting off a coast, can participate in a consistent cycle. Refuse a bound cycle only
+when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
+chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
+
+### Anchor joins order marks by mix time
+
+A mark carries its mix time alongside its reading on the owner’s clock. Apply an offset on
+the owner’s clock before dating and ordering the result. An unshifted mark keeps its date
+across changes in the owner’s rate and while that clock holds a reading. Unknown members
+supply lower bounds in mix time so an `any` can wait for a potentially earlier mark.
+
 ### Pending `next` anchors keep their selected mark
 
-An anchor's offset is measured on the owner's clock and a join can carry a different offset for
-each member. Until the voice starts, each `next` query looks from the earlier of now and the
-unshifted mix time of its last pick. That keeps a coarse frame from skipping a mark a finer frame
-would have used. History restores those picks, and paging keeps the announcements they can use.
+While the edge can still move, its `next` query searches from the previous placement sample.
+The first search begins at the cue or its earlier placed start. The last usable pick remains a
+candidate by identity even if the clock moves its date or its voice leaves. History restores the
+search and the selected source, and paging retains the announcements an open edge can still use.
 
 ### Waiting children leave at their owner’s opening
 
@@ -1523,3 +1555,40 @@ time it would have started places a cue by something that never plays, and
 Stagger replays and projections use the tape place to decide which subject departures have happened. The place orders calls and distinguishes frames that share a clock time while paused.
 
 Store-backed mixes page stagger answers and departures on the `stagger` stream as they leave memory. Preparing an older frame restores those entries before replay, so an ongoing voice keeps the answers it gave on the recorded run.
+
+### A blend selector owns separate kept state
+
+A blend selector keeps state per blend and subject. A patch keeps state per voice and subject.
+The same owner object can identify a helper in both callbacks, so the blend gives selector entries
+private keys. Projection copies share the key namespace so history can restore those entries with
+the member records that carry them.
+
+### Finder callbacks see unresolved membership in projections
+
+A bound and its projection copies share the active finder call. A nested probe sees empty
+membership while that call is active. Once it returns, a current copy can use that frame's
+answer and a copy at another time resolves membership for its own frame.
+
+## Negative ranges for maximum channels
+
+A bounded maximum rests at its finite negative lower bound and fades contributions
+toward that bound. A nonpositive range needs a finite lower bound to supply a fade
+target. The stock zero-based numeric fast path applies only to the original scale.
+
+## Identity metadata on bounded arrays
+
+A channel can define `clamp` to return an owned bounded array. It sees the original
+array when an element exceeds the bounds, so metadata keyed to a frozen array
+can follow the clamped result.
+
+## Borrowed object accumulators
+
+The fold saves an owned copy when it borrows an object accumulator. The next merge on
+that field sees the original identity while the original still holds the saved contents.
+If scratch reuse changed those contents, the merge sees the saved value. The pose gets
+the saved value when the fold closes.
+
+### `touch` tells a missing argument from an undefined subject
+
+No arguments invalidates every subject. A single argument selects that subject, including
+undefined when the mix admits it. A caller resolves an optional lookup before it touches.

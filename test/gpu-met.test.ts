@@ -196,9 +196,11 @@ it('coalesces paged meetings, rewinds to a prior fold and releases all marks on 
   const voice = mixer.cued[0] as Voice<C, P>;
   const met = (side as unknown as { met: { marks: WeakMap<object, { takes: unknown[] }> } }).met;
   expect(met.marks.get(voice)?.takes).toHaveLength(1);
+  const frame = m.seq;
   m.drop(cell);
-  m.sync(140);
+  side.subjects([cell], () => ({}));
   side.channel('y');
+  expect(m.seq).toBe(frame);
   expect(met.marks.get(voice)?.takes).toHaveLength(2);
   m.seek(100);
   expect(mixer.unheld?.(voice, cell)).toBe(0);

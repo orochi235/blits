@@ -1,5 +1,6 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { sampleOf } from '../time/grid.js';
 import { nextPicks } from '../time/resolve.js';
 import { type Announced, bookingWindow } from '../time/transport/announce.js';
 import { markAt } from '../time/transport/pace.js';
@@ -279,9 +280,11 @@ export function pageTransport(transport: Transport): void {
     const firstSeq = first?.seq ?? transport.seq;
     const ends = endMarks(transport.announced, timeOf, firstSeq);
     // Placement and span floor queries can still use marks from before memory's reach.
-    for (const m of transport.members)
-      if (m.anchored > 0 || m.owners !== null)
-        for (const v of m.cued) nextPicks(m, v, reach, firstSeq, timeOf, ends);
+    for (const m of transport.members) {
+      if (m.anchored === 0 && m.owners === null) continue;
+      const firstSample = sampleOf(m, first?.at ?? reach);
+      for (const v of m.cued) nextPicks(m, v, reach, firstSeq, firstSample, timeOf, ends);
+    }
     kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);

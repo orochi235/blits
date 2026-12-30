@@ -423,3 +423,37 @@ it('revisits frozen voices when removing the transport grid moves the sample bac
   expect(h.state).toBe('live');
   m.close();
 });
+
+it('keeps the recorded member grid when neither held grid can be promoted', () => {
+  const t = transport({ history });
+  const m = on(t);
+  t.sync(0);
+  t.sync(550);
+  m.grid = 50;
+  t.sync(600);
+  t.seek(500);
+  m.grid = 20;
+  t.rate = -1;
+  t.sync(t.timestamp + 100);
+  expect(t.now).toBeCloseTo(400);
+  t.grid = 25;
+  t.rate = 1;
+  t.sync(t.timestamp + 210);
+  expect([t.grid, m.grid]).toEqual([0, 50]);
+});
+
+it('projects with the recorded grid when the last call discards a conflicting hold', () => {
+  const t = transport({ history });
+  const m = on(t);
+  t.sync(0);
+  t.sync(500);
+  t.grid = 40;
+  t.sync(600);
+  t.seek(200);
+  m.grid = 20;
+  expect(m.project(455).probe(dot).x).toBe(440);
+  const projected = m.project(610).probe(dot).x;
+  t.sync(t.timestamp + 410);
+  expect(x(m)).toBe(580);
+  expect(projected).toBe(580);
+});

@@ -16,7 +16,7 @@ import { motionOf } from '../../values/motion/motion.js';
 import { builtFor } from '../../values/motion/patch.js';
 import { checkFold } from '../fold/blank.js';
 import { checkedCatchUp } from '../fold/catch-up.js';
-import { compatibleKind } from '../fold/channels.js';
+import { compatibleKind, ownChannel } from '../fold/channels.js';
 import { enlist } from '../fold/roles/roster.js';
 import { axisWeights, turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteBegun, noteCue, replayWake } from '../history/seek/cut.js';
@@ -39,14 +39,14 @@ import { rampTime } from '../time/clock.js';
 import { defaultFit } from '../time/fit.js';
 import { hasStarted } from '../time/origin.js';
 import { adopt, Holding, heading, ownerPatch, ownerReading, startsOn } from '../time/owner.js';
-import { pin, place } from '../time/place.js';
+import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
-import { begunOffset, drivePoint } from '../time/transport/drive.js';
+import { begunOffset, drivePoint, hostTime } from '../time/transport/drive.js';
 import { schedule } from './due.js';
 import { regain } from './gone/release.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
@@ -74,7 +74,7 @@ export function cue<I, O>(
   given: VoiceSpec<I, O>,
   setup: { fitting?: Fitting } = {},
 ): VoiceHandle<I, O> {
-  const spec = checkCue(mix, { ...given });
+  const spec = checkCue(mix, given);
   const owner = holderOf(mix, spec);
   return take(mix, owner, [make(mix, owner, spec, setup)])[0] as VoiceHandle<I, O>;
 }
@@ -83,7 +83,7 @@ export function cue<I, O>(
 function holderOf<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): Voice<I, O> | null {
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
   if (owner?.arc) throw new Error('blits: an arc can own only the parts given to mix.arc');
-  if (spec.anchor) checkPlacement(mix, spec, owner);
+  if (needsPlacementCheck(spec, owner)) checkPlacement(mix, spec, owner);
   return owner;
 }
 
@@ -208,13 +208,15 @@ function make<I, O>(
       voice.stilled = { list: [Number.NEGATIVE_INFINITY], n: 1 };
   }
   if (owner?.fitting) checkChild(spec, voice);
-  if (
-    (mix.pace !== null || mix.clock.drive !== null) &&
-    owner === null &&
-    spec.start !== undefined &&
-    voice.state === 'pending'
-  )
-    voice.pinned = spec.start - voice.offset;
+  if (owner === null) {
+    const anchor = spec.anchor;
+    const start = anchor?.start ?? anchor?.in;
+    const out = anchor?.out ?? anchor?.end;
+    if (typeof start === 'number') voice.hostStart = hostTime(mix.clock, start);
+    if (typeof out === 'number') voice.hostOut = hostTime(mix.clock, out);
+    if (spec.start !== undefined && voice.state === 'pending')
+      voice.pinned = hostTime(mix.clock, spec.start);
+  }
   confine(mix, voice);
   return voice;
 }
@@ -369,7 +371,7 @@ export function cueStart<I, O>(
     : owner !== null
       ? (spec.start ?? (local > 0 ? local : 0))
       : spec.start !== undefined
-        ? mixAt(mix, spec.start - begunOffset(mix.clock))
+        ? mixAt(mix, hostTime(mix.clock, spec.start))
         : Number.isNaN(mix.sampled)
           ? 0
           : dozes(mix)
@@ -388,7 +390,8 @@ export function checkCue<I, O>(
   blend = false,
 ): Cued<I, O> {
   mix.checkEngine(given.patch);
-  const spec = readSpec(blend ? given : roleOf(mix, given));
+  const read = readSpec(given);
+  const spec = blend ? read : roleOf(mix, read);
   checkPatch(mix, spec);
   checkWithin(mix, spec);
   if (spec.fade?.in !== undefined) rampTime(spec.fade.in);
@@ -443,7 +446,7 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
   for (const channel of patch.writes) {
     if (!Object.hasOwn(kit, channel))
       throw new Error(`blits: kit has no channel ${String(channel)}, which this patch writes`);
-    const wanted = patch.kit?.[channel as keyof O] as Channel<unknown> | undefined;
+    const wanted = ownChannel(patch.kit, channel as keyof O) as Channel<unknown> | undefined;
     const here = kit[channel] as Channel<unknown>;
     checkFold(here, channel);
     sameKind(channel, wanted, here, 'patch');
@@ -474,7 +477,10 @@ function sameKind(
 /**
  * The spec with its `role` set from a tag the mix declares a role, where it carries one.
  */
-export function roleOf<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): VoiceSpec<I, O> {
+export function roleOf<I, O, S extends Pick<VoiceSpec<I, O>, 'tags' | 'role'>>(
+  mix: Mixer<I, O>,
+  spec: S,
+): S {
   const roles = mix.roleTags;
   const tags = spec.tags;
   if (roles === undefined || tags === undefined) return spec;
@@ -768,7 +774,7 @@ function join<I, O>(
   }
   voice.placing = anchored;
   // A start the host gave by its own clock, where the mix's rate puts it.
-  if (!Number.isNaN(voice.pinned) && voice.state === 'pending') pin(mix, voice, voice.pinned);
+  pinVoice(mix, voice);
   if (voice.freezesBefore && !Number.isNaN(voice.opened)) openWaiting(mix, voice);
   // A read ahead's copy leaves the patch asking the live mix for its time.
   if (motion !== undefined && !mix.projecting) {
@@ -805,6 +811,13 @@ function join<I, O>(
   }
 }
 
+function needsPlacementCheck<I, O>(spec: Cued<I, O>, owner: Voice<I, O> | null): boolean {
+  if (spec.anchor !== undefined || spec.earliest !== undefined || owner?.fitting != null)
+    return true;
+  for (let v = owner; v !== null; v = v.owner) if (v.state === 'pending') return true;
+  return false;
+}
+
 /** Refuses, before its voice is made, a patch's voice its owner's span could not fit, as `cue` would. */
 export function checkFitted<I, O>(mix: Mixer<I, O>, spec: Cued<I, O>): void {
   if (spec.owner === undefined) return;
@@ -819,9 +832,8 @@ export function checkPlaced<I, O>(
   spec: Cued<I, O>,
   pending: readonly Cued<I, O>[],
 ): void {
-  if (spec.anchor === undefined) return;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
-  checkPlacement(mix, spec, owner, pending);
+  if (needsPlacementCheck(spec, owner)) checkPlacement(mix, spec, owner, pending);
 }
 
 /** The owner a handle names, refused where it is not one of this mix's or has left. */

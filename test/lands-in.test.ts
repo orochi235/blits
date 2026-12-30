@@ -176,3 +176,28 @@ it('keeps a low-frequency spring awake when it crosses its target within toleran
   expect(m.probe(a).x).toBe(0);
   expect(m.inert).toBe(true);
 });
+
+it('lands a linear tween on its final hold within the pass', () => {
+  const cases: [import('../src/types.js').LinearPoint[], number][] = [
+    [[0, [1, 0.5, 1.05], [0.8, 1.2]], 500],
+    [[0, [1, 1.2], [1, 1.4]], 1000],
+    [[0, [0.5, 0.5], [1, 0.5, 0.8]], 500],
+    [[0, [1, 0.5], [1, 0.8], [0.5, 1], [0.5, 1.2]], 1000],
+    [[0, [1, 0.5, 1], [0.5, 1]], 500],
+    [[0, [1, 0.8]], 1000],
+  ];
+  for (const [linear, end] of cases) {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({
+      patch: tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { linear } }),
+      start: 0,
+    });
+    m.sync(end - 1);
+    m.probe(a);
+    expect(h.landsIn).toBeCloseTo(1);
+    m.sync(end);
+    expect(m.probe(a).x).toBe(100);
+    expect(h.landed).toBe(true);
+    expect(h.landsIn).toBe(0);
+  }
+});

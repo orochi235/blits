@@ -125,8 +125,9 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
     throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
   const into = lerpInto(channel as Channel<unknown>);
   const role = roleTravelOf(channel as Channel<unknown>);
+  const travel = role?.travel ?? channel.lerp.bind(channel);
   const lerp = (out: number[], a: number[], b: number[], u: number): number[] =>
-    into ? (into(out, a, b, u) as number[]) : (role?.travel ?? channel.lerp)(a, b, u);
+    into ? (into(out, a, b, u) as number[]) : travel(a, b, u);
   let acc = new Array<number>(axes).fill(0);
   let spare = new Array<number>(axes).fill(0);
   const member = new Array<number>(axes).fill(0);

@@ -444,3 +444,21 @@ it('measures a part’s default duration on the arc clock', () => {
   expect(at(m, 300)).toEqual([1, 0, 0]);
   expect(at(m, 400)).toEqual([0, 1, 0]);
 });
+
+it('carries the active pose through a fade when the exit has no playing segment', () => {
+  const m = make({ history: { ms: 500, tape } });
+  const h = m.arc({
+    active: { patch: part('b', 100) },
+    exit: { patch: part('c', 100), duration: 0 },
+    hold: 100,
+    blend: 40,
+  });
+  at(m, 90);
+  // Just before the arc ends: at 100 itself the arc leaves, and the fade never begins.
+  h.fade({ at: 99, over: 100 });
+  expect(m.project(120).probe(r).b).toBeGreaterThan(0);
+  expect(at(m, 120)[1]).toBeGreaterThan(0);
+  expect(at(m, 200)).toEqual([0, 0, 0]);
+  m.seek(90);
+  expect(m.project(120).probe(r).b).toBeGreaterThan(0);
+});

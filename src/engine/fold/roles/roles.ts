@@ -83,7 +83,8 @@ export function foldRoles<I, O>(
       sharers = this.sharers;
       if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);
-      if (role === undefined && !(this.w > 0) && unband(held)) recordBands(this, subject, held);
+      if (role === undefined && !(this.w > 0) && !voice.bound?.finding && unband(held))
+        recordBands(this, subject, held);
       if (
         delta === null &&
         (role === undefined || !held.reaches || voice.state === 'pending' || !isRested(held))
@@ -230,7 +231,16 @@ export function foldRoles<I, O>(
             continue;
           }
           if (isMean(channel)) {
-            foldMean(pose, key, slot, this.names.length, channel, value, w);
+            foldMean(
+              pose,
+              key,
+              slot,
+              this.names.length,
+              channel,
+              value,
+              w,
+              k.valuesOwned[slot] === 1,
+            );
             continue;
           }
           if (on === undefined) {

@@ -2301,3 +2301,21 @@ it.each([false, true])(
     expect(m.cued[0]?.log?.length).toBeLessThan(3);
   },
 );
+
+it('assesses a projected spatial weight as held while its ball can move', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const subject = { id: 'placed' };
+  const ball = { x: 0, r: 10 };
+  m.plot([subject], new Float64Array([5, 0]));
+  m.cue({
+    patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }),
+    weight: m.around(ball),
+  });
+  m.sync(0);
+  const ahead = m.project(100);
+  expect(ahead.probe(subject).x).toBe(2);
+  expect(ahead.assess(subject)).toEqual({ x: 'held', gain: 'exact' });
+  ball.x = 20;
+  m.sync(100);
+  expect(m.probe(subject).x).toBe(0);
+});

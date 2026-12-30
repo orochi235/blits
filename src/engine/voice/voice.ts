@@ -3,8 +3,15 @@ import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Loan, Motions } from '../../values/motion/motions.js';
-import { type Built, builtFor, intosOf, type Scratch } from '../../values/motion/patch.js';
+import {
+  type Built,
+  builtFor,
+  channelLerpCall,
+  intosOf,
+  type Scratch,
+} from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
+import { isMean } from '../fold/mean.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
 import { rotationsOf } from '../fold/vec/members.js';
 import { begunEarly, type Cut, within } from '../history/seek/cut.js';
@@ -46,7 +53,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import type { ReducedSwitches } from '../time/reduced.js';
-import type { NextAnnouncement, ResolvedTime } from '../time/resolve.js';
+import type { NextAnnouncement, NextReading, ResolvedTime } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
@@ -125,7 +132,7 @@ export interface Controls extends Clock {
   /** Its `left` is absent from a store written before a span kept it. */
   fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
-  answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement> | null;
+  answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement | NextReading> | null;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
 }
@@ -139,6 +146,8 @@ export const anchoredEarliest = (spec: { readonly earliest?: unknown }): boolean
 interface Writing {
   readonly slots: number[];
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly meanWrites: readonly { key: string; channel: Channel<unknown> }[] | undefined;
+  readonly lerpCalls: Channel<unknown>['lerp'][];
 }
 
 /** By a mix's `slotOf`, the slots and lerps of a patch writing one channel, shared by its voices. */
@@ -170,7 +179,18 @@ function written(
   channels: readonly Channel<unknown>[],
 ): Writing {
   const slots = writes.map((k) => slotOf.get(String(k)) as number);
-  return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
+  const writtenChannels = slots.map((slot) => channels[slot] as Channel<unknown>);
+  const meanWrites = [];
+  for (let i = 0; i < slots.length; i++) {
+    const channel = writtenChannels[i] as Channel<unknown>;
+    if (isMean(channel)) meanWrites.push({ key: String(writes[i]), channel });
+  }
+  return {
+    slots,
+    lerps: writtenChannels.map((channel) => channel.lerp),
+    lerpCalls: writtenChannels.map(channelLerpCall),
+    meanWrites: meanWrites.length > 0 ? meanWrites : undefined,
+  };
 }
 
 /** A release of an arc's hold: when it took effect, mix time, and whether the clock then read where the hold ends. */
@@ -275,12 +295,15 @@ export class Voice<I, O> {
   goneGroup: Group<unknown> | null = null;
   /** Kit slot of each channel the patch writes, in `writes` order. */
   readonly slots: number[];
+  /** Mean inputs that need an owned value when the role fold stages reads. */
+  readonly meanWrites: Writing['meanWrites'];
   /** By kit slot, the spec's `axes`: the weight it gives each axis of a `vec`; null with none. */
   readonly axes: AxisWeights | null;
   /** The stops built ahead of time, for a `keys` patch. */
   readonly built: Built | null;
   /** The kit's `lerp` for each channel the patch writes, which keyed stops interpolate through. */
   readonly lerps: Channel<unknown>['lerp'][];
+  readonly lerpCalls: Channel<unknown>['lerp'][];
   /** Per keyed channel, the in-place form of the lerp its stops take, where it has one. */
   readonly intos: ReturnType<typeof intosOf> | undefined;
   /** Per keyed channel of a retarget, the first axis of each rotation it holds. */
@@ -493,6 +516,9 @@ export class Voice<I, O> {
   pinned = Number.NaN;
   /** The mix's offset when it was cued: a timestamp in its anchor converts at this one. */
   offset = 0;
+  /** Numeric anchor edges, converted once from timestamps at the cue. */
+  hostStart?: number;
+  hostOut?: number;
   /** Cued with no start while its mix slept, so the next sync sets its start. */
   waking = false;
   /** The recorded sleep a cue without an explicit start waits for. */
@@ -512,7 +538,7 @@ export class Voice<I, O> {
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
-  answers: Map<string, number | ResolvedTime | NextAnnouncement> | null = null;
+  answers: Map<string, number | ResolvedTime | NextAnnouncement | NextReading> | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
@@ -861,6 +887,7 @@ export class Voice<I, O> {
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
+    this.meanWrites = wrote.meanWrites;
     this.axes = axisWeights(
       spec.axes as Record<string, readonly number[] | undefined> | undefined,
       patch.writes,
@@ -872,6 +899,7 @@ export class Voice<I, O> {
     this.soonest = this.named?.soonest ?? 0;
     this.built = patch.form === 'keys' && patch.keys ? builtFor(patch, slotOf, channels) : null;
     this.lerps = wrote.lerps;
+    this.lerpCalls = wrote.lerpCalls;
     this.intos = this.built
       ? intosOf(
           this.built,

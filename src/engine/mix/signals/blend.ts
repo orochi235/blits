@@ -22,8 +22,8 @@ export interface Blend<I, O> {
   readonly moved: ((remember?: boolean) => boolean) | undefined;
   reported: number;
   revision: number;
+  selectorKeys: WeakMap<object, object>;
   selectorKeeps: WeakSet<object>;
-  inheritedKeeps?: (owner: object) => boolean;
   hasKeeps: boolean;
   restoring: boolean;
   followersMoving: number;
@@ -77,6 +77,7 @@ export function blendOf<I, O>(
     moved: watchBalls(by),
     reported: reading.inputs,
     revision: 0,
+    selectorKeys: new WeakMap(),
     selectorKeeps: new WeakSet(),
     hasKeeps: false,
     restoring: false,
@@ -120,7 +121,8 @@ export function ownBlend<I, O>(
   if (of === undefined) {
     of = blendOf(live.id, live.by, live.stops, live.role);
     of.hasKeeps = live.hasKeeps;
-    if (live.hasKeeps) of.inheritedKeeps = (owner) => selectorOwner(live, owner);
+    of.selectorKeys = live.selectorKeys;
+    of.selectorKeeps = live.selectorKeeps;
     if (current !== undefined) {
       of.reported = live.reported;
       of.revision = live.revision + (live.moved?.(false) === true ? 1 : 0);
@@ -292,14 +294,38 @@ export function blended<I, O>(
   const outerMoving = of.readMoving;
   const previousMoving = cell?.moving ?? 0;
   of.readMoving = previousMoving;
-  let moving: number;
+  let moving = previousMoving;
   try {
-    k = of.by(subject, new SelectorSetting(timestamp, dt, from));
-  } finally {
-    moving = of.readMoving;
-    of.readMoving = outerMoving;
-    const added = reading.kept - kept;
-    if (added !== 0 || of.hasKeeps) keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    try {
+      k = of.by(subject, new SelectorSetting(timestamp, dt, from, from.selectorKeep));
+    } finally {
+      moving = of.readMoving;
+      of.readMoving = outerMoving;
+      of.followersMoving += moving - previousMoving;
+      const added = reading.kept - kept;
+      if (added !== 0 || of.hasKeeps)
+        keeps = this.shareKept(of, voice, subject, held, added, keeps);
+    }
+  } catch (error) {
+    // A failed selector leaves its kept state, but certifies no sample.
+    if (cell === undefined) {
+      of.reads.set(subject, {
+        frame: Number.NaN,
+        heard: Number.NaN,
+        value: Number.NaN,
+        timestamp: Number.NaN,
+        confirmed: Number.NaN,
+        provisional: false,
+        moving,
+        gap: Number.NaN,
+        capping: false,
+        keeps,
+      });
+    } else {
+      cell.moving = moving;
+      cell.keeps = keeps;
+    }
+    throw error;
   }
   if (slot < 0) {
     of.frame = frame;
@@ -311,7 +337,6 @@ export function blended<I, O>(
     of.inputs[slot] = heard;
     of.values[slot] = k;
   }
-  of.followersMoving += moving - previousMoving;
   if (cell === undefined)
     of.reads.set(subject, {
       frame,
@@ -368,7 +393,11 @@ export function blendedAhead<I, O>(
     const aside = keepAside(new Map([...keeps].map(([owner, { state }]) => [owner, state])));
     keep = (owner, init) => (keeps.has(owner) ? aside(owner, init) : setting.keep(owner, init));
   }
-  return shareOf(of.by(subject, new SelectorSetting(timestamp, dt, setting, keep)), i, of.stops);
+  return shareOf(
+    of.by(subject, new SelectorSetting(timestamp, dt, setting, scopedKeep(of, keep))),
+    i,
+    of.stops,
+  );
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
@@ -384,8 +413,17 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
     : UNREAD;
 }
 
-function selectorOwner<I, O>(of: Blend<I, O>, owner: object): boolean {
-  return of.selectorKeeps.has(owner) || of.inheritedKeeps?.(owner) === true;
+/** Give selector entries private keys while preserving their place in each member's record. */
+export function scopedKeep<I, O>(of: Blend<I, O>, keep: Setting['keep']): Setting['keep'] {
+  return (owner, init) => {
+    let key = of.selectorKeys.get(owner);
+    if (key === undefined) {
+      key = {};
+      of.selectorKeys.set(owner, key);
+      of.selectorKeeps.add(key);
+    }
+    return keep(key, init);
+  };
 }
 
 function copySelectorKeeps(keeps: SelectorKeeps): SelectorKeeps {
@@ -423,11 +461,8 @@ export function shareKept<I, O>(
 ): SelectorKeeps | undefined {
   const restored = keeps === undefined;
   if ((restored || added > 0) && held.kept !== null) {
-    const fresh = held.kept.size - added;
-    let i = 0;
     for (const [owner, state] of held.kept) {
-      if (i++ >= fresh) of.selectorKeeps.add(owner);
-      if (!selectorOwner(of, owner)) continue;
+      if (!of.selectorKeeps.has(owner)) continue;
       keeps ??= new Map();
       keeps.set(owner, { state, span: held.keepSpans?.get(owner) ?? 0 });
     }

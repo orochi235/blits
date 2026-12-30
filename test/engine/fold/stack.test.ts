@@ -419,3 +419,26 @@ it('allows last only where its field can be absent', () => {
   const optional = kit<{ title?: string }>({ title: last<string>() });
   expect(fold(optional, [{ title: 'ready' }], [0])).toEqual({});
 });
+
+it.each([true, false])('writes and omits inherited output fields, lanes %s', (lanes) => {
+  class Output {
+    get x(): number {
+      return 7;
+    }
+    get label(): string | undefined {
+      return 'idle';
+    }
+  }
+  const m = mix<string, { x: number; label?: string }>({ x: sum(), label: last() }, { lanes });
+  const out = new Output();
+  m.sync(0);
+  expect({ ...m.probe('a', out) }).toEqual({ x: 0 });
+  expect(out.label).toBeUndefined();
+  const h = m.cue({ patch: keys(100, [{ at: 0, delta: { x: 2, label: 'live' } }]) });
+  m.sync(10);
+  expect({ ...m.probe('a', out) }).toEqual({ x: 2, label: 'live' });
+  h.fade({ over: 0 });
+  m.sync(20);
+  expect({ ...m.probe('a', out) }).toEqual({ x: 0 });
+  expect(out.label).toBeUndefined();
+});

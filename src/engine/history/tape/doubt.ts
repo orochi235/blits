@@ -1,6 +1,7 @@
 import type { Doubt } from '../../../types.js';
 import { catchUpOf, framesCover } from '../../fold/catch-up.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { eachBall } from '../../mix/signals/around.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
@@ -116,6 +117,17 @@ export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean 
   return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
 }
 
+/** Whether a weight depends on an external value that a projection cannot predict. */
+function readsLiveInput(weight: unknown): boolean {
+  if (typeof weight !== 'function') return false;
+  if ('input' in weight && weight.input) return true;
+  let spatial = false;
+  eachBall(weight, () => {
+    spatial = true;
+  });
+  return spatial;
+}
+
 function doubtOf<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -126,10 +138,10 @@ function doubtOf<I, O>(
   if (held.unknown) return 'held';
   // A weight read back from a recording is what the mix used then, so its signal's state is moot.
   const replayed = held.replay !== undefined && sampledIndex(held.replay, mix.sampled) >= 0;
-  if (typeof weight === 'function' && weight.input && !replayed) return 'held';
+  if (!replayed && readsLiveInput(weight)) return 'held';
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     const signal = owner.spec.weight;
-    if (typeof signal !== 'function' || !signal.input) continue;
+    if (!readsLiveInput(signal)) continue;
     const replay = owner.subjects.get(subject)?.replay;
     if (replay === undefined || sampledIndex(replay, mix.sampled) < 0) return 'held';
   }
