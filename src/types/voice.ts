@@ -120,7 +120,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   subjects?: readonly I[];
 
   /**
-   * When the voice starts, in ms on the host's clock. That is the clock it passes {@link Mix.sync | `sync`}: a rAF
+   * When the voice starts. With an owner, this is in ms on the owner's clock, and defaults
+   * to where that clock is now. Otherwise this is in ms on the host's clock. That is the clock it passes {@link Mix.sync | `sync`}: a rAF
    * timestamp and `performance.now()` share an origin, `Date.now()` does not. Default: the time the mix last
    * synced to, and 0 for a voice cued before the first sync, which that sync finds already as far
    * in as its timestamp. Where the host read {@link Mix.inert | `inert`} as true since the last sync, its frame loop
