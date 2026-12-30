@@ -54,10 +54,9 @@ export function previewPicks<P extends Pick>(clock: Transport, show: (pick: P) =
       if (current !== undefined) drop(current);
       const now = Number.isNaN(clock.now) ? Number.NEGATIVE_INFINITY : clock.now;
       for (const k of kept) k.until = Math.min(k.until, now);
-      // A seek to a time lands on the last pick made at it, so one replaced at the time it was made,
-      // as every pick is while the clock is paused, never shows again.
-      const passed = kept.filter((k) => k.from >= k.until);
-      kept = kept.filter((k) => k.from < k.until);
+      // A frame seek can still reach earlier picks made at this same mix time.
+      const passed = kept.filter((k) => k.from > k.until);
+      kept = kept.filter((k) => k.from <= k.until);
       kept.push({ pick, from: now, until: Number.POSITIVE_INFINITY });
       take(pick);
       for (const k of passed) release(k.pick);
