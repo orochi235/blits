@@ -550,6 +550,8 @@ export class Motions<I> {
     copy.space = this.space;
     copy.coverage = this.coverage;
     if (!withRuns) return copy;
+    copy.home = this.home;
+    copy.owner = this.owner;
     copy.lent = this.lent === null ? null : new Masked(this.lent);
     copy.ownerId = this.ownerId;
     copy.released = this.released.map((run) => ({ ...run }));

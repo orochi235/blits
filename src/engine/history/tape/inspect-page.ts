@@ -1,9 +1,11 @@
+import type { MotionOwner } from '../../../values/motion/laws/stretch.js';
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { clone } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
+import { motionOwner } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { captureTouches } from '../host-touches.js';
 import {
@@ -91,7 +93,17 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
   // Callbacks that restore page data and sample the pose may read the live mixes.
   for (const m of members) m.readDepth++;
   try {
-    for (const m of members) originals.set(m, historySource(m, past, motions));
+    const claims = new Map<MotionOwner, MotionOwner>();
+    for (const m of members) {
+      const source = historySource(m, past, motions);
+      originals.set(m, source);
+      if (m.owner !== null) {
+        source.owner = motionOwner(new WeakRef(source));
+        claims.set(m.owner, source.owner);
+      }
+    }
+    for (const motion of motions.values())
+      if (motion.owner !== null) motion.owner = claims.get(motion.owner) ?? motion.owner;
     past.members = live.members.map((m) => originals.get(m) as Member);
     past.dropped = live.dropped.map((d) => ({ ...d, mix: originals.get(d.mix) as Member }));
     restore(past, { t: loaded.t, records: clone(loaded.records) });

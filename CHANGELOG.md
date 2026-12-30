@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Debugger page inspection keeps the resident motion run when an archived voice used the same patch.
+
 - Numbered projections retain the scoped host fields and assessment that stood when the projection was made.
 
 - Dropping a subject preserves its projected pose on other mixes whose weights read its position.
