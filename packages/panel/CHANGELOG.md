@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep unfinished subscription snapshots silent when a label callback disposes the agent.
+
 - Plot numeric pose values nested in maps with string keys.
 
 - Preserve signed zero in values sent across the panel wire.

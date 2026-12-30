@@ -4,7 +4,8 @@ import type { Event } from './protocol.js';
 interface Subscriber {
   readonly fn: (event: Event) => void;
   live: boolean;
-  /** Whether nothing newer than the state it opens with has reached it, or been asked for. */
+  ready: boolean;
+  /** Whether nothing newer than the state it opens with has reached it, or been delivered. */
   opening: boolean;
   heard: boolean;
   /** Lets it go for what it threw from that state. */
@@ -23,7 +24,7 @@ const refuseOpening = (error: unknown, sub: Subscriber) =>
   sub.opening ? sub.refuse(error) : throwLater(error);
 
 const tell = (sub: Subscriber, { event, failed }: Pending) => {
-  if (!sub.live) return;
+  if (!sub.live || !sub.ready) return;
   sub.heard = true;
   if (failed === undefined) sub.opening = false;
   sub.fn(structuredClone(event));
@@ -116,6 +117,7 @@ export class Delivery {
     const sub: Subscriber = {
       fn,
       live: true,
+      ready: false,
       opening: true,
       heard: false,
       refuse: (error) => {
@@ -141,7 +143,10 @@ export class Delivery {
           this.remove(sub);
           throw error;
         }
-        if (!this.ended) this.pending.splice(waiting, 0, ...state);
+        if (!this.ended) {
+          sub.ready = true;
+          this.pending.splice(waiting, 0, ...state);
+        }
       })();
       if (refused !== null) throw (refused as { error: unknown }).error;
     } catch (error) {

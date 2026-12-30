@@ -4,6 +4,7 @@ import { kit, mix, patch, sum } from '@msb235/blits';
 import { afterEach, describe, expect, it } from 'vitest';
 import { messages, thrownLater } from '../../../test/later.js';
 import { agent } from '../src/agent.js';
+import { Delivery } from '../src/delivery.js';
 import type { Event } from '../src/protocol.js';
 
 const K = kit<{ x: number }>({ x: sum() });
@@ -219,4 +220,27 @@ describe("the agent's events", () => {
     el.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true }));
     expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
   });
+});
+
+it('skips an unfinished snapshot when disposal drains the queue', () => {
+  const delivery = new Delivery();
+  const events: Event[] = [];
+  delivery.subscribe(
+    (e) => events.push(e),
+    () => {},
+  );
+  const opening: Event[] = [];
+  expect(() =>
+    delivery.subscribe(
+      (e) => opening.push(e),
+      () => {
+        delivery.drop();
+        delivery.emit({ kind: 'arming', on: false });
+        delivery.end();
+        throw new Error('snapshot');
+      },
+    ),
+  ).toThrow('snapshot');
+  expect(kinds(events)).toEqual(['arming']);
+  expect(opening).toEqual([]);
 });
