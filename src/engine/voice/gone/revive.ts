@@ -13,7 +13,14 @@ import {
   page,
   pageOut,
 } from '../../history/paging.js';
-import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
+import {
+  type Cut,
+  cuedEarly,
+  doneEarly,
+  noteCue,
+  noteDone,
+  within,
+} from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { SentPages } from '../../history/sent-pages.js';
 import { handle } from '../../mix/hosts.js';
@@ -153,15 +160,15 @@ interface PackedVoice {
 export class Outs {
   private readonly out = new Map<
     number,
-    { doneAt: number; doneSeq: number; handle: WeakRef<object> }
+    { doneAt: number; doneSeq: number; early: boolean; handle: WeakRef<object> }
   >();
   private readonly gone = new FinalizationRegistry<number>((id) => {
     if (this.out.get(id)?.handle.deref() === undefined) this.out.delete(id);
   });
 
   /** Notes a paged voice's handle, and the latest mix time a seek finds that voice playing. */
-  add(id: number, doneAt: number, doneSeq: number, h: object): void {
-    this.out.set(id, { doneAt, doneSeq, handle: new WeakRef(h) });
+  add(id: number, doneAt: number, doneSeq: number, early: boolean, h: object): void {
+    this.out.set(id, { doneAt, doneSeq, early, handle: new WeakRef(h) });
     // A handle paged again after a seek revived it is registered once, not once a paging.
     this.gone.unregister(h);
     this.gone.register(h, id, h);
@@ -177,9 +184,9 @@ export class Outs {
   }
 
   /** The id of a voice that left after `t` and that `has` lacks; undefined for none. */
-  missing(t: number, seq: number | undefined, has: (id: number) => boolean): number | undefined {
+  missing(t: number, cut: Cut | undefined, has: (id: number) => boolean): number | undefined {
     for (const [id, e] of this.out)
-      if ((e.doneAt > t || (e.doneAt === t && seq !== undefined && e.doneSeq > seq)) && !has(id))
+      if ((cut === undefined ? e.doneAt > t : !within(cut, e.doneSeq, e.early)) && !has(id))
         return id;
     return undefined;
   }
@@ -277,7 +284,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     played: voice.settled.played === true,
     takes: takesOf(voice),
   });
-  (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
+  (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, doneEarly(voice), h);
   return true;
 }
 

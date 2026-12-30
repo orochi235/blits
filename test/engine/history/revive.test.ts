@@ -600,3 +600,23 @@ it('orders a new owner seek after a same-time clock write from a restored store'
     savedOrder,
   );
 });
+
+it('requires a missing voice in the frame it left after being read', async () => {
+  const store = memoryStore();
+  const spec = { patch: voice(1000) };
+  const m = archive(store, () => spec) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ ...spec, as: as('late departure') });
+  m.sync(40);
+  expect(m.probe('a').x).toBe(1);
+  const frame = m.transport.seq;
+  h.fade({ over: 0 });
+  m.sync(250);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  for (const [key, row] of store.held) if (row.stream === 'voice') store.held.delete(key);
+  await m.prepare(40);
+  expect(() => m.project(40)).toThrow(/voice/);
+  expect(() => m.project({ frame })).toThrow(/voice/);
+  m.seek(40);
+  expect(m.probe('a').x).toBe(0);
+});

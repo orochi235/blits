@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A history projection reports a missing paged voice if it was still playing when the requested frame was read.
+
 - Loading an older voice preserves the motion runs still held by a newer retired voice.
 
 - Paged voices preserve cue-time stagger answers for named subjects.
