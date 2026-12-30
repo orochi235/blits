@@ -37,7 +37,12 @@ import DebugPanel from '../components/DebugPanel.astro';
     overflow: hidden;
   }
   .playground-fallback {
-    margin: 1rem;
+    margin: 0;
+    padding: 1rem;
+    box-sizing: border-box;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow: auto;
     font: 1rem system-ui, sans-serif;
   }
 </style>

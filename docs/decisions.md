@@ -1663,3 +1663,8 @@ would blend the tint twice and could take over each other's pulse tags.
 
 A watcher attached during or after closing shows paused until it sees a close event with a reason.
 A closed socket exposes no close code, so its initial color cannot establish that it failed.
+
+## Playground startup messages have their own scroll area
+
+The loading and no-script messages use a viewport-height scroll area so their instructions
+remain reachable at high zoom, while the full-window app continues to own the viewport.
