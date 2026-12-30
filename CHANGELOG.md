@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Retargeted keys keep packed replacement axes discrete while neighboring numeric axes bend.
+
 - Packed custom array folds get a fresh accumulator for each call even without a copier.
 
 - Packed vectors reject widthless array means and conditional array replacements that would drop axes.

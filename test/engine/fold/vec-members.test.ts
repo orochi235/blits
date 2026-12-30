@@ -1147,3 +1147,35 @@ it.each([false, true])('gives each custom packed fold its own accumulator (lane=
     } else expect(channel.fold?.([0, 0, 0], [3, 4, 5], 1)).toEqual([3, 4, 5]);
   }
 });
+
+it.each([
+  [vec([vec(1, last<number>()), sum()]), 0, 1],
+  [vec([vec(2, sum()), vec(1, last<number>())]), 2, 0],
+  [vec([sum(), vec([vec(1, last<number>()), sum()])]), 1, 0],
+] as const)('retargets packed replacement axes without bending them', (channel, discrete, straight) => {
+  const subject = { id: 0 };
+  type Pose = { v?: number[] };
+  const m = mix<Part, Pose>(kit({ v: channel as unknown as Channel<number[]> }));
+  const stop = (n: number) => {
+    const v = new Array<number>(discrete === 0 ? 2 : 3).fill(0);
+    v[discrete] = v[straight] = n;
+    return v;
+  };
+  m.cue({
+    role: 'mode',
+    patch: patch<Part, Pose>(0, () => ({ v: stop(m.now === 0 ? 0 : 1) }), { writes: ['v'] }),
+  });
+  for (const t of [0, 16]) {
+    m.sync(t);
+    m.probe(subject);
+  }
+  m.cue({
+    role: 'mode',
+    from: 'current',
+    patch: keys<Part, Pose>(100, [{ at: 1, delta: { v: stop(1) }, ease: 'linear' }]),
+  });
+  m.sync(32);
+  const v = m.probe(subject).v;
+  expect(v?.[discrete]).toBe(1);
+  expect(v?.[straight]).toBeGreaterThan(1);
+});

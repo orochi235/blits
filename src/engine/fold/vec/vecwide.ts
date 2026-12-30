@@ -2,11 +2,13 @@ import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
 import {
   axesOf,
+  discreteLerp,
   doubles,
   foldNumber,
   foldsAt,
   type LerpInto,
   lerpInto,
+  lerpIsDiscrete,
   lerpsInPlace,
   numericGeometry,
   reusesHeld,
@@ -189,6 +191,10 @@ export function vecWide(
     lerp: (x, y, u) => lerpTo(undefined, x, y, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
+  discreteLerp(channel.lerp, (axis) => {
+    const part = parts.find((p) => axis >= p.at && axis < p.at + p.axes);
+    return part !== undefined && lerpIsDiscrete(part.of.lerp, axis - part.at);
+  });
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list);
   // Folded on a lane through its own fold and lerp, as a `quat` is.
