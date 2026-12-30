@@ -105,7 +105,17 @@ export default demo((d) => {
   const start = frameTime();
   for (const c of clocks) c.sync(start);
   for (const l of all) l.mix.cue({ patch: sweep, subjects: [l.bar], loop: true, name: 'sweep' });
-  frames.add(capped.mix);
+  let cappedTicked = false;
+  frames.add({
+    sync(now) {
+      capped.mix.sync(now);
+      cappedTicked = true;
+    },
+    get inert() {
+      return capped.mix.inert;
+    },
+    onWake: (wake) => capped.mix.onWake(wake),
+  });
   d.stops(() => frames.close());
 
   d.on(rate, 'input', () => {
@@ -113,21 +123,21 @@ export default demo((d) => {
   });
 
   const pose = { x: 0 };
-  // What each lane drew is counted in wall time, so a seek back leaves the count alone.
-  const count = (now: number) => {
-    for (const l of all) {
-      l.mix.probe(l.bar, pose);
-      if (pose.x !== l.shown) {
-        l.shown = pose.x;
-        l.changes.push(now);
-      }
-      while ((l.changes[0] ?? now) <= now - WINDOW) l.changes.shift();
-    }
+  const draw = (lane: Lane, now?: number) => {
+    lane.mix.probe(lane.bar, pose);
+    if (now !== undefined && pose.x !== lane.shown) lane.changes.push(now);
+    lane.shown = pose.x;
+    lane.bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
   };
+  let playback: number | undefined;
   const paint = () => {
-    for (const l of all) {
-      l.mix.probe(l.bar, pose);
-      l.bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
+    const now = playback;
+    playback = undefined;
+    for (const lane of all) {
+      if (now === undefined || lane !== capped || cappedTicked || (capped.mix.gain === 0 && lane.shown !== 0))
+        draw(lane, now);
+      if (now !== undefined)
+        while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
     }
     // The panel seeks one clock at a time, so their rates can differ.
     const rates = [...new Set(clocks.map((c) => c.rate))];
@@ -146,8 +156,9 @@ export default demo((d) => {
       show.sync(now);
       const tick = queued;
       queued = null;
+      cappedTicked = false;
       tick?.(now);
-      count(now);
+      playback = now;
     },
     paint,
     { sleep, settle: all.map((l) => l.mix) },

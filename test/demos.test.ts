@@ -171,6 +171,8 @@ const keepReasons: Record<string, string[]> = {
   ],
   "the capped lane's next frame, taken by the sync it was asked in": [
     'live/guides/frame-loop-grid.ts: queued',
+    'live/guides/frame-loop-grid.ts: cappedTicked',
+    'live/guides/frame-loop-grid.ts: playback',
   ],
 };
 const listed = (reasons: Record<string, string[]>) => Object.values(reasons).flat().sort();
