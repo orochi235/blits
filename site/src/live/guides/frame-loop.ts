@@ -88,11 +88,17 @@ export default demo((d) => {
   const running = () => resting || playing();
   const idle = () => m.inert;
 
+  let syncing = false;
   frames.add({
     sync(t) {
-      ended = rest?.at(t) === true;
-      m.sync(t);
-      catchingUp = false;
+      syncing = true;
+      try {
+        ended = rest?.at(t) === true;
+        m.sync(t);
+        catchingUp = false;
+      } finally {
+        syncing = false;
+      }
     },
     get inert() {
       return idle();
@@ -138,6 +144,7 @@ export default demo((d) => {
     } else rest = undefined;
   });
   const unwake = m.onWake(() => {
+    if (syncing) return;
     if (!playing()) return paint();
     state = 'awake';
     show();
