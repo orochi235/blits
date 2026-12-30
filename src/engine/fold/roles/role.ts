@@ -5,7 +5,7 @@ import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
 import { owned } from '../blank.js';
 import { isMean, meansOwned, type StagedDelta } from '../mean.js';
-import { markAxial, resolve, together } from '../vec/axes.js';
+import { markAxial, resolve, roleWeight, together } from '../vec/axes.js';
 import { checkWidth, memberValue } from '../vec/member-value.js';
 import { isWide } from '../vec/members.js';
 
@@ -141,12 +141,12 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
   let sum = 0;
   for (let m = 0; m < k.m; m++) if (k.mGroups[m] === group) sum += k.mWeights[m] as number;
   if (sum <= 0) return 0;
-  const axial = markAxial(k, group);
+  const axial = markAxial(k, group, this.names as string[]);
   const taken = k.taken;
   for (let m = 0; m < k.m; m++) {
     if (k.mGroups[m] !== group) continue;
-    const weight = k.mWeights[m] as number;
-    if (weight <= 0) continue;
+    const voiceWeight = k.mWeights[m] as number;
+    if (voiceWeight <= 0) continue;
     const delta = k.mDeltas[m] as Record<string, unknown>;
     const slots = (k.mVoices[m] as Voice<I, O>).slots;
     for (let i = 0; i < slots.length; i++) {
@@ -154,6 +154,8 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
       const key = this.names[slot] as string;
       const value = delta[key];
       if (value === undefined) continue;
+      const weight = roleWeight(k.mVoices[m]?.axes?.[slot], voiceWeight);
+      if (!(weight > 0)) continue;
       const channel = this.channels[slot] as Channel<unknown>;
       const width = this.roleStoredWidths[slot];
       if (width !== undefined) checkWidth(value as ArrayLike<number>, width);

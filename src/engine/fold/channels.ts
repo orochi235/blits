@@ -118,6 +118,7 @@ const kindFields = {
   copy: 'ignore',
   bounds: 'value',
   rest: 'value',
+  width: 'value',
   equals: 'identity',
   clamp: 'identity',
   merge: 'identity',
@@ -290,7 +291,7 @@ const widthKey = Symbol.for('blits.channel-width@1');
 type WithWidth = { [widthKey]?: number };
 
 function storedWidth(channel: Channel<unknown> & WithWidth): number | undefined {
-  return channel[widthKey] ?? widths.get(channel);
+  return channel.width ?? channel[widthKey] ?? widths.get(channel);
 }
 
 /** Validates a channel's declared array length where it is constructed. */
@@ -632,6 +633,7 @@ export function namesOf<O>(channels: Kit<O>): string[] {
       );
     const channel = (channels as Record<string, Channel<unknown> | undefined>)[name];
     refuseBareOrderedRule(channel);
+    if (channel?.width !== undefined) checkArrayWidth('channel', channel.width);
     // A rule from an older loaded copy refuses through its scale accessor.
     void channel?.scale;
   }

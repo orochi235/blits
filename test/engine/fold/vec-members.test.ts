@@ -17,6 +17,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
 import { overlay } from '../../../src/values/color/stack-rules.js';
+import { affine, matrix } from '../../../src/values/geometry/affine.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
 import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
@@ -885,3 +886,229 @@ it('shares a motion between vecs built apart over stacks of one width and way, a
     expect(onto(packed(hue, 2), packed(hue, 3))).toThrow();
   }
 });
+
+it('packs a rest-less custom array at its declared width', () => {
+  const pair = {
+    width: 2,
+    merge: (a: number[], b: number[]) => a.slice(0, 1).concat(b.slice(1)),
+    lerp: (a: number[], b: number[], u: number) => (u < 0.5 ? a : b),
+  };
+  const packed = vec([pair, sum()]);
+  expect(packed.merge([1, 2, 3], [4, 5, 6])).toEqual([1, 5, 9]);
+});
+
+it.each([
+  [0.08, 1, false],
+  [1, 0.08, false],
+  [1, 0.08, true],
+])(
+  'keeps every axis moving until a packed spring can land (%s, %s, affine=%s)',
+  (distance, rotation, transform) => {
+    const channel = (transform
+      ? vec([sum(), affine()])
+      : vec([sum(), quat()])) as unknown as Channel<number[]>;
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const value = (x: number, rotate: number) => [
+      x,
+      ...(transform ? matrix({ rotate }) : about(0, rotate)),
+    ];
+    const from = value(distance, rotation);
+    const to = value(0, 0);
+    const s = spring<Part, Wide, number[]>('v', { from, to, settle: 0.1 });
+    const p = { id: 0 };
+    m.cue({ patch: s, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    close(s.read(p, 0)?.value as number[], from);
+    close(s.read(p, 2000)?.value as number[], to);
+  },
+);
+
+it.each([false, true])('settles affine drift in solve coordinates (packed=%s)', (packed) => {
+  const channel = (packed ? vec([affine(), quat()]) : affine()) as unknown as Channel<number[]>;
+  for (const settleBy of [undefined, 'length'] as const) {
+    for (const [scale, speed] of [
+      [0.25, 0.2],
+      [4, 0.05],
+    ] as const) {
+      const m = mix<Part, Wide>(kit({ v: channel }));
+      const position = (rotate: number) => [
+        ...matrix({ scale, rotate }),
+        ...(packed ? about(0, 0) : []),
+      ];
+      const rate = scale * speed;
+      const s = spring<Part, Wide, number[]>('v', {
+        from: position(0),
+        to: position(0),
+        velocity: [0, rate, -rate, 0, 0, 0, ...(packed ? [0, 0, 0, 0] : [])],
+        stiffness: 0,
+        damping: 0,
+        settle: 0.1,
+        settleBy,
+      });
+      const p = { id: 0 };
+      m.cue({ patch: s, subjects: [p] });
+      m.sync(0);
+      m.probe(p);
+      close(s.read(p, 1000)?.value as number[], position(speed > 0.1 ? speed : 0));
+    }
+  }
+});
+
+it.each([
+  [0, 'length'],
+  [10, 'length'],
+  [0, undefined],
+  [10, undefined],
+] as const)(
+  'estimates joint packed spring landing (damping=%s, settleBy=%s)',
+  (damping, settleBy) => {
+    const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const p = { id: 0 };
+    const h = m.cue({
+      subjects: [p],
+      patch: spring<Part, Wide, number[]>('v', {
+        from: [0.08, ...about(0, settleBy === 'length' ? 0.08 : 0)],
+        velocity: settleBy === 'length' ? undefined : [0, 0.4, 0, 0, 0],
+        to: [0, ...about(0, 0)],
+        stiffness: 100,
+        mass: 1,
+        damping,
+        settle: 0.1,
+        settleBy,
+      }),
+    });
+    m.sync(0);
+    m.probe(p);
+    expect(h.landed).toBe(false);
+    if (damping === 0) expect(h.landsIn).toBe(Infinity);
+    else {
+      if (settleBy === 'length') expect(h.landsIn).toBeGreaterThan(0);
+      else expect(Number.isFinite(h.landsIn)).toBe(true);
+      m.sync(2000);
+      m.probe(p);
+      expect(h.landed).toBe(true);
+    }
+  },
+);
+
+it('keeps a packed role accumulator separate from a borrowed lerp result', () => {
+  const buffer = [0, 0];
+  const pair: Channel<number[]> = {
+    rest: [0, 0],
+    merge: (a, b) => a.map((x, i) => x + (b[i] as number)),
+    scale: (a, w) => a.map((x) => x * w),
+    lerp(a, b, u) {
+      buffer.fill(0);
+      for (let i = 0; i < 2; i++) buffer[i] = (a[i] as number) * (1 - u) + (b[i] as number) * u;
+      return buffer;
+    },
+  };
+  const channel = vec([angle(), pair]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+  for (const x of [3, 6, 9])
+    m.cue({
+      patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [0, x, x + 3] } }]),
+      role: 'alternatives',
+    });
+  m.sync(0);
+  close(m.probe({ id: 0 }).v, [0, 6, 9]);
+  const out = new Float64Array(3);
+  role(channel)([0, 0, 0, 3, 6, 9, 6, 9, 12], new Float64Array(9).fill(1), 3, out, 0);
+  close(Array.from(out), [0, 6, 9]);
+});
+
+it('keeps a packed ink sample when its easing reads another tween', () => {
+  const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
+  const paint = ink();
+  const stop = (color: number, x: number) => [...(paint.scale?.(oklab(color), 1) ?? []), x];
+  const p = { id: 0 };
+  const play = (from: number[], to: number[], ease: (u: number) => number) => {
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+    const motion = tween<Part, Wide, number[]>('v', { from, to, ms: 100, ease });
+    m.cue({ patch: motion, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    return motion;
+  };
+  const inner = play(stop(0x00ff00, 4), stop(0x0000ff, 8), (u) => u * u);
+  const from = stop(0xff0000, 0);
+  const to = stop(0xffff00, 2);
+  const expected = play(from, to, (u) => u).read(p, 50);
+  const outer = play(from, to, (u) => {
+    inner.read(p, 25);
+    return u;
+  });
+  const sample = outer.read(p, 50);
+  close(sample?.value as number[], expected?.value as number[]);
+  close(sample?.velocity as number[], expected?.velocity as number[]);
+});
+
+it.each([false, true])(
+  'uses a custom vector lerp only for uniform role weights (uneven=%s)',
+  (uneven) => {
+    const channel = vec([sum(), sum()]);
+    channel.lerp = (a, b, u) => (u < 1 ? a : b);
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false, history: { ms: 500, tape } });
+    for (const [x, axes] of [
+      [2, undefined],
+      [10, uneven ? [1, 0.5] : [1, 1]],
+      [100, [0, 0]],
+    ] as const)
+      m.cue({
+        patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [x, x] } }]),
+        role: 'alternatives',
+        weight: 0.5,
+        axes: axes === undefined ? undefined : { v: axes },
+      });
+    const p = { id: 0 };
+    const expected = uneven ? [6, 3.5] : [2, 2];
+    m.sync(0);
+    close(m.probe(p).v, expected);
+    m.sync(125);
+    close(m.probe(p).v, [0, 0]);
+    m.seek(0);
+    close(m.probe(p).v, expected);
+    const out = new Float64Array(2);
+    role(channel)([2, 10, 100, 2, 10, 100], [0.5, 0.5, 0, 0.5, uneven ? 0.25 : 0.5, 0], 3, out, 0);
+    close(Array.from(out), expected);
+  },
+);
+
+it('uses a nested vector lerp even beside a heading', () => {
+  const inner = vec([angle(), sum()]);
+  inner.lerp = (a, b, u) => (u < 1 ? a : b);
+  const channel = vec([inner, sum()]);
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+  for (const x of [2, 10])
+    m.cue({
+      patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [0, x, 0] } }]),
+      role: 'alternatives',
+      weight: 0.5,
+    });
+  m.sync(0);
+  close(m.probe({ id: 0 }).v, [0, 2, 0]);
+  const out = new Float64Array(3);
+  role(channel)([0, 0, 2, 10, 0, 0], new Float64Array(6).fill(0.5), 2, out, 0);
+  close(Array.from(out), [0, 2, 0]);
+});
+
+it.each([undefined, 'alternatives'])(
+  'uses the whole custom fold at equal axis weights (%s)',
+  (group) => {
+    const channel = vec([angle(), sum()]);
+    channel.fold = (_into, [heading, x], w) => [heading * w, x * 10 * w];
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+    m.cue({
+      patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [0, 2] } }]),
+      role: group,
+      axes: { v: [0.5, 0.5] },
+    });
+    m.sync(0);
+    close(m.probe({ id: 0 }).v, [0, 10]);
+    const flat = new Float64Array(2);
+    role(channel)([0, 2], [0.5, 0.5], 1, flat, 0);
+    close(Array.from(flat), [0, 10]);
+  },
+);

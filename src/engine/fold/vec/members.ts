@@ -4,6 +4,23 @@ import { shortWay } from '../../../values/geometry/turns.js';
 import { axesOf, hasStoredWidth, numericGeometry, rememberKind } from '../channels.js';
 import { type RoleTravel, roleTravelOf } from '../roles/first.js';
 
+const vecArithmetic = shared<object, Pick<Channel<unknown>, 'lerp' | 'fold' | 'merge' | 'scale'>>(
+  'vec-arithmetic@1',
+);
+
+export function customVecLerp(channel: Channel<unknown>): boolean {
+  const stock = vecArithmetic.get(channel);
+  return stock !== undefined && channel.lerp !== stock.lerp;
+}
+
+export function customVecFold(channel: Channel<unknown>): boolean {
+  const stock = vecArithmetic.get(channel);
+  return (
+    stock !== undefined &&
+    (channel.fold !== stock.fold || channel.merge !== stock.merge || channel.scale !== stock.scale)
+  );
+}
+
 const memberLists = shared<object, readonly Member[]>('vec-members@1');
 
 /**
@@ -87,6 +104,8 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
     at += axes;
   }
   memberLists.set(channel, ms);
+  const { lerp, fold, merge, scale } = channel;
+  vecArithmetic.set(channel, { lerp, fold, merge, scale });
   rememberKind(channel, list);
 }
 

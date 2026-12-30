@@ -76,7 +76,7 @@ import { foldRoles } from '../fold/roles/roles.js';
 import type { StepBatches } from '../fold/step-batches.js';
 import type { SendLog } from '../fold/step-sends.js';
 import { turnOf } from '../fold/vec/axes.js';
-import { hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
+import { customVecLerp, hasLastMembers, isWide, membersOf } from '../fold/vec/members.js';
 import {
   base,
   capped,
@@ -718,7 +718,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.coverages = this.channels.map(coverageOf);
     this.turns = this.channels.map((c) => turnOf(c));
     this.roleByMember = this.channels.map(
-      (c, slot) => (this.turns[slot] as number) > 0 || hasLastMembers(c),
+      (c, slot) => !customVecLerp(c) && ((this.turns[slot] as number) > 0 || hasLastMembers(c)),
     );
     this.names.forEach((k, i) => {
       this.slotOf.set(k, i);

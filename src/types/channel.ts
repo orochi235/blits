@@ -24,6 +24,8 @@ export interface Channel<V> {
    * contributions combine with the first.
    */
   rest?: V;
+  /** Stored array length. Declare this when packing a custom array channel without a rest. */
+  width?: number;
   /** Whether a folded value equals its rest. Defaults to the built-in rest comparison. */
   equals?(value: V, rest: V): boolean;
   /**

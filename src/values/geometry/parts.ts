@@ -1,8 +1,8 @@
 import { Loans } from '../../nest.js';
 import type { Curve } from '../motion/easing/easing.js';
 import { backward, progress, slope } from '../motion/easing/tweened.js';
-import { COAST, closed, DRIFT, EASED } from '../motion/laws/closed.js';
-import type { SettleMeasure } from '../motion/laws/spaces.js';
+import { COAST, closed, DRIFT, EASED, velocityFor } from '../motion/laws/closed.js';
+import type { ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 import { shortWay } from './turns.js';
 
 type Out = { [i: number]: number };
@@ -166,6 +166,44 @@ const scratch = new Loans<Scratch>(() => ({
   rate: new Float64Array(6),
 }));
 
+/** Places release and motion velocity in the same affine coordinates. */
+function placeParts(
+  start: Float64Array,
+  velocity: Float64Array,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+): void {
+  let flatAngle: number | undefined;
+  if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
+    flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
+  parts(start, x0, x, flatAngle);
+  partsRate(velocity, x0, x, v0, v, start);
+}
+
+export function releaseRatesParts(value: number[], velocity: number[]): Float64Array {
+  const start = new Float64Array(6);
+  const rates = new Float64Array(6);
+  placeParts(start, rates, value, 0, velocity, 0);
+  return rates;
+}
+
+export const releaseParts: ReleaseVelocity = (law, value, velocity) => {
+  if (law[0] !== DRIFT) return velocity;
+  const loan = scratch.take();
+  try {
+    placeParts(loan.start, loan.velocity, value, 0, velocity, 0);
+    const kept = velocityFor(law, Array.from(loan.velocity));
+    if (kept.every((rate, i) => rate === loan.velocity[i])) return velocity;
+    loan.rate.set(kept);
+    composeRate(loan.pose, loan.start, loan.rate);
+    return Array.from(loan.pose);
+  } finally {
+    scratch.give();
+  }
+};
+
 /** Solves a stretch's parts at `t`, and their rates, into the `pose` and `rate` on loan. */
 function solveParts(
   loan: Scratch,
@@ -184,11 +222,7 @@ function solveParts(
   measure?: SettleMeasure,
 ): boolean {
   const { start, velocity, goal, pose, rate } = loan;
-  let flatAngle: number | undefined;
-  if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
-    flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
-  parts(start, x0, x, flatAngle);
-  partsRate(velocity, x0, x, v0, v, start);
+  placeParts(start, velocity, x0, x, v0, v);
   const form = law[0];
   if (form === COAST) {
     const tau = law[2] as number;

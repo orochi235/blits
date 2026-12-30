@@ -499,7 +499,7 @@ export function closed(
     }
     if (!withinEnergy(law, lengthOf(ys, 0, n), lengthOf(dys, 0, n))) return false;
   }
-  if (measure !== undefined) {
+  if (measure !== undefined && !measure.snapOnly) {
     measure.distance = Math.hypot(measure.distance, lengthOf(ys, 0, n));
     measure.speed = Math.hypot(measure.speed, lengthOf(dys, 0, n));
   }
