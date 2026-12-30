@@ -588,3 +588,23 @@ it('takes a released voice out of the leaving monitor during a pause', () => {
   expect([...store.held.values()].some((r) => r.stream === 'voice')).toBe(true);
   expect(hasLeavings(m)).toBe(false);
 });
+
+it.each([false, true])('expires unprobed fades during a pause (store %s)', (paged) => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 20, tape, ...(paged && { store: memoryStore() }) },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+  });
+  m.sync(10);
+  m.rate = 0;
+  for (let i = 2; i <= 100; i++) {
+    m.sync(i * 10);
+    const subject = String(i);
+    h.fade({ subject, over: 100 });
+    m.drop(subject);
+    if (i === 2) expect(m.cued[0]?.left?.all()).toHaveLength(1);
+  }
+  expect(m.cued[0]?.left?.all().length ?? 0).toBeLessThan(40);
+});

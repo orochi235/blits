@@ -54,15 +54,20 @@ export class Leavings<I> {
     let holes: Set<Left<I>> | undefined;
     for (let i = head; i < this.list.length; i++) {
       const e = this.list[i] as Left<I>;
-      const met = e.held?.metSeq;
+      const met = e.held?.metSeq ?? -1;
+      const start =
+        met >= 0 && Number.isFinite(met)
+          ? met
+          : Math.min(
+              e.ramp?.seq ?? Infinity,
+              e.ramp?.asked?.ramp.seq ?? Infinity,
+              e.parted?.seq ?? Infinity,
+              e.parted?.ramp?.seq ?? Infinity,
+              e.parted?.ramp?.asked?.ramp.seq ?? Infinity,
+            );
       const prior = previous.get(e.subject) ?? first;
       previous.set(e.subject, e.seq);
-      if (
-        met === undefined ||
-        !Number.isFinite(met) ||
-        met < 0 ||
-        frames.landsBetween(Math.max(first, met, prior), e.seq + 1)
-      )
+      if (!Number.isFinite(start) || frames.landsBetween(Math.max(first, start, prior), e.seq + 1))
         continue;
       holes ??= new Set();
       holes.add(e);
