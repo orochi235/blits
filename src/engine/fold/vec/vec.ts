@@ -211,7 +211,10 @@ export function vec(
   of?: Channel<number>,
 ): Channel<number[]> {
   if (typeof n === 'number') return vecOf(n, of as Channel<number>) as Channel<number[]>;
-  for (const member of n) refuseBareOrderedRule(member);
+  for (const member of n) {
+    refuseBareOrderedRule(member);
+    if (member.width !== undefined) checkArrayWidth('channel', member.width);
+  }
   const means = n.filter((m) => isMean(m as Channel<unknown>)).length;
   if (means > 0 && means < n.length)
     throw new Error('blits: a vec with a mean member takes means on every axis');
