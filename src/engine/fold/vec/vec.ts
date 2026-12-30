@@ -1,4 +1,5 @@
 import { shared } from '../../../shared.js';
+import type { StoredWidth } from '../../../types/channel.js';
 import type { Channel, Omissible } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
@@ -18,7 +19,7 @@ import {
   vouch,
   widen,
 } from '../channels.js';
-import { isMean, markMean } from '../mean.js';
+import { isMean, markMean, type WidthlessMean } from '../mean.js';
 import { arrayMember, boundsOf, membersOf, remember } from './members.js';
 import { vecWide } from './vecwide.js';
 
@@ -161,6 +162,20 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
     : number[];
 
 /**
+ * Finds any possible array member for which a stored width is missing.
+ * @internal
+ */
+type WithoutWidth<C> = C extends Replacement<infer V> | WidthlessMean<infer V>
+  ? Extract<V, readonly number[]>
+  : C extends Channel<number[]>
+    ? 'rest' extends keyof C
+      ? never
+      : 'width' extends keyof C
+        ? never
+        : C
+    : never;
+
+/**
  * A channel of numbers laid end to end, each member of `axes` combining its own: `vec([sum(),
  * sum(), angle()])` is a position and a heading, the heading taken the short way round. A member
  * may span several axes: `vec([sum(), sum(), quat()])` is six numbers, the last four a rotation
@@ -185,27 +200,20 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  */
 export function vec<const A extends readonly (Channel<number> | Channel<number[]>)[]>(
   axes: A & {
-    readonly [K in keyof A]: A[K] extends Replacement<infer V>
-      ? V extends readonly number[]
-        ? never
-        : A[K]
-      : A[K] extends Channel<number[]>
-        ? 'rest' extends keyof A[K]
-          ? A[K]
-          : 'width' extends keyof A[K]
-            ? A[K]
-            : never
-        : A[K];
+    readonly [K in keyof A]: [WithoutWidth<A[K]>] extends [never] ? A[K] : never;
   },
-): Extract<A[number], Omissible<unknown>> extends never ? Channel<VecOf<A>> : Omissible<VecOf<A>>;
+): (Extract<A[number], Omissible<unknown>> extends never
+  ? Channel<VecOf<A>>
+  : Omissible<VecOf<A>>) &
+  StoredWidth;
 /**
  * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D
  * position whose offsets add axis by axis.
  *
  * @category channel
  */
-export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>>;
-export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>>;
+export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>> & StoredWidth;
+export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> & StoredWidth;
 export function vec(
   n: number | readonly (Channel<number> | Channel<number[]>)[],
   of?: Channel<number>,

@@ -11,12 +11,13 @@ import {
   vec,
 } from '../../../src/engine/fold/channels.js';
 import { restsAt } from '../../../src/engine/fold/fold.js';
+import { mean } from '../../../src/engine/fold/mean.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
-import { overlay } from '../../../src/values/color/stack-rules.js';
+import { difference, overlay } from '../../../src/values/color/stack-rules.js';
 import { affine, matrix } from '../../../src/values/geometry/affine.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
@@ -699,7 +700,22 @@ it('settles using the joint length of the straight and angular solve coordinates
 });
 
 it('requires a stored width for an array replacement member at the type boundary', () => {
-  const check = () => {
+  const check = (snap: boolean) => {
+    const xy = snap ? last<[number, number]>() : vec(2, sum());
+    const reversed = snap ? vec(2, sum()) : last<[number, number]>();
+    const lerp = (a: [number, number], _b: [number, number]) => a;
+    // @ts-expect-error one arm of the member does not have a stored width
+    vec([xy, sum()]);
+    // @ts-expect-error the order of the arms does not supply a width
+    vec([reversed, sum()]);
+    // @ts-expect-error a widthless array mean cannot be packed
+    vec([mean({ lerp }), sum()]);
+    // @ts-expect-error an optional width does not guarantee storage
+    vec([mean({ lerp, width: snap ? 2 : undefined }), sum()]);
+    vec([mean({ lerp, width: 2 }), sum()]);
+    // @ts-expect-error the widthless mean still needs a width when the other arm has one
+    vec([snap ? mean({ lerp, width: 2 }) : mean({ lerp }), sum()]);
+    vec([snap ? vec(2, last<number>()) : vec(2, sum()), mean()]);
     // @ts-expect-error a tuple typed as a replacement does not carry a stored width
     vec([last<[number, number]>(), sum()]);
     // @ts-expect-error an open array replacement does not carry a stored width either
@@ -1112,3 +1128,142 @@ it.each([undefined, 'alternatives'])(
     close(Array.from(flat), [0, 10]);
   },
 );
+
+it.each([false, true])('gives each custom packed fold its own accumulator (lane=%s)', (lane) => {
+  const member = vec(2, sum());
+  const seen = new WeakSet<number[]>();
+  const channel = vec([member, sum()]);
+  member.fold = (out, value) => {
+    expect(seen.has(out)).toBe(false);
+    seen.add(out);
+    out[0] += value[0];
+    out[1] += value[1];
+    return out;
+  };
+  const foldAt = foldAtOf(channel as Channel<unknown>);
+  for (let i = 0; i < 2; i++) {
+    if (lane) {
+      const out = new Float64Array(3);
+      foldAt?.(out, 0, [3, 4, 5], 1);
+      expect(Array.from(out)).toEqual([3, 4, 5]);
+    } else expect(channel.fold?.([0, 0, 0], [3, 4, 5], 1)).toEqual([3, 4, 5]);
+  }
+});
+
+it.each([
+  [vec([vec(1, last<number>()), sum()]), 0, 1],
+  [vec([vec(2, sum()), vec(1, last<number>())]), 2, 0],
+  [vec([sum(), vec([vec(1, last<number>()), sum()])]), 1, 0],
+] as const)(
+  'retargets packed replacement axes without bending them',
+  (channel, discrete, straight) => {
+    const subject = { id: 0 };
+    type Pose = { v?: number[] };
+    const m = mix<Part, Pose>(kit({ v: channel as unknown as Channel<number[]> }));
+    const stop = (n: number) => {
+      const v = new Array<number>(discrete === 0 ? 2 : 3).fill(0);
+      v[discrete] = v[straight] = n;
+      return v;
+    };
+    m.cue({
+      role: 'mode',
+      patch: patch<Part, Pose>(0, () => ({ v: stop(m.now === 0 ? 0 : 1) }), { writes: ['v'] }),
+    });
+    for (const t of [0, 16]) {
+      m.sync(t);
+      m.probe(subject);
+    }
+    m.cue({
+      role: 'mode',
+      from: 'current',
+      patch: keys<Part, Pose>(100, [{ at: 1, delta: { v: stop(1) }, ease: 'linear' }]),
+    });
+    m.sync(32);
+    const v = m.probe(subject).v;
+    expect(v?.[discrete]).toBe(1);
+    expect(v?.[straight]).toBeGreaterThan(1);
+  },
+);
+
+it('keeps an overshot affine form until all packed members settle', () => {
+  const channel = vec([sum(), affine()]) as unknown as Channel<number[]>;
+  const subject = { id: 0 };
+  const from = [0, ...matrix({ scale: 0.01 })];
+  const to = [10, ...matrix({ scale: 0.001 })];
+  const turn = Math.PI * 100;
+  const run = (retarget: boolean) => {
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const motion = spring<Part, Wide, number[]>('v', {
+      from,
+      to,
+      stiffness: 100,
+      damping: 0,
+      settle: 0.02,
+      settleBy: 'length',
+    });
+    m.cue({ patch: motion, subjects: [subject] });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(turn);
+    expect(m.probe(subject).v[1]).toBeCloseTo(-0.008, 9);
+    if (retarget) motion.to(subject, [15, ...to.slice(1)], turn);
+    m.sync(turn + 80);
+    return m.probe(subject).v.slice(1);
+  };
+  close(run(true), run(false), 9);
+});
+
+it.each([color, ink])('keeps authored packed layers at rest and at both endpoints', (make) => {
+  const member = make(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const stack = (a: number, b: number) =>
+    member.merge(member.scale(oklab(a), 1), member.scale(oklab(b), 1));
+  const start = stack(0x000000, 0xffffff);
+  const goal = stack(0xffffff, 0xffffff);
+  const subject = { id: 0 };
+  for (const lanes of [false, true]) {
+    for (const travel of [false, true]) {
+      const m = mix<Part, Wide>(kit({ v: channel }), { lanes, history: { ms: 1000, tape } });
+      const from = [...(travel ? start : goal), 0];
+      const to = [...goal, travel ? 10 : 0];
+      const motion = tween<Part, Wide, number[]>('v', { from, to, ms: 100, ease: 'linear' });
+      m.cue({ patch: motion, subjects: [subject] });
+      for (const at of [0, 50, 100, 150]) {
+        m.sync(at);
+        m.probe(subject);
+        const expected = at === 0 ? from : travel && at === 50 ? undefined : to;
+        if (expected !== undefined) expect(motion.read(subject)?.value).toEqual(expected);
+        else expect(motion.read(subject)?.value[0]).toBeGreaterThanOrEqual(0);
+      }
+      m.seek(0);
+      m.probe(subject);
+      expect(motion.read(subject)?.value).toEqual(from);
+    }
+  }
+});
+
+it('holds packed layers while a spring sibling moves and when a glide is retargeted', () => {
+  const member = color(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const white = member.scale(oklab(0xffffff), 1);
+  const stack = member.merge(white, white);
+  const subject = { id: 0 };
+  const from = [...stack, 0];
+  const motions = [
+    spring<Part, Wide, number[]>('v', { from, to: [...stack, 10], settleBy: 'length' }),
+    glide<Part, Wide, number[]>('v', { from }),
+  ];
+  for (const motion of motions) {
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    m.cue({ patch: motion, subjects: [subject] });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(30);
+    m.probe(subject);
+    expect(motion.read(subject)?.value.slice(0, stack.length)).toEqual(stack);
+    motion.push(subject, new Array<number>(from.length).fill(0), 30);
+    m.sync(60);
+    m.probe(subject);
+    expect(motion.read(subject)?.value.slice(0, stack.length)).toEqual(stack);
+  }
+});

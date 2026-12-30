@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { affine, matrix, partsOf } from '../../../src/values/geometry/affine.js';
-import { spring, tween } from '../../../src/values/motion/motion.js';
+import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -222,4 +222,43 @@ it('does not exchange endpoints with a spring sampled inside easing', () => {
   outside.sync(0);
   outside.sync(500);
   closeAll(outside.probe(s).at, matrix({ x: 5 }));
+});
+
+it('grows a flat x axis in the direction of its release velocity', () => {
+  const from = matrix({ scaleX: 0 });
+  const movement = glide<Part, Pose, number[]>('at', {
+    from,
+    velocity: [1, 0, 1, 0, 0, 0],
+  });
+  const m = mix<Part, Pose>(kit({ at: affine() }));
+  const subject = { id: 0 };
+  m.cue({ patch: movement });
+  m.sync(0);
+  m.probe(subject);
+  closeAll(movement.read(subject)?.velocity, [1, 0, 1, 0, 0, 0]);
+  m.sync(50);
+  const [a, b, c, d] = m.probe(subject).at;
+  expect(a).toBeGreaterThan(0);
+  expect(b).toBeCloseTo(0, 9);
+  expect(c).toBeCloseTo(a as number, 9);
+  expect(d).toBeCloseTo(1, 9);
+});
+
+it('borrows the target frame when only the y axis has release velocity', () => {
+  const movement = spring<Part, Pose, number[]>('at', {
+    from: matrix({ scale: 0 }),
+    to: matrix({ rotate: Math.PI / 2 }),
+    velocity: [0, 0, -1, 0, 0, 0],
+    settle: 0,
+  });
+  const m = mix<Part, Pose>(kit({ at: affine() }));
+  const subject = { id: 0 };
+  m.cue({ patch: movement });
+  m.sync(0);
+  m.probe(subject);
+  closeAll(movement.read(subject)?.velocity, [0, 0, -1, 0, 0, 0]);
+  m.sync(50);
+  const [a, b] = m.probe(subject).at;
+  expect(a).toBeCloseTo(0, 9);
+  expect(b).toBeGreaterThan(0);
 });

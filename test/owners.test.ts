@@ -131,8 +131,6 @@ const kept: Record<string, string[]> = {
     'gpu/weight.ts: reads',
   ],
   'written and read with no callback between': [
-    'values/geometry/turns.ts: held',
-    'values/geometry/turns.ts: other',
     'values/motion/laws/closed.ts: dys',
     'values/motion/laws/closed.ts: ys',
     'values/motion/motions.ts: shared',

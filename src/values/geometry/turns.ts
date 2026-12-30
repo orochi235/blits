@@ -1,5 +1,6 @@
 import { doubles } from '../../engine/fold/channels.js';
 import type { Laned, Role } from '../../engine/lanes/lane.js';
+import { Loans } from '../../nest.js';
 
 /** `d` less whole turns, so within half a turn of 0: the short way round a circle of `turn`. */
 export function shortWay(d: number, turn: number): number {
@@ -58,19 +59,20 @@ export function meanTurn(
   to: number,
   turn: number,
 ): number {
-  let first = Number.POSITIVE_INFINITY;
+  let anchor = Number.POSITIVE_INFINITY;
+  let single = 0;
   let total = 0;
   let count = 0;
   for (let i = from; i < to; i++) {
     const w = ws[i] as number;
     if (!(w > 0)) continue;
-    first = Math.min(first, vs[i] as number);
+    single = vs[i] as number;
+    anchor = Math.min(anchor, shortWay(single, turn));
     total += w;
     count++;
   }
   if (count === 0) return 0;
-  if (count === 1) return first;
-  const anchor = shortWay(first, turn);
+  if (count === 1) return single;
   const tau = 2 * Math.PI;
   let sin = 0;
   let cos = 0;
@@ -84,14 +86,19 @@ export function meanTurn(
       cos += w * Math.cos(fraction * tau);
     }
   }
-  const cancels = Math.hypot(sin, cos) < 1e-9 * total;
+  const resultant = Math.hypot(sin, cos);
+  const cancels = resultant < 1e-9 * total;
+  const half = turn / 2;
+  // Accumulated rounding, amplified by the inverse length of the resultant direction.
+  const margin = cancels ? 0 : (4 * Number.EPSILON * count * total * turn) / resultant;
   const mean = cancels ? 0 : (Math.atan2(sin, cos) / tau) * turn;
   let sum = 0;
   for (let i = from; i < to; i++) {
     const w = ws[i] as number;
     if (!(w > 0)) continue;
     const v = vs[i] as number;
-    sum += w * (cancels ? shortWay(v, turn) : shortWay(shortWay(v, turn) - anchor - mean, turn));
+    const offset = cancels ? shortWay(v, turn) : shortWay(shortWay(v, turn) - anchor - mean, turn);
+    sum += w * (!cancels && half - Math.abs(offset) <= margin ? -half : offset);
   }
   return cancels ? sum / total : anchor + mean + sum / total;
 }
@@ -208,12 +215,12 @@ export function foldTurns<I, O>(
 type Fold = (into: number[], v: unknown, w: number) => ArrayLike<number>;
 type Lerp = (a: number[], b: unknown, u: number) => ArrayLike<number>;
 
-let held = doubles(4, 0);
-let other = doubles(4, 0);
+const lifted = new Loans(() => doubles(4, 0));
 
-/** A subject's numbers on a lane as an array a channel's own functions take: `to`, or one as long. */
-function lift(values: Float64Array, base: number, axes: number, to: number[]): number[] {
-  const out = to.length === axes ? to : doubles(axes, 0);
+/** A subject's numbers on a lane as an array of exactly the channel's width. */
+function lift(values: Float64Array, base: number, axes: number): number[] {
+  const out = lifted.take();
+  out.length = axes;
   for (let a = 0; a < axes; a++) out[a] = values[base + a] as number;
   return out;
 }
@@ -239,9 +246,13 @@ export function turnInto(
     return;
   }
   const axes = ch.axes;
-  held = lift(values, base, axes, held);
-  const out = (ch.channel.fold as unknown as Fold)(held, value, w);
-  for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
+  const held = lift(values, base, axes);
+  try {
+    const out = (ch.channel.fold as unknown as Fold)(held, value, w);
+    for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
+  } finally {
+    lifted.give();
+  }
 }
 
 /** `turnInto` for a value held as numbers at `from` in `source`, as a role holds what it gathered. */
@@ -257,8 +268,12 @@ export function turnFrom(
     turnInto(ch, values, base, source[from], w);
     return;
   }
-  other = lift(source, from, ch.axes, other);
-  turnInto(ch, values, base, other, w);
+  const value = lift(source, from, ch.axes);
+  try {
+    turnInto(ch, values, base, value, w);
+  } finally {
+    lifted.give();
+  }
 }
 
 /**
@@ -282,17 +297,23 @@ export function turnToward(
     return;
   }
   const axes = ch.axes;
-  let out = value as ArrayLike<number>;
-  // A first value of other axes than the lane's is filled out through the lerp.
-  if (taken !== 0 || out.length !== axes) {
-    held = lift(values, base, axes, held);
-    const travel = ch.role?.travel as Lerp | undefined;
-    out =
-      travel === undefined
-        ? (ch.channel.lerp(raw ?? held, value, u) as ArrayLike<number>)
-        : travel(raw ?? held, value, u);
+  const first = value as ArrayLike<number>;
+  if (taken === 0 && first.length === axes) {
+    for (let a = 0; a < axes; a++) values[base + a] = first[a] as number;
+    return;
   }
-  for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
+  // A first value of other axes than the lane's is filled out through the lerp.
+  const held = raw ?? lift(values, base, axes);
+  try {
+    const travel = ch.role?.travel as Lerp | undefined;
+    const out =
+      travel === undefined
+        ? (ch.channel.lerp(held, value, u) as ArrayLike<number>)
+        : travel(held, value, u);
+    for (let a = 0; a < axes; a++) values[base + a] = out[a] as number;
+  } finally {
+    if (raw === undefined) lifted.give();
+  }
 }
 
 /** Sets every numbered subject's values on a lane to the channel's rest, as a fill starts from. */

@@ -50,14 +50,10 @@ const capacities = shared<object, number>('stack-capacity@1');
  * of layers, the first `n` laid in voice order, each linear sRGB with its opacity, and the rest at
  * opacity 0. No other color value starts with a negative number.
  */
-function stackOf(pose: ArrayLike<number>): Stacked | undefined {
-  const t = pose[0] ?? 0;
-  const n = pose[1] ?? -1;
-  return t < 0 &&
-    pose.length % 4 === 2 &&
-    Number.isInteger(n) &&
-    n >= 0 &&
-    n <= (pose.length - 2) / 4
+function stackOf(pose: ArrayLike<number>, at = 0, width = pose.length): Stacked | undefined {
+  const t = pose[at] ?? 0;
+  const n = pose[at + 1] ?? -1;
+  return t < 0 && width % 4 === 2 && Number.isInteger(n) && n >= 0 && n <= (width - 2) / 4
     ? BY_TAG[-6 - t]
     : undefined;
 }
@@ -121,14 +117,24 @@ function layOn(into: number[], v: ArrayLike<number>, w: number, full: object): n
  * A value as an OKLab contribution: a stack becomes its layers' average in OKLab, each weighted by
  * its opacity, at the coverage their opacities add up to, capped at 1. One layer is itself.
  */
-export function stackColor(v: ArrayLike<number>): number[] | undefined {
-  if (stackOf(v) === undefined) return undefined;
+/** Whether a packed motion holds whole layers here, beyond its compact color axes. */
+export const hasStack = (v: ArrayLike<number>, at: number, width: number): boolean =>
+  (v[at] ?? 0) < 0 && (v[at + 5] ?? 0) > 0 && stackOf(v, at, width) !== undefined;
+
+export function stackColor(
+  v: ArrayLike<number>,
+  at = 0,
+  width = v.length,
+  out?: number[],
+): number[] | undefined {
+  if (stackOf(v, at, width) === undefined) return undefined;
+  out ??= [0, 0, 0, 0];
   let L = 0;
   let A = 0;
   let B = 0;
   let total = 0;
-  const end = 2 + 4 * (v[1] as number);
-  for (let i = 2; i < end; i += 4) {
+  const end = at + 2 + 4 * (v[at + 1] as number);
+  for (let i = at + 2; i < end; i += 4) {
     const a = v[i + 3] as number;
     const lab = labOf(v[i] as number, v[i + 1] as number, v[i + 2] as number);
     L += a * (lab[0] as number);
@@ -136,9 +142,13 @@ export function stackColor(v: ArrayLike<number>): number[] | undefined {
     B += a * (lab[2] as number);
     total += a;
   }
-  if (!(total > 0)) return [0, 0, 0, 0];
-  const k = (total < 1 ? total : 1) / total;
-  return [L * k, A * k, B * k, total < 1 ? total : 1];
+  const alpha = total > 0 ? Math.min(total, 1) : 0;
+  const k = alpha === 0 ? 0 : alpha / total;
+  out[0] = L * k;
+  out[1] = A * k;
+  out[2] = B * k;
+  out[3] = alpha;
+  return out;
 }
 
 /** Converts a stored stack and its tangent to a compact premultiplied color, padded in place. */
@@ -147,6 +157,7 @@ export function prepareStackMotion(
   values: number[],
   at: number,
   velocity?: number[],
+  stored = values,
 ): void {
   if (!((values[at] as number) < 0)) return;
   const stack = values.slice(at, at + width);
@@ -185,6 +196,8 @@ export function prepareStackMotion(
   }
   for (let i = 0; i < 4; i++) values[at + i] = color[i] as number;
   values.fill(0, at + 4, at + width);
+  if (stored !== values && (stack[1] as number) < 2)
+    for (let i = at; i < at + width; i++) stored[i] = values[i] as number;
 }
 
 /** A stock ordered role travels in OKLab, clipping only when its final contribution is folded. */

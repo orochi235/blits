@@ -387,16 +387,17 @@ function released<I>(
   const prepare = motions.space?.prepare;
   const xs = (prepare === undefined ? change.x : change.x?.slice()) ?? numbers(landing.x, 0, n);
   const given = (prepare === undefined ? change.v : change.v?.slice()) ?? numbers(landing.v, 0, n);
-  prepare?.(xs, 0, change.v === undefined ? undefined : given);
+  const stored = prepare === undefined ? xs : xs.slice();
+  prepare?.(xs, 0, change.v === undefined ? undefined : given, stored);
   const vs = motions.moving(xs, given);
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
   // One read of the bounds for both, since a per-subject callback may answer anew each time.
   const asked = change.asked;
   const box = asked?.box ?? motions.shape.bounds?.(xs, known);
-  const aimed = motions.aim(xs, vs, to, known, put, box);
+  const aimed = motions.aim(xs, vs, to, known, put, box, stored);
   const length = asked?.ms ?? (subject === absent ? ms : (motions.shape.ms?.(known) ?? 0));
-  const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
+  const seg: Segment = { at, ms: length, x0: stored, v0: vs, to: aimed, change };
   const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
   if (remember && asked !== undefined && box !== undefined) seg.askedBox = box;

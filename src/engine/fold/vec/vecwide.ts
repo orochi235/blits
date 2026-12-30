@@ -2,13 +2,16 @@ import type { Channel } from '../../../types.js';
 import { shortWay } from '../../../values/geometry/turns.js';
 import {
   axesOf,
+  discreteLerp,
   doubles,
   foldNumber,
   foldsAt,
   type LerpInto,
   lerpInto,
+  lerpIsDiscrete,
   lerpsInPlace,
   numericGeometry,
+  reusesHeld,
   scalarOp,
   vouch,
   widen,
@@ -82,6 +85,10 @@ export function vecWide(
       if (!p.array) rest[p.at] = p.fill;
       else paste(p, p.fills, rest);
   }
+  const accumulator = (p: Part, of: Arr): number[] =>
+    of.fold === undefined || of.copy !== undefined || reusesHeld(of)
+      ? scratch(p.a, p.axes)
+      : doubles(p.axes, 0);
   const scaled = list.every((of) => of.scale !== undefined);
   type Num = Required<Channel<number>>;
   type Arr = Required<Channel<number[]>>;
@@ -172,7 +179,7 @@ export function vecWide(
                 continue;
               }
               const of = p.of as Arr;
-              const held = memberValue(p, into, scratch(p.a, p.axes));
+              const held = memberValue(p, into, accumulator(p, of));
               const part = memberValue(p, v, scratch(p.b, p.axes));
               paste(p, foldMemberValue(of, held, part, w), into);
             }
@@ -184,6 +191,10 @@ export function vecWide(
     lerp: (x, y, u) => lerpTo(undefined, x, y, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
+  discreteLerp(channel.lerp, (axis) => {
+    const part = parts.find((p) => axis >= p.at && axis < p.at + p.axes);
+    return part !== undefined && lerpIsDiscrete(part.of.lerp, axis - part.at);
+  });
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list);
   // Folded on a lane through its own fold and lerp, as a `quat` is.
@@ -213,7 +224,7 @@ export function vecWide(
             continue;
           }
           const of = p.of as Arr;
-          const held = scratch(p.a, p.axes);
+          const held = accumulator(p, of);
           for (let i = 0; i < p.axes; i++) held[i] = values[at + i] as number;
           const part = memberValue(p, v, scratch(p.b, p.axes));
           const r = foldMemberValue(of, held, part, w);

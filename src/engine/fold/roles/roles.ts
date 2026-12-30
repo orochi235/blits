@@ -155,18 +155,7 @@ export function foldRoles<I, O>(
         ) {
           const switched = logs && on.includes(1);
           on.fill(2);
-          if (switched) {
-            // A different member may lead when the role returns after a seek.
-            for (
-              let member: Subject<unknown> | null = head;
-              member !== null;
-              member = member.next
-            ) {
-              const voice = member.voice as Voice<I, O> | null;
-              if (voice !== null && roleKey(voice) === name && roleKept(member)?.includes(1))
-                keepRole(this, subject, member, on);
-            }
-          }
+          if (switched) keepRoleMembers(this, subject, head, name, on);
         }
       }
     }
@@ -189,10 +178,8 @@ export function foldRoles<I, O>(
       }
       const weight = this.foldRole(k, group);
       const name = k.names[group] as RoleKey;
-      // The role's first member, which keeps the role's band state for a seek back to put back.
       const lead = k.helds[n] as Subject<unknown>;
-      // Lost with the chain by a seek, and new on a read back's copy: as the first member kept it.
-      let on = bands.get(name) ?? seeded(bands, name, lead);
+      let on = bands.get(name) ?? seeded(bands, name, lead, head);
       try {
         if (!(weight > 0)) {
           on?.fill(2);
@@ -253,7 +240,8 @@ export function foldRoles<I, O>(
           if (passes) pose[key] = contributed(channel, key, pose[key], value);
         }
       } finally {
-        if (logs) keepRole(this, subject, lead, on ?? null);
+        if (logs && keepRole(this, subject, lead, on ?? null))
+          keepRoleMembers(this, subject, head, name, on ?? null, lead);
       }
     }
     return pose as O;
@@ -289,27 +277,60 @@ function seeded(
   bands: Map<RoleKey, Uint8Array>,
   name: RoleKey,
   lead: Subject<unknown>,
+  head: Subject<unknown>,
 ): Uint8Array | undefined {
-  const kept = roleKept(lead);
+  let kept = roleKept(lead);
+  if (kept == null) {
+    let seq = -Infinity;
+    for (let member: Subject<unknown> | null = head; member !== null; member = member.next) {
+      const voice = member.voice as Voice<unknown, unknown> | null;
+      if (voice === null || roleKey(voice) !== name) continue;
+      const mark = member.bandLog?.at(-1);
+      if (mark?.role && mark.seq > seq) {
+        kept = mark.role;
+        seq = mark.seq;
+      }
+    }
+  }
   if (!kept) return undefined;
   const on = kept.slice();
   bands.set(name, on);
   return on;
 }
 
-/** Keeps a role's band state on its first member where it differs from what that member last kept. */
+/**
+ * A band belongs to the role for this subject. Every member must be able to restore it if it leads
+ * after a seek. Shared records are ineligible for history and for roles.
+ */
+function keepRoleMembers<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  head: Subject<unknown>,
+  name: RoleKey,
+  on: Uint8Array | null,
+  skip?: Subject<unknown>,
+): void {
+  for (let member: Subject<unknown> | null = head; member !== null; member = member.next) {
+    const voice = member.voice as Voice<I, O> | null;
+    if (member !== skip && voice !== null && roleKey(voice) === name)
+      keepRole(mix, subject, member, on);
+  }
+}
+
+/** Keeps a role's band state where it differs from what the member last kept. */
 function keepRole<I, O>(
   mix: Mixer<I, O>,
   subject: I,
   lead: Subject<unknown>,
   on: Uint8Array | null,
-): void {
+): boolean {
   const kept = roleKept(lead) ?? null;
-  if (kept === on) return;
+  if (kept === on) return false;
   if (kept !== null && on !== null && kept.length === on.length) {
     let same = true;
     for (let i = 0; i < on.length && same; i++) same = kept[i] === on[i];
-    if (same) return;
+    if (same) return false;
   }
   recordBands(mix, subject, lead, on);
+  return true;
 }

@@ -19,6 +19,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A fade out starts at full weight even when its easing curve ends below one.
 
 - An owner keeps a looping child through a scheduled turn that takes it back across its start.
+- Packed color and ink motions preserve ordered layers at rest and at authored endpoints.
+
+- Historical reads preserve a role’s band across changes in which member leads it.
+
+- Retargeting an affine inside a moving vector retains its overshot form until the vector settles.
+
+- Nested channel folds and interpolation no longer overwrite the lane values of the outer role.
+
+- Retargeted keys keep packed replacement axes discrete while neighboring numeric axes bend.
+
+- Packed custom array folds get a fresh accumulator for each call even without a copier.
+
+- Packed vectors reject widthless array means and conditional array replacements that would drop axes.
+
+- Weighted headings stay consistent across cue order and whole-turn offsets when a member is opposite the mean.
+
+- Affine motions from a collapsed axis preserve the opening direction without inventing rotation.
 
 - A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.
 
