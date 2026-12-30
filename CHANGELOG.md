@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Affine drifts use translation, rotation, shear and scale rates to decide whether to stop at release.
+
 - Packed springs keep each axis moving until the whole value meets its settling tolerance.
 
 - Custom array channels without a rest can declare their stored width so packed arithmetic receives arrays.

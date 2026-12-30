@@ -17,6 +17,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
 import { overlay } from '../../../src/values/color/stack-rules.js';
+import { affine, matrix } from '../../../src/values/geometry/affine.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
 import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
@@ -911,4 +912,35 @@ it.each([
   m.probe(p);
   close(s.read(p, 0)?.value as number[], from);
   close(s.read(p, 2000)?.value as number[], to);
+});
+
+it.each([false, true])('settles affine drift in solve coordinates (packed=%s)', (packed) => {
+  const channel = (packed ? vec([affine(), quat()]) : affine()) as unknown as Channel<number[]>;
+  for (const settleBy of [undefined, 'length'] as const) {
+    for (const [scale, speed] of [
+      [0.25, 0.2],
+      [4, 0.05],
+    ] as const) {
+      const m = mix<Part, Wide>(kit({ v: channel }));
+      const position = (rotate: number) => [
+        ...matrix({ scale, rotate }),
+        ...(packed ? about(0, 0) : []),
+      ];
+      const rate = scale * speed;
+      const s = spring<Part, Wide, number[]>('v', {
+        from: position(0),
+        to: position(0),
+        velocity: [0, rate, -rate, 0, 0, 0, ...(packed ? [0, 0, 0, 0] : [])],
+        stiffness: 0,
+        damping: 0,
+        settle: 0.1,
+        settleBy,
+      });
+      const p = { id: 0 };
+      m.cue({ patch: s, subjects: [p] });
+      m.sync(0);
+      m.probe(p);
+      close(s.read(p, 1000)?.value as number[], position(speed > 0.1 ? speed : 0));
+    }
+  }
 });
