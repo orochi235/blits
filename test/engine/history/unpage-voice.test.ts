@@ -375,6 +375,34 @@ it('keeps a bound owner’s value when a partly restored record pages again', ()
   expect(again.kept?.get(inner)).toEqual({ n: 3 });
 });
 
+it('recounts nested keep spans when an archived owner is gone', () => {
+  const [outer, inner, sibling] = [{}, {}, {}];
+  const m = mix<string, { x: number }>(K) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }>(
+      100,
+      (_phase, _subject, st) => {
+        const a = st.keep(outer, () => 2 + st.keep(inner, () => 3));
+        return { x: a + st.keep(sibling, () => 7) };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe('row').x).toBe(12);
+  const voice = m.cued[0];
+  const held = voice?.subjects.get('row');
+  if (voice === undefined || held === undefined) throw new Error('missing record');
+  const archived = packHeld(voice, held);
+  const ids = archived.keepIds;
+  if (ids === undefined) throw new Error('missing keep owners');
+  // A missing ID is exactly what the original patch sees once this weak owner is collected.
+  ids[1] = -1;
+  const repacked = packHeld(voice, unpackHeld(voice, archived));
+  expect(repacked.kept).toEqual([5, 7]);
+  expect(repacked.keepSpans?.[0] ?? 0).toBe(0);
+});
+
 it('retries a whole voice’s page with the send counts of a life that paged before it', () => {
   const store = memoryStore();
   let reject = false;

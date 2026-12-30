@@ -217,6 +217,11 @@ function restoreKeeps(patch: object, h: Subject<unknown>, p: PackedRecord, kept:
     h.unkeptSpans = p.keepSpans?.slice();
     return;
   }
+  const live = p.keepIds.map((id) => owners.owners.get(id)?.deref());
+  // Prefix counts let every retained owner measure its subtree in the compacted keep order.
+  const count = [0];
+  for (const [i, owner] of live.entries())
+    count.push((count[i] ?? 0) + (owner === undefined ? 0 : 1));
   for (const [i, id] of p.keepIds.entries()) {
     if (id === 0) {
       // The values no owner had claimed come last, in call order.
@@ -224,11 +229,12 @@ function restoreKeeps(patch: object, h: Subject<unknown>, p: PackedRecord, kept:
       h.unkeptSpans = p.keepSpans?.slice(i);
       return;
     }
-    const owner = owners.owners.get(id)?.deref();
+    const owner = live[i];
     if (owner === undefined) continue;
     h.kept ??= new Map();
     h.kept.set(owner, kept[i]);
-    const span = p.keepSpans?.[i] ?? 0;
+    const through = Math.min(i + 1 + (p.keepSpans?.[i] ?? 0), kept.length);
+    const span = (count[through] ?? 0) - (count[i + 1] ?? 0);
     if (span > 0) {
       h.keepSpans ??= new Map();
       h.keepSpans.set(owner, span);

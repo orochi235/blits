@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Repacking nested keeps after an owner is collected preserves the next owner’s saved value.
+
 - Restoring a batch of departed subjects checks for duplicate leavings without scanning the batch for each row.
 
 - Paused history lets go of unprobed subject fades once no retained frame can restore them.
