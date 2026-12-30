@@ -1703,3 +1703,15 @@ The React demo registers input through React's event handlers and calls the stag
 The patch-library demo maps the moving row into fixed lamp coordinates when the pointer or
 layout changes. The glow voice owns that point, since a live seek reads host fields from the
 current host and only a historical projection reads their recorded values.
+### Envelope ramps have full weight at their full endpoint
+
+A fade in or recovery that has reached full progress, and a fade out at its starting
+edge, have full weight. Easing shapes the ramp between its edges. The center of an
+`around` ball still reads its easing curve at full progress.
+
+### An owned fade dates from how its cue was placed
+
+A child whose start its owner has already reached when the cue is placed inherits
+the first start. A clock held exactly at that start dates it from the cue.
+A child still pending at the end of placement dates from its first eligible
+opening, even if an owner seek opens it in the cue frame.

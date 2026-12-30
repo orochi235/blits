@@ -182,3 +182,19 @@ it('keeps a frozen voice awake through a rise with carried gain', () => {
   expect(m.probe(c).x).toBe(1);
   expect(m.inert).toBe(true);
 });
+
+it('rests once a frozen voice reaches its incoming easing’s final plateau', () => {
+  const m = mix<C, P>(K());
+  m.sync(0);
+  m.cue({
+    patch: hold(100),
+    freeze: 'after',
+    fade: { in: 1000, ease: { steps: 2, jump: 'start' } },
+  });
+  m.sync(499);
+  expect(m.probe({ i: 0 }).x).toBe(0.5);
+  expect(m.inert).toBe(false);
+  m.sync(500);
+  expect(m.probe({ i: 0 }).x).toBe(1);
+  expect(m.inert).toBe(true);
+});

@@ -172,7 +172,7 @@ function behind<I, O>(owner: Voice<I, O>, now: number): boolean {
     if (child.holding !== null) {
       if (!behind(child, now)) continue;
     } else {
-      if (child.skipped || !Number.isFinite(child.span)) continue;
+      if (child.skipped) continue;
       if (!(child.returnFrom <= now && now <= child.returnsAt)) {
         child.returnFrom = now;
         child.returnsAt = passReturn(child, now);

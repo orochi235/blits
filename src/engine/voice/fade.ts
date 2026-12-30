@@ -368,6 +368,7 @@ export function beginFade<I, O>(
   }
   voice.state = 'fading';
   const from = at ?? nowFor(mix, voice);
+  if (voice.back !== null && from < voice.back.at) voice.back = null;
   voice.out = {
     from: 1,
     at: from,

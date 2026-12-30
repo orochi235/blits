@@ -43,7 +43,7 @@ import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
-import { startedAt } from '../time/started.js';
+import { forgetStart, startedAt } from '../time/started.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
 import { begunOffset, drivePoint, hostTime } from '../time/transport/drive.js';
@@ -714,6 +714,11 @@ function enter<I, O>(
     throw error;
   } finally {
     for (const voice of voices) {
+      const joinedPlaying = voice.begunSeq === voice.cuedSeq && voice.state !== 'pending';
+      if (voice.joinedPlaying !== joinedPlaying) {
+        voice.joinedPlaying = joinedPlaying;
+        forgetStart(voice);
+      }
       // A joined voice needs its first controls and a due entry even when its fit is still owed.
       if (mix.opts.history) {
         voice.log = [];
@@ -766,7 +771,8 @@ function join<I, O>(
     voice.cueSeeks = voice.seeks;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.sampled;
-    if (voice.state !== 'pending') {
+    voice.joinedPlaying = voice.state !== 'pending';
+    if (voice.joinedPlaying) {
       voice.begunSeq = mix.transport.seq;
       noteBegun(voice, beforeRead(mix));
       if (owner !== null && voice.holding !== null) startedAt(voice, mix.sampled);

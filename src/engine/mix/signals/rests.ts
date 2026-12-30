@@ -161,7 +161,7 @@ export function still<I, O>(
   // A fade booked for later begins only at a frame, which a sleeping ticker would never run.
   if (!steadyWeight(this, voice) || voice.parts !== null || Number.isFinite(voice.outAt))
     return false;
-  const fadeIn = voice.fade.in ?? 0;
+  const fadeIn = voice.fadeInMoving;
   if (!this.reducedNow && (fadeIn > 0 || voice.back !== null)) {
     const since = fadeIn > 0 ? this.sinceOf(voice, voice.latest) : now;
     const shown = fadeIn > 0 ? Math.max(since, this.shownOf(voice, since)) : since;

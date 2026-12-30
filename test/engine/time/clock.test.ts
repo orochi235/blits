@@ -5,6 +5,7 @@ import {
   clampWeight,
   crossingWith,
   elapsedWith,
+  envelope,
   passAt,
   passesOf,
   phaseAt,
@@ -151,4 +152,11 @@ it('keeps a pending ramp anchored until a rate write supersedes it', () => {
 
 it('keeps phase zero for an endless patch running backward', () => {
   expect(phaseBefore(-16, Infinity)).toBe(0);
+});
+
+it('uses full weight at the full endpoint of each fade', () => {
+  const ease = (u: number) => u * 0.5;
+  expect(envelope(100, null, ease, false, 100, 0)).toBe(1);
+  expect(envelope(0, null, ease, false, 100, 0, { at: 50, from: 0.5, over: 100 })).toBe(1);
+  expect(envelope(0, { at: 100, over: 100, rest: false }, ease, false, 100, 0)).toBe(1);
 });

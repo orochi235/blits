@@ -6,6 +6,20 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A frozen voice can let its mix go inert as soon as its fade-in easing reaches its final plateau.
+
+- A voice fade dated before a recovery starts without that recovery’s attenuation.
+
+- Legacy stored owner clocks keep the dates of repeated writes, including when a write returns to an earlier rate.
+
+- An owner opened by a seek in its cue frame fades from that opening. An owner cued on a moving clock at a repeated crossing inherits the first start.
+
+- Repeated fades and rises during one uninterrupted hold keep a single fade-in stall.
+
+- A fade out starts at full weight even when its easing curve ends below one.
+
+- An owner keeps a looping child through a scheduled turn that takes it back across its start.
+
 - A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.
 
 - A fling torn down while recovering a missed release no longer starts a new press.

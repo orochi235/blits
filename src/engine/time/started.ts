@@ -1,6 +1,5 @@
 import type { Voice } from '../voice/voice.js';
 import { firstUnder, openingFrom } from './map.js';
-import { ownerReadingAt } from './origin.js';
 
 interface Start {
   local: number;
@@ -57,17 +56,14 @@ export function startedAt<I, O>(voice: Voice<I, O>, now: number): number {
   }
   const open = really.get(owner) ?? startedAt(owner, now);
   let at: number;
-  if (voice.begunSeq === voice.cuedSeq) {
+  if (voice.joinedPlaying) {
     // A voice that joined already playing inherits the clock's fade date, except at an exact
     // held reading, where the cue supplies the date.
     const first = firstUnder(owner, voice.start);
     at = Math.max(
       voice.startFloor,
       open,
-      first < voice.cuedAt &&
-        (voice.cueOwnerTime ?? ownerReadingAt(owner, voice.cuedAt)) === voice.start
-        ? voice.cuedAt
-        : first,
+      first < voice.cuedAt && voice.cueOwnerTime === voice.start ? voice.cuedAt : first,
     );
   } else {
     at = openingFrom(owner, voice.start, Math.max(voice.startFloor, open, voice.cuedAt));
