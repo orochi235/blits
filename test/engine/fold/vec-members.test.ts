@@ -1025,24 +1025,36 @@ it('keeps a packed ink sample when its easing reads another tween', () => {
   close(sample?.velocity as number[], expected?.velocity as number[]);
 });
 
-it('uses a custom vector lerp for uniform role weights', () => {
-  const channel = vec([sum(), sum()]);
-  channel.lerp = (a, b, u) => (u < 1 ? a : b);
-  const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
-  for (const [x, axes] of [
-    [2, undefined],
-    [10, [1, 1]],
-    [100, [0, 0]],
-  ] as const)
-    m.cue({
-      patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [x, x] } }]),
-      role: 'alternatives',
-      weight: 0.5,
-      axes: axes === undefined ? undefined : { v: axes },
-    });
-  m.sync(0);
-  close(m.probe({ id: 0 }).v, [2, 2]);
-});
+it.each([false, true])(
+  'uses a custom vector lerp only for uniform role weights (uneven=%s)',
+  (uneven) => {
+    const channel = vec([sum(), sum()]);
+    channel.lerp = (a, b, u) => (u < 1 ? a : b);
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false, history: { ms: 500, tape } });
+    for (const [x, axes] of [
+      [2, undefined],
+      [10, uneven ? [1, 0.5] : [1, 1]],
+      [100, [0, 0]],
+    ] as const)
+      m.cue({
+        patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [x, x] } }]),
+        role: 'alternatives',
+        weight: 0.5,
+        axes: axes === undefined ? undefined : { v: axes },
+      });
+    const p = { id: 0 };
+    const expected = uneven ? [6, 3.5] : [2, 2];
+    m.sync(0);
+    close(m.probe(p).v, expected);
+    m.sync(125);
+    close(m.probe(p).v, [0, 0]);
+    m.seek(0);
+    close(m.probe(p).v, expected);
+    const out = new Float64Array(2);
+    role(channel)([2, 10, 100, 2, 10, 100], [0.5, 0.5, 0, 0.5, uneven ? 0.25 : 0.5, 0], 3, out, 0);
+    close(Array.from(out), expected);
+  },
+);
 
 it('uses a nested vector lerp even beside a heading', () => {
   const inner = vec([angle(), sum()]);
