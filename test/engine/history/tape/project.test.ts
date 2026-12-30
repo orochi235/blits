@@ -252,6 +252,44 @@ describe('project back', () => {
     expect(m.project({ frame }).probe(subject).callback).toBe(callback);
   });
 
+  it.each([false, true])(
+    'keeps referenced pose values through paging (class %s)',
+    async (instance) => {
+      class Value {
+        read() {
+          return 'recorded';
+        }
+      }
+      type Pose = { value?: Value | (() => string); count: number };
+      const value = instance ? new Value() : () => 'recorded';
+      const K = kit<Pose>({ value: last(), count: sum() });
+      const store = memoryStore();
+      const m = mix<string, Pose>(K, { history: { ms: 30, every: 0, tape, store } });
+      const owner = {};
+      m.sync(0);
+      m.cue({
+        patch: patch<string, Pose>(
+          1000,
+          (_p, _s, settings) => ({
+            count: ++settings.keep(owner, () => ({ reads: 0 })).reads,
+            value,
+          }),
+          { writes: ['count', 'value'] },
+        ),
+      });
+      m.sync(20);
+      const frame = m.seq;
+      const live = m.probe('a');
+      m.sync(25);
+      m.drop('a');
+      m.sync(100);
+      await m.prepare({ frame });
+      const restored = m.project({ frame }).probe('a');
+      expect(restored.value).toBe(value);
+      expect(restored.count).toBe(live.count);
+    },
+  );
+
   it('needs history for a voice that keeps state, and only reaches as far back as it keeps', () => {
     const a = { id: 'a' };
     const without = mix<Part, Pose>(K);

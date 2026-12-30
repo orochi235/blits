@@ -52,6 +52,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
     },
     true,
   );
+  if (past.pager !== null && live.pager !== null) past.pager.poses = live.pager.poses;
   shareClock(past, live);
   past.born = live.born;
   past.floor = live.floor;

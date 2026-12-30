@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Archived pose snapshots preserve callable and class-instance channel values during the same transport session.
+
 - A failed forward seek restores the placements and positions it tentatively dropped or reused.
 
 - Paused placement and leaving history still serves time seeks that land on the frame just before the retention boundary.

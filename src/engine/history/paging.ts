@@ -9,6 +9,7 @@ import { SUBJECT_HOST } from './host-touches.js';
 import type { PackedRecord } from './pack.js';
 import { lifeData } from './page-records.js';
 import { endMarks } from './paged-marks.js';
+import { ArchivePoses } from './pose-archive.js';
 import { lastIndex } from './sorted.js';
 
 export {
@@ -110,6 +111,7 @@ export class Pager {
    */
   loaded: Prepared | null = null;
   restoring = false;
+  poses = new ArchivePoses();
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */
@@ -216,6 +218,7 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   pager.store.page(records);
   const loaded = pager.loaded;
   for (const r of records) {
+    pager.poses.paged(r);
     loaded?.append(r);
     for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))

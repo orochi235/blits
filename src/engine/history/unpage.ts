@@ -182,6 +182,7 @@ export function cut(
 ): void {
   const pager = transport.pager;
   if (pager === null) return;
+  pager.poses.cut(seq);
   for (const [order, frame] of pager.withdrawn) if (frame > seq) pager.withdrawn.delete(order);
   const keepMark = (mark: { seq: number; order: number }) => {
     const kept = stays(mark);
