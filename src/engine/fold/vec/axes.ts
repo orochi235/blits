@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
-import { axesOf, axisAt, isVec, numericGeometry } from '../channels.js';
+import { axesOf, axisAt, isVec, numericGeometry, stableLerpResult } from '../channels.js';
 import type { RoleScratch } from '../roles/role.js';
 import { checkWidth, copyMemberValue, foldMemberValue, memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
@@ -204,6 +204,7 @@ function resolveMembers<I, O>(
     let acc: unknown = fill;
     let sum = 0;
     let heaviest = 0;
+    const borrows = m.array && !stableLerpResult(m.of);
     for (let j = 0; j < picks.length; j++) {
       const p = picks[j] as number;
       const f = k.mVoices[p]?.axes?.[slot]?.[at];
@@ -230,6 +231,10 @@ function resolveMembers<I, O>(
             : m.role?.travel
               ? m.role.travel(acc as number[], part as number[], w / total)
               : m.of.lerp(acc, part, w / total);
+      if (borrows && acc !== part) {
+        for (let i = 0; i < m.axes; i++) (part as number[])[i] = (acc as number[])[i] ?? 0;
+        acc = part;
+      }
       sum = total;
     }
     if (m.turn > 0 && sum > 0) acc = meanTurn(k.turnVs, k.turnWs, 0, picks.length, m.turn);

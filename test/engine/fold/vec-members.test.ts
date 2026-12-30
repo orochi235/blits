@@ -972,3 +972,29 @@ it.each([0, 10])('estimates joint packed spring landing (damping=%s)', (damping)
     expect(h.landed).toBe(true);
   }
 });
+
+it('keeps a packed role accumulator separate from a borrowed lerp result', () => {
+  const buffer = [0, 0];
+  const pair: Channel<number[]> = {
+    rest: [0, 0],
+    merge: (a, b) => a.map((x, i) => x + (b[i] as number)),
+    scale: (a, w) => a.map((x) => x * w),
+    lerp(a, b, u) {
+      buffer.fill(0);
+      for (let i = 0; i < 2; i++) buffer[i] = (a[i] as number) * (1 - u) + (b[i] as number) * u;
+      return buffer;
+    },
+  };
+  const channel = vec([angle(), pair]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+  for (const x of [3, 6, 9])
+    m.cue({
+      patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: [0, x, x + 3] } }]),
+      role: 'alternatives',
+    });
+  m.sync(0);
+  close(m.probe({ id: 0 }).v, [0, 6, 9]);
+  const out = new Float64Array(3);
+  role(channel)([0, 0, 0, 3, 6, 9, 6, 9, 12], new Float64Array(9).fill(1), 3, out, 0);
+  close(Array.from(out), [0, 6, 9]);
+});

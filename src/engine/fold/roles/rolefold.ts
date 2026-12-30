@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
-import { foldNumber, lerpInto, lerpNumber, numericOf } from '../channels.js';
+import { foldNumber, lerpInto, lerpNumber, numericOf, stableLerpResult } from '../channels.js';
 import { foldMemberValue, memberValue } from '../vec/member-value.js';
 import { type Member, membersOf, memberTurns } from '../vec/members.js';
 import { roleTravelOf } from './first.js';
@@ -152,8 +152,10 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
         continue;
       }
       const next = lerp(spare, acc, member, w / total);
+      const outOwned = spare;
       spare = acc;
-      acc = next;
+      if (next !== outOwned) for (let a = 0; a < axes; a++) outOwned[a] = next[a] ?? 0;
+      acc = outOwned;
     }
     if (taken !== undefined) for (let a = 0; a < axes; a++) taken[takenAt + a] = total;
     const held = total > 1 ? 1 : total;
@@ -264,6 +266,7 @@ function memberAverage(
   }
   const { of, role } = m;
   const part = { of, at: 0, axes: m.axes };
+  const borrows = m.array && !stableLerpResult(of);
   return (values, weights, count, axis, weightFrom) => {
     let acc: unknown;
     let total = 0;
@@ -285,6 +288,10 @@ function memberAverage(
           : role?.travel
             ? role.travel(acc as number[], value as number[], w / (total + w))
             : of.lerp(acc, value, w / (total + w));
+      if (borrows && acc !== value) {
+        for (let a = 0; a < m.axes; a++) (value as number[])[a] = (acc as number[])[a] ?? 0;
+        acc = value;
+      }
       total += w;
     }
     tally.total = total;
