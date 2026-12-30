@@ -3,7 +3,8 @@ import type { Light, StatusLights } from './lights';
 
 /**
  * Shows each query's state on its light, until the returned function is called. `lightOf` gives a
- * query's light, or undefined for a query with none.
+ * query's light, or undefined for a query with none. Call `refresh()` after changing assignments
+ * to pick up new lights and release ones the lookup no longer returns.
  */
 export function watchQueries(
   client: QueryClient,
@@ -12,12 +13,31 @@ export function watchQueries(
 ): (() => void) & { refresh(): void } {
   const cache = client.getQueryCache();
   const displayed = new Map<Query, Light>();
+  const owners = new Map<Light, number>();
+  // Returns the released light only when no other displayed query owns it.
+  const release = (query: Query): Light | undefined => {
+    const was = displayed.get(query);
+    if (was === undefined) return undefined;
+    displayed.delete(query);
+    const remaining = (owners.get(was) ?? 1) - 1;
+    if (remaining > 0) {
+      owners.set(was, remaining);
+      return undefined;
+    }
+    owners.delete(was);
+    lights.stopBusy(was);
+    lights.clearFlash(was);
+    return was;
+  };
   const show = (query: Query): Light | undefined => {
     const light = lightOf(query);
-    const was = displayed.get(query);
-    if (was !== undefined && was !== light) {
-      displayed.delete(query);
-      lights.stopBusy(was);
+    if (displayed.get(query) !== light) {
+      release(query);
+      if (light !== undefined) {
+        lights.clearFlash(light);
+        displayed.set(query, light);
+        owners.set(light, (owners.get(light) ?? 0) + 1);
+      }
     }
     if (light === undefined) return undefined;
     const { status, fetchStatus } = query.state;
@@ -26,7 +46,6 @@ export function watchQueries(
       status: fetchStatus === 'paused' ? ('paused' as const) : status,
       busy: fetchStatus === 'fetching',
     };
-    displayed.set(query, light);
     lights.show(light, view.status, view.busy);
     return light;
   };
@@ -39,13 +58,8 @@ export function watchQueries(
 
   const unsubscribe = cache.subscribe((event) => {
     if (event.type === 'removed') {
-      const was = displayed.get(event.query);
-      displayed.delete(event.query);
-      if (was !== undefined) {
-        lights.clearFlash(was);
-        if (lightOf(event.query) === was) lights.show(was, 'pending', false);
-        else lights.stopBusy(was);
-      }
+      const was = release(event.query);
+      if (was !== undefined && lightOf(event.query) === was) lights.show(was, 'pending', false);
       return;
     }
     if (event.type !== 'added' && event.type !== 'updated') return;
@@ -63,8 +77,7 @@ export function watchQueries(
   const stop = () => {
     watching = false;
     unsubscribe();
-    for (const light of displayed.values()) lights.stopBusy(light);
-    displayed.clear();
+    for (const query of displayed.keys()) release(query);
   };
   return Object.assign(stop, {
     refresh: () => {
