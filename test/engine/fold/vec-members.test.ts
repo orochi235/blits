@@ -998,3 +998,29 @@ it('keeps a packed role accumulator separate from a borrowed lerp result', () =>
   role(channel)([0, 0, 0, 3, 6, 9, 6, 9, 12], new Float64Array(9).fill(1), 3, out, 0);
   close(Array.from(out), [0, 6, 9]);
 });
+
+it('keeps a packed ink sample when its easing reads another tween', () => {
+  const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
+  const paint = ink();
+  const stop = (color: number, x: number) => [...(paint.scale?.(oklab(color), 1) ?? []), x];
+  const p = { id: 0 };
+  const play = (from: number[], to: number[], ease: (u: number) => number) => {
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
+    const motion = tween<Part, Wide, number[]>('v', { from, to, ms: 100, ease });
+    m.cue({ patch: motion, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    return motion;
+  };
+  const inner = play(stop(0x00ff00, 4), stop(0x0000ff, 8), (u) => u * u);
+  const from = stop(0xff0000, 0);
+  const to = stop(0xffff00, 2);
+  const expected = play(from, to, (u) => u).read(p, 50);
+  const outer = play(from, to, (u) => {
+    inner.read(p, 25);
+    return u;
+  });
+  const sample = outer.read(p, 50);
+  close(sample?.value as number[], expected?.value as number[]);
+  close(sample?.velocity as number[], expected?.velocity as number[]);
+});

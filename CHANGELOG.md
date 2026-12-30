@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- An easing that reads another packed tween preserves the outer tween’s sample and velocity.
+
 - Packed roles preserve intermediate samples from custom interpolation callbacks that reuse an array.
 
 - Packed spring landing estimates account for straight and quaternion motion together.

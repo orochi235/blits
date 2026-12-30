@@ -89,11 +89,13 @@ export function spaceOfMembers(
   const width = parts.reduce((n, p) => n + p.axes, 0);
   const distances = new Float64Array(width);
   const speeds = new Float64Array(width);
-  const xs = new Float64Array(widest);
-  const vs = new Float64Array(widest);
   const last = members[members.length - 1] as Member;
   const inner = parts.filter((p) => p.space !== null).map((p) => (p.space as Space).is);
-  const measures = new Loans<SettleMeasure>(() => ({ distance: 0, speed: 0 }));
+  const scratch = new Loans(() => ({
+    xs: new Float64Array(widest),
+    vs: new Float64Array(widest),
+    settling: { distance: 0, speed: 0 },
+  }));
   const solve: ClosedIn = (
     law: Float64Array,
     ease: Curve | undefined,
@@ -113,10 +115,9 @@ export function spaceOfMembers(
   ): boolean => {
     const settle = -(law[1] as number);
     const speedCoast = law[0] === COAST && law[3] === SPEED;
+    const { xs, vs, settling } = scratch.take();
     const own =
-      asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast
-        ? measures.take()
-        : undefined;
+      asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast ? settling : undefined;
     if (own !== undefined) own.distance = own.speed = 0;
     const measure = asked ?? own;
     try {
@@ -219,7 +220,7 @@ export function spaceOfMembers(
           }
       return straightStill && innerStill;
     } finally {
-      if (own !== undefined) measures.give();
+      scratch.give();
     }
   };
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
