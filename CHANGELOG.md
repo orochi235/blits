@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Replayed fades and motion changes stay asleep until their recorded wake, even at a paused time or within one grid cell.
+
 - Adding a mix on a shared transport to a ticker throws immediately and directs the caller to add its transport.
 
 - Removing a sleeping mix releases its wake subscription even if the ticker clock throws.

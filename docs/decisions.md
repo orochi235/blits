@@ -784,6 +784,9 @@ runs at the precision of its runtime.
   `core.time.transport.pace` D66). It wakes when it did while the recorded calls play on, and at the next sync once a new call
   has replaced them. The recorded time stays on the ramp that waited, since replaying from the next sync would move a fade
   the host had already been shown.
+  Compare a recorded wake by the exact mix and host clock readings. The sampled time still dates
+  the change, and the replay's new frame number does not decide whether it has reached the wake.
+
 - **A recorded wake belongs to the branch where it happened**. Its place between tape calls decides
   whether the selected path contains it. A new future can wake the same sleeping cue, fade or motion
   change at a different time. The sibling future still plays with its original wake.

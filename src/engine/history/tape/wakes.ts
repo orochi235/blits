@@ -17,6 +17,11 @@ export function copyWakeClock(from: Transport, to: Transport): void {
   if (source !== undefined) clocks.set(to, source);
 }
 
+/** Whether the clock has reached a recorded wake. A replay assigns its own frame numbers. */
+export function reachedWake(clock: Transport, t: number, u: number, at = clock.now): boolean {
+  return at > t || (at === t && clock.u >= u);
+}
+
 /** Wakes of one sleep. Each belongs to the stretch between two calls that contained it. */
 export class WakeHistory<T> {
   private readonly wakes: WeakRef<Wake<T>>[] = [];
@@ -53,7 +58,7 @@ export class WakeHistory<T> {
     else t.seekEffects.defer(file);
   }
 
-  on(clock: Transport): T | undefined {
+  on(clock: Transport): Wake<T> | undefined {
     const t = clocks.get(clock) ?? clock;
     const tape = t.tape;
     if (tape === undefined) return undefined;
@@ -78,6 +83,6 @@ export class WakeHistory<T> {
       )
         picked = wake;
     }
-    return picked?.value;
+    return picked;
   }
 }

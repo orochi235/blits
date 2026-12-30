@@ -630,3 +630,42 @@ it.each([
     expect(b.project(reversed || higher ? 2000 : 2030).probe(part).x).toBe(20);
   },
 );
+
+it('keeps a replayed sleeping set pending within the grid cell of its wake', () => {
+  const m = mix<Part, Pose>(KIT, { grid: 100, history: { ms: 10_000, tape } });
+  const motion = spring<Part, Pose>('x', { from: 0, to: 0 });
+  m.sync(0);
+  m.rate = 0.5;
+  m.cue({ patch: motion });
+  m.sync(200);
+  const internal = m as unknown as Mixer<Part, Pose>;
+  expect(m.probe(part).x).toBe(0);
+  expect(m.inert).toBe(true);
+  motion.set(part, 20);
+  expect(internal.dozed).toHaveLength(1);
+  m.sync(280);
+  expect(internal.dozed).toBeNull();
+  m.seek(50);
+  expect(m.project(120).probe(part).x).toBe(0);
+  m.seek(120);
+  expect(internal.dozed).toHaveLength(1);
+  expect(m.probe(part).x).toBe(0);
+  m.seek(140);
+  expect(internal.dozed).toBeNull();
+});
+
+it('keeps a replayed fade asleep on its call frame when the mix clock is paused', () => {
+  const { m, at } = rig(true);
+  const internal = m as unknown as Mixer<Part, Pose>;
+  const h = m.cue({ patch: hold(), subjects: [part], freeze: 'after' });
+  at(500);
+  m.rate = 0;
+  at(750);
+  expect(m.inert).toBe(true);
+  h.fade({ over: 100 });
+  at(1000);
+  expect(internal.cued[0]?.out?.waking).toBe(false);
+  m.seek(450);
+  m.sync(m.timestamp + 300);
+  expect(internal.cued[0]?.out?.waking).toBe(true);
+});

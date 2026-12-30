@@ -7,7 +7,7 @@ import {
 } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { replayWake } from '../../history/seek/cut.js';
-import { WakeHistory } from '../../history/tape/wakes.js';
+import { reachedWake, WakeHistory } from '../../history/tape/wakes.js';
 import { release } from '../../marks/arcs.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -20,6 +20,7 @@ import { clockAt, heldAt, localAt, ownerReadingAt } from '../origin.js';
 import { descendants } from '../owner.js';
 import { forgetStart } from '../started.js';
 import { type Before, orderOf, restate, wokeStints } from '../stints.js';
+import type { Transport } from './transport.js';
 
 /** When the sync that ended a sleep read, for the calls the tape kept during it. */
 export interface Woke {
@@ -56,7 +57,7 @@ export function sleepOf<I, O>(mix: Mixer<I, O>): Woke {
 
 export function wakeAt<I, O>(mix: Mixer<I, O>, woke: Woke): number {
   if (woke.history === undefined) return woke.at;
-  return woke.history.on(mix.transport) ?? Number.NaN;
+  return woke.history.on(mix.transport)?.value ?? Number.NaN;
 }
 
 export function noteWake<I, O>(mix: Mixer<I, O>, woke: Woke, at: number): void {
@@ -154,11 +155,14 @@ export function wakeVoice<I, O>(
   // The ramp that waited is left as it was, since the controls saved before the wake hold it.
   const moved = <R extends Waking>(r: R): R => {
     const wake = r.woke;
-    const recorded = wake === undefined ? Number.NaN : wakeAt(mix, wake);
+    const entry = wake?.history?.on(mix.transport);
+    const recorded = entry?.value ?? wake?.at ?? Number.NaN;
     const { seq } = mix.transport;
     if (
-      !Number.isNaN(recorded) &&
-      (stands < recorded || (stands === recorded && wake !== undefined && seq <= wake.seq))
+      entry !== undefined
+        ? !reachedWake(mix.transport, entry.place.t, entry.place.u)
+        : !Number.isNaN(recorded) &&
+          (stands < recorded || (stands === recorded && wake !== undefined && seq <= wake.seq))
     ) {
       voice.dozed = true;
       mix.waking = true;
@@ -287,10 +291,20 @@ export function motionWakeAt<I, O>(
 
 const motionWakes = new WeakMap<MotionSleep, WakeHistory<Slept>>();
 
+/** Whether a sleeping motion has reached its wake, including changes from older archives. */
+export function reachedMotionWake(clock: Transport, wake: Slept, at: number): boolean {
+  return reachedWake(
+    clock,
+    wake.wakeTime ?? wake.woke,
+    wake.wakeHost ?? Number.NEGATIVE_INFINITY,
+    at,
+  );
+}
+
 /** Where this tape path woke a motion change, including one loaded from an older archive. */
 export function motionWake<I, O>(mix: Mixer<I, O>, change: Change): Slept | undefined {
   const wakes = change.sleep === undefined ? undefined : motionWakes.get(change.sleep);
-  return wakes === undefined ? change.slept : wakes.on(mix.transport);
+  return wakes === undefined ? change.slept : wakes.on(mix.transport)?.value;
 }
 
 type ProjectedWakes<I, O> = ((mix: Mixer<I, O>, at: number) => void)[];
@@ -338,7 +352,7 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
     const c = d.change;
     // A seek goes over what was played, so the wake is where it was; a sync is a wake of its own.
     const again = mix.syncing ? undefined : motionWake(mix, c);
-    if (again !== undefined && mix.sampled < again.woke) {
+    if (again !== undefined && !reachedMotionWake(mix.transport, again, mix.now)) {
       mix.dozed ??= [];
       mix.dozed.push(d);
       mix.waking = true;
@@ -350,7 +364,13 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
     c.wokeSeq = seq;
     if (at !== undefined) {
       const sleep = c.sleep ?? { id: d.id, elapsed: d.elapsed, at: c.at };
-      const slept = again ?? { ...sleep, woke: mix.sampled, lands: at };
+      const slept = again ?? {
+        ...sleep,
+        woke: mix.sampled,
+        lands: at,
+        wakeTime: mix.now,
+        wakeHost: mix.transport.u,
+      };
       stampEvent(slept);
       c.slept = slept;
       if (again === undefined && mix.tape !== undefined) {
