@@ -129,11 +129,10 @@ function historySource(
   source.gone = live.gone.map((v) =>
     historyVoice(live, v, v.motion === undefined ? undefined : motions.get(v.motion)),
   );
-  if (live.owners !== null) {
-    const all = [...source.cued, ...source.gone];
-    source.owners = all.filter((v) => v.holding !== null);
-    rewire(all);
-  }
+  const all = [...source.cued, ...source.gone];
+  const owners = all.filter((v) => v.holding !== null);
+  if (owners.length > 0) source.owners = owners;
+  rewire(all);
   return source;
 }
 

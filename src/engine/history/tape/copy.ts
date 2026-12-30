@@ -176,7 +176,7 @@ export function copyVoices<I, O>(
     return copy;
   });
   ownBlends(c.cued, current || ahead ? { live: mix, copy: c.frame, reuse: current } : undefined);
-  if (mix.owners !== null) rewire(c.cued, cut);
+  rewire(c.cued, cut);
 }
 
 /**
