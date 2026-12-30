@@ -74,9 +74,11 @@ export function tracksOf(
   period: number,
   cx: TrackContext = {},
 ): SampledTrack<unknown>[] {
+  const chronological = stops.map((stop, index) => ({ stop, index })).sort((a, b) => a.stop.at - b.stop.at);
+  const sorted = chronological.map(({ stop }) => stop);
   const keyed = CHANNELS.filter((ch) => stops.some((s) => s.delta[ch] !== undefined));
   const ordered = [...keyed].sort(
-    (a, b) => firstAt(stops, a) - firstAt(stops, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
+    (a, b) => firstAt(sorted, a) - firstAt(sorted, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
   );
   const lanes = [...ordered, ...CHANNELS.filter((ch) => !keyed.includes(ch))];
   return lanes.map((ch) => {
@@ -90,9 +92,9 @@ export function tracksOf(
     >();
     const delay = cx.delayBy?.[ch] ?? 0;
     const held = holds(period, delay);
-    const first = stops.find((s) => s.delta[ch] !== undefined)?.delta[ch];
+    const first = sorted.find((s) => s.delta[ch] !== undefined)?.delta[ch];
     let last: unknown = first;
-    const keys = stops.flatMap((stop, index) => {
+    const keys = chronological.flatMap(({ stop, index }) => {
       const authored = stop.delta[ch];
       if (authored === undefined) return [];
       const read = held
@@ -118,9 +120,9 @@ export function tracksOf(
       display(period, final.value);
     }
     if (ch === 'offset') {
-      const ordered = [...keys].sort((a, b) => a.t - b.t);
+
       let left: number[] | undefined;
-      for (const { value } of ordered) {
+      for (const { value } of keys) {
         if (!Array.isArray(value)) continue;
         if (left !== undefined) {
           const out = offset.get(left)?.handles?.offset?.out;
