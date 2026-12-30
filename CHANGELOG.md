@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Patch checks compare both clones and check packed data against the specific record copied, including before the first step.
+
 - Patch checks detect own-key reordering when checking for mutation.
 
 - Direct replacement color merges enforce the four-number incoming color contract.

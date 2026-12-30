@@ -395,9 +395,15 @@ export function checkPatch<I, O, S = void, H = unknown>(
       const initial = attempt('state()', fresh);
       if (initial !== failed) {
         if (patch.clone === undefined) checkDefault(initial, note, attempt);
-        else checkClone(patch.clone.bind(patch), undefined, initial, failed, note, attempt);
-        if (patch.pack && patch.unpack)
-          checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), initial, note, attempt);
+        else {
+          const baseline = patch.pack === undefined ? failed : attempt('state()', fresh);
+          checkClone(patch.clone.bind(patch), patch.pack?.bind(patch), initial, baseline, note, attempt);
+        }
+        if (patch.pack && patch.unpack) {
+          const record = attempt('state()', fresh);
+          if (record !== failed)
+            checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), record, note, attempt);
+        }
       }
     }
   }
@@ -509,49 +515,50 @@ function checkClone<S>(
   note: (problem: string) => void,
   attempt: Attempt,
 ): void {
-  // Read private fields from an independent matching record, before the clone can change them.
-  const was = snapshot(state);
-  const origins = new WeakMap<object, object>();
-  const identities = snapshot(state, origins);
-  const packedBefore = () => {
-    if (pack === undefined || baseline === failed || !equal(baseline, was, true)) return null;
-    const start = snapshot(baseline);
-    const first = packState(pack, baseline, 'pack()', note, attempt);
-    if (first === failed || !equal(start, baseline, true)) return null;
-    const firstCopy = snapshot(first);
-    const second = packState(pack, baseline, 'pack()', note, attempt);
-    return second === failed || !equal(start, baseline, true)
-      ? null
-      : [firstCopy, snapshot(second)];
+  const copiesOf = (source: S) => {
+    const origins = new WeakMap<object, object>();
+    const before = snapshot(source, origins);
+    const copy = () => {
+      const made = attempt('clone()', () => clone(source));
+      if (!equal(source, before, true, origins)) note('clone() changed the state it was given');
+      return made;
+    };
+    const copies = [copy(), copy()];
+    for (const made of copies) {
+      if (made === failed) continue;
+      if (!equal(made, before, true)) note('clone() gives a state unequal to the one it was given');
+      else if (typeof source === 'object' && source !== null && made === source)
+        note('clone() hands back the state itself, not a copy');
+      else {
+        const at = sharedIn(made, source, 'state');
+        if (at !== undefined)
+          note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
+      }
+    }
+    const [first, second] = copies;
+    if (first !== failed && second !== failed && sharedIn(second, first, 'state') !== undefined)
+      note('clone() shares mutable state between copies');
+    return copies;
   };
-  const packed = packedBefore();
-  const c = attempt('clone()', () => clone(state));
-  if (!equal(state, identities, true, origins)) note('clone() changed the state it was given');
-  if (c === failed) return;
-  if (!equal(c, was, true)) {
-    note('clone() gives a state unequal to the one it was given');
-    return;
-  }
-  if (typeof state === 'object' && state !== null && c === state) {
-    note('clone() hands back the state itself, not a copy');
-    return;
-  }
-  const at = sharedIn(c, state, 'state');
-  if (at !== undefined) {
-    note(`clone() shares ${at} with the state it was given, so changing the copy changes it`);
-    return;
-  }
-  const other = attempt('clone()', () => clone(state));
-  if (!equal(state, identities, true, origins)) note('clone() changed the state it was given');
-  if (other !== failed && sharedIn(other, c, 'state') !== undefined)
-    note('clone() shares mutable state between copies');
-  if (pack !== undefined && packed !== null) {
-    const [first, stable] = packed;
-    const live = packState(pack, state, 'pack()', note, attempt);
-    if (live !== failed && !matchesPacked(first, stable, live))
-      note('clone() changed the state it was given');
-    const copy = packState(pack, c, 'pack(clone())', note, attempt);
-    if (copy !== failed && !matchesPacked(first, stable, copy))
+  copiesOf(state);
+  if (pack === undefined || baseline === failed) return;
+  const origins = new WeakMap<object, object>();
+  const start = snapshot(baseline, origins);
+  const encode = () => packState(pack, baseline, 'pack()', note, attempt);
+  const first = encode();
+  if (first === failed || !equal(baseline, start, true, origins)) return;
+  const firstCopy = snapshot(first);
+  const second = encode();
+  if (second === failed || !equal(baseline, start, true, origins)) return;
+  const stable = snapshot(second);
+  const copies = copiesOf(baseline);
+  const live = encode();
+  if (live !== failed && !matchesPacked(firstCopy, stable, live))
+    note('clone() changed the state it was given');
+  for (const made of copies) {
+    if (made === failed) continue;
+    const packed = packState(pack, made, 'pack(clone())', note, attempt);
+    if (packed !== failed && !matchesPacked(firstCopy, stable, packed))
       note('clone() gives a state with different packed data');
   }
 }

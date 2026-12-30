@@ -890,3 +890,15 @@ it('refuses a clone that splits or joins memory held through two shared buffers'
   expect(check(apart, joined)).toEqual([unequal, unequal]);
   expect(check(apart, split)).toEqual([]);
 });
+
+it('compares both clones with the state they copy', () => {
+  let calls = 0;
+  const p = patch<Part, Pose, { n: number }>(100, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => ({ n: 7 }),
+    clone: (state) => (++calls % 2 === 0 ? { n: 0 } : { ...state }),
+  });
+  expect(checkPatch(p, { subject: { id: 'a' } })).toContain(
+    'clone() gives a state unequal to the one it was given',
+  );
+});
