@@ -109,6 +109,7 @@ export class Pager {
    * read takes it, or more than memory's length of mix time or of host time passes.
    */
   loaded: Prepared | null = null;
+  restoring = false;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */

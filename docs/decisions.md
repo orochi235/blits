@@ -1452,6 +1452,12 @@ to a clock, so supply a store on the solo mix or shared transport that owns it.
 A grid write can change sample time within one watched visit. The frame keeps the first time,
 and each probe and pull carries its own. The panel combines reads for a subject at one time.
 
+### Archive callbacks read resident history
+
+While a transport is restoring an archive, its callbacks can read frames already in memory.
+A read that needs the archive throws until the restore finishes. If a callback throws during
+staging, the preparation remains available for retry.
+
 ### Numbered archive loads follow frame order
 
 A paused clock can write several snapshots at the same time, and a late fade can file a newer

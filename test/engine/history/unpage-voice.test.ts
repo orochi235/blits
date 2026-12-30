@@ -524,3 +524,44 @@ it('does not attach rows from an absent archived subject life to its next leavin
   expect(record?.inputs).toBeUndefined();
   expect(record && m.sends?.get(record)).toBeUndefined();
 });
+
+it('refuses a nested archive restore and keeps the preparation for retry', async () => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  let nested = true;
+  let decoding = false;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { n: number }>(1000, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 1 }),
+      pack: (state) => state,
+      unpack: (state) => {
+        if (decoding) throw new Error('recursive unpack');
+        decoding = true;
+        try {
+          expect(m.project(m.now).timestamp).toBe(m.now);
+          if (nested) m.project(20);
+        } finally {
+          decoding = false;
+        }
+        return state as { n: number };
+      },
+    }),
+  });
+  m.sync(20);
+  m.probe('a');
+  m.drop('a');
+  m.sync(100);
+  await m.prepare(20);
+  const pager = m.transport.pager;
+  const loaded = pager?.loaded;
+  expect(loaded).not.toBeNull();
+  const frames = m.transport.frames.all().slice();
+  expect(() => m.project(20)).toThrow(/while it is being restored/);
+  expect(pager?.loaded).toBe(loaded);
+  expect(m.transport.frames.all()).toEqual(frames);
+  nested = false;
+  expect(m.project(20).timestamp).toBe(20);
+});

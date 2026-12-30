@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- An archive callback can read resident history. A nested read that needs the archive throws and leaves the preparation available.
+
 - History stores own a copy of shared-memory values when packing and restoring records.
 
 - Seeking to the current frame preserves the remaining pause of a replayed rebase.
