@@ -187,14 +187,13 @@ export function voiceEnvelope(
 }
 
 /**
- * A subject's voice time `raw` once the voice's freezes apply: 0 before it starts if it freezes
- * before, else NaN, where it shows nothing; `span` once its passes end if it freezes after. A `raw`
- * of NaN is before its start: a pending voice at rate 0 whose pinned start a mix at rate 0 puts at
- * infinity reads its clock as infinity times 0.
+ * A subject's shown time with the voice's edge rules already resolved. Before the start (also
+ * represented by NaN), it shows 0 if it holds the first frame. Past the end it shows `span`
+ * unless the voice hides that part of the clock. NaN means it shows nothing.
  */
-export function frozenTime(raw: number, before: boolean, after: boolean, span: number): number {
+export function frozenTime(raw: number, before: boolean, hidesPast: boolean, span: number): number {
   if (!(raw >= 0)) return before ? 0 : Number.NaN;
-  return after && raw > span ? span : raw;
+  return raw > span ? (hidesPast ? Number.NaN : span) : raw;
 }
 
 /**

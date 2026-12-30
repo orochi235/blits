@@ -7,7 +7,6 @@ export const enum Flag {
   SHOWS = 1,
   BEGINLESS = 2,
   HOLDS_FIRST = 4,
-  FREEZES_AFTER = 8,
   HIDES_PAST = 16,
   UNSTARTED = 32,
   FINITE = 64,
@@ -110,7 +109,8 @@ fn blits_clock(raw: f32, raw_low: f32, slack: f32, flags: u32, start: f32, start
       at_start = true;
     } else if (finite && after_span) {
       if ((flags & ${Flag.HIDES_PAST}u) != 0u) { return hidden; }
-      if ((flags & ${Flag.FREEZES_AFTER}u) != 0u) { e = span; e_low = span_low; }
+      e = span;
+      e_low = span_low;
     }
   }
   if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, vec2f(e, e_low), 0.0, 0i); }

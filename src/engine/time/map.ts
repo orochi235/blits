@@ -1301,7 +1301,7 @@ export function ranOnFrom<I, O>(voice: Voice<I, O>, from = -Infinity): number {
 
 /**
  * The mix time by `now` a voice's clock last got past `elapsed`, since a seek rebuilt its records: where
- * a subject `elapsed` into it steps to, frozen after. A seek past it counts when it was made. A clock
+ * a subject `elapsed` into it steps to when held after its last pass. A seek past it counts when it was made. A clock
  * never short of it is dated as `originOf` has it, and one yet to reach it answers when it will.
  */
 export function endReached<I, O>(voice: Voice<I, O>, elapsed: number, now: number): number {

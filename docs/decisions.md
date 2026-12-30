@@ -1605,3 +1605,10 @@ A packed role uses a vector's custom interpolation when each writer contributes 
 its axes. This also applies to a nested vector containing a heading. Stock interpolation in a
 packed role still resolves headings by circular mean. A custom vector fold takes the whole
 result whenever every axis took the same total weight.
+### A held last frame holds the subject’s clock
+
+When a finite pass ends, a subject that still shows its last frame reads the
+end of that pass. This applies while staggered subjects finish, during a fade
+after the last pass, and during an explicit after freeze. A stepping patch
+takes its last step to that edge. A reverse clock approaching the end from
+outside the pass still hides the subject unless the voice freezes after.

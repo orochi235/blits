@@ -95,3 +95,53 @@ describe('a staggered target voice', () => {
     expect(ahead(m)).toEqual(want(shown));
   });
 });
+
+it.each([false, true])('holds the end of an elapsed-time patch with lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, (_phase, _s, st) => ({ x: st.elapsed }), {
+      writes: ['x'],
+      velocity: () => ({ x: 1000 }),
+    }),
+    subjects: [a, b],
+    stagger: (s) => (s === a ? 0 : 80),
+  });
+  m.probe(a);
+  expect(m.project(150).probe(a).x).toBe(100);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(100);
+  expect(h.read(a)).toEqual({ value: 100, velocity: 0 });
+  m.sync(150);
+  expect(m.probe(a).x).toBe(100);
+  expect(m.probe(b).x).toBe(70);
+  m.seek(130);
+  expect(m.probe(a).x).toBe(100);
+  h.rate = -1;
+  m.sync(190);
+  expect(m.probe(a).x).toBe(90);
+  expect(h.read(a)).toEqual({ value: 90, velocity: 1000 });
+});
+
+it('steps a held subject to its final frame once', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose, Pose>(100, (_phase, _s, st) => ({ x: st.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 0 }),
+      step: (state, dt) => {
+        state.x += dt;
+      },
+    }),
+    subjects: [a, b],
+    stagger: (s) => (s === a ? 0 : 80),
+  });
+  m.probe(a);
+  m.sync(60);
+  expect(m.probe(a).x).toBe(60);
+  m.sync(120);
+  expect(m.probe(a).x).toBe(100);
+  m.sync(150);
+  expect(m.probe(a).x).toBe(100);
+});

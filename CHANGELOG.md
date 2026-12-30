@@ -19,6 +19,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Packed springs keep each axis moving until the whole value meets its settling tolerance.
 
 - Custom array channels without a rest can declare their stored width so packed arithmetic receives arrays.
+- A subject holding its final frame during a stagger or fade keeps its elapsed time and stepping state at the end of its pass.
+
+- The playback completion reference covers reverse stagger, owners, spans, and arcs.
+
+- The velocity and replacement references explain when a starting voice contributes to a handoff.
+
+- The freeze and handle state references explain how a clock can reopen a completed pass.
+
+- The remap reference distinguishes clamped phase from unclamped source elapsed time.
+
+- The voice start reference explains the clock and default for an owned voice.
 
 - Cueing into a long queue whose placements follow other voices no longer takes time that doubles with each voice.
 

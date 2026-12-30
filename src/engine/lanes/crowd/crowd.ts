@@ -66,7 +66,7 @@ export const enum Flag {
   VOICE = 64,
   /** The row's voice is a motion voice; otherwise its patch is keys or a stateless fn. */
   MOTION = 128,
-  /** The voice freezes, or may run back past its end, so its clock is read from the voice. */
+  /** The voice freezes before, so its row cannot fill as a bare motion. */
   FREEZES = 256,
   /** A keys row whose stops `keys` holds, at `Hot.AT`, with its duration at `Hot.X0` and passes at `Hot.MS`. */
   FLAT = 512,
@@ -342,20 +342,9 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     const voice = c.voices[p] as Voice<I, O>;
     const elapsedNow = fast ? clock(hot, h, now) : voice.elapsedAt(now);
     let elapsed = elapsedNow - delay;
-    // Its freezes applied as `one` applies them, written out: a function for it stays out of line.
-    // A row before its start asks whatever its flags, since a motion running back holds its first frame.
-    if ((f & Flag.FREEZES) !== 0 || !(elapsed >= 0))
-      elapsed = !(elapsed >= 0)
-        ? voice.holdsFirstAt(now)
-          ? 0
-          : Number.NaN
-        : elapsed > voice.span
-          ? voice.hidesPastAt(now)
-            ? Number.NaN
-            : voice.freezesAfter
-              ? voice.span
-              : elapsed
-          : elapsed;
+    // The edge rules from `one`, inlined so a row inside its pass needs only two comparisons.
+    if (!(elapsed >= 0)) elapsed = voice.holdsFirstAt(now) ? 0 : Number.NaN;
+    else if (elapsed > voice.span) elapsed = voice.hidesPastAt(now) ? Number.NaN : voice.span;
     if (!(elapsed >= 0)) {
       data[o + Row.WEIGHT] = 0;
       continue;
@@ -530,13 +519,7 @@ function copyVoice<I, O>(c: Crowd<I, O>, p: number, gain: number): number {
   let f =
     (c.hot[h + Hot.FLAGS] as number) & ~(Flag.VOICE | Flag.PLAYING | Flag.FAST | Flag.FREEZES);
   if (v.state === 'live' || v.state === 'frozen' || v.state === 'fading') f |= Flag.PLAYING;
-  // A keys or fn voice an owner holds can turn back with the owner, which copies it no more.
-  if (
-    v.freezesBefore ||
-    v.freezesAfter ||
-    (v.motion === undefined && (v.owner !== null || v.turns || v.hidesPast))
-  )
-    f |= Flag.FREEZES;
+  if (v.freezesBefore) f |= Flag.FREEZES;
   if (
     v.ramp === null &&
     v.owner === null &&

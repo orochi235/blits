@@ -116,7 +116,6 @@ describe('voice table', () => {
     expect(three.rows[Col.SPAN]).toBe(1000);
     const flags = three.bits[Col.FLAGS] as number;
     expect(flags & Flag.FINITE).toBe(Flag.FINITE);
-    expect(flags & Flag.FREEZES_AFTER).toBe(Flag.FREEZES_AFTER);
     expect(flags & Flag.HIDES_PAST).toBe(0);
   });
 

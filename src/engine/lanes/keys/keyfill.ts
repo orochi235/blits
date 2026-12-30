@@ -26,7 +26,6 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
   const duration = voice.duration;
   const passes = voice.passes;
   const before = voice.holdsFirstAt(lanes.now);
-  const after = voice.freezesAfter;
   const span = voice.span;
   const hides = voice.hidesPastAt(lanes.now);
   const flat = lane.flat;
@@ -45,7 +44,7 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
     keepProbed(data, o, per, slot * Per.SLOT, fills);
     if (lately >= 0 && lanes.unread(slot)) continue;
     const raw = elapsedNow - (data[o + Row.DELAY] as number);
-    const elapsed = raw > span && hides ? Number.NaN : frozenTime(raw, before, after, span);
+    const elapsed = frozenTime(raw, before, hides, span);
     if (!(elapsed >= 0)) {
       data[o + Row.WEIGHT] = 0;
       unbandAt(lanes, records[p], slot);
