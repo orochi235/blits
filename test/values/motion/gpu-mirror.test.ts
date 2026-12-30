@@ -671,3 +671,21 @@ it.each([360, 2 * Math.PI])(
     }
   },
 );
+
+it('restores a dropped GPU first pose on rewind before the CPU meets the subject', () => {
+  const a = { id: 0 };
+  const m = mix<C, P>(K, { history: { ms: 100, tape: createHistory } });
+  const p = spring<C, P>('x', { from: (c) => c.id, to: (c) => c.id });
+  m.sync(0);
+  m.cue({ patch: p, subjects: [a] });
+  m.sync(20);
+  const motions = motionOf<C>(p) as Motions<C>;
+  const mirror = new Mirror(motions, [a], Float32Array.of(0));
+  mirror.prepare(20, Infinity);
+  expect(motions.known(a)).toBeUndefined();
+  m.sync(40);
+  a.id = 9;
+  m.drop(a);
+  m.seek(20);
+  expect(m.probe(a).x).toBe(0);
+});

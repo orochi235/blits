@@ -98,13 +98,13 @@ export function release<I>(
   clock?: object,
 ): void {
   if (at !== undefined) expireReleased(this, reach, frames, clock);
-  const forgot = this.firsts?.has(subject);
+  const first = this.firsts?.get(subject);
   this.firsts?.delete(subject);
   const loan = this.loanFor(subject);
   this.unlend(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
-  if (at !== undefined && (s !== undefined || loan !== undefined))
+  if (at !== undefined && (s !== undefined || first !== undefined || loan !== undefined))
     this.released.push({
       subject,
       at,
@@ -114,10 +114,12 @@ export function release<I>(
       owner: this.owner ?? this.pagedBy,
       clock,
       voice: this.ownerId,
-      ...(s === undefined ? { flags: 0, stretches: [], pending: undefined, loan } : this.runAt(s)),
+      ...(s === undefined
+        ? (first ?? { flags: 0, stretches: [], pending: undefined, loan })
+        : this.runAt(s)),
     });
   if (s === undefined) {
-    if (forgot) this.firstForgotten?.(subject);
+    if (first !== undefined) this.firstForgotten?.(subject);
     return;
   }
   this.slots.delete(subject);

@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Rewinding a subject drop restores a motion’s first pose even when only the GPU had prepared it.
+
 - A history projection reports a missing paged voice if it was still playing when the requested frame was read.
 
 - Loading an older voice preserves the motion runs still held by a newer retired voice.
