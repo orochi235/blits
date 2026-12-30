@@ -78,3 +78,59 @@ it('tidies the boxes, lets them go from their places, and seeks back through bot
   expect(button.textContent).toBe('Tidy');
   expect(drawn).toEqual(early);
 });
+
+it('keeps the boxes where they were drawn when released mid-tidy', async () => {
+  stop = run(root);
+  const button = root.querySelector('button') as HTMLButtonElement;
+  await vi.waitFor(() => expect(button.disabled).toBe(false));
+  vi.advanceTimersByTime(300);
+  button.click();
+  vi.advanceTimersByTime(200);
+  const moving = drawn;
+  button.click();
+  expect(drawn).toEqual(moving);
+});
+
+it('requires the canvas to receive a Space press before its release', async () => {
+  stop = run(root);
+  const button = root.querySelector('button') as HTMLButtonElement;
+  await vi.waitFor(() => expect(button.disabled).toBe(false));
+  const found = watched()
+    .entries()
+    .find((e) => e.name === 'physics');
+  if (!found) throw new Error('missing physics mix');
+  const canvas = root.querySelector('canvas');
+  const key = (type: string) => canvas?.dispatchEvent(new KeyboardEvent(type, { key: ' ' }));
+  key('keyup');
+  expect(found.mix.voices('gust')).toHaveLength(0);
+  key('keydown');
+  key('keyup');
+  expect(found.mix.voices('gust').length).toBeGreaterThan(0);
+});
+
+it('blocks Tidy and gusts while held behind a recorded change', async () => {
+  stop = run(root);
+  const button = root.querySelector('button') as HTMLButtonElement;
+  await vi.waitFor(() => expect(button.disabled).toBe(false));
+  const found = watched()
+    .entries()
+    .find((e) => e.name === 'physics');
+  if (!found) throw new Error('missing physics mix');
+  vi.advanceTimersByTime(300);
+  button.click();
+  vi.advanceTimersByTime(200);
+  const hold = found.hold();
+  hold.seek(100);
+  const canvas = root.querySelector('canvas');
+  expect(button.disabled).toBe(true);
+  expect(canvas?.ariaDisabled).toBe('true');
+  button.dispatchEvent(new Event('click'));
+  canvas?.dispatchEvent(new Event('click'));
+  expect(found.mix.voices('tidy')).toHaveLength(0);
+  expect(found.mix.voices('gust')).toHaveLength(0);
+  hold.free();
+  vi.advanceTimersByTime(32);
+  expect(button.disabled).toBe(false);
+  canvas?.click();
+  expect(found.mix.voices('gust').length).toBeGreaterThan(0);
+});
