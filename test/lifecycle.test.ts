@@ -1044,6 +1044,28 @@ describe('a drag', () => {
     expect(m.probe(part).y).toBe(5);
   });
 
+  it('leaves a subject dropped by a press wake forgotten', () => {
+    const { m, patch, target, fire } = playing(glide<Part, Pose>('y', { from: 5 }));
+    const off = fling(target, patch, part);
+    m.onWake(() => m.drop(part));
+    fire('pointerdown', 0, 0);
+    expect(patch.read(part)).toBeUndefined();
+    off();
+  });
+
+  it.each(Object.entries(ends))('leaves a spring dropped by a wake during %s forgotten', (_, end) => {
+    const { m, patch, target, fire } = playing(spring<Part, Pose>('y', { to: 0 }));
+    const off = fling(target, patch, part, { home: 0 });
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, 150);
+    m.sync(100);
+    expect(m.probe(part).y).toBe(150);
+    m.onWake(() => m.drop(part));
+    end(fire, off);
+    expect(patch.read(part)).toBeUndefined();
+    off();
+  });
+
   it('ends where its press wakes a host that tears it down', () => {
     const { m, patch, target, fire, box } = playing(glide<Part, Pose>('y', { from: 0 }));
     const off = fling(target, patch, part);

@@ -151,11 +151,15 @@ export function fling<I, O, V extends Value>(
     const edges = motion.bounds?.(subject);
     return edges === undefined ? undefined : [flat(edges[0]), flat(edges[1])];
   };
-  // A call to the motion can wake a host that tears this down, so each checks the drag is still on.
+  // Each write can wake a host that drops the subject. A later write would bring it back.
+  const write = (op: 'set' | 'to' | 'push', next: MotionInput<V>) => {
+    if (motion.read(subject) !== undefined) motion[op]?.(subject, next);
+  };
+  // A write can also wake a host that tears down the fling.
   const hold = (x: number[], current: Drag) => {
     const target = value(x);
-    if (drag === current) motion.set(subject, target);
-    if (drag === current) motion.to?.(subject, target);
+    if (drag === current) write('set', target);
+    if (drag === current) write('to', target);
   };
   const release = (id: number) => {
     try {
@@ -174,10 +178,8 @@ export function fling<I, O, V extends Value>(
       else claims.delete(ended.id);
     }
     if (ended.captured) release(ended.id);
-    // A write to a subject the motion let go of would make its state again.
-    if (motion.read(subject) === undefined) return;
-    if (opts.home !== undefined) motion.to?.(subject, opts.home);
-    motion.push(subject, velocity);
+    if (opts.home !== undefined) write('to', opts.home);
+    write('push', velocity);
   };
   const rest = () => {
     if (drag !== undefined) letGo(drag, zero);
@@ -311,7 +313,7 @@ export function fling<I, O, V extends Value>(
     // Set before the calls below, so a teardown one of them sets off finds a drag to end.
     drag = current;
     try {
-      motion.push(subject, zero);
+      write('push', zero);
       hold(here, current);
     } catch (error) {
       letGo(current, zero);

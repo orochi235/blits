@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A fling leaves a subject forgotten when a wake listener drops it during a press or release.
+
 - Nested flings keep the first drag through release even without browser pointer capture, and detached targets can be collected.
 
 - `book` skips the hits that a cue's `seek`, or its owner's, puts behind the voice. One cued ahead was booked before the voice started,
