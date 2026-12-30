@@ -1,0 +1,468 @@
+{
+ "run": 967,
+ "areas": [
+  {
+   "area": "panel.protocol",
+   "ledgerCommit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "77fffa7b69d086834f723104e08bb9be30877cde",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/delivery.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/delivery.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/delivery.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts",
+        "packages/panel/src/delivery.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/protocol.ts",
+        "packages/panel/src/delivery.ts",
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/wire.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts",
+        "src/engine/marks/listed.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Renewal skips queued snapshots (scour) — fixed e176e9976",
+       "sha": "e176e9976"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Refresh keeps a failing opener subscribed (scour) — fixed e176e9976",
+       "sha": "e176e9976"
+      },
+      {
+       "id": "D43",
+       "verdict": "not a defect",
+       "line": "[D43] Reentrant command leaves stale snapshot state (scour) — not a defect (no longer applies). Delivery buffers the snapshot and inserts it ahead of events raised while collecting it.",
+       "sha": null
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Disposal calls an unfinished subscriber (scour) — fixed a3d23ae2c",
+       "sha": "a3d23ae2c"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Wire loses signed zero (scour) — fixed ce377903b",
+       "sha": "ce377903b"
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "[D44] Cached weights belong to the previous subject (scour) — not a defect (no longer applies). The wire cache already invalidates weights when the picked subject changes.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] In-flight traffic disables opening error handling (scour) — fixed ed9c0cb12",
+       "sha": "ed9c0cb12"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Deferred snapshot is treated as live traffic (scour) — fixed 579933744",
+       "sha": "579933744"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Failed buffered hello leaks its listener (scour) — fixed 359fc1e00",
+       "sha": "359fc1e00"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Paged-out announcement hides cue cancellation (scour) — fixed 76f6c6c45",
+       "sha": "76f6c6c45"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Legacy marks pass the reverse history floor (scour) — fixed 76f6c6c45",
+       "sha": "76f6c6c45"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Legacy marks appear after the reversing clock stops (scour) — fixed 76f6c6c45",
+       "sha": "76f6c6c45"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Legacy marks miss a ramp’s return leg (scour) — fixed 76f6c6c45",
+       "sha": "76f6c6c45"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Legacy marks shift after reversal (scour) — fixed 76f6c6c45",
+       "sha": "76f6c6c45"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour967-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.90306118,
+     "minutes": 14.391074444444445
+    }
+   ]
+  },
+  {
+   "area": "panel.picking",
+   "ledgerCommit": "6057cd90b5b3c91e3e9e17f26a2d7b88de0c1a8f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "77fffa7b69d086834f723104e08bb9be30877cde",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/debug/tap.ts",
+        "src/types/watch.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts",
+        "src/engine/mix/debug/tap.ts",
+        "src/engine/mix/debug/frame.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/types/watch.ts",
+        "src/engine/mix/debug/watch.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/overlay.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/overlay.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/outline.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/pose.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Legacy pulls split one-component plots (scour) — fixed ce453e154",
+       "sha": "ce453e154"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Earlier watcher changes missing pose channels (scour) — fixed 1dde0321e, with command ordering preserved in 6994ac31a",
+       "sha": "1dde0321e"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Held visit supplies channels to an earlier visit (scour) — fixed 1dde0321e",
+       "sha": "1dde0321e"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Earlier watcher replaces captured weights (scour) — fixed 1dde0321e. Is one weight snapshot per host read of the requested subject an acceptable cost?",
+       "sha": "1dde0321e"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Panel-only pose has false zero weights (scour) — fixed 1dde0321e",
+       "sha": "1dde0321e"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Pre-sync probe adds an untimed sample (scour) — fixed cb8d6e9e8",
+       "sha": "cb8d6e9e8"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Departed subject keeps its row outline (scour) — fixed db02a7d1e. Is one membership query per refresh while a row is outlined an acceptable cost?",
+       "sha": "db02a7d1e"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Background exit keeps a departed row outlined (scour) — fixed db02a7d1e",
+       "sha": "db02a7d1e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] One pointer’s exit clears another pointer’s hover (scour) — fixed c6da6dff4",
+       "sha": "c6da6dff4"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Escape also dismisses the page dialog (scour) — fixed b84153ac6",
+       "sha": "b84153ac6"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Hidden outline stays out of the top layer (scour) — fixed bf31013ec",
+       "sha": "bf31013ec"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Overlay backdrop dims the page (scour) — fixed 5bcd0cd2b",
+       "sha": "5bcd0cd2b"
+      },
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "[D40] Click consumes a newer viewer’s arm (scour) — not a defect (no longer applies). Taking over an arm already advances the generation checked by the click handler.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Label callback leaves a canceled arm announced as active (scour) — not a defect (no longer applies). The agent queues the active event before refreshing labels, so a nested disarm follows it.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Border extends beyond thin subjects (scour) — fixed cfe6484c6",
+       "sha": "cfe6484c6"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Named map entries lose numeric plots (scour) — fixed 1ba24d45c",
+       "sha": "1ba24d45c"
+      }
+     ],
+     "commits": 19,
+     "branch": "scour967-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 511,
+       "total": 511
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.03206992,
+     "minutes": 16.446942222222226
+    }
+   ]
+  }
+ ],
+ "commit": "77fffa7b69d086834f723104e08bb9be30877cde",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T02:37:27.906Z"
+}
