@@ -1,5 +1,5 @@
 import { css, type Handle, mix, patch } from '@msb235/blits';
-import { hashKey, onlineManager, QueryClient } from '@tanstack/react-query';
+import { hashKey, onlineManager, type Query, QueryClient } from '@tanstack/react-query';
 import {
   LIGHT,
   type Light,
@@ -9,6 +9,7 @@ import {
 import { watchQueries } from '../../snippets/guides/status-lights/queries';
 import { demo } from '../demo';
 import { frameTime, hasFuture } from '../loop';
+import { recordedControls } from '../play';
 
 /** The queries, and how long the pretend server takes over each, ms of mix time. */
 const QUERIES = [
@@ -66,12 +67,28 @@ export default demo((d) => {
   });
   d.stops(() => booker.cancel());
   let fails = false;
-  const pending = new Map<Handle<Light>, () => void>();
+  const pending = new Map<Handle<Light>, { name: string; cancel(): Promise<void> | undefined }>();
   const settleReplies = () => {
-    for (const [reply, settle] of pending) if (reply.state === 'done') settle();
+    for (const [reply, request] of pending) if (reply.state === 'done') void request.cancel();
   };
 
+  const life = { stopped: false };
+  const controls = recordedControls(d, m);
   const fetchIt = (name: string, wait: number) => {
+    if (life.stopped || controls.locked()) return;
+    const present = m.voices('reply');
+    for (const [reply, request] of pending) {
+      if (request.name === name && !present.includes(reply)) {
+        const canceled = request.cancel();
+        if (canceled !== undefined) {
+          void canceled.then(() => {
+            fetchIt(name, wait);
+            d.repaint();
+          });
+          return;
+        }
+      }
+    }
     void client
       .fetchQuery({
         queryKey: [name],
@@ -89,7 +106,14 @@ export default demo((d) => {
               if (finish()) reject(signal.reason);
             };
             const send = () => {
-              if (!finish()) return;
+              if (!finish()) {
+                if (!hasFuture(m)) {
+                  queryWatch.refresh();
+                  const query = client.getQueryCache().find({ queryKey: [name] });
+                  if (query !== undefined) showStatus(query);
+                }
+                return;
+              }
               if (fails) reject(new Error('the server said no'));
               else resolve(m.now);
             };
@@ -103,9 +127,10 @@ export default demo((d) => {
               hits: [{ at: wait, event: send }],
             });
             const cancel = () => {
-              if (pending.has(reply)) void client.cancelQueries({ queryKey: [name], exact: true });
+              if (pending.has(reply))
+                return client.cancelQueries({ queryKey: [name], exact: true });
             };
-            pending.set(reply, cancel);
+            pending.set(reply, { name, cancel });
             signal.addEventListener('abort', abort, { once: true });
             void reply.done.then(cancel);
             // A cue on a new branch can drop a parked reply without completing its old promise.
@@ -126,7 +151,7 @@ export default demo((d) => {
     state.className = 'status-state';
     const fetcher = button('Fetch');
     fetcher.setAttribute('aria-label', `Fetch ${name}`);
-    d.on(fetcher, 'click', () => fetchIt(name, wait));
+    controls.on(fetcher, 'click', () => fetchIt(name, wait));
     const actions = document.createElement('span');
     actions.className = 'rig-row';
     actions.append(fetcher);
@@ -139,30 +164,30 @@ export default demo((d) => {
   }
 
   const lights = statusLights(m);
-  d.stops(watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey))));
+  const queryWatch = watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey)));
+  d.stops(queryWatch);
   // Each status is a voice that draws nothing and plays until the next one, so a seek back puts the
   // text back with the light.
   const said = new WeakMap<Handle<Light>, string>();
   const saying = (key: string) =>
     m.voices(`state:${key}`).findLast((voice) => voice.state !== 'fading');
-  d.stops(
-    client.getQueryCache().subscribe(({ query }) => {
-      const key = hashKey(query.queryKey);
-      if (!states.has(key)) return;
-      const text = `${query.state.status}, ${query.state.fetchStatus}`;
-      const last = saying(key);
-      if (last !== undefined && said.get(last) === text) return;
-      last?.fade({ over: 0 });
-      const voice = m.cue({
-        patch: status,
-        subjects: [],
-        freeze: 'after',
-        name: text,
-        tags: [`state:${key}`],
-      });
-      said.set(voice, text);
-    }),
-  );
+  const showStatus = (query: Query) => {
+    const key = hashKey(query.queryKey);
+    if (!states.has(key)) return;
+    const text = `${query.state.status}, ${query.state.fetchStatus}`;
+    const last = saying(key);
+    if (last !== undefined && said.get(last) === text) return;
+    last?.fade({ over: 0 });
+    const voice = m.cue({
+      patch: status,
+      subjects: [],
+      freeze: 'after',
+      name: text,
+      tags: [`state:${key}`],
+    });
+    said.set(voice, text);
+  };
+  d.stops(client.getQueryCache().subscribe(({ query }) => showStatus(query)));
 
   d.on(failing, 'click', () => {
     fails = !fails;
@@ -183,12 +208,13 @@ export default demo((d) => {
       showOnline(online);
     }),
   );
-  d.on(offline, 'click', () => {
+  controls.on(offline, 'click', () => {
     const was = before ?? onlineManager.isOnline();
     onlineManager.setOnline(!onlineManager.isOnline());
     before = was;
   });
   d.stops(() => {
+    life.stopped = true;
     client.unmount();
     client.clear();
     if (before !== undefined) onlineManager.setOnline(before);
@@ -199,6 +225,7 @@ export default demo((d) => {
     m,
     (now) => m.sync(now),
     () => {
+      controls.paint();
       settleReplies();
       for (const [key, el] of states) {
         const voice = saying(key);

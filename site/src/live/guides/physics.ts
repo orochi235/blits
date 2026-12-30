@@ -3,6 +3,7 @@ import { keys, kit, patch } from '@msb235/blits';
 import { channels2, type Pose2, physics } from '@msb235/blits-rapier';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { recordedControls } from '../play';
 import { spotsFor } from './physics-spots';
 
 const HEIGHT = 260;
@@ -111,7 +112,8 @@ export default demo((d) => {
     button.disabled = false;
     canvas.tabIndex = 0;
     canvas.ariaDisabled = null;
-    d.on(button, 'click', () => {
+    const controls = recordedControls(d, sim.mix);
+    controls.on(button, 'click', () => {
       if (tidying().length > 0) letGo();
       else tidy();
     });
@@ -119,19 +121,29 @@ export default demo((d) => {
       if (sim.mix.voices('gust').length > 0) return;
       for (const box of boxes) box.drive({ patch: gust, loop: false, tags: ['gust'] });
     };
-    d.on(canvas, 'click', push);
-    d.on(canvas, 'keydown', (e) => {
+    controls.on(canvas, 'click', push);
+    const space = { pressed: false };
+    d.on(canvas, 'blur', () => {
+      space.pressed = false;
+    });
+    controls.on(canvas, 'keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
-      if (e.key === 'Enter' && !e.repeat) push();
+      if (e.repeat) return;
+      if (e.key === 'Enter') push();
+      else space.pressed = true;
     });
-    d.on(canvas, 'keyup', (e) => {
+    controls.on(canvas, 'keyup', (e) => {
       if (e.key !== ' ') return;
       e.preventDefault();
-      push();
+      if (space.pressed) push();
+    });
+    d.on(canvas, 'keyup', (e) => {
+      if (e.key === ' ') space.pressed = false;
     });
 
     const paint = () => {
+      controls.paint();
       canvas.width = canvas.clientWidth * devicePixelRatio;
       canvas.height = HEIGHT * devicePixelRatio;
       ctx.scale(devicePixelRatio, devicePixelRatio);

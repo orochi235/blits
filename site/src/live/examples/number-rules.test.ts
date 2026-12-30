@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeDevice } from '../../../../test/gpu-device';
 import { fakeClock } from '../test-clock';
 import blendModes from './blend-modes';
+import hitFlash from './hit-flash';
 import numberRules from './number-rules';
 import whiteBalance from './white-balance';
 
@@ -54,25 +55,30 @@ it.each([
   expect(entry?.mix.voices()[0]?.elapsed).toBeLessThan(40);
 });
 
-it('enables rule choices only once they can be made', async () => {
-  let finish: (device: null) => void = () => {};
-  request.mockReturnValueOnce(
-    new Promise((resolve) => {
-      finish = resolve;
-    }),
-  );
-  stop = numberRules(root);
-  const buttons = [...root.querySelectorAll<HTMLButtonElement>('.picker-strip button')];
-  expect(buttons.length).toBeGreaterThan(0);
-  expect(buttons.every((button) => button.disabled)).toBe(true);
-  finish(null);
-  await Promise.resolve();
-  expect(buttons.every((button) => !button.disabled)).toBe(true);
-  const last = buttons.at(-1);
-  last?.click();
-  vi.advanceTimersByTime(16);
-  expect(last?.ariaPressed).toBe('true');
-});
+it.each([numberRules, blendModes])(
+  'keeps a mode picked before the device is ready',
+  async (run) => {
+    let finish: (device: null) => void = () => {};
+    request.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    stop = run(root);
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('.picker-strip button')];
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('input[type=range]')?.disabled).toBe(true);
+    const last = buttons.at(-1);
+    last?.click();
+    expect(last?.ariaPressed).toBe('true');
+    finish(null);
+    await Promise.resolve();
+    vi.advanceTimersByTime(32);
+    expect(last?.ariaPressed).toBe('true');
+    expect(root.querySelector('.picker-name')?.textContent).toContain(last?.textContent ?? '');
+  },
+);
 
 it('keeps recorded rule picks when the panel is behind a selection', async () => {
   stop = numberRules(root);
@@ -137,16 +143,98 @@ it('rejects weight edits behind the panel position and accepts them after releas
   expect(entry.mix.voices().map((voice) => voice.weight)).toEqual([0.5, 0.5]);
 });
 
-it('destroys the grids it opened when a later canvas fails', async () => {
+it.each([numberRules, blendModes])(
+  'destroys the grids it opened when a later canvas fails',
+  async (run) => {
+    request.mockResolvedValueOnce(fakeDevice().device);
+    const destroy = vi.fn();
+    grid.mockReturnValueOnce({ draw: vi.fn(), destroy }).mockImplementationOnce(() => {
+      throw new Error('the browser could not provide a WebGPU canvas context.');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    stop = run(root);
+    await Promise.resolve();
+    expect(grid).toHaveBeenCalledTimes(2);
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('WebGPU canvas context');
+  },
+);
+
+it('retains the hit mode chosen during startup and keeps Auto on reselection', async () => {
+  let finish: (device: null) => void = () => {};
+  request.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  stop = hitFlash(root);
+  const buttons = [...root.querySelectorAll('button')];
+  const dodge = buttons.find((b) => b.textContent === 'colorDodge');
+  const auto = buttons.find((b) => b.textContent === 'Auto');
+  const double = buttons.find((b) => b.textContent === 'Double hit');
+  expect(dodge).toBeDefined();
+  expect(auto?.disabled).toBe(true);
+  expect(double?.disabled).toBe(true);
+  dodge?.click();
+  expect(dodge?.ariaPressed).toBe('true');
+  finish(null);
+  await Promise.resolve();
+  vi.advanceTimersByTime(32);
+  const current = () =>
+    watched()
+      .entries()
+      .find((e) => e.name === 'hit-flash')?.mix;
+  const first = current();
+  const voice = first?.voices('auto')[0];
+  expect(voice).toBeDefined();
+  expect(dodge?.ariaPressed).toBe('true');
+  dodge?.click();
+  vi.advanceTimersByTime(32);
+  expect(current()).toBe(first);
+  expect(current()?.voices('auto')[0]).toBe(voice);
+  auto?.click();
+  vi.advanceTimersByTime(400);
+  double?.click();
+  const hits = first?.voices('hit');
+  expect(hits).toHaveLength(2);
+  dodge?.click();
+  expect(current()?.voices('hit')).toEqual(hits);
+});
+
+it('closes the first hit mix when its grid cannot be opened', async () => {
   request.mockResolvedValueOnce(fakeDevice().device);
-  const destroy = vi.fn();
-  grid.mockReturnValueOnce({ draw: vi.fn(), destroy }).mockImplementationOnce(() => {
-    throw new Error('the browser could not provide a WebGPU canvas context.');
+  grid.mockImplementationOnce(() => {
+    throw new Error('grid failed');
   });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  stop = numberRules(root);
+  stop = hitFlash(root);
   await Promise.resolve();
-  expect(grid).toHaveBeenCalledTimes(2);
-  expect(destroy).toHaveBeenCalledOnce();
-  expect(root.querySelector('[role=alert]')?.textContent).toContain('WebGPU canvas context');
+  vi.advanceTimersByTime(32);
+  expect(grid).toHaveBeenCalledOnce();
+  expect(
+    watched()
+      .entries()
+      .some((e) => e.name === 'hit-flash'),
+  ).toBe(false);
+});
+
+it('frees the blend thumbnails and first pick when the large grid fails', async () => {
+  request.mockResolvedValueOnce(fakeDevice().device);
+  const destroy = vi.fn();
+  grid.mockImplementation(() => {
+    if (grid.mock.calls.length > root.querySelectorAll('.picker-strip button').length)
+      throw new Error('large preview failed');
+    return { draw: vi.fn(), destroy };
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  stop = blendModes(root);
+  await Promise.resolve();
+  vi.advanceTimersByTime(32);
+  expect(grid.mock.calls.length).toBeGreaterThan(1);
+  expect(destroy).toHaveBeenCalledTimes(grid.mock.calls.length - 1);
+  expect(
+    watched()
+      .entries()
+      .some((e) => e.name === 'blend-modes-large'),
+  ).toBe(false);
 });

@@ -97,3 +97,71 @@ it('moves the lanes and the rate slider where the panel seeks their clocks', () 
     for (const hold of held) hold.free();
   }
 });
+
+it('applies an unchanged range value to both clocks after a seek splits their rates', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(500);
+  setRate(0);
+  vi.advanceTimersByTime(200);
+  const capped = entry('grid-fps');
+  const hold = capped.hold();
+  hold.seek(200);
+  hold.free();
+  expect(capped.mix.rate).toBe(1);
+  const slider = root.querySelector<HTMLInputElement>('input[type=range]');
+  expect(slider?.value).toBe('0');
+  slider?.click();
+  expect(capped.mix.rate).toBe(0);
+});
+
+it('turns the two clocks at the same timestamp between capped ticks', () => {
+  stop = run(root);
+  const raw = entry('grid-raw').mix;
+  const capped = entry('grid-fps').mix;
+  for (const rate of [0.5, 2, 0.25, 1]) {
+    vi.advanceTimersByTime(47);
+    setRate(rate);
+    expect(capped.now).toBeCloseTo(raw.now);
+  }
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(420);
+  window.dispatchEvent(new Event('focus'));
+  vi.advanceTimersByTime(200);
+  setRate(0.75);
+  expect(capped.now).toBeCloseTo(raw.now);
+});
+
+it('probes the capped lane on its own ticks throughout a focus gain ramp', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(1000);
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(350);
+  const capped = entry('grid-fps').mix;
+  const probe = vi.spyOn(capped, 'probe');
+  window.dispatchEvent(new Event('focus'));
+  vi.advanceTimersByTime(1000);
+  expect(probe.mock.calls.length).toBeGreaterThanOrEqual(11);
+  expect(probe.mock.calls.length).toBeLessThanOrEqual(13);
+  expect(counts().fps).toBeLessThanOrEqual(13);
+});
+
+it('does not count a seek paint as playback at rate zero', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(500);
+  setRate(0);
+  const raw = entry('grid-raw').mix;
+  vi.advanceTimersByTime(200);
+  const still = raw.seq;
+  vi.advanceTimersByTime(900);
+  setRate(1);
+  vi.advanceTimersByTime(500);
+  setRate(0);
+  vi.advanceTimersByTime(1100);
+  expect(counts().raw).toBe(0);
+  const hold = entry('grid-raw').hold();
+  hold.seek({ frame: still });
+  expect(raw.rate).toBe(0);
+  hold.free();
+  vi.advanceTimersByTime(32);
+  expect(counts().raw).toBe(0);
+});

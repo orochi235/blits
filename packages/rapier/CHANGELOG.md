@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Handing a body back to physics shows its last authored pose before the next simulation step.
+
 - The 3D kinematic facing channel declares its four-number width so it can be read with `pull`.
 
 - The `gravity` array is copied when `physics` is called. Writing to it before the first step changed the world's gravity.

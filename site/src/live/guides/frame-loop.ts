@@ -1,4 +1,5 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
+import { SETTLE } from '../../explainers/kit/settle-ms';
 import { demo } from '../demo';
 import { frameTime, isHeld, watchHeld } from '../loop';
 import { fadeToRest, type Settling } from '../settle';
@@ -88,11 +89,17 @@ export default demo((d) => {
   const running = () => resting || playing();
   const idle = () => m.inert;
 
+  let syncing = false;
   frames.add({
     sync(t) {
-      ended = rest?.at(t) === true;
-      m.sync(t);
-      catchingUp = false;
+      syncing = true;
+      try {
+        ended = rest?.at(t) === true;
+        m.sync(t);
+        catchingUp = false;
+      } finally {
+        syncing = false;
+      }
     },
     get inert() {
       return idle();
@@ -138,6 +145,7 @@ export default demo((d) => {
     } else rest = undefined;
   });
   const unwake = m.onWake(() => {
+    if (syncing) return;
     if (!playing()) return paint();
     state = 'awake';
     show();
@@ -156,7 +164,10 @@ export default demo((d) => {
       if (!away && !held) {
         if (rebase) m.rebase();
         frames.wake();
-      } else state = 'paused';
+      } else {
+        state = 'paused';
+        if (away && !held) settleNow();
+      }
       show();
     }, AWAY);
     show();
@@ -189,6 +200,11 @@ export default demo((d) => {
   const going = () => {
     if (away || held) return;
     rest?.rise(frameTime());
+    if (rest !== undefined && (idle() || reduced.matches)) {
+      rest.clear();
+      rest = undefined;
+      paint();
+    }
     if (!started) start();
     m.rebase();
     if (hiding === 0) frames.wake();
@@ -197,16 +213,31 @@ export default demo((d) => {
       catchingUp = true;
     }
   };
-  // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
+  const fall = (now: number) => {
+    if (rest === undefined) rest = fadeToRest(() => [m], now);
+    else rest.fall(now);
+  };
+  const settleNow = () => {
+    const now = frameTime();
+    fall(now);
+    syncing = true;
+    try {
+      rest?.at(now + SETTLE);
+    } finally {
+      syncing = false;
+    }
+    paint();
+  };
   const blur = () => {
     if (away) return;
     away = true;
     if (held) return;
-    if (hiding !== 0 || idle() || reduced.matches) stopped();
-    else {
+    if (hiding !== 0 || idle() || reduced.matches) {
+      if (hiding === 0) settleNow();
+      stopped();
+    } else {
       resting = true;
-      if (rest === undefined) rest = fadeToRest(() => [m], frameTime());
-      else rest.fall(frameTime());
+      fall(frameTime());
       frames.wake();
     }
   };
