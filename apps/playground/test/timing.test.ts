@@ -370,7 +370,11 @@ it('excludes inherited names from the marks a latest query waits on', () => {
       anchor: { start: { of: { tag: 'lead', resolver: 'latest' }, mark: 'constructor' } },
     }),
   ]);
-  expect(timingOf(c).picks['query:c:start']?.lacking).toEqual(['voice:b']);
+  const timing = timingOf(c);
+  expect(timing.picks['query:c:start']?.from).toEqual(['voice:a']);
+  expect(
+    timing.edges.filter((edge) => edge.to === 'query:c:start').map((edge) => edge.from),
+  ).toEqual(['voice:a']);
 });
 
 it('keeps join edges for different marks with the same display label', () => {

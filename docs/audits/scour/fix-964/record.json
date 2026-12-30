@@ -1,0 +1,417 @@
+{
+ "run": 964,
+ "areas": [
+  {
+   "area": "apps.playground.blits.load",
+   "ledgerCommit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+     "defects": [
+      {
+       "id": "D189",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/keys.ts"
+       ]
+      },
+      {
+       "id": "D188",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/keys.test.ts"
+       ]
+      },
+      {
+       "id": "D193",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D186",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/keys.test.ts"
+       ]
+      },
+      {
+       "id": "D190",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/app/PatchPanel.tsx"
+       ]
+      },
+      {
+       "id": "D184",
+       "recurrent": true,
+       "files": [
+        "apps/playground/test/keys.test.ts"
+       ]
+      },
+      {
+       "id": "D185",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/keys.test.ts"
+       ]
+      },
+      {
+       "id": "D194",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/composition.ts",
+        "apps/playground/src/blits/keys.ts"
+       ]
+      },
+      {
+       "id": "D192",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D191",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      },
+      {
+       "id": "D187",
+       "recurrent": false,
+       "files": [
+        "apps/playground/test/file.test.ts"
+       ]
+      },
+      {
+       "id": "D195",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/kit.ts",
+        "apps/playground/src/app/RulesPanel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D189",
+       "verdict": "fixed",
+       "line": "[D189] Numeric key tracks skipped Last | scour | fixed c1c191e09",
+       "sha": "c1c191e09"
+      },
+      {
+       "id": "D188",
+       "verdict": "fixed",
+       "line": "[D188] Color tracks dropped path handles | scour | fixed 39ae9c601",
+       "sha": "39ae9c601"
+      },
+      {
+       "id": "D193",
+       "verdict": "fixed",
+       "line": "[D193] Zero-period keys stacked | scour | fixed c174632d9",
+       "sha": "c174632d9"
+      },
+      {
+       "id": "D186",
+       "verdict": "fixed",
+       "line": "[D186] Delayed graph showed the wrong plateau | scour | fixed 6b6b33c2e",
+       "sha": "6b6b33c2e"
+      },
+      {
+       "id": "D190",
+       "verdict": "fixed",
+       "line": "[D190] Equal interior keys masked the held value | scour | fixed 6b6b33c2e",
+       "sha": "6b6b33c2e"
+      },
+      {
+       "id": "D184",
+       "verdict": "fixed",
+       "line": "[D184] An early final key supplied the wrong insertion value | scour | fixed c06983962",
+       "sha": "c06983962"
+      },
+      {
+       "id": "D185",
+       "verdict": "fixed",
+       "line": "[D185] Unsorted stops supplied the wrong held value | scour | fixed 58b880f08",
+       "sha": "58b880f08"
+      },
+      {
+       "id": "D194",
+       "verdict": "fixed",
+       "line": "[D194] Authored offsets accepted incomplete coordinate pairs | scour | fixed 61e569886",
+       "sha": "61e569886"
+      },
+      {
+       "id": "D192",
+       "verdict": "fixed",
+       "line": "[D192] Easing documentation misstated named Penner support | scour | fixed 153d7ba47",
+       "sha": "153d7ba47"
+      },
+      {
+       "id": "D191",
+       "verdict": "fixed",
+       "line": "[D191] Announced-mark example used the wrong field | scour | fixed 398fd4d90",
+       "sha": "398fd4d90"
+      },
+      {
+       "id": "D187",
+       "verdict": "fixed",
+       "line": "[D187] Filename sanitization broke joined letters | scour | fixed a3154b491",
+       "sha": "a3154b491"
+      },
+      {
+       "id": "D195",
+       "verdict": "not a defect",
+       "line": "[D195] Rule types allowed unsupported bounds | scour | not a defect (no longer applies). `NumberRuleSpec` already disallows bounds on unbounded rules, and `Rules` restricts rule names by channel.",
+       "sha": null
+      }
+     ],
+     "commits": 26,
+     "branch": "scour964-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.689981109090909,
+     "minutes": 19.665972727272727
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.clip",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+     "defects": [
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreHeaders.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Unresolved owner ends blocked clip extension | scour | fixed 8ee6c3b08",
+       "sha": "8ee6c3b08"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour964-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.14083175909090906,
+     "minutes": 1.6388310606060603
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.presets.index",
+   "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/presets/backward.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/presets/backward.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/presets/blend.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/presets/logo.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Backward preset clipped the forward row | scour | fixed c49d109d8",
+       "sha": "c49d109d8"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Middle sweep started at a pass boundary | scour | fixed aa69655f9",
+       "sha": "aa69655f9"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] Blend tint skipped its fade-in | scour | fixed 435e11964",
+       "sha": "435e11964"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Logo rainbow lagged hover changes | scour | fixed fc178b434",
+       "sha": "fc178b434"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour964-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.5633270363636362,
+     "minutes": 6.555324242424241
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.timing",
+   "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+     "defects": [
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreLinks.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/timingBuilder.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/scoreLinks.ts"
+       ]
+      },
+      {
+       "id": "D90",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/timing.ts"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "apps/playground/README.md"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Shared required links appeared optional | scour | fixed e95790f42",
+       "sha": "e95790f42"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Default queries drew unselectable cues | scour | fixed 295af8033",
+       "sha": "295af8033"
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Timed queries drew cues missing the requested mark | scour | fixed 295af8033",
+       "sha": "295af8033"
+      },
+      {
+       "id": "D90",
+       "verdict": "fixed",
+       "line": "[D90] Timing advertised spill for ineligible children | scour | fixed 1f80cb974",
+       "sha": "1f80cb974"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] Join-lighting documentation omitted offsets | scour | fixed 016eee825",
+       "sha": "016eee825"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour964-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 30,
+      "testFiles": {
+       "failed": 0,
+       "passed": 82,
+       "total": 82
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7041587954545453,
+     "minutes": 8.194155303030302
+    }
+   ]
+  }
+ ],
+ "commit": "39704c5fccf93487d3f7bbc0a9c94be6217a069e",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T01:17:44.036Z"
+}

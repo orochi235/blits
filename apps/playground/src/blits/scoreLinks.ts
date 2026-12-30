@@ -73,8 +73,7 @@ export function linksOf(c: Composition, built?: Built): Link[] {
 
 /**
  * A link from each voice an `all`, an `any`, or a query anchor could wait on, as the Timing tab
- * resolves them: `all` when every step on some path from the anchor to that voice is an `all`,
- * else `any`.
+ * resolves them. A target is required when it is needed by every alternative.
  */
 function joinedLinks(c: Composition, faulted: ReadonlySet<string>): Link[] {
   const t = timingOf(c, faulted);
@@ -86,24 +85,33 @@ function joinedLinks(c: Composition, faulted: ReadonlySet<string>): Link[] {
     else parents.push(e);
   }
   const out = new Map<string, Link>();
-  const walk = (node: string, from: Link['from'], all: boolean) => {
+  const walk = (node: string, from: Link['from']): Map<string, Link> => {
     const n = kinds.get(node);
-    const every = all && n?.kind === 'join' && n.label === 'all';
-    for (const e of into.get(node) ?? []) {
+    const all = n?.kind === 'join' && n.label === 'all';
+    const branches = (into.get(node) ?? []).map((e) => {
       const item = itemOf(e.from);
-      if (item !== undefined) {
-        const to = {
-          clip: item,
-          edge: edgeOfMark(e.mark),
-          ...innerMark(e.mark),
-        };
-        const link: Link = { from, to, join: every ? 'all' : 'any' };
-        const key = linkKey(link);
-        // A target some path requires is required, whichever path reaches it first.
-        if (to.clip !== from.clip && (every || !out.has(key))) out.set(key, link);
-      } else if (e.from.startsWith('join:') || e.from.startsWith('query:'))
-        walk(e.from, from, every);
+      if (item === undefined)
+        return e.from.startsWith('join:') || e.from.startsWith('query:')
+          ? walk(e.from, from)
+          : new Map<string, Link>();
+      if (item === from.clip) return new Map<string, Link>();
+      const to = { clip: item, edge: edgeOfMark(e.mark), ...innerMark(e.mark) };
+      const link: Link = { from, to, join: 'all' };
+      return new Map([[linkKey(link), link]]);
+    });
+    const links = new Map<string, Link>();
+    const counts = new Map<string, number>();
+    for (const branch of branches) {
+      for (const [key, link] of branch) {
+        if (!links.has(key)) links.set(key, link);
+        if (link.join === 'all') counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
     }
+    for (const [key, link] of links) {
+      const required = (counts.get(key) ?? 0) >= (all ? 1 : branches.length);
+      links.set(key, { ...link, join: required ? 'all' : 'any' });
+    }
+    return links;
   };
   const items = [
     ...c.voices.map((v) => ['voice', v.id] as const),
@@ -115,7 +123,9 @@ function joinedLinks(c: Composition, faulted: ReadonlySet<string>): Link[] {
       if (e.sets === undefined || e.sets === 'turn') continue;
       if (!e.from.startsWith('join:') && !e.from.startsWith('query:')) continue;
       const edge: Edge = e.sets === 'start' || e.sets === 'in' ? 'start' : 'end';
-      walk(e.from, { clip: id, edge, ...innerMark(e.sets) }, true);
+      for (const [key, link] of walk(e.from, { clip: id, edge, ...innerMark(e.sets) })) {
+        if (link.join === 'all' || !out.has(key)) out.set(key, link);
+      }
     }
   }
   return [...out.values()];

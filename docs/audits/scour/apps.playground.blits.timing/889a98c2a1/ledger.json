@@ -2,11 +2,11 @@
  "area": "apps.playground.blits.timing",
  "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
  "files": [
-  "apps/playground/src/blits/groups.ts",
   "apps/playground/src/blits/markNode.ts",
-  "apps/playground/src/blits/score.ts",
+  "apps/playground/src/blits/scoreLinks.ts",
   "apps/playground/src/blits/timing.ts",
   "apps/playground/src/blits/timingBuilder.ts",
+  "apps/playground/src/blits/timingClock.ts",
   "apps/playground/src/blits/timingLive.ts"
  ],
  "occasions": [
@@ -75,6 +75,66 @@
    "at": "2026-12-08T18:22:24.538Z",
    "matcher": "claude-opus-5-5",
    "findings": 8
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4445911,
+   "minutes": 2.94195,
+   "at": "2026-12-27T05:47:59.326Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3873604,
+   "minutes": 2.3451500000000003,
+   "at": "2026-12-27T05:50:23.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4866799,
+   "minutes": 3.3634666666666666,
+   "at": "2026-12-27T05:53:51.536Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.451723,
+   "minutes": 2.8894333333333333,
+   "at": "2026-12-27T05:56:50.149Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4600839,
+   "minutes": 2.8369166666666663,
+   "at": "2026-12-27T05:59:46.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1492,13 +1552,11 @@
    "cause": "the queue diagram substitutes an independently anchored mark for the layout duration",
    "confidence": "sure",
    "sightings": [
-    4,
-    5
+    4
    ],
    "sources": {
     "codex": [
-     4,
-     5
+     4
     ]
    },
    "carried": {
@@ -1509,7 +1567,10 @@
      2
     ]
    },
-   "firstOccasion": 4
+   "firstOccasion": 4,
+   "late": [
+    5
+   ]
   },
   {
    "id": "D54",
@@ -1574,6 +1635,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.score",
+    "id": "D124"
    }
   },
   {
@@ -1840,6 +1905,799 @@
      6
     ]
    }
+  },
+  {
+   "id": "D68",
+   "claim": "A latest query stays visually unmet when a candidate never supplies the requested mark",
+   "where": "apps/playground/src/blits/timingLive.ts:84 (lit)",
+   "severity": "medium",
+   "scenario": "Join a latest query for the \"peak\" mark on tagged voices with another anchor. Give one tagged voice a peak and the other none. Blits selects the one defined mark and can start the dependent voice, but the query-to-join edge remains unmet forever because the second candidate never passes a peak.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "latest treats every candidate as an obligatory mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.timing",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A next query keeps its edge met based on an occurrence it can no longer select",
+   "where": "apps/playground/src/blits/timingLive.ts:85 (lit)",
+   "severity": "medium",
+   "scenario": "In an all join, ask for the next announced mark tagged \"beat\", with differently named matching announcements at 100 and 1000 ms, and also wait on another mark. At 500 ms, blits selects the 1000 ms occurrence, which has yet to pass, but the query-to-join edge is met because the 100 ms occurrence passed.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "next uses the same past-mark test as earliest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.timing",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D4",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Nested joins light their outgoing edges before their offsets have elapsed",
+   "where": "apps/playground/src/blits/timingLive.ts:71 (lit)",
+   "severity": "medium",
+   "scenario": "Place a start with an outer all join containing a nested all whose only member is {\"with\":\"beat\",\"by\":500}. When beat passes at 100 ms, the nested join's outgoing edge immediately lights, though the nested anchor answers 600 ms. With a negative offset the edge can instead stay dark after the nested anchor's effective time.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "join readiness combines raw source passage booleans without applying offsets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.load",
+    "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.timing",
+      "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+      "id": "D6",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Live timing lets an any join answer while an unknown branch can still win",
+   "where": "apps/playground/src/blits/timingLive.ts:102 (lit)",
+   "severity": "medium",
+   "scenario": "Nest an any inside an all. Give the inner any a known answer at 1000 ms and an unresolved branch that answers 500 ms before another voice starts. At 1100 ms that branch could still answer before 1000 ms, so blits leaves the inner any unresolved. The timing graph lights the edge from the any into the outer join as met.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "function",
+   "cause": "the diagram ignores the lead of unresolved branches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.wire",
+     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+     "id": "D14",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Live timing keeps a latest query open when one candidate never reaches its mark",
+   "where": "apps/playground/src/blits/timingLive.ts:117 (lit)",
+   "severity": "medium",
+   "scenario": "Query the latest peak from two tagged voices inside an all join. Both declare peak, but one runs backward and never reaches it. Blits takes the available peak on the forward voice. The incoming query-to-join edge remains unlit because the diagram requires a timestamp from every candidate that declares the mark.",
+   "size": "function",
+   "cause": "the diagram requires all candidate times while blits picks the latest available time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.wire",
+     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+     "id": "D15",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Live timing's next resolver reuses marks that are already behind the running asker",
+   "where": "apps/playground/src/blits/timingLive.ts:125 (lit)",
+   "severity": "medium",
+   "scenario": "A voice starts at 0 and has an out anchor with an all join around a next query for a tagged beat, offset by +1000 ms. Announce matching beats at 100 ms and 500 ms. At 200 ms the voice is already playing and blits resolves next against the current mix time, so the 500 ms beat is next. The diagram resolves it against the asker's start and lights the query-to-join edge using the 100 ms beat.",
+   "size": "function",
+   "cause": "the diagram uses the asker's start as the lower bound after it starts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.wire",
+     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+     "id": "D16",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Live timing applies owner-clock anchor offsets on the host clock",
+   "where": "apps/playground/src/blits/timingLive.ts:98 (lit)",
+   "severity": "medium",
+   "scenario": "Put a source and a target under an owner running at half speed. Give the target a nested join with a member that answers 200 ms after the source's start. If the source starts at host time 1000 ms, blits applies 200 ms of owner time and the member answers at host time 1400 ms. The diagram adds 200 to the host timestamp and lights the nested join's outgoing edge at 1200 ms.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "design",
+   "cause": "offsets on an owner clock are added directly to host timestamps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.wire",
+     "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+     "id": "D17",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Repeated Live rate changes retain an unbounded clock history",
+   "where": "apps/playground/src/blits/timingClock.ts:35 (noteClock)",
+   "severity": "medium",
+   "scenario": "While a long-running owner plays, repeatedly use the Live panel's rate Set or Ramp action at advancing times. Every write retains all prior writes for that handle, even after the engine can no longer seek back to them. The array grows for the lifetime of the build, and Timing's offset computations repeatedly scan it.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "a second clock journal with no retention policy",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Offset search can skip a valid crossing when an owner reverses",
+   "where": "apps/playground/src/blits/timingClock.ts:78 (rampShift)",
+   "severity": "medium",
+   "scenario": "An owner plays at +1 at a source mark at mix time 1000, then the Live Rate control changes it to -3 at 1300. At 1350, ask Timing to shift the source mark by +250 owner ms. The answer is 1250. The search tests distances of about 83, 167, and 333 ms, skipping the interval where the reading reaches the target, and returns undefined because the owner keeps going backward afterward.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "root search assumes a monotone owner reading",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A new rate write under a reversing owner discards the previous branch of its child's clock",
+   "where": "apps/playground/src/blits/timingClock.ts:43 (noteClock)",
+   "severity": "medium",
+   "scenario": "Set a nested group's rate at parent elapsed 1000. Reverse the parent in Live, let it run back to elapsed 800, then set the nested group's rate again. The journal removes the write at 1000, so Timing cannot use the rate that actually applied to a mark crossed before the reversal when it computes offsets for descendants. The parent visits the same readings in different playback states.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "control history indexed by a nonmonotone parent reading",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Timing starts a pending owner's Live ramp before the engine does",
+   "where": "apps/playground/src/blits/timingClock.ts:35 (noteClock)",
+   "severity": "medium",
+   "scenario": "At mix time 0, use Live to ramp an owner scheduled to start at 1000 from rate 1 to 3 over 1000 ms. The engine starts the ramp at the owner's start, so between mix times 1250 and 1500 the owner advances 437.5 ms. The Timing journal starts the ramp at the time of the button press, so it measures 750 ms over that interval. An offset of 400 owner ms from a sibling start at mix time 1250 therefore appears to be met at about 1383 instead of about 1482.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "rate control is dated at the write instead of the pending start",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "A Live owner seek is omitted from Timing's offset calculation",
+   "where": "apps/playground/src/blits/timingLive.ts:49 (liveOf)",
+   "severity": "medium",
+   "scenario": "A running owner at rate 1 has a child waiting for a scored host announcement at 500 plus 500 owner ms. At mix time 750, use the Live Seek action on the owner to advance its reading by 200 ms. The target owner reading now arrives at mix time 800, but Timing still shifts the announcement by 500 host ms and reports 1000. The source mark and computed answer straddle the seek.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingClock.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "offset projection ignores owner seek discontinuities",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Timing keeps watching an older announcement after the host announces the same name again",
+   "where": "apps/playground/src/blits/timingBuilder.ts:104 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Put an authored beat at 300 and make a start join wait on the plain name \"beat\". Before playback, use the same built.mix.announce call used in timingMarks.test.ts to announce \"beat\" again at 800 on that score. The engine's default last resolver now waits for the later announcement. The graph is pinned to the authored announcement object, so the leaf into the join lights at 300. With no authored beats, the same lookup defaults to rank zero and also watches the wrong beat once two have been scheduled.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts",
+    "apps/playground/src/blits/scoreLinks.ts",
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "design",
+   "cause": "a last-announcement dependency is bound to a static mark node and rank",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Selected-time queries draw dependencies to voices without the requested mark",
+   "where": "apps/playground/src/blits/timingBuilder.ts:138 (Builder.source)",
+   "severity": "low",
+   "scenario": "Tag two voices \"lead\", place a custom mark \"peak\" on only one, then anchor a follower to the earliest \"peak\" from that tag. The one without \"peak\" can never supply an answer, yet Timing draws it feeding the query and Score draws a dotted dependency to it. Timing already computes the missing-mark set for the live resolver but includes those voices when emitting dependency edges.",
+   "fix": [
+    "apps/playground/src/blits/scoreLinks.ts"
+   ],
+   "size": "function",
+   "cause": "candidate edges emitted before filtering by mark availability",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Timing uses a discarded owner ramp after branching from a tape seek",
+   "where": "apps/playground/src/blits/timingClock.ts:59 (reading)",
+   "severity": "medium",
+   "scenario": "At mix time 1000, set a running owner's rate from 1 to 2 in Live. Use the seek-based scrubber to return to 500 on the same build, then change a voice's weight in Live to branch the tape. For a mark at 600 with an owner offset of +800, the old rate write now lies on a discarded branch. Timing still integrates it and computes 1200 for the answer. The running rate stays 1 on the new branch, where the answer is 1400.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "the clock journal is detached from tape branches",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A nested all can keep an already decided any join dark",
+   "where": "apps/playground/src/blits/timingLive.ts:165 (lit)",
+   "severity": "medium",
+   "scenario": "An outer any waits for a beat at 1000 ms or an all of a scheduled beat at 1200 ms and a missing mark with offset -500 ms. At 1100 ms the engine can already choose 1000 because the inner all cannot answer before 1200. Timing uses only the offsets of the inner all's leaves, discarding the known 1200 lower bound, and keeps the dependency dark.",
+   "size": "function",
+   "cause": "nested join bound omits known answers",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A stagger turn can light before its required share of the predecessor",
+   "where": "apps/playground/src/blits/timing.ts:177 (timingOf)",
+   "severity": "medium",
+   "scenario": "A 1000 ms first child in a 50% stagger starts at 0. A budget fit instantly spills the weak second child at 0. Timing labels their edge 50% in and lights it because both starts are at 0, even though the child bypassed the half-pass turn at 500.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts",
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "turn check substitutes predecessor start for the stagger boundary",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Span edges route through a child that the fit skips",
+   "where": "apps/playground/src/blits/timing.ts:154 (timingOf)",
+   "severity": "medium",
+   "scenario": "A budgeted queue holds required A, weak B, and required C. When the fit instantly spills B, span layout leaves A as the predecessor for C. Timing still draws B → C and omits A → C, showing C waiting on the instant child.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "authored adjacency treated as fitted predecessor",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A resolver query cannot see a mark announced through Events",
+   "where": "apps/playground/src/blits/timingLive.ts:227 (lit)",
+   "severity": "medium",
+   "scenario": "Give a voice a start anchor with { with: { name: \"beat\", resolver: \"next\" } } and leave beat out of the authored announcements. Click Events → announce now for beat. The engine can start the voice on the new announcement, but the query in Timing has an empty candidate list and its placement edge stays dark.",
+   "fix": [
+    "apps/playground/src/blits/timingBuilder.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "live query restricted to authored candidates",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "An early fade can leave a completed queue turn permanently dark",
+   "where": "apps/playground/src/blits/timing.ts:177 (timingOf)",
+   "severity": "medium",
+   "scenario": "Queue a 1000 ms pass with an explicit out at 300 ms and a 200 ms fade, followed by another pass. The span can start the second pass at the fitted 1000 ms boundary, but blits exposes no coast mark for the first pass because it faded before completing. The Timing turn requires that absent coast mark and stays dark after the successor starts.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "public coast mark used as a span fit boundary",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A required Score link is marked optional when every any branch shares it",
+   "where": "apps/playground/src/blits/scoreLinks.ts:89 (joinedLinks)",
+   "severity": "low",
+   "scenario": "Set a start anchor to any of all(after A, after B) and all(after A, after C). The voice cannot start until A ends in either branch, so the link to A is required. Score marks it any because every path to A crosses an any join.",
+   "size": "function",
+   "cause": "path classification misses the intersection of alternatives",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Timing keeps a second owner clock outside the mix",
+   "where": "apps/playground/src/blits/timingClock.ts:35 (noteClock)",
+   "severity": "medium",
+   "scenario": "Change a group's rate in the Live controls and scrub with the debug panel. Timing integrates its own rate-write timeline to light dependencies. The mix already owns those controls and their history. CLAUDE.md requires demos to use the mix's clock and checkers to ask the engine for answers.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "separate rate history and clock inversion",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "Timing advertises instant spill for children that the fitter forbids spilling",
+   "where": "apps/playground/src/blits/timing.ts:161 (timingOf)",
+   "severity": "low",
+   "scenario": "Add a second, nested span to a budgeted queue whose spill mode is instant and whose priority is strong. With the default weak child hints, Timing labels the turn into that second span “may spill.” The fitter gives children that hold other voices canSkip=false, so instant spill cannot take that turn away. The same misleading label occurs for a backward-running voice.",
+   "size": "function",
+   "cause": "spill classification omits fitter eligibility",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "The README gives the wrong rule for lighting an offset into a join",
+   "where": "apps/playground/src/blits/timingLive.ts:267 (met)",
+   "severity": "low",
+   "scenario": "Follow the Timing documentation at apps/playground/README.md:347 with an all member that waits for beat plus 500 ms. At beat plus 200 ms, the README's rule says the member is met because its source mark has passed and the offset is ignored. The graph correctly keeps it dark for another 300 ms because answerAt applies the offset.",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "size": "line",
+   "cause": "documentation predates offset-aware lighting",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Latest and earliest queries compare host timestamps while the transport runs backward",
+   "where": "apps/playground/src/blits/timingLive.ts:246 (picked)",
+   "severity": "medium",
+   "scenario": "Play a transport backward after host time 700 ms. Two already-authored announcements on the same tag fall at host 800 and 1000 ms. The engine's latest resolver compares their mix readings and picks the one at host 800, where the mix reads higher. Timing compares host timestamps and picks 1000, leaving a latest query's edge into an all join dark at host 900 even though its answer has passed. Earliest uses the opposite comparison and has the same clock mismatch.",
+   "size": "function",
+   "cause": "host-order comparisons for mix-time resolvers",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "Timing extrapolates past rate writes after the mix has sought back",
+   "where": "apps/playground/src/blits/timingClock.ts:57 (reading)",
+   "severity": "medium",
+   "scenario": "In Live, change an owner's rate from 1 to 2 at mix time 1000, then scrub back to 500. A child anchor whose reference and offset extend past mix time 1000 is evaluated with the rate-2 segment still in the WeakMap, even when the restored engine clock projects forward with rate 1.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "rate log is independent of tape restoration",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "Score draws an optional dependency on a voice the default resolver cannot pick",
+   "where": "apps/playground/src/blits/scoreLinks.ts:90 (joinedLinks)",
+   "severity": "medium",
+   "scenario": "Tag two successful voices lead and use an after anchor with { tag: 'lead' } on a third voice. Score draws optional links from both tagged voices even though both have been cued and the default last resolver waits only for the later cue. If that cue is still pending, the earlier cue cannot unblock the follower.",
+   "fix": [
+    "apps/playground/src/blits/timingBuilder.ts"
+   ],
+   "size": "function",
+   "cause": "query candidates are flattened as interchangeable alternatives",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "A stagger turn can light for a child that bypassed its predecessor",
+   "where": "apps/playground/src/blits/timingLive.ts:271 (lit)",
+   "severity": "medium",
+   "scenario": "In a stagger span with share 0.5 and a tight budget, put a required first child and a weak second child at rank order with no floors. Instant spill can jump the second child at the span start, at the same time as the first child starts. Timing marks the 50%-in edge met as soon as both starts exist because it compares only their start timestamps.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "comparing starts discards both the share and the fit outcome",
+   "confidence": "sure",
+   "recurs": "D67",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "Two same-frame owner rate writes rewrite the rate before the frame",
+   "where": "apps/playground/src/blits/timingClock.ts:43 (noteClock)",
+   "severity": "medium",
+   "scenario": "At 500 ms pause playback, change an owner from 1 to 2 in Live, then change it to 3 without advancing the frame. The second note removes the first and uses 2 as the incoming rate before 500 ms. When Timing moves a past reference through that part of the owner's clock, it computes a different offset from the engine, which ran at 1 before the frame.",
+   "size": "function",
+   "cause": "replacing an equal-time write loses the incoming rate",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A ramp starting at rate zero gets no lookahead for a before anchor",
+   "where": "apps/playground/src/blits/timingLive.ts:69 (liveOf)",
+   "severity": "medium",
+   "scenario": "Hold an owner at rate zero, then ramp it forward using Live. Give a child a join member that waits on a sibling's projected mark 100 owner ms ahead with by −100. At the ramp's start the engine can place the answer at the current frame. Timing requests no lookahead because the instantaneous rate is zero, so it misses the mark the running ramp will reach and leaves the edge dark.",
+   "size": "function",
+   "cause": "zero instantaneous rate suppresses a reachable ramp horizon",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A next start with a positive offset loses its selected mark after starting",
+   "where": "apps/playground/src/blits/timingLive.ts:233 (lit)",
+   "severity": "medium",
+   "scenario": "Set a voice's start to the next announced beat plus 200 ms, with a beat at 1000 ms. Sync from just before the beat directly to 1250 ms, as can happen after a slow frame. The engine places from the preceding sample and the voice starts at 1200 ms. Timing then uses the resulting 1200 ms start as the query's lower bound and filters out the 1000 ms beat that caused it. The start edge remains dark despite the voice playing.",
+   "size": "design",
+   "cause": "query cutoff reconstructed from the offset result",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -1903,7 +2761,7 @@
   ]
  },
  "lines": 909,
- "reviewAt": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+ "reviewAt": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
  "fixMoves": [
   {
    "run": 105,
@@ -1918,6 +2776,43 @@
    "from": "df24cfd5e6b75b85a10985f927339a05ad78e6df",
    "to": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
    "changed": true
+  },
+  {
+   "run": 263,
+   "after": 6,
+   "from": "e0223034ed24656f5d0a12bc2ce8b43f30c5f357",
+   "to": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "4be9ef9c2aca0b632e7be2cbfcd2ec2114b8fb9b",
+   "to": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
+   "kept": 0.91,
+   "gained": 2,
+   "lost": 2
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D76",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
+   "to": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
+   "changed": false
+  },
+  {
+   "id": "D80",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
+   "to": "e64f267dc589ef00b9e73257c9e78401e8a6d2d0",
+   "changed": false
   }
  ]
 }

@@ -3,12 +3,13 @@ import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { heldChannels, seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
+import { mixedStop } from '@pg/blits/spec';
 import { resolveKeyEasing, sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 import { setting } from '../../../src/testing';
 
-const stops = [
+const stops: Stop[] = [
   { at: 0, delta: { scale: 1, offset: [0, 0] } },
   { at: 0.5, delta: { scale: 2 }, ease: 'ease-in' as const },
   { at: 1, delta: { scale: 1, offset: [10, 0] } },
@@ -27,6 +28,16 @@ describe('tracksOf / stopsOf', () => {
     ]);
     expect(tracks[0]?.keys.map((k) => k.t)).toEqual([0, 400]);
     expect(tracks[1]?.keys.map((k) => k.t)).toEqual([0, 200, 400]);
+  });
+
+  it('keeps authored phases editable when the period is zero', () => {
+    const tracks = tracksOf(stops, 0);
+    const scale = tracks.find((track) => track.label === 'scale');
+    expect(scale?.keys.map((key) => key.t)).toEqual([0, 500, 1000]);
+    expect(stopsOf(tracks, 0)).toEqual(stops);
+    const middle = scale?.keys[1];
+    if (middle) middle.t = 600;
+    expect(stopsOf(tracks, 0).map((stop) => stop.at)).toEqual([0, 0.6, 1]);
   });
 
   it('round-trips', () => {
@@ -323,23 +334,43 @@ describe('a channel whose delay lasts the whole patch', () => {
     expect(sampleTrack(track, 1000)).toEqual([9, 0]);
   });
 
-  it('eases each key so a graph of the keys holds the first value too', () => {
-    const { keys: ks } = trackOf(1000);
-    for (let i = 1; i < ks.length; i++) {
-      const ease = resolveKeyEasing(ks[i]?.easing);
-      const a = ks[i - 1]?.value as number;
-      const b = ks[i]?.value as number;
-      expect(a + (b - a) * ease(0.5)).toBeCloseTo(1, 9);
-      expect(ease(1)).toBe(1);
-    }
+  it('holds the first value between equal interior graph keys', () => {
+    const stops: Stop[] = [
+      { at: 0, delta: { scale: 1 } },
+      { at: 0.25, delta: { scale: 2 } },
+      { at: 0.75, delta: { scale: 2 } },
+      { at: 1, delta: { scale: 3 } },
+    ];
+    const delayBy = { scale: 1000 };
+    const track = tracksOf(stops, 1000, { delayBy, graph: true })[0];
+    if (!track) throw new Error('missing scale track');
+    expect(sampleTrack(track, 500)).toBe(1);
+    expect(stopsOf([track], 1000, delayBy)).toEqual(stops);
   });
 
   it('is listed as held, and one that waits less is not', () => {
     expect(heldChannels(before, 1000, { scale: 1000 })).toEqual(['scale']);
     expect(heldChannels(before, 1000, { scale: 999 })).toEqual([]);
     expect(heldChannels(before, 1000, { glow: 1000 })).toEqual([]);
-    expect(heldChannels(before, 0, { scale: 10 })).toEqual([]);
+    expect(heldChannels(before, 0, { scale: 10 })).toEqual(['scale']);
   });
+});
+
+it('seeds a key inserted after the last authored key with the held value', () => {
+  const stops: Stop[] = [
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.8, delta: { scale: 2 } },
+  ];
+  const delayBy = { scale: 1000 };
+  const kit = kitOf();
+  const tracks = tracksOf(stops, 1000, { kit, delayBy });
+  const next = tracks.map((track) =>
+    track.label === 'scale' ? { ...track, keys: [...track.keys, { t: 900, value: 2 }] } : track,
+  );
+  expect(stopsOf(seedEmptyTracks(next, tracks, kit, ['scale']), 1000, delayBy)).toEqual([
+    ...stops,
+    { at: 0.9, delta: { scale: 1 } },
+  ]);
 });
 
 it('draws the terminal jump after an early last key without saving display points', () => {
@@ -350,10 +381,52 @@ it('draws the terminal jump after an early last key without saving display point
   const delayBy = { scale: 1000 };
   const track = tracksOf(stops, 1000, { delayBy, graph: true })[0];
   if (!track) throw new Error('missing scale track');
-  expect(track.keys.map((k) => k.value)).toEqual([1, 2, 1, 2]);
-  expect(track.keys[2]?.t).toBeGreaterThan(800);
+  expect(track.keys.map((k) => k.value)).toEqual([1, 1, 2, 1, 2]);
+  expect(track.keys[3]?.t).toBeGreaterThan(800);
   expect(sampleTrack(track, 801)).toBe(1);
   expect(sampleTrack(track, 999)).toBe(1);
   expect(sampleTrack(track, 1000)).toBe(2);
   expect(stopsOf([track], 1000, delayBy)).toEqual(stops);
+});
+
+it('uses Last to sample scale, opacity, and glow', () => {
+  const kit = kitOf({ scale: { rule: 'last' }, opacity: { rule: 'last' }, glow: { rule: 'last' } });
+  const stops: Stop[] = [
+    { at: 0, delta: { scale: 1, opacity: 1, glow: 1 } },
+    { at: 1, delta: { scale: 2, opacity: 2, glow: 2 } },
+  ];
+  for (const track of tracksOf(stops, 1000, { kit }).filter((track) => track.keys.length)) {
+    expect(sampleTrack(track, 250)).toBe(1);
+    expect(sampleTrack(track, 750)).toBe(2);
+  }
+});
+
+it.each(['color', 'ink'] as const)('samples a whole handled color path under %s', (type) => {
+  const kit = kitOf({ color: { rule: 'replace', type } });
+  const stops: Stop[] = [
+    { at: 0, delta: { color: 0xff0000 }, handles: { color: { out: [0.2, 0, 0, 0] } } },
+    { at: 0.5, delta: { color: 0xff0000 } },
+    { at: 1, delta: { color: 0x0000ff }, ease: 'easeOutBack' },
+  ];
+  const delayBy = { color: 200 };
+  const track = tracksOf(stops, 1000, { kit, delayBy })[0];
+  if (!track) throw new Error('missing color track');
+  const patch = keys(1000, stops.map(mixedStop), { delayBy: () => 200 });
+  for (const at of [100, 400, 700, 800, 950]) {
+    const color = patch.at(at / 1000, undefined, setting()).color;
+    if (!color) throw new Error('missing sampled color');
+    expect(sampleTrack(track, at)).toBe(toHex(color));
+  }
+});
+
+it('uses the chronologically earliest held key and keeps the authored phases', () => {
+  const stops: Stop[] = [
+    { at: 1, delta: { scale: 3 } },
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.5, delta: { scale: 2 } },
+  ];
+  const track = tracksOf(stops, 1000, { delayBy: { scale: 1000 } })[0];
+  if (!track) throw new Error('missing scale track');
+  expect(track.keys.map((key) => key.t)).toEqual([0, 500, 1000]);
+  expect(sampleTrack(track, 250)).toBe(1);
 });

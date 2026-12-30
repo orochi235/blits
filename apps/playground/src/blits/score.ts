@@ -1,7 +1,7 @@
 import type { Mark, Placement } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
 import { waitOn } from './anchor';
-import { anchorsFault, cuedIn, waitsOnSelf } from './anchorFaults';
+import { anchorsFault, cuedIn, heldEnd, waitsOnSelf } from './anchorFaults';
 import { newBlendFault, syncBlend } from './blend';
 import { blendOf } from './blendSpec';
 import {
@@ -22,7 +22,7 @@ import { without } from './keyed';
 import { queryPicking } from './pickQuery';
 import { clockOf, placedFall, placedOf } from './placed';
 import { sameJson } from './same';
-import { cutUnder, headerOf, heldUnder, type Laying } from './scoreHeaders';
+import { cutUnder, headerOf, type Laying } from './scoreHeaders';
 import { linksOf } from './scoreLinks';
 import { type Subject, subjectsOf } from './stage';
 
@@ -91,13 +91,30 @@ export function clipsOf(c: Composition, subjects: readonly Subject[], opts: Scor
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
-      if (clip.cut && endMoves(c, v)) clip.cut.moves = { until: heldUnder(above) };
-      const cut = cutUnder(above);
+      const limit = (edit: 'move' | 'passes') =>
+        above.reduce((until, header) => {
+          const group = groups.get(header.id);
+          const { out, end } = group?.anchor ?? {};
+          const bound =
+            group?.kind === 'owner' &&
+            group.rate > 0 &&
+            (typeof out === 'object' || typeof end === 'object')
+              ? (heldEnd(c, group, { voice: v, edit }) ?? Infinity)
+              : header.endsWithMembers
+                ? (header.heldAt ?? Infinity)
+                : header.end;
+          return Math.min(until, bound);
+        }, Infinity);
+      const moveLimit = limit('move');
+      if (clip.cut && endMoves(c, v)) clip.cut.moves = { until: moveLimit };
+      const cut = cutUnder(above, moveLimit, limit('passes'));
       if (owner) clip.ownerFades = owner.memberFades ?? NO_OWNER_FADES;
       if (cut && (!clip.cut || cut.at < clip.cut.at)) clip.cut = cut;
       else if (cut && cut.at === clip.cut?.at) {
         clip.cut.fade = Math.max(cut.fade, clip.cut.fade);
         if (!cut.moves) delete clip.cut.moves;
+        else if (clip.cut.moves)
+          clip.cut.moves.until = Math.min(clip.cut.moves.until, cut.moves.until);
       }
       clips.push(clip);
     }

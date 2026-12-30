@@ -3985,6 +3985,15 @@
    "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
    "to": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
    "changed": false
+  },
+  {
+   "id": "D122",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 34,
+   "from": "358856179e2c0a8fa816cd970326867034dad479",
+   "to": "358856179e2c0a8fa816cd970326867034dad479",
+   "changed": false
   }
  ],
  "drifts": [

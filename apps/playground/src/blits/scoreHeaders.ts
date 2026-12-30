@@ -41,12 +41,10 @@ export function headerOf(
     folded,
   };
   if (g.kind === 'owner' && clock > 0) {
-    const { out, end } = g.anchor ?? {};
     const held = heldEnd(o.composition, g);
-    if (out === undefined && end === undefined) h.endsWithMembers = true;
-    else if (held !== undefined && held > h.end) {
+    if (held === undefined || held > h.end) {
       h.endsWithMembers = true;
-      h.heldAt = held;
+      if (held !== undefined) h.heldAt = held;
     }
   }
   if (owner) {
@@ -116,7 +114,11 @@ const cutFade = (h: Header): number =>
   h.fadeEnd === undefined || h.fadeEnd === h.end ? (h.fadeOut ?? 0) : 0;
 
 /** The earliest end among the headers above a clip, with that group's fade out. */
-export function cutUnder(above: readonly Header[]): Clip['cut'] {
+export function cutUnder(
+  above: readonly Header[],
+  until = heldUnder(above),
+  passesUntil = until,
+): Clip['cut'] {
   let first: Header | undefined;
   for (const h of above)
     if (
@@ -125,11 +127,19 @@ export function cutUnder(above: readonly Header[]): Clip['cut'] {
     )
       first = h;
   if (!first) return undefined;
-  const until = heldUnder(above);
   return {
     at: first.end,
     fade: cutFade(first),
-    ...(until > first.end ? { moves: { until, grows: true as const } } : {}),
+    ...(until > first.end || passesUntil > first.end
+      ? {
+          moves: {
+            until,
+            ...(passesUntil > first.end
+              ? { grows: true as const, ...(passesUntil !== until ? { passesUntil } : {}) }
+              : {}),
+          },
+        }
+      : {}),
   };
 }
 

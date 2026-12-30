@@ -133,3 +133,20 @@ it('draws instant spill as a conditional turn and leaves a bypassed turn dark', 
   };
   expect(lit(timing, live).edges[0]?.met).toBe(false);
 });
+
+it('only labels instant spill on forward leaf voices', () => {
+  const patch = { kind: 'keys' as const, period: 1000, stops: [] };
+  const c = comp(
+    [
+      voice({ id: 'first', patch, owner: 'queue' }),
+      voice({ id: 'backward', patch, owner: 'queue', rate: -1 }),
+    ],
+    [
+      group({ id: 'queue', kind: 'span', span: { duration: 400 } }),
+      group({ id: 'nested', kind: 'span', owner: 'queue' }),
+    ],
+  );
+  const turns = timingOf(c).edges.filter((edge) => edge.sets === 'turn');
+  expect(turns).toHaveLength(2);
+  expect(turns.every((edge) => !edge.label?.includes('may spill'))).toBe(true);
+});

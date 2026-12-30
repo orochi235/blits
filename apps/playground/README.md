@@ -138,9 +138,8 @@ nothing from any member for that subject. The field shows the count and the firs
 bad subject cannot take down a frame. A syntax error is marked on its line,
 found by parsing with acorn because V8's stack does not carry it.
 
-Eases are stored as data blits can keep: a CSS name or `{ bezier }` points. The keys timeline's
-picker offers more, and a curve with no bezier form, such as bounce or elastic, is refused, leaving
-the stop's old ease in place.
+Eases are stored as data blits can keep: a CSS name, a named Penner curve such as bounce or elastic, or
+`{ bezier }` points. An unrecognized picker function leaves the stop's old ease in place.
 
 A subject is `{ index, row, col, x, y, char }`, with `x` and `y` from 0 to 1. Dots fill `row`, `col`,
 `x` and `y`. Letters fill `index`, the letter's place in reading order, and `col`, its column on screen
@@ -153,7 +152,7 @@ supported.
 ## Marks, hits, and events
 
 `announced` holds the marks the composition puts on a score: `compile` calls `mix.announce(name,
-{ at })` for each on every mix before it cues, so `{"start": {"with": "beat"}}` waits for one. A
+{ at })` for each on every mix before it cues, so `{"start": 0, "anchor": {"start": {"with": "beat"}}}` waits for one. A
 voice's `anchor` is blits' `Placement` as data, typed as JSON in the voice or group panel and
 checked by `placementFault` in `src/blits/anchor.ts`, which `load` uses too: `start` or `in`, and
 `out` or `end`, each a time or an anchor by `of` and `mark`, `after`, `with`, `before`, `all`, or
@@ -356,7 +355,7 @@ holds, boxes nesting as the groups do; a span's children are chained by a dashed
 player's full mix each frame: a voice or group still `pending` has a dashed outline, one playing a
 heavy one, one `done` a faint one, and an edge is dim until what it waits on has happened. An edge
 that sets a mark is met when its own voice has passed that mark. One into a join or a query is met
-when its source's state says the awaited mark is behind it, which ignores the anchor's `by`.
+when the awaited mark, adjusted by the anchor's `by`, has been reached.
 
 ## Both
 
@@ -523,7 +522,7 @@ One `Composition` per file in `src/blits/presets/`.
 | span fit        | 2.9 s of voices in a 2 s span: one sped up (`faster`), one alongside (`overlap`), one shed (`ballast`), and 100 ms over, inside `overrun`'s 1.2 cap |
 | marks and hits  | a voice tagged `lead` with two hits a pass and a mark `peak` inside it, one voice anchored to `peak`, one to its `coast` by tag, one waiting on the announced mark `beat`, and an fn voice that sends its pass number |
 | anchors         | one voice waiting on an `all` of a voice and the mark `beat`, one on an `any` of a voice and a tag query, a queue span anchored after the first, and a voice anchored to the span's `end` |
-| backward        | one sweep three ways: forward, cued at rate -1 from its end, and cued with a `seek` halfway in |
+| backward        | one sweep three ways: forward, cued at rate -1 from its end, and cued with a `seek` halfway through a pass |
 | logo            | the site's rail logo: the word lit on its sign, its hues on a clock of their own, and the `hover` level, standing in for pointing at it, running a rainbow and a halo round the pointer |
 
 ## Widgets
