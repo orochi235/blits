@@ -336,6 +336,8 @@ describe('checkPatch plays every patch form through warmup', () => {
 
   it('cues a class-backed patch on its original receiver', () => {
     class PrivatePatch {
+      readonly form = 'fn' as const;
+
       #duration = 100;
       readonly writes = ['x'] as const;
       get duration() {
