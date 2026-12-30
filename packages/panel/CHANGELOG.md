@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Consume Escape when it cancels page picking so the key does not also dismiss a page dialog.
+
 - Omit untimed pre-sync reads from the time series.
 
 - Keep one-component custom channels on the same plot when older engines omit pull shapes.

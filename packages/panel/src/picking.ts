@@ -187,7 +187,10 @@ export function picking(
     }
   });
   const onKey = (ev: KeyboardEvent) => {
-    if (ev.key === 'Escape') arm(false);
+    if (ev.key !== 'Escape') return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    arm(false);
   };
   let armed = false;
   /** Counts every arm and disarm, so one can be told from the next. */
