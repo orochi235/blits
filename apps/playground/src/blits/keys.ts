@@ -42,15 +42,6 @@ export const heldChannels = (
     (ch) => holds(period, delayBy[ch] ?? 0) && stops.some((s) => s.delta[ch] !== undefined),
   );
 
-/** An ease from `a` to `b` that stays on `first` until its end, for a graph drawn from the keys. */
-const holdAt = (first: unknown, a: unknown, b: unknown) => {
-  const u =
-    typeof first === 'number' && typeof a === 'number' && typeof b === 'number' && a !== b
-      ? (first - a) / (b - a)
-      : 0;
-  return (t: number) => (t < 1 ? u : 1);
-};
-
 export interface TrackContext {
   /** The kit the voice plays in, whose color channel a color track travels as. */
   kit?: Kit<Mixed>;
@@ -96,14 +87,10 @@ export function tracksOf(
     const delay = cx.delayBy?.[ch] ?? 0;
     const held = holds(period, delay);
     const first = sorted.find((s) => s.delta[ch] !== undefined)?.delta[ch];
-    let last: unknown = first;
     const keys = chronological.flatMap(({ stop, index }) => {
       const authored = stop.delta[ch];
       if (authored === undefined) return [];
-      const read = held
-        ? holdAt(first, last, authored)
-        : curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
-      last = authored;
+      const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
       const easing = (u: number) => read(u);
       sources.set(easing, { stop, index });
       const value = ch === 'offset' && Array.isArray(authored) ? [...authored] : authored;
@@ -112,15 +99,23 @@ export function tracksOf(
     });
     const initial = keys[0];
     const final = keys.at(-1);
-    if (held && cx.graph && initial && final && final.t < period && final.value !== initial.value) {
-      const resetAt = final.t + Math.max(Number.MIN_VALUE, final.t * Number.EPSILON);
+    if (held && cx.graph && initial && final) {
+      const end = editingPeriod(period);
       const display = (t: number, value: typeof final.value) => {
         const easing = (u: number) => (u < 1 ? 0 : 1);
         displayKeys.add(easing);
-        keys.push({ t, value, easing });
+        return { t, value, easing };
       };
-      if (resetAt < period) display(resetAt, initial.value);
-      display(period, final.value);
+      const displayPoints = [];
+      for (const key of keys) {
+        if (key.value === initial.value) continue;
+        const step = Math.max(Number.MIN_VALUE, key.t * Number.EPSILON);
+        if (key.t > 0) displayPoints.push(display(key.t - step, initial.value));
+        if (key.t < end) displayPoints.push(display(key.t + step, initial.value));
+      }
+      if (final.t < end) displayPoints.push(display(end, period === 0 ? initial.value : final.value));
+      keys.push(...displayPoints);
+      keys.sort((a, b) => a.t - b.t);
     }
     if (ch === 'offset') {
 
@@ -147,7 +142,7 @@ export function tracksOf(
       }
     }
     const interpolate = held
-      ? (_: unknown, b: unknown, u: number) => (period > 0 && u === 1 ? b : first)
+      ? (a: unknown, b: unknown, u: number) => (cx.graph ? (u === 1 ? b : a) : first)
       : ch === 'offset'
         ? (a: number[], b: number[], u: number) => {
             const segment = segments.get(b);

@@ -333,15 +333,18 @@ describe('a channel whose delay lasts the whole patch', () => {
     expect(sampleTrack(track, 1000)).toEqual([9, 0]);
   });
 
-  it('eases each key so a graph of the keys holds the first value too', () => {
-    const { keys: ks } = trackOf(1000);
-    for (let i = 1; i < ks.length; i++) {
-      const ease = resolveKeyEasing(ks[i]?.easing);
-      const a = ks[i - 1]?.value as number;
-      const b = ks[i]?.value as number;
-      expect(a + (b - a) * ease(0.5)).toBeCloseTo(1, 9);
-      expect(ease(1)).toBe(1);
-    }
+  it('holds the first value between equal interior graph keys', () => {
+    const stops: Stop[] = [
+      { at: 0, delta: { scale: 1 } },
+      { at: 0.25, delta: { scale: 2 } },
+      { at: 0.75, delta: { scale: 2 } },
+      { at: 1, delta: { scale: 3 } },
+    ];
+    const delayBy = { scale: 1000 };
+    const track = tracksOf(stops, 1000, { delayBy, graph: true })[0];
+    if (!track) throw new Error('missing scale track');
+    expect(sampleTrack(track, 500)).toBe(1);
+    expect(stopsOf([track], 1000, delayBy)).toEqual(stops);
   });
 
   it('is listed as held, and one that waits less is not', () => {
@@ -360,8 +363,8 @@ it('draws the terminal jump after an early last key without saving display point
   const delayBy = { scale: 1000 };
   const track = tracksOf(stops, 1000, { delayBy, graph: true })[0];
   if (!track) throw new Error('missing scale track');
-  expect(track.keys.map((k) => k.value)).toEqual([1, 2, 1, 2]);
-  expect(track.keys[2]?.t).toBeGreaterThan(800);
+  expect(track.keys.map((k) => k.value)).toEqual([1, 1, 2, 1, 2]);
+  expect(track.keys[3]?.t).toBeGreaterThan(800);
   expect(sampleTrack(track, 801)).toBe(1);
   expect(sampleTrack(track, 999)).toBe(1);
   expect(sampleTrack(track, 1000)).toBe(2);
