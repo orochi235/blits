@@ -24,6 +24,7 @@ const stop = (id: string, hue: number, color: number, scale: number, turn: numbe
 const c: Composition = {
   version: 1,
   title: 'blend',
+  rules: { color: { rule: 'average', type: 'ink' } },
   stage: { kind: 'dots', cols: 12, rows: 4 },
   length: 6000,
   levels: [{ name: 'slide', value: 0, min: -1, max: 1 }],
