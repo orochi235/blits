@@ -645,8 +645,8 @@ export interface Mix<I, O, H = unknown> {
   voices(tag?: string): Handle<I>[];
   /**
    * How fast the voices carrying `query.tag` move `subject` on one channel at the latest frame:
-   * their velocities summed axis by axis, as `replaces` would carry them if cued now, and taking
-   * nothing out. Each counts as its handle's {@link Handle.read | `read`} gives it, which is per
+   * their velocities summed axis by axis. Only `replaces` counts starting velocity from a voice
+   * starting for the subject at the replacement cue before its first frame. Each counts as its handle's {@link Handle.read | `read`} gives it, which is per
    * second of the voice's own time, times how fast that time runs in the mix's: its rate and its
    * owners', so a voice paused, sped up, or run back lends as the subject moves. Unscaled by its
    * weight or a fade; a motion, or a function patch with a {@link Patch.velocity | `velocity`},

@@ -260,8 +260,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * channel, or has not met the subject yet leaves and adds nothing. A motion or such a
    * function patch that starts for that subject at the replacement cue contributes the velocity it
    * starts at, before its first probe.
-   * Weights and fades do not scale inherited velocity. {@link Mix.velocity | `mix.velocity`} reads the same sum without
-   * cueing. A replaced voice left reaching none of its
+   * Weights and fades do not scale inherited velocity. {@link Mix.velocity | `mix.velocity`} reads
+   * the latest frame’s sum. Only replacement counts a voice starting for the subject at this
+   * cue before its first frame. A replaced voice left reaching none of its
    * subjects leaves whole; one reaching others plays on for them. Where the subject starts stays the
    * patch's `from`.
    *

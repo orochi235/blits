@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- The velocity and replacement references explain when a starting voice contributes to a handoff.
+
 - The freeze and handle state references explain how a clock can reopen a completed pass.
 
 - The remap reference distinguishes clamped phase from unclamped source elapsed time.
