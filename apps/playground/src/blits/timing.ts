@@ -158,7 +158,11 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       const overlaps = order === 'queue' && fits;
       const end = byNode.get(from)?.anchor;
       const anchoredOut = order === 'queue' && (end?.out !== undefined || end?.end !== undefined);
+      const child = byNode.get(to);
       const maySpill =
+        child !== undefined &&
+        'patch' in child &&
+        child.rate >= 0 &&
         g.span?.duration !== undefined &&
         (g.span.spill ?? 'instant') === 'instant' &&
         STRENGTH[hintsOf(to)?.priority ?? 'weak'] < STRENGTH[g.span.priority ?? 'strong'];
