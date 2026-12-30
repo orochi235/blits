@@ -17,7 +17,22 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-29, latest — the stranded scour runs are landed, and the drain is running
+## 2026-12-29, night — items 2 and 4 of the list are done, and D109 waits on Mike
+
+The list is the 2026-12-28 section's. All of this is on local `main`, **not pushed**: each push needs its own go.
+
+- **Item 2, the placement cycle check, is done.** 916 had fixed all five `core.time.cue-layer` defects. The ruling's missing
+  cases are now in `check.test.ts`, and the cost 916 added is mostly gone (`bench/README.md`, `bench/placement.mjs`).
+- **Item 3, D22 is done** and recorded `fixed`. The drain's fix lost the answers a replay had still to give; `1aca46577` keeps them.
+- **Item 3, D109 waits on Mike's answer.** Asked: draw a hit that the initial seek passed at the cue, on clips and group headers
+  alike, where the player plays it late (option c, recommended). On a yes: `skulkr defect rule apps.playground.blits.clip D109 fix`
+  with that direction, and an entry in `docs/decisions.md`. Tests in `scoreHeaders.test.ts` and `score-placed.test.ts` pin today's two answers.
+- **Item 4, `domutils`, reaches only the site's build.** It waits on `svgo`; see `docs/TODO.md`.
+- **Next: item 5,** the filed to-dos, starting with the inputs under a weight (`expr` D53).
+- **Before a release:** a plain cue costs about 1.6x what it did in 3.1.1 (`docs/TODO.md`, Speed), cause unknown.
+- **Clean up:** the worktree `land-stranded` now holds `placement-check`. It, that branch and the branch `land-stranded` are merged and can go.
+
+## 2026-12-29 — the stranded scour runs are landed, and the drain is running
 
 **Mike asked** (2026-12-29, about 17:35): "push. stop the landings and do them all here, then start the drain again". Done. The number it
 moved is the stranded runs, 9 when he asked: `skulkr fix ls --json | jq -c '[.stranded[].run]'` now prints `[]`.
