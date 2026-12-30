@@ -97,8 +97,9 @@ describe('a cue canceled before it begins', () => {
   });
 
   it('classifies a canceled cue beside an announcement paged out to the store', () => {
+    const store = memoryStore();
     const m = mix<unknown, { x: number }>(kit({ x: sum() }), {
-      history: { ms: 100, tape, store: memoryStore() },
+      history: { ms: 30, tape, store },
     });
     const e = watched()
       .entries()
@@ -106,12 +107,16 @@ describe('a cue canceled before it begins', () => {
     if (e === undefined) throw new Error('mix was not registered');
     try {
       m.sync(0);
-      m.announce('old', { at: 10 });
-      for (const at of [25, 50, 100, 150, 200, 250, 300]) m.sync(at);
-      expect(() => m.marks(-Infinity, Infinity)).toThrow(HistoryMiss);
-      m.cue({ patch: still, start: 400, loop: true, name: 'cut' }).fade({ at: 350, over: 0 });
-      m.sync(360);
-      expect(spans(e, 100)).toEqual({ cut: [350, 350] });
+      for (const at of [10, 20, 30]) {
+        m.sync(at);
+        m.announce('old', { at });
+      }
+      for (const at of [100, 200]) m.sync(at);
+      expect([...store.held.values()].some((page) => page.stream === 'mark')).toBe(true);
+      expect(() => m.marks(-Infinity, 500)).toThrow(HistoryMiss);
+      m.cue({ patch: still, start: 250, loop: true, name: 'cut' }).fade({ at: 220, over: 0 });
+      m.sync(230);
+      expect(spans(e, 100)).toEqual({ cut: [220, 220] });
     } finally {
       m.close();
     }

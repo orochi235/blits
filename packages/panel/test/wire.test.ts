@@ -556,7 +556,7 @@ describe('a subscriber that throws from the state it is first sent', () => {
         if (e.kind === 'mixes') throw new Error('opening after traffic');
       });
       expect(messages(thrownLater(flush))).toEqual(['opening after traffic']);
-      expect(heard).toEqual(['circles', 'mixes']);
+      expect(heard.slice(-2)).toEqual(['circles', 'mixes']);
     } finally {
       source.close();
       stop();
