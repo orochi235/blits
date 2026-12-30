@@ -1620,3 +1620,6 @@ outside the pass still hides the subject unless the voice freezes after.
 - **Read-ahead visits known stops when a voice can carry state.** User samplers can call `keep` on
   their first read, and rest-less bands with distinct thresholds can carry an earlier weight
   through a later read. Both get intermediate reads even when the voice has no step function.
+  What a sampler keeps goes with its voice, so where only samplers could carry state and no taped
+  call is ahead, the stops begin with the earliest voice whose overlap reaches the time read. A long
+  queue of short voices then costs a read the one playing, not every one before it.

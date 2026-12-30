@@ -2406,3 +2406,29 @@ it.each(['grid', 'anchor'] as const)(
     expect(projected).toBeCloseTo(m.probe(a).x);
   },
 );
+
+it('reads the overlapping samplers a kept value reaches the projected frame through', () => {
+  const key = {};
+  const counts = (ms: number) =>
+    patch<Part, Pose>(
+      ms,
+      (_phase, _subject, setting) => ({ x: ++setting.keep(key, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    );
+  const made = () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: counts(20), start: 10, loop: false });
+    m.cue({ patch: counts(40), start: 30, loop: false });
+    m.cue({ patch: counts(60), start: 50, loop: false });
+    return m;
+  };
+  const live = made();
+  for (const t of [10, 30, 50, 70, 90]) {
+    live.sync(t);
+    live.probe(a);
+  }
+  const m = made();
+  expect(m.project(90).probe(a).x).toBe(live.probe(a).x);
+  expect(m.project(90).probe(a).x).toBe(3);
+});
