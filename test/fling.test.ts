@@ -957,3 +957,16 @@ it('holds only the caught axis on reversal after an edge moves', () => {
   expect(motion.value).toEqual([1040, 120]);
   fire('pointerup', 30, 20, -10);
 });
+
+it('keeps a pending mouse press when a primary touch lands', () => {
+  const { motion } = stub<number>(0);
+  const { target, fire } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 1, { isPrimary: true, pointerType: 'mouse' });
+  fire('pointerdown', 10, 40, 0, 2, { isPrimary: true, pointerType: 'touch' });
+  fire('pointermove', 20, 60, 0, 2);
+  expect(motion.value).toBe(0);
+  fire('pointermove', 30, 10);
+  expect(motion.value).toBe(10);
+  fire('pointerup', 40, 10);
+});

@@ -15,6 +15,7 @@ export interface PointerLike {
   buttons?: number;
   /** True for the first contact down of its pointer type: a second finger's is false. */
   isPrimary?: boolean;
+  pointerType?: string;
   target?: object | null;
   currentTarget?: object | null;
 }
@@ -94,7 +95,7 @@ interface FlingOptions<V extends Value> {
  * and less of the drag, never more than `give` past; one caught past an edge follows the drag exactly
  * on the way in, and stays put on the way out. Bounds that change mid-drag leave it where it is, or bring it within `give` of
  * an edge that moved in past it. One pointer at a time; a canceled one lets go at rest, as does one
- * whose release a target without pointer capture missed, once it or a new primary pointer presses.
+ * whose release a target without pointer capture missed, once it or a new primary pointer of the same type presses.
  * `axis` says how wide the subject is: `'xy'` for two axes, else one. Returns the function that
  * removes its listeners and lets go at rest of a pointer still down.
  *
@@ -279,11 +280,13 @@ export function fling<I, O, V extends Value>(
     if (drag !== undefined) {
       // A nested target may have lost pending capture before the browser could report it. Without
       // capture, a release can land elsewhere: the same pointer pressing again tells of one, and so
-      // does a new primary pointer, which only goes down once earlier contacts have lifted.
+      // does a new primary contact of the same type. Stand-ins may omit the type.
+      const sameType =
+        drag.pointerType === undefined || e.pointerType === undefined || drag.pointerType === e.pointerType;
       if (
         drag.captured
           ? target.hasPointerCapture?.(drag.id) !== false
-          : e.pointerId !== drag.id && e.isPrimary !== true
+          : e.pointerId !== drag.id && !(sameType && e.isPrimary === true)
       )
         return;
       rest();
@@ -300,6 +303,7 @@ export function fling<I, O, V extends Value>(
     const p0 = at(e);
     const current: Drag = {
       id: e.pointerId,
+      pointerType: e.pointerType,
       from: [...here],
       far: here.map(() => 0),
       caught: here.map((x, k) => reachable(edges, k, x) !== x),
@@ -410,6 +414,7 @@ const same = (a: Edges, b: Edges): boolean =>
 
 interface Drag {
   id: number;
+  pointerType: string | undefined;
   /** Whether the press has become a drag, which moves the subject. */
   started: boolean;
   captured: boolean;

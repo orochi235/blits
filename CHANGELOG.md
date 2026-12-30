@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A primary touch no longer takes over a pending mouse fling, and other pointer types likewise wait for the current press.
+
 - A fling caught beyond an edge holds its latest inward position on reversal, including after a bounds change.
 
 - A fling leaves a subject forgotten when a wake listener drops it during a press or release.
