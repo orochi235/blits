@@ -67,6 +67,89 @@
    "at": "2026-12-07T02:00:48.478Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.2844914,
+   "minutes": 1.6819,
+   "at": "2026-12-27T04:45:15.741Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.33916229999999997,
+   "minutes": 1.71315,
+   "at": "2026-12-27T04:47:02.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.15705529999999998,
+   "minutes": 1.08925,
+   "at": "2026-12-27T04:48:11.783Z",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.31688360000000004,
+   "minutes": 2.5374,
+   "at": "2026-12-28T00:16:50.322Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2934604,
+   "minutes": 2.1247666666666665,
+   "at": "2026-12-28T00:19:20.313Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.2417183,
+   "minutes": 1.7395999999999998,
+   "at": "2026-12-28T00:21:23.057Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.314763,
+   "minutes": 2.093933333333333,
+   "at": "2026-12-28T00:23:47.290Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -171,13 +254,17 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     6,
+     7
     ]
    },
    "fix": [
@@ -234,14 +321,127 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    12
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The blend preset applies its full tint on the first nonzero frame of a 300 ms fade instead of easing it in",
+   "where": "apps/playground/src/blits/presets/blend.ts:11 (stop)",
+   "severity": "low",
+   "scenario": "Start the preset at the default slide value and watch the leftmost column. It selects only the warm blend stop. At time zero the dot has the stage color, then on the first frame with positive fade weight it turns fully warm. Its tint should ease in over the authored 300 ms. With Loop enabled, the same jump occurs when playback returns to the start.",
+   "size": "line",
+   "cause": "default replacement color discards the blend's fade coverage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The backward preset clips the forward row at the peak of its sweep",
+   "where": "apps/playground/src/blits/presets/backward.ts:20 (sweep)",
+   "severity": "low",
+   "scenario": "Widen the stage canvas to 900 × 320 CSS pixels and scrub to about 1490 ms. The first dot in the forward row is almost 18 px above its nominal center at y = 40. The stage sizes its radius at about 25.5 px for this 10 × 3 grid, so the canvas cuts off the top of the dot near the sweep's peak. The forward sweep should stay fully visible for comparison with the other two rows.",
+   "size": "line",
+   "cause": "upward travel exceeds the top row's available clearance",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The logo rainbow lags behind hover changes while the rail switches immediately, so the two are out of step",
+   "where": "apps/playground/src/blits/presets/logo.ts:87 (logo composition)",
+   "severity": "low",
+   "scenario": "Play the logo at hover 0, move the hover slider to 1, and then return it to 0 once the rainbow is visible. The rainbow's weight slews through the replacement band's threshold on each change, so the ordinary hues persist briefly on entry and the rainbow persists briefly on exit. The rail toggles the rainbow layer immediately and slews only the halo. The abrupt color cut itself is the expected behavior.",
+   "size": "line",
+   "cause": "rainbow replacement uses the halo's slew timing",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The backward preset's \"from the middle\" sweep starts at a pass boundary instead of mid-pass",
+   "where": "apps/playground/src/blits/presets/backward.ts:35 (backward composition)",
+   "severity": "low",
+   "scenario": "Open the backward preset and play through its 500 ms cue. The unstaggered first dot in the “from the middle” row starts at 1,000 ms of a 1,000 ms sweep, which is phase zero of the second pass. Its opening pose and following motion match the corresponding forward dot until the shorter playback runs out. To demonstrate entering a sweep halfway through, the dot should start at phase 0.5, already raised and turned.",
+   "size": "line",
+   "cause": "initial seek equals the sweep period",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
     ]
    }
   }
  ],
- "lines": 596
+ "lines": 596,
+ "reviewAt": "5aa979f4ae045451e09aeaa14af8a9b873258d03",
+ "fixMoves": [
+  {
+   "run": 147,
+   "after": 5,
+   "from": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "to": "792e74e905e47c125a494e87a9954b694bcf8b7f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "792e74e905e47c125a494e87a9954b694bcf8b7f",
+   "to": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "to": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "kept": 1
+  },
+  {
+   "after": 8,
+   "from": "97f41dc3ed297bbde4d78afdf52772cde4a0b0f4",
+   "to": "5aa979f4ae045451e09aeaa14af8a9b873258d03",
+   "kept": 1
+  }
+ ]
 }

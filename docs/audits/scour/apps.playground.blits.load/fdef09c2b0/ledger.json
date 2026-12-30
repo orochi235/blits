@@ -2,13 +2,10 @@
  "area": "apps.playground.blits.load",
  "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
  "files": [
-  "apps/playground/src/blits/color.ts",
-  "apps/playground/src/blits/course.ts",
   "apps/playground/src/blits/easing.ts",
   "apps/playground/src/blits/file.ts",
   "apps/playground/src/blits/keys.ts",
-  "apps/playground/src/blits/load.ts",
-  "apps/playground/src/blits/weight.ts"
+  "apps/playground/src/blits/load.ts"
  ],
  "occasions": [
   {
@@ -152,6 +149,66 @@
    "at": "2026-12-22T01:05:59.315Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.379793,
+   "minutes": 1.6237,
+   "at": "2026-12-27T10:21:28.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5990073,
+   "minutes": 2.7534833333333335,
+   "at": "2026-12-27T10:24:20.134Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4745081,
+   "minutes": 2.3270833333333334,
+   "at": "2026-12-27T10:26:48.499Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4345995,
+   "minutes": 2.303183333333333,
+   "at": "2026-12-27T10:29:12.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.441608,
+   "minutes": 2.3180833333333335,
+   "at": "2026-12-27T10:31:34.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -4772,6 +4829,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D1"
    }
   },
   {
@@ -4811,6 +4872,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D2"
    }
   },
   {
@@ -4849,6 +4914,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D3"
    }
   },
   {
@@ -4887,6 +4956,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D4"
    }
   },
   {
@@ -4936,6 +5009,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D5"
    }
   },
   {
@@ -4980,6 +5057,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D6"
    }
   },
   {
@@ -5027,6 +5108,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D7"
    }
   },
   {
@@ -5074,6 +5159,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D8"
    }
   },
   {
@@ -5138,6 +5227,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D9"
    }
   },
   {
@@ -5197,6 +5290,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D10"
    }
   },
   {
@@ -5255,6 +5352,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D11"
    }
   },
   {
@@ -5311,6 +5412,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D12"
    }
   },
   {
@@ -5374,6 +5479,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D13"
    }
   },
   {
@@ -5427,6 +5536,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D14"
    }
   },
   {
@@ -5480,6 +5593,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D15"
    }
   },
   {
@@ -5521,6 +5638,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D16"
    }
   },
   {
@@ -5567,6 +5688,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D17"
    }
   },
   {
@@ -5605,6 +5730,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D18"
    }
   },
   {
@@ -5643,6 +5772,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D19"
    }
   },
   {
@@ -5684,6 +5817,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D20"
    }
   },
   {
@@ -5716,6 +5853,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D21"
    }
   },
   {
@@ -5749,6 +5890,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D22"
    }
   },
   {
@@ -5791,6 +5936,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D23"
    }
   },
   {
@@ -5829,6 +5978,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D24"
    }
   },
   {
@@ -5867,6 +6020,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D25"
    }
   },
   {
@@ -5908,6 +6065,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D26"
    }
   },
   {
@@ -5933,6 +6094,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D27"
    }
   },
   {
@@ -5957,6 +6122,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D28"
    }
   },
   {
@@ -5982,6 +6151,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D29"
    }
   },
   {
@@ -6014,7 +6187,11 @@
    "fix": [
     "src/engine/mix/hosts.ts",
     "src/engine/fold/weigh.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D30"
+   }
   },
   {
    "id": "D174",
@@ -6047,7 +6224,11 @@
    "firstOccasion": 10,
    "fix": [
     "apps/playground/src/blits/course.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D31"
+   }
   },
   {
    "id": "D175",
@@ -6068,6 +6249,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.course",
+    "id": "D32"
    }
   },
   {
@@ -6248,10 +6433,672 @@
      10
     ]
    }
+  },
+  {
+   "id": "D183",
+   "claim": "The ease-in-out editor previews a different curve from the one playback uses",
+   "where": "apps/playground/src/blits/easing.ts:12 (toWeasel)",
+   "severity": "medium",
+   "scenario": "Select the CSS ease-in-out preset in EaseField. Its preview uses a second control point of (0, 1), while the playback curve uses (0.58, 1). Conversely, editing a custom cubic to (0.42, 0, 0, 1) saves it as ease-in-out and changes the played curve. The preview and saved curve should agree in both directions.",
+   "size": "line",
+   "cause": "incorrect CSS control point in the shared conversion table",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D184",
+   "claim": "A fully delayed lane can show its final value before playback does",
+   "where": "apps/playground/src/blits/keys.ts:101 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Give a 1000 ms scale lane keys 1 at 0% and 2 at 75%, then set its channel delay to 1000 ms through ChannelTiming. The sampled track has its last key at 750 ms and holds 2 thereafter, so the timeline shows 2 at 900 ms. Engine shift still returns phase 0 at 900 ms and the voice stays at 1 until 1000 ms. The preview needs to hold through the end even when the last authored key is earlier.",
+   "size": "design",
+   "cause": "authored key positions also serve as playback sampling endpoints",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "apps/playground/test/keys.test.ts"
+   ]
+  },
+  {
+   "id": "D185",
+   "claim": "A fully delayed lane can hold the wrong stop when the input stops are out of order",
+   "where": "apps/playground/src/blits/keys.ts:88 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Open a valid composition with scale stops listed in order 100% (value 3), 0% (value 1), 50% (value 2), and delay equal to its period. At 25%, the timeline interpolator holds 3 because it selects the first listed stop, while the engine sorts stops and holds 1. The held graph also computes segment endpoints in input order.",
+   "size": "function",
+   "cause": "held values and graph segments use input order instead of chronological order",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "apps/playground/test/keys.test.ts"
+   ]
+  },
+  {
+   "id": "D186",
+   "claim": "The delayed graph shows its plateau at the wrong scale",
+   "where": "apps/playground/src/blits/keys.ts:43 (holdAt)",
+   "severity": "low",
+   "scenario": "Set scale keys to 1 at 0%, 2 at 33%, 2 at 67%, and 3 at 100%, then set a full-period delay. The graph's segment between the middle keys stays at 2 because holdAt falls back to zero when both authored endpoints are equal. Playback stays at 1 through that segment. A graph interpolating between two displayed endpoint values of 2 cannot express the hold at 1 through easing alone.",
+   "size": "design",
+   "cause": "held graph encodes a value override only as an easing fraction",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "apps/playground/test/keys.test.ts"
+   ]
+  },
+  {
+   "id": "D187",
+   "claim": "Filename sanitization breaks joined text before grapheme segmentation",
+   "where": "apps/playground/src/blits/file.ts:11 (fileName)",
+   "severity": "low",
+   "scenario": "Use the Hindi title क्‍ष, containing a zero-width joiner between the virama and ष. The sanitizer replaces the joiner with a hyphen and downloads क्-ष.blits.json. The joiner is inside the title's letter cluster, so it should not introduce a word separator.",
+   "size": "function",
+   "cause": "code-point filtering splits letter clusters before segmenting them",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     18
+    ]
+   },
+   "fix": [
+    "apps/playground/test/file.test.ts"
+   ]
+  },
+  {
+   "id": "D188",
+   "claim": "The timeline drops color path handles when sampling between keys",
+   "where": "apps/playground/src/blits/keys.ts:103 (tracksOf)",
+   "severity": "low",
+   "scenario": "Open a keys patch with identical red color values at phases 0 and 1 and an outgoing color handle `[0.2, 0, 0, 0]` on the first stop. The file loader accepts the handle and playback applies it to the converted OKLab values, so the color lightens between the stops. The timeline interpolator only builds handled paths for offset and samples constant red throughout.",
+   "fix": [
+    "apps/playground/test/keys.test.ts"
+   ],
+   "size": "function",
+   "cause": "handled vector interpolation only wired for offset",
+   "confidence": "sure",
+   "recurs": "D179",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D189",
+   "claim": "The scale, opacity, and glow timelines interpolate through the Last rule's midpoint jump",
+   "where": "apps/playground/src/blits/keys.ts:12 (interpolateOf)",
+   "severity": "medium",
+   "scenario": "Set the scale rule to Last in the fold rules panel and use linear keys of 1 and 2. At a quarter of the segment, the timeline's default numeric interpolation gives 1.25, while the mix's Last channel holds 1 until the eased midpoint. Opacity and glow have the same mismatch.",
+   "size": "line",
+   "cause": "numeric tracks other than turn skip the kit's interpolator",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D190",
+   "claim": "A held segment between equal interior values cannot graph the value held by the engine",
+   "where": "apps/playground/src/blits/keys.ts:43 (holdAt)",
+   "severity": "low",
+   "scenario": "Place scale keys of 1, 2, 2, and 3 along a 1000 ms patch, then set the channel wait to 1000 ms. A graph using the two middle key values and the generated easing plots 2 throughout that segment, while the engine still holds 1. The equal endpoints make every easing output interpolate to 2.",
+   "size": "design",
+   "cause": "held values encoded as easing between authored endpoints",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ]
+  },
+  {
+   "id": "D191",
+   "claim": "The README's announced-mark example produces a score the loader rejects",
+   "where": "apps/playground/src/blits/load.ts:152 (voice)",
+   "severity": "low",
+   "scenario": "Save a score with an announced mark named beat and follow the README's example by writing `\"start\": {\"with\": \"beat\"}` on a voice. Open rejects the score because start must be numeric. The example needs to put the mark reference under `anchor.start` while retaining the voice's numeric start field.",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "size": "line",
+   "cause": "example puts an anchor reference in the numeric start field",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D192",
+   "claim": "The README says named bounce and elastic are refused, but the easing adapter saves them",
+   "where": "apps/playground/src/blits/easing.ts:75 (toBlits)",
+   "severity": "low",
+   "scenario": "Pick the named easeOutBounce curve on a key with an existing ease. The README says this choice leaves the old ease in place, but the adapter returns easeOutBounce as a serializable Penner name and the editor saves it. The picker documentation needs to distinguish named curves from unrecognized function values.",
+   "fix": [
+    "apps/playground/README.md"
+   ],
+   "size": "line",
+   "cause": "documentation predates support for named Penner curves",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D193",
+   "claim": "Setting a keys patch's period to zero stacks all of its key markers",
+   "where": "apps/playground/src/blits/keys.ts:30 (timeOf)",
+   "severity": "low",
+   "scenario": "Set a patch with scale keys at phases 0, 0.5, and 1 to a zero period in the Patch panel. The editor continues to display a timeline of duration 1 ms, but all three markers occupy the same position and dragging any of them cannot preserve a new authored phase because stopsOf maps every moved key to phase 0. The authored keys should remain individually editable for when the period is increased again.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "zero playback duration doubles as the authored editing scale",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D194",
+   "claim": "The type for saved offset keys permits values the loader cannot reopen",
+   "where": "apps/playground/src/blits/load.ts:49 (pair)",
+   "severity": "low",
+   "scenario": "Author a preset via the README's `Composition` convention and accidentally leave out the y coordinate in a stop such as `{ at: 0, delta: { offset: [12] } }`. This typechecks because `Stop` uses `Pose.offset: number[]` and saves through `toFile`, but reopening rejects the entire score. The authored offset type should require both coordinates.",
+   "fix": [
+    "apps/playground/src/blits/composition.ts",
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "design",
+   "cause": "unconstrained array type for a coordinate pair",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D195",
+   "claim": "The rule types permit bounds that disappear in playback and prevent the composition from reopening",
+   "where": "apps/playground/src/blits/load.ts:242 (numberRule)",
+   "severity": "low",
+   "scenario": "Author a preset with `rules: { turn: { rule: 'angle', bounds: [0, 180] } }` and save it. The `Composition` type accepts it, `numberChannel` silently ignores the bounds when constructing the angle channel, and opening the saved preset returns null. The rule type should prevent specifying bounds on a rule that takes none.",
+   "fix": [
+    "apps/playground/src/blits/kit.ts",
+    "apps/playground/src/app/RulesPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "shared optional bounds on bounded and unbounded rules",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D196",
+   "claim": "A cyclic ownership error is dropped from the score and the cue list instead of being shown",
+   "where": "apps/playground/src/blits/groups.ts:59 (rowsOf)",
+   "severity": "low",
+   "scenario": "Pass the typed two-group cycle of the kind used by the groups tests, with a voice owned by one group. Each group is recorded under the other, so traversal from the top silently drops both groups and the voice. The score loses all three lanes and cueAll never calls its error reporting for any of them.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "root traversal cannot reach cyclic components",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D132",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D88",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.timing",
+      "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+      "id": "D62",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D197",
+   "claim": "The mixer desk can report no color for an active subtract layer",
+   "where": "apps/playground/src/blits/desk.ts:84 (readoutOf)",
+   "severity": "medium",
+   "scenario": "Play a red color voice under the subtract rule and inspect the color bus. Subtract has no CSS mode, so blendMode returns normal. The coverage check reads the first layer's blue component at index 4, sees zero, and reports none despite a live layer. The stack's layer count and opacity define whether it is active.",
+   "size": "function",
+   "cause": "blend stack interpreted as an ink pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D133",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D118",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D57",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D27",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D10",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D198",
+   "claim": "The mixer desk shows empty ordered color stacks as active.",
+   "where": "apps/playground/src/blits/desk.ts:82 (readoutOf)",
+   "severity": "low",
+   "scenario": "Select the overlay color rule and pick a subject excluded by every color voice. The folded rest is a stack with zero layers, yet the desk shows “overlay” with a transparent swatch in the value column. The bus should show “none” for a subject with no color.",
+   "size": "function",
+   "cause": "blend-mode label returned before checking for active layers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D134",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D119",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D58",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.composition",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D28",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.flow",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D13",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D199",
+   "claim": "Anchor presets can select a voice outside the asker's group",
+   "where": "apps/playground/src/blits/groups.ts:39 (waitableOf)",
+   "severity": "medium",
+   "scenario": "Put Intro at the top and Lead and Tail under an owner, all with the default score and Intro first in cue order. Lead's “start after it ends” preset uses Intro's plain name. Blits looks only among Lead's siblings for that name, so Lead can stay pending even after Intro ends. The preset should offer Tail.",
+   "size": "line",
+   "cause": "candidate search omits sibling scope",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/test/groups.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D135",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D120",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D103",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.timing",
+       "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+       "id": "D1",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D1",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D200",
+   "claim": "An empty imported group ID bypasses cycle detection",
+   "where": "apps/playground/src/blits/groups.ts:53 (treeFault)",
+   "severity": "low",
+   "scenario": "Import owners with IDs \"\" and \"g1\", each naming the other as owner. Empty IDs pass the loader's string check, but treeFault stops following a link to \"\". The load succeeds and rowsOf draws neither group. The cycle should reject the import. The same traversal rule at line 30 lets joinGroup miss ancestors through that ID.",
+   "size": "function",
+   "cause": "owner ID tested for truthiness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D136",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D121",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D104",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.timing",
+       "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+       "id": "D2",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D3",
+        "sightings": [
+         1,
+         2,
+         3,
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D201",
+   "claim": "The ancestor walk stops before an owner with an empty ID",
+   "where": "apps/playground/src/blits/groups.ts:30 (ancestorsOf)",
+   "severity": "low",
+   "scenario": "Import a top-level group with id \"\", a child group, and a grandchild group. Move the top-level group into the grandchild. The ancestor walk stops at the child, so the move creates a cycle and removes the subtree from the score.",
+   "size": "line",
+   "cause": "truthiness check on an ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D137",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D122",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D105",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.timing",
+       "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+       "id": "D25",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.score",
+        "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+        "id": "D28",
+        "sightings": [
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D202",
+   "claim": "Group-only branches can leave empty groups ahead of groups with members",
+   "where": "apps/playground/src/blits/groups.ts:73 (rowsOf)",
+   "severity": "low",
+   "scenario": "In a composition with no voices, list an empty top-level group first, then a top-level owner containing one group. The empty group appears above the owner and its child. The documented score and cue order places groups with no members last at their level. The same inversion occurs inside an owner when none of its descendant groups contains a voice.",
+   "size": "function",
+   "cause": "the final pass treats input order as member order for branches with no voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D138",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D123",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.load",
+      "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+      "id": "D106",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.timing",
+       "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+       "id": "D57",
+       "sightings": [],
+       "from": {
+        "area": "apps.playground.blits.stage",
+        "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+        "id": "D21",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D203",
+   "claim": "The color bus swatch averages stacked colors instead of applying their blend mode.",
+   "where": "apps/playground/src/blits/desk.ts:85 (readoutOf)",
+   "severity": "medium",
+   "scenario": "Pick a subject with two opaque overlay layers. The desk takes css(c), which averages the layers, and the SVG uses it as a plain fill. The stage applies the ordered overlay operation. The desk swatch can therefore show a different color from the folded result it represents.",
+   "fix": [
+    "apps/playground/src/app/DeskPanel.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "function",
+   "cause": "a representative CSS color is rendered without the blend operation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+    "id": "D139",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.score",
+     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+     "id": "D124",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.timing",
+      "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+      "id": "D56",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.stage",
+       "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+       "id": "D18",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
   }
  ],
  "lines": 617,
- "reviewAt": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+ "reviewAt": "3d01cc75c5afc9529fdb62060cf313702d242996",
  "fixMoves": [
   {
    "run": 58,
@@ -6287,6 +7134,13 @@
    "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
    "to": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
    "changed": true
+  },
+  {
+   "run": 425,
+   "after": 13,
+   "from": "c8eb28136e1b31a9a96c267474f3f295bce7d42f",
+   "to": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -6307,6 +7161,33 @@
    "from": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
    "to": "81a7b96e5fbab57c7f318d435e4e439a5496e77a",
    "changed": false
+  },
+  {
+   "id": "D176",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "to": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "changed": false
+  },
+  {
+   "id": "D177",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ecee43370a68b242ae6c5350450564a7a086bfa1",
+   "to": "e31c83dde9d3ee12498e8bad3b51ed4437350d7f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "e31c83dde9d3ee12498e8bad3b51ed4437350d7f",
+   "to": "3d01cc75c5afc9529fdb62060cf313702d242996",
+   "kept": 1,
+   "lost": 3
   }
  ]
 }
