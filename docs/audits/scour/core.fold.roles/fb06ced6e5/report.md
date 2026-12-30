@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.fold.roles` (6 files, 671 lines) at the
 `fb06ced6e5`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: D18 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.26. `skulkr ledger report core.fold.roles` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: the next defect would cost about $0.49, over the limit of $0.44 (4× the $0.11 going rate). The next defect should cost about $0.49. `skulkr ledger report core.fold.roles` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        5 |   0 |       24 |  11 |   6 |       33.0 |    9.0 |    22.0% | $0.41 |    $0.17 |     2.4 |
 |  10 | codex  |        5 |   0 |       24 |  11 |   4 |       37.6 |   13.6 |    20.8% | $0.37 |    $0.18 |     1.9 |
 |  11 | codex  |        8 |   4 |       28 |  15 |   4 |       53.6 |   25.6 |    25.0% | $0.36 |    $0.17 |     2.1 |
+|  12 | codex  |        4 |   4 |       32 |  19 |   4 |       73.4 |   41.4 |    30.0% | $0.46 |    $0.16 |     2.5 |
+|  13 | codex  |        3 |   1 |       33 |  18 |   6 |       57.9 |   24.9 |    26.6% | $0.50 |    $0.17 |     2.8 |
+|  14 | codex  |        2 |   0 |       33 |  17 |   6 |       55.4 |   22.4 |    24.4% | $0.42 |    $0.19 |     2.7 |
+|  15 | codex  |        3 |   1 |       34 |  18 |   4 |       71.8 |   37.8 |    25.3% | $0.46 |    $0.19 |     2.6 |
 
 ## Estimates
 
@@ -34,8 +38,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       23.0 |   12.0 |    19.5% |       – |
-| all sources | Chao2     |        11 |       28 |       11.0 |   25.6 |    25.0% |       – |
+| codex       | Chao2     |         4 |        6 |        8.3 |    2.3 |    18.8% |       – |
+| all sources | Chao2     |        15 |       34 |       15.0 |   37.8 |    25.3% |       – |
 
 ## Defects
 
@@ -71,3 +75,9 @@ Each source's column counts the occasions that found the defect.
 | D26 | A dry zero-weight read leaves an ungrouped voice's band on in a role mix                                                      | src/engine/fold/roles/roles.ts:99 (foldRoles)    |    11 |     1 | medium   |
 | D27 | A role can overwrite one channel's lerp result while resolving another channel                                                | src/engine/fold/roles/role.ts:182 (foldRole)     |    11 |     1 | medium   |
 | D28 | A role rejects short scalar vectors that the same mix normally fills from rest                                                | src/engine/fold/roles/role.ts:144 (foldRole)     |    11 |     1 | medium   |
+| D29 | A single role member bypasses replacement color width validation                                                              | src/engine/fold/roles/role.ts:144 (foldRole)     |    12 |     3 | medium   |
+| D30 | An ordered color member bypasses the enclosing vector's custom lerp                                                           | src/engine/fold/roles/first.ts:37 (roleTravelOf) |    12 |     3 | medium   |
+| D31 | Reentering a flat packed role overwrites axes already computed by the outer fold                                              | src/engine/fold/roles/rolefold.ts:189 (byMember) |    12 |     3 | medium   |
+| D32 | A retained projection can inherit a role band from a later live frame                                                         | src/engine/fold/roles/roles.ts:128 (foldRoles)   |    12 |     1 | medium   |
+| D33 | A historical read can revive a role band that a different lead switched off                                                   | src/engine/fold/roles/roles.ts:194 (foldRoles)   |    13 |     1 | medium   |
+| D34 | Packing an ordered color freezes its role interpolation before the mix is made                                                | src/engine/fold/roles/first.ts:37 (roleTravelOf) |    15 |     1 | medium   |

@@ -1,11 +1,11 @@
 # core.testing: saturation
 
-Repeated blind reviews of the area `core.testing` (5 files, 795 lines) at the frozen commit
+Repeated blind reviews of the area `core.testing` (1 file, 795 lines) at the frozen commit
 `8cb8274044`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
-Stopped: D86 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.15. `skulkr scour report core.testing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Stopped: D148 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr ledger report core.testing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -18,12 +18,17 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   1 | codex  |        8 |   7 |        8 |   8 |   0 |          – |      – |        – | $0.23 |    $0.03 |     2.7 |
 |   2 | codex  |       10 |   4 |       14 |  10 |   4 |       20.3 |    6.3 |    30.9% | $0.33 |    $0.04 |     4.5 |
 |   3 | codex  |       11 |   7 |       22 |  17 |   3 |       54.1 |   32.1 |    49.8% | $0.23 |    $0.04 |     3.1 |
-|   4 | codex  |        8 |   8 |       30 |  25 |   3 |      108.1 |   78.1 |    62.6% | $0.47 |    $0.04 |     2.5 |
-|   5 | codex  |       10 |   3 |       34 |  23 |   9 |       57.5 |   23.5 |    40.9% | $0.42 |    $0.05 |     2.3 |
-|   6 | codex  |        9 |   4 |       38 |  26 |   6 |       84.9 |   46.9 |    42.5% | $0.43 |    $0.06 |     2.1 |
-|   7 | codex  |       11 |   2 |       42 |  27 |   7 |       86.6 |   44.6 |    37.1% | $0.43 |    $0.06 |     1.9 |
-|   8 | codex  |       10 |   2 |       44 |  26 |   9 |       76.9 |   32.9 |    30.7% | $0.39 |    $0.07 |     1.7 |
-|   9 | codex  |       10 |   0 |       44 |  24 |   9 |       72.4 |   28.4 |    25.2% | $0.48 |    $0.08 |     2.8 |
+|   4 | codex  |        8 |   8 |       27 |  22 |   3 |       87.5 |   60.5 |    59.3% | $0.47 |    $0.05 |     2.5 |
+|   5 | codex  |       10 |   3 |       31 |  23 |   6 |       66.3 |   35.3 |    49.6% | $0.42 |    $0.05 |     2.3 |
+|   6 | codex  |        9 |   4 |       35 |  26 |   6 |       81.9 |   46.9 |    50.6% | $0.43 |    $0.06 |     2.1 |
+|   7 | codex  |       11 |   2 |       39 |  27 |   7 |       83.6 |   44.6 |    43.6% | $0.43 |    $0.07 |     1.9 |
+|   8 | codex  |       10 |   2 |       41 |  26 |   9 |       73.9 |   32.9 |    37.0% | $0.39 |    $0.07 |     1.7 |
+|   9 | codex  |       10 |   0 |       41 |  24 |   9 |       69.4 |   28.4 |    30.9% | $0.48 |    $0.08 |     2.8 |
+|  10 | codex  |        8 |   8 |       49 |  32 |   9 |      100.2 |   51.2 |    38.1% | $0.38 |    $0.08 |     2.3 |
+|  11 | codex  |        7 |   1 |       50 |  27 |  15 |       72.1 |   22.1 |    28.3% | $0.40 |    $0.08 |     2.2 |
+|  12 | codex  |        8 |   4 |       54 |  31 |  11 |       94.0 |   40.0 |    31.0% | $0.35 |    $0.08 |     2.1 |
+|  13 | codex  |        9 |   2 |       56 |  31 |  12 |       93.0 |   37.0 |    28.3% | $0.36 |    $0.09 |     1.9 |
+|  14 | codex  |        8 |   0 |       56 |  30 |  11 |       94.0 |   38.0 |    25.6% | $0.43 |    $0.10 |     2.7 |
 
 ## Estimates
 
@@ -32,8 +37,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       23 |       29.8 |    6.8 |    12.7% |       – |
-| all sources | Chao2     |        12 |       63 |        9.0 |   33.9 |    22.5% |       – |
+| codex       | Chao2     |         5 |       15 |       22.2 |    7.2 |    12.9% |       – |
+| all sources | Chao2     |        25 |      157 |       14.0 |   69.1 |    21.7% |       – |
 
 ## Defects
 
@@ -163,3 +168,43 @@ Each source's column counts the occasions that found the defect.
 | D120 | The standalone setting helper's type promises state and host values that it never actually receives                                          | src/testing.ts:26 (setting)                                                                           |     – |     0 | medium   |
 | D121 | Recursive graph walk overflows the call stack on a long linked state structure                                                               | src/testing/deep.ts:367 (sharedIn)                                                                    |     – |     0 | low      |
 | D122 | A clone or pack callback that mutates state and then throws passes unnoticed, because the mutation check is skipped when the callback throws | src/testing.ts:292 (checkClone), src/testing.ts:321 (checkPack)                                       |     – |     0 | low      |
+| D123 | Anchored show cues can change length after starting                                                                                          | src/show.ts:156 (playKind)                                                                            |     – |     0 | medium   |
+| D124 | Structurally invalid show lengths are checked after earlier factories run                                                                    | src/show.ts:77 (voicesOf), src/show.ts:220 (play)                                                     |     – |     0 | medium   |
+| D125 | An empty arc cue can create an open owner that never plays                                                                                   | src/show.ts:124 (check)                                                                               |     – |     0 | medium   |
+| D126 | Bare show anchors miss named cues when a kind supplies a score                                                                               | src/show.ts:159 (playKind)                                                                            |     – |     0 | medium   |
+| D127 | The lean entry can retain lane code in a tree-shaken bundle.                                                                                 | src/lean.ts:1 (mix)                                                                                   |     – |     0 | medium   |
+| D128 | onWake can observe a show before any of its cues are installed.                                                                              | src/show.ts:228 (play)                                                                                |     – |     0 | medium   |
+| D129 | A missing kind can pass preflight through the object prototype                                                                               | src/show.ts:108 (check)                                                                               |     – |     0 | medium   |
+| D130 | Numeric ends before a cue's start throw instead of making it an instant                                                                      | src/show.ts:144 (playKind)                                                                            |     – |     0 | low      |
+| D131 | Large shows can fail while computing the longest fade                                                                                        | src/show.ts:218 (play)                                                                                |     – |     0 | low      |
+| D132 | A length after an any anchor can skip its fade-out                                                                                           | src/show.ts:44 (shifted)                                                                              |     – |     0 | medium   |
+| D133 | The show API types omit release from the returned arc handle.                                                                                | src/show.ts:173 (playArc)                                                                             |     – |     0 | medium   |
+| D134 | An empty arc part can cut off the preceding piece.                                                                                           | src/show.ts:174 (playArc)                                                                             |     – |     0 | medium   |
+| D135 | Cue ease makes endless patches fail to play                                                                                                  | src/show.ts:65 (eased)                                                                                |     – |     0 | medium   |
+| D136 | A layered show cue can retain several voices bearing the cue's name                                                                          | src/show.ts:183 (playKind)                                                                            |     – |     0 | medium   |
+| D137 | A kind voice can declare replaces though play always gives it a forbidden anchor                                                             | src/show.ts:182 (playKind)                                                                            |     – |     0 | medium   |
+| D138 | play rejects an explicitly undefined score from a typed kind factory                                                                         | src/show.ts:87 (voicesOf)                                                                             |     – |     0 | low      |
+| D139 | The show handle offers fade options that its owner cannot accept                                                                             | src/show.ts:236 (play)                                                                                |     – |     0 | low      |
+| D140 | play throws after it has already scheduled a show when the engine's handles are non-extensible                                               | src/show.ts:269 (play)                                                                                |     – |     0 | medium   |
+| D141 | Preflight lets typed show cues set timing fields that exclude each other                                                                     | src/show.ts:137 (check)                                                                               |     – |     0 | low      |
+| D142 | A show-wide freeze-after leaves the generated cue ends unchanged                                                                             | src/show.ts:172 (playKind)                                                                            |     – |     0 | medium   |
+| D143 | A named layered show cue drops the first layer's distinct name                                                                               | src/show.ts:217 (playKind)                                                                            |     – |     0 | medium   |
+| D144 | A motion ignores the show's length when its cue explicitly freezes after                                                                     | src/show.ts:208 (playKind)                                                                            |     – |     0 | medium   |
+| D145 | A named layered cue reports itself fully faded in as soon as it starts                                                                       | src/show.ts:230 (playKind)                                                                            |     – |     0 | medium   |
+| D146 | A named kind cue loses its custom marks when the factory adds a layer                                                                        | src/show.ts:213 (playKind)                                                                            |     – |     0 | medium   |
+| D147 | A kind cue whose arc fields are explicitly undefined fails runtime validation                                                                | src/show.ts:116 (known)                                                                               |     – |     0 | low      |
+| D148 | The checker skips live reads during the step warmup                                                                                          | src/testing.ts:230 (checkPatch)                                                                       |    10 |     5 | medium   |
+| D149 | State and step hooks on a keys patch escape the checker                                                                                      | src/testing.ts:247 (checkPatch)                                                                       |    10 |     5 | medium   |
+| D150 | A different result from the second clone can pass                                                                                            | src/testing.ts:532 (checkClone)                                                                       |    10 |     4 | medium   |
+| D151 | Debug registry settings change the result of a patch check                                                                                   | src/testing.ts:255 (checkPatch)                                                                       |    10 |     3 | medium   |
+| D152 | Repeated objects can hide a changed field in packed data                                                                                     | src/testing.ts:477 (matchesPacked)                                                                    |    10 |     5 | medium   |
+| D153 | Initial-state clones skip the packed-data check                                                                                              | src/testing.ts:388 (checkPatch)                                                                       |    10 |     5 | medium   |
+| D154 | Packed clone checks can blame correct clones for distinct initial states                                                                     | src/testing.ts:505 (checkClone)                                                                       |    10 |     2 | medium   |
+| D155 | A per-record nested keep owner makes a deterministic step look nondeterministic                                                              | src/testing.ts:413 (keepOwners)                                                                       |    10 |     3 | medium   |
+| D156 | Packed comparison lets a stable empty packed object disappear without a diagnostic                                                           | src/testing.ts:478 (matchesPacked)                                                                    |    11 |     1 | medium   |
+| D157 | Packed comparison accepts a change from an object to an array                                                                                | src/testing.ts:480 (matchesPacked)                                                                    |    12 |     2 | medium   |
+| D158 | The checker can refuse a class-backed patch that the mix accepts                                                                             | src/testing.ts:252 (checkPatch)                                                                       |    12 |     1 | medium   |
+| D159 | The inferred kit drops channels declared by a copied wave                                                                                    | src/testing.ts:402 (openKit)                                                                          |    12 |     1 | low      |
+| D160 | A patch with a required host can be checked without one                                                                                      | src/testing.ts:63 (CheckOptions)                                                                      |    12 |     1 | low      |
+| D161 | Packed validation misses private data added by unpack                                                                                        | src/testing.ts:483 (matchesPacked)                                                                    |    13 |     1 | medium   |
+| D162 | An unstable metadata entry hides stable packed Map entries from the packed comparison                                                        | src/testing.ts:473 (matchesPacked)                                                                    |    13 |     1 | low      |

@@ -40,7 +40,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       11 |       15.0 |    4.0 |    16.2% |       – |
 | all sources | Chao2     |        17 |       43 |       17.0 |   23.1 |    22.4% |       – |
 
 ## Defects
