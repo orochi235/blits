@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { frameTime, type Loop, loop } from '../loop';
+import { unrecorded } from '../play';
 
 interface CardPose {
   y: number;
@@ -26,8 +27,9 @@ interface Stage {
   track(el: HTMLElement): () => void;
   point(el: HTMLElement, over: boolean): void;
   act: Loop['act'];
+  edit(fn: () => void): void;
   /** Calls `fn` after every paint, until the returned function is called. */
-  everyFrame(fn: () => void): () => void;
+  everyFrame(fn: (locked: boolean) => void): () => void;
 }
 
 const StageContext = createContext<Stage | null>(null);
@@ -50,7 +52,8 @@ function StageProvider({
   const elements = useRef(new Set<HTMLElement>()).current;
   const hover = useRef<(el: HTMLElement, over: boolean) => void>(() => {});
   const active = useRef<Loop | null>(null);
-  const frames = useRef(new Set<() => void>()).current;
+  const frames = useRef(new Set<(locked: boolean) => void>()).current;
+  const editingLocked = useRef(() => true);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
   // The latest callback, read each frame, so a new one does not make a new mix under the cards.
@@ -79,6 +82,8 @@ function StageProvider({
       else pointed.delete(el);
       over.touch();
     };
+    const locked = unrecorded(m);
+    editingLocked.current = locked;
     setMix(m);
     const blur = () => {
       focused = false;
@@ -96,13 +101,15 @@ function StageProvider({
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
-      for (const fn of frames) fn();
+      const off = locked();
+      for (const fn of frames) fn(off);
       frameFn.current();
     };
     const on = loop(m, root, (now) => m.sync(now), paint);
     active.current = on;
     return () => {
       active.current = null;
+      editingLocked.current = () => true;
       hover.current = () => {};
       on.stop();
       window.removeEventListener('blur', blur);
@@ -125,6 +132,9 @@ function StageProvider({
       },
       point: (el, over) => hover.current(el, over),
       act: (fn) => active.current?.act(fn),
+      edit(fn) {
+        if (!editingLocked.current()) active.current?.act(fn);
+      },
       everyFrame(fn) {
         frames.add(fn);
         return () => frames.delete(fn);
@@ -153,6 +163,7 @@ function Card({ title }: { title: string }) {
   const stage = useStage();
   const lifts = `lift ${title}`;
   const [lifted, setLifted] = useState(false);
+  const [locked, setLocked] = useState(false);
   const card = useRef<HTMLSpanElement | null>(null);
   const track = useCallback(
     (el: HTMLSpanElement | null) => {
@@ -170,7 +181,8 @@ function Card({ title }: { title: string }) {
   // A seek into a lift, or back before it, updates the label at its next draw.
   useEffect(
     () =>
-      stage.everyFrame(() => {
+      stage.everyFrame((off) => {
+        setLocked(off);
         const on = stage.mix?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
         setLifted(on ?? false);
       }),
@@ -181,13 +193,14 @@ function Card({ title }: { title: string }) {
       <button
         type="button"
         className="react-card-hit"
+        disabled={locked}
         onPointerEnter={() => stage.act(() => {
           if (card.current !== null) stage.point(card.current, true);
         })}
         onPointerLeave={() => stage.act(() => {
           if (card.current !== null) stage.point(card.current, false);
         })}
-        onClick={() => stage.act(() => {
+        onClick={() => stage.edit(() => {
           const el = card.current;
           if (el !== null) stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
         })}
@@ -222,28 +235,28 @@ function startBreathing(m: Mix<HTMLElement, CardPose>) {
 }
 
 function BreatheSwitch() {
-  const { mix, everyFrame, act } = useStage();
+  const { mix, everyFrame, edit } = useStage();
   const [breathing, setBreathing] = useState(true);
+  const [locked, setLocked] = useState(false);
   useRendered();
   // Read recorded starts and stops both after a seek and as the tape plays forward.
   useEffect(() => {
     if (mix === null) return;
-    return everyFrame(() => setBreathing(breathingIn(mix)));
+    return everyFrame((off) => {
+      setLocked(off);
+      setBreathing(breathingIn(mix));
+    });
   }, [mix, everyFrame]);
   return (
     <button
       type="button"
       className="switch"
-      onClick={() => act(() => {
-        if (!mix) return;
-        const stop = breathingIn(mix);
-        // A panel hold defers the complete action, so it branches from the position the panel frees.
-        mix.call(stop ? 'stop breathing' : 'start breathing', () => {
-          if (stop) {
-            for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
-          } else startBreathing(mix);
-        });
-        setBreathing(breathingIn(mix));
+      disabled={locked}
+      onClick={() => edit(() => {
+        if (mix === null) return;
+        if (breathingIn(mix)) {
+          for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+        } else startBreathing(mix);
       })}
     >
       {breathing ? 'Stop breathing' : 'Breathe'}

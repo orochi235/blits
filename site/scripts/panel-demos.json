@@ -81,6 +81,7 @@
     "of": "guides/react.ts",
     "mixes": ["cards"],
     "press": ".react-card-hit >> nth=0",
+    "locks": "card lifts are disabled while the debugger holds the mix behind recorded edits",
     "watch": ".cards"
   },
   {
