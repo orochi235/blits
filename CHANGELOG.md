@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.
+
 - A fling torn down while recovering a missed release no longer starts a new press.
 
 - A primary touch no longer takes over a pending mouse fling, and other pointer types likewise wait for the current press.

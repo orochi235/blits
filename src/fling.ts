@@ -11,7 +11,7 @@ export interface PointerLike {
   clientY: number;
   timeStamp: number;
   button?: number;
-  /** The buttons held down. A move with none held tells of a release the target missed. */
+  /** The buttons held down. If the primary bit is clear, its press has ended. */
   buttons?: number;
   /** True for the first contact down of its pointer type: a second finger's is false. */
   isPrimary?: boolean;
@@ -283,7 +283,9 @@ export function fling<I, O, V extends Value>(
       // capture, a release can land elsewhere: the same pointer pressing again tells of one, and so
       // does a new primary contact of the same type. Stand-ins may omit the type.
       const sameType =
-        drag.pointerType === undefined || e.pointerType === undefined || drag.pointerType === e.pointerType;
+        drag.pointerType === undefined ||
+        e.pointerType === undefined ||
+        drag.pointerType === e.pointerType;
       if (
         drag.captured
           ? target.hasPointerCapture?.(drag.id) !== false
@@ -351,24 +353,6 @@ export function fling<I, O, V extends Value>(
       current.pointed = p;
     }
   };
-  const move = (e: PointerLike) => {
-    const current = drag;
-    if (current === undefined || e.pointerId !== current.id) return;
-    if (!current.captured && e.buttons === 0) {
-      rest();
-      return;
-    }
-    if (!current.started && slipped(e, current)) start(e, current);
-    if (drag === current) follow(e, current);
-  };
-  /** A press at the target's rim can leave it before it has moved far enough to be a drag. */
-  const leave = (e: PointerLike) => {
-    const current = drag;
-    if (current === undefined || e.pointerId !== current.id || current.started) return;
-    if (e.buttons === 0) rest();
-    else start(e, current);
-    if (drag === current) follow(e, current);
-  };
   const up = (e: PointerLike) => {
     if (e.pointerId !== drag?.id) return;
     const current = drag;
@@ -382,6 +366,26 @@ export function fling<I, O, V extends Value>(
     } finally {
       letGo(current, velocity, true);
     }
+  };
+  const buttonReleased = (e: PointerLike) => e.buttons !== undefined && (e.buttons & 1) === 0;
+  const move = (e: PointerLike) => {
+    const current = drag;
+    if (current === undefined || e.pointerId !== current.id) return;
+    if (buttonReleased(e)) {
+      if (e.button === 0) up(e);
+      else rest();
+      return;
+    }
+    if (!current.started && slipped(e, current)) start(e, current);
+    if (drag === current) follow(e, current);
+  };
+  /** A press at the target's rim can leave it before it has moved far enough to be a drag. */
+  const leave = (e: PointerLike) => {
+    const current = drag;
+    if (current === undefined || e.pointerId !== current.id || current.started) return;
+    if (buttonReleased(e)) rest();
+    else start(e, current);
+    if (drag === current) follow(e, current);
   };
   const cancel = (e: PointerLike) => {
     if (e.pointerId === drag?.id) rest();
