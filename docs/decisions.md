@@ -1622,3 +1622,9 @@ outside the pass still hides the subject unless the voice freezes after.
 
 - **Each page pointer keeps its own hover while picking is armed**. The most recently moved
   pointer shows. When it leaves, the previous pointer still on the page shows again.
+
+- **A picked subject's pose and weights are captured in its watched visit**. A watcher can
+  request a subject along with its frame. The engine keeps the weights from host reads and
+  fills in missing pose channels before calling any watcher. A subject only the panel reads
+  gets its pose and weights from the projection that folded it. A visit that has already ended
+  can only report the host reads it kept. Older copies of blits can still plot their host reads.

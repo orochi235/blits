@@ -147,11 +147,14 @@ it('keys a channel alike pulled, probed and read, an array of one number too', (
   });
   const values: (Record<string, number> | undefined)[] = [];
   const watchers = [
-    e.watch((f) => values.push(sampleOf(e, f, 's')?.values)),
-    e.watch((f) => {
-      const pulled = f.pulled.map(({ arrays: _, ...pull }) => pull);
-      values.push(sampleOf(e, { ...f, pulled }, 's')?.values);
-    }),
+    e.watch((f) => values.push(sampleOf(e, f, 's')?.values), { picked: { subject: 's' } }),
+    e.watch(
+      (f) => {
+        const pulled = f.pulled.map(({ arrays: _, ...pull }) => pull);
+        values.push(sampleOf(e, { ...f, pulled }, 's')?.values);
+      },
+      { picked: { subject: 's' } },
+    ),
   ];
   const column = () => new Float64Array(1);
   const reads = [

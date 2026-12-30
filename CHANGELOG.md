@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Let a watcher request a subject’s pose and voice weights as part of the watched visit.
+
 - Packed roles honor custom vector interpolation and folding at equal axis weights. Zero-weight axes no longer change how the other writers blend.
 
 - An easing that reads another packed tween preserves the outer tween’s sample and velocity.

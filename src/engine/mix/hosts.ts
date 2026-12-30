@@ -452,21 +452,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       return true;
     },
     release: (voice) => release(mix, voice),
-    weightOf: (voice, subject) => {
-      if (voice.state === 'done') return 0;
-      if (voice.holding !== null) return voice.subjects.get(subject)?.weight ?? 0;
-      const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
-      if (voice.laned && mix.lanes !== null) {
-        const w = mix.lanes.weightOf(voice.id, slot);
-        if (w !== undefined) return w;
-      }
-      const held = voice.sharing
-        ? undefined
-        : (voice.subjects.get(subject) as Subject<unknown> | undefined);
-      // A voice that stopped sharing makes a subject's record at its next read, from what it kept.
-      if (held !== undefined) return held.weight;
-      return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
-    },
+    weightOf: (voice, subject) => subjectWeight(mix, voice, subject),
     landed: (voice) => readHandle(() => landed(mix, voice, mix.sampled)),
     landsIn: (voice) => readHandle(() => landsIn(mix, voice, mix.sampled)),
     read: (voice, subject, at) =>
@@ -499,4 +485,21 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         }
       }),
   };
+}
+
+/** The weight a live or projected fold kept for this voice and subject. */
+export function subjectWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
+  if (voice.state === 'done') return 0;
+  if (voice.holding !== null) return voice.subjects.get(subject)?.weight ?? 0;
+  const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
+  if (voice.laned && mix.lanes !== null) {
+    const w = mix.lanes.weightOf(voice.id, slot);
+    if (w !== undefined) return w;
+  }
+  const held = voice.sharing
+    ? undefined
+    : (voice.subjects.get(subject) as Subject<unknown> | undefined);
+  // A voice that stopped sharing makes a subject's record at its next read, from what it kept.
+  if (held !== undefined) return held.weight;
+  return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
 }

@@ -93,6 +93,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   // The picked mix's name, which outlives it, for a hold waiting on a rebuild.
   let curName: string | null = null;
   let picked: { subject: unknown } | null = null;
+  const watchedSubject: { picked: { subject: unknown } | null } = { picked };
+  let plotWeights: Record<number, number> | undefined;
   let unwatch: (() => void) | null = null;
   let wanted: Wanted | null = null;
   let holdFrontier = -Infinity;
@@ -282,7 +284,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       let weight = Number.NaN;
       if (picked !== null)
         try {
-          weight = h.weightOf(picked.subject);
+          weight = plotWeights?.[h.id] ?? h.weightOf(picked.subject);
         } catch {}
       return {
         id: h.id,
@@ -424,10 +426,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     checkHold();
     const e = current();
     if (e === null) return;
-    if (picked !== null) {
-      const s = sampleOf(e, frame, picked.subject);
-      if (disposed) return;
-      if (s !== null) emit({ kind: 'samples', samples: [s], reset: false });
+    const subject = picked;
+    if (subject !== null) {
+      const s = sampleOf(e, frame, subject.subject);
+      if (disposed || picked !== subject) return;
+      if (s !== null) {
+        plotWeights = s.read && s.readKeys === undefined ? s.weights : undefined;
+        emit({ kind: 'samples', samples: [s], reset: false });
+      }
     }
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
     sendHold();
@@ -569,13 +575,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     unwatch = null;
     curId = e?.id ?? null;
     curName = e?.name ?? null;
-    picked = null;
+    picked = watchedSubject.picked = null;
+    plotWeights = undefined;
     // The circles on screen are the old mix's, until the new one's voices are sent.
     ringed = false;
     lastList = '';
     lastMarks = '';
     named = new Map();
-    if (e !== undefined) unwatch = e.watch(onFrame);
+    if (e !== undefined) unwatch = e.watch(onFrame, watchedSubject);
     emit({ kind: 'picked', mix: curId, subject: null });
     emit({ kind: 'samples', samples: [], reset: true });
     // Only now, so what the app does as its clock is let go acts on the new selection.
@@ -605,7 +612,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const pickSubject = (id: number | null) => {
     const e = current();
-    picked = subjectOf(id);
+    picked = watchedSubject.picked = subjectOf(id);
+    plotWeights = undefined;
     emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
     const samples = e !== null && picked !== null ? backfill(e, picked.subject) : [];
     if (disposed) return;
@@ -898,7 +906,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     primitiveOwners.clear();
     named.clear();
     ids.prune(() => false);
-    picked = null;
+    picked = watchedSubject.picked = null;
+    plotWeights = undefined;
     curId = null;
     if (errors.length > 0) throw errors[0];
   });

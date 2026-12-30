@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep live plot channels and weights tied to the watched visit, including when other watchers move the mix or the host never probes the picked subject.
+
 - Discard hover outlines for subjects the selected mix has dropped.
 
 - Keep the active page hover when a different pointer exits, and restore the latest remaining pointer when needed.

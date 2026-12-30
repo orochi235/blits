@@ -19,6 +19,20 @@ export function copyFrame<I, O>(frame: WatchedFrame<I, O>): WatchedFrame<I, O> {
     })),
     sent: frame.sent.map(copySent),
     voices: frame.voices.slice(),
+    ...(frame.observed === undefined
+      ? {}
+      : {
+          observed: new Map(
+            [...frame.observed].map(([subject, sample]) => [
+              subject,
+              {
+                sampled: sample.sampled,
+                weights: { ...sample.weights },
+                ...(sample.pose === undefined ? {} : { pose: copyPose(sample.pose) }),
+              },
+            ]),
+          ),
+        }),
   };
 }
 
