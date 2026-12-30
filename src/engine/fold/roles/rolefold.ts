@@ -259,7 +259,30 @@ function byMember(channel: Channel<number[]>): RoleFold {
       for (let a = 0; a < axes; a++) taken[takenAt + a] = totals[a] as number;
     for (let a = 0; a < axes; a++) out[at + a] = results[a] as number;
   };
-  return Object.assign(fold, { axes }) as RoleFold;
+  let active = false;
+  let nested: RoleFold | undefined;
+  const read: (...args: Parameters<RoleFold>) => void = (
+    values,
+    weights,
+    count,
+    out,
+    at,
+    taken,
+    takenAt,
+  ) => {
+    if (active) {
+      nested ??= byMember(channel);
+      nested(values, weights, count, out, at, taken, takenAt);
+      return;
+    }
+    active = true;
+    try {
+      fold(values, weights, count, out, at, taken, takenAt);
+    } finally {
+      active = false;
+    }
+  };
+  return Object.assign(read, { axes });
 }
 
 /** Plan the member walk once. Nested axes inherit the enclosing member's weight. */
