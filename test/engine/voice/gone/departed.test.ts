@@ -390,3 +390,42 @@ for (const reverse of [false, true]) {
     expect(h.elapsed).toBe(80);
   });
 }
+
+it('keeps the end of a departed child when its owner pauses', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 100 } }) as Mixer<Row, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ patch: hold(1000), loop: false, owner });
+  m.cue({ patch: hold(1000), loop: true, owner });
+  run(m, 10, 90);
+  child.fade({ over: 0 });
+  m.sync(100);
+  owner.rate = 0;
+  run(m, 110, 300);
+  const left = [...m.departed.all].find((d) => d.id === child.id);
+  if (left === undefined) throw new Error('expected a departure');
+  expect(departedMark(left, 'end')).toBe(90);
+});
+
+it('keeps the absolute start of a departed child placed during its owner’s pause', () => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ patch: hold(1000), loop: true, owner });
+  m.sync(100);
+  owner.rate = 0;
+  m.announce('go', { score: 'music', at: 150 });
+  const child = m.cue({
+    patch: hold(100),
+    owner,
+    anchor: { start: { with: { score: 'music', name: 'go' } } },
+  });
+  m.sync(150);
+  expect(child.state).toBe('live');
+  m.sync(160);
+  child.fade({ over: 0 });
+  m.sync(170);
+  const left = [...m.departed.all].find((d) => d.id === child.id);
+  if (left === undefined) throw new Error('expected a departure');
+  expect(departedMark(left, 'start')).toBe(150);
+});

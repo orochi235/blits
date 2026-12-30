@@ -3,7 +3,7 @@ import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
 import { earliestSample } from '../../time/grid.js';
-import { mixTime } from '../../time/map.js';
+import { mixStart, mixTime } from '../../time/map.js';
 import { ownerReading } from '../../time/origin.js';
 
 import { none, type Voice } from '../voice.js';
@@ -26,6 +26,9 @@ export interface Departed extends CueLayer {
   readonly writes: readonly unknown[];
   /** Its five, and those it placed inside itself: on `clock`'s time, or mix time once that is null. */
   readonly marks: Readonly<Partial<Record<MarkName, number>>>;
+  readonly startFloor: number;
+  readonly fixedEnd: number | undefined;
+  readonly fixedOut: number | undefined;
   /** The owner still playing whose clock its marks read on, so they follow that clock's changes. */
   clock: Voice<unknown, unknown> | null;
   /** How many places in its bucket hold it. */
@@ -68,9 +71,15 @@ class Marks {
 Object.setPrototypeOf(Marks.prototype, null);
 
 /** Mark `mark` of a departed voice as mix time. */
-export function departedMark(d: Departed, mark: MarkName): number | undefined {
+export function departedMark(d: Departed, mark: MarkName, sibling = false): number | undefined {
   const t = Object.hasOwn(d.marks, mark) ? d.marks[mark] : undefined;
-  return t === undefined || d.clock === null ? t : mixTime(d.clock, t);
+  if (t === undefined || d.clock === null) return t;
+  if (!sibling) {
+    if (mark === 'start') return mixStart(d.clock, t, true, d.startFloor);
+    if (mark === 'end' && d.fixedEnd !== undefined) return d.fixedEnd;
+    if (mark === 'out' && d.fixedOut !== undefined) return d.fixedOut;
+  }
+  return mixTime(d.clock, t);
 }
 
 /** The oldest mix time still eligible for a departed voice's next mark. */
@@ -107,9 +116,13 @@ export class DepartedIndex {
     if (!gone || voice.spec.score !== undefined) {
       const clock = owner === null || gone ? null : owner;
       const marks = new Marks();
+      let fixedEnd: number | undefined;
+      let fixedOut: number | undefined;
       for (let i = 0; i < voiceMarks.length; i++) {
         const mark = voiceMarks[i] as Mark;
         const at = markOf(mix, voice, mark);
+        if (mark === 'end') fixedEnd = at;
+        if (mark === 'out' && voice.out !== null) fixedOut = at;
         marks[mark] =
           mark === 'start' && at !== undefined && clock !== null && Number.isFinite(voice.start)
             ? voice.start
@@ -128,6 +141,9 @@ export class DepartedIndex {
         [cueLayer]: (voice.spec as CueLayer)[cueLayer],
         writes: voice.patch.writes,
         marks,
+        startFloor: voice.startFloor,
+        fixedEnd,
+        fixedOut,
         clock: clock as Voice<unknown, unknown> | null,
         held: 0,
       };
@@ -231,10 +247,7 @@ export class DepartedIndex {
     for (const d of source.all) {
       const clock = d.clock === null ? null : clockOf(d.clock.id);
       if (clock === undefined && d.score === undefined) continue;
-      const copy =
-        clock === undefined
-          ? fixed({ ...d, marks: { ...d.marks }, held: 0 })
-          : { ...d, clock, held: 0 };
+      const copy = clock === undefined ? fixed({ ...d, held: 0 }) : { ...d, clock, held: 0 };
       const owner = copy.owner >= 0 && copy.clock === null ? shared : copy.owner;
       this.put(this.scopeOf(copy.score, owner), copy, this.nextFrom);
     }
@@ -304,15 +317,10 @@ function onClock<I, O>(clock: Voice<I, O> | null, t: number | undefined): number
 
 /** `d` with its marks fixed in mix time, on its owner's clock as it last ran. */
 function fixed(d: Departed): Departed {
-  const clock = d.clock;
-  if (clock === null) return d;
-  const marks = d.marks as Record<string, number | undefined>;
-  for (const mark in marks) {
-    const t = marks[mark];
-    if (t !== undefined) marks[mark] = mixTime(clock, t);
-  }
-  d.clock = null;
-  return d;
+  if (d.clock === null) return d;
+  const marks = new Marks();
+  for (const mark in d.marks) marks[mark] = departedMark(d, mark as MarkName);
+  return { ...d, clock: null, marks };
 }
 
 /** The latest of a departure's marks in mix time, ignoring any it will never reach. */

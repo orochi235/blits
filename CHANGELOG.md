@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Departed children retain fixed fade and end marks and absolute start floors when their owner’s clock changes.
+
 - Rewinding a replacing cue recovers the previous voice’s unread borrowed velocity on a reused patch.
 
 - Retrying a failed stretch page no longer duplicates stretches in the stored record.
