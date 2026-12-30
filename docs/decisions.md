@@ -1673,3 +1673,9 @@ remain reachable at high zoom, while the full-window app continues to own the vi
 
 The React demo registers input through React's event handlers and calls the stage loop's
 `act` from them. This is the gate `d.on` uses to paint after input, including while paused.
+
+## Lamp glow replays the pointer position from its cue
+
+The patch-library demo maps the moving row into fixed lamp coordinates when the pointer or
+layout changes. The glow voice owns that point, since a live seek reads host fields from the
+current host and only a historical projection reads their recorded values.

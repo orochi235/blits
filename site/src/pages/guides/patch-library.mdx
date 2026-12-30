@@ -46,7 +46,7 @@ Make blits a peer dependency of your package, as `@msb235/blits-quarks` does, so
 - The patch [`reads`](Patch.reads) a field the `host` you passed lacks.
 - Given a `kit`, `cue` would refuse the patch.
 
-Below, the glow library's `pulse` and `near` play on five lamps, with a stateful flicker of the same shape on top; move the pointer over the lamps to bring `near` in. Each button breaks the flicker in one of the ways above, and `checkPatch` runs on it again, in the browser, printing what it finds. The last button cues `pulse` into a mix that holds `glow` as a `mul` and prints why `cue` refuses it.
+Below, the library's `pulse` plays on five lamps with a stateful flicker on top. Move the pointer over the lamps to cue the same glow as `near`, using the pointer position at cue time. That lets a seek restore the glow even after the layout changes. Each button breaks the flicker in one of the ways above, and `checkPatch` runs on it again, in the browser, printing what it finds. The last button cues `pulse` into a mix that holds `glow` as a `mul` and prints why `cue` refuses it.
 
 <Live client:only="react" of="guides/patch-library.ts" />
 

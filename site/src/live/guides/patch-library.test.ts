@@ -120,6 +120,7 @@ it('measures ancestor layout changes and restores the recorded glow through a re
     vi.advanceTimersByTime(32);
     const time = lamps().now;
     expect(glow()).toBe(1);
+    vi.advanceTimersByTime(48);
     top = 100;
     spacing = 35;
     expect(notices.has(root)).toBe(true);

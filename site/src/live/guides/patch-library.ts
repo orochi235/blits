@@ -1,11 +1,10 @@
 import { color, type Handle, kit, mix, mul, patch, toHex } from '@msb235/blits';
 import { checkPatch } from '@msb235/blits/testing';
 import {
-  type GlowHost,
   type GlowPose,
   glowChannels,
   type Lamp,
-  near,
+  nearAt,
   pulse,
 } from '../../snippets/guides/patch-library/glow';
 import { demo } from '../demo';
@@ -93,26 +92,24 @@ export default demo((d) => {
   wrap.append(stage, faultRow, checked, clashRow, refused);
   root.append(wrap);
 
-  // The host's own kit, the library's channels spread into it, and the host object patches read.
-  const host: { pointer: NonNullable<GlowHost['pointer']> } = { pointer: { x: FAR, y: 0 } };
-  const m = mix<Bulb, GlowPose, GlowHost>(
+  const m = mix<Bulb, GlowPose>(
     kit<GlowPose>({ ...glowChannels }),
     d.options('patch-library: lamps', {
       labelOf: (b: Bulb) => `lamp ${bulbs.indexOf(b) + 1}`,
-      history: { ...d.history(), every: 250, inputs: true },
-      host,
     }),
   );
   d.closes(m);
   // Synced once before the first cues, or the flicker's fade in is over by the first frame.
   m.sync(frameTime());
   m.cue({ patch: pulse, subjects: bulbs, loop: true, weight: 0.5, name: 'pulse' });
-  m.cue({ patch: near, subjects: bulbs, name: 'near' });
+  const controls = recordedControls(d, m);
+  const positions = new WeakMap<Handle<Bulb>, { x: number; y: number }>();
 
   let pointer: { x: number; y: number } | null = null;
   // Keep client coordinates so a layout change can update the distance without a pointer move.
-  // Touches the mix only for a change, since a touch after a seek back cuts off what was ahead.
+  // A cue owns its pointer coordinates, so an old glow plays on the same fixed lamp positions.
   const measure = () => {
+    if (controls.locked()) return false;
     const at = pointer;
     const box = stage.getBoundingClientRect();
     const inside =
@@ -132,12 +129,21 @@ export default demo((d) => {
         y = (at.y - (box.top + box.height / 2)) * scale;
       }
     }
-    if (!same(host.pointer.x, x) || !same(host.pointer.y, y)) {
-      host.pointer = { x, y };
-      m.touch();
-      return true;
+    const voice = m.voices('near').findLast((v) => v.state === 'live');
+    const last = voice && positions.get(voice);
+    if (same(last?.x ?? FAR, x) && same(last?.y ?? 0, y)) return false;
+    voice?.fade({ over: 0 });
+    if (x !== FAR) {
+      const position = { x, y };
+      const next = m.cue({
+        patch: nearAt(position),
+        subjects: bulbs,
+        name: 'near',
+        tags: ['near'],
+      });
+      positions.set(next, position);
     }
-    return false;
+    return true;
   };
   const layout = () => {
     if (measure()) d.repaint();
@@ -189,7 +195,6 @@ export default demo((d) => {
     });
     cued.set(voice, { faults, checked: check(faults) });
   };
-  const controls = recordedControls(d, m);
   for (const [fault, b] of toggles)
     controls.on(b, 'click', () => {
       const faults = new Set(current()?.faults);

@@ -26,14 +26,19 @@ export const pulse = patch<Lamp, GlowPose>(
   { kit: glowChannels },
 );
 
+const glowAt = (lamp: Lamp, pointer: GlowHost['pointer']) =>
+  pointer === null ? 0 : Math.max(0, 1 - Math.hypot(lamp.x - pointer.x, lamp.y - pointer.y) / 200);
+
 /** Brighter the nearer the host's pointer is. */
 export const near = patch<Lamp, GlowPose, void, GlowHost>(
   0,
-  (_phase, lamp, setting) => {
-    const pointer = setting.host.pointer;
-    if (pointer === null) return { glow: 0 };
-    const d = Math.hypot(lamp.x - pointer.x, lamp.y - pointer.y);
-    return { glow: Math.max(0, 1 - d / 200) };
-  },
+  (_phase, lamp, { host }) => ({ glow: glowAt(lamp, host.pointer) }),
   { writes: ['glow'], kit: glowChannels, reads: ['pointer'] },
 );
+
+/** The same glow with the pointer fixed at cue time so a seek restores it. */
+export const nearAt = (pointer: Readonly<NonNullable<GlowHost['pointer']>>) =>
+  patch<Lamp, GlowPose>(0, (_phase, lamp) => ({ glow: glowAt(lamp, pointer) }), {
+    writes: ['glow'],
+    kit: glowChannels,
+  });
