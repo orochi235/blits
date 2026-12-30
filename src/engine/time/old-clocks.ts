@@ -103,8 +103,8 @@ function keyOf({ anchorNow, clockSince, anchorElapsed, rate, ramp }: Clock): str
 }
 
 /** The whole chain, whichever clock the owner is running the voice through now. */
-function chainOf(c: OldControls): { clocks: OldControls[]; stint: number } {
-  const clocks: OldControls[] = [];
+function chainOf(c: OldControls): { clocks: (OldControls | Earlier)[]; stint: number } {
+  const clocks: (OldControls | Earlier)[] = [];
   for (let e = c.earlier ?? null; e !== null; e = e.prev) clocks.push(e);
   clocks.reverse();
   const stint = clocks.length;

@@ -1112,7 +1112,8 @@ export function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: numb
 export function passReturn<I, O>(voice: Voice<I, O>, now: number): number {
   const at = voice.elapsedAt(now);
   const end = voice.span + (voice.out?.late ?? voice.latest);
-  if (Number.isFinite(end) && at >= end) return plain(voice) ? Infinity : nextBackward(voice, end, now);
+  if (Number.isFinite(end) && at >= end)
+    return plain(voice) ? Infinity : nextBackward(voice, end, now);
   const start = voice.out?.soon ?? voice.soonest;
   return !voice.beginless && at <= start ? nextForward(voice, start, now) : Infinity;
 }
