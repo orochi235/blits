@@ -164,9 +164,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   catchUp?: CatchUp;
   /**
    * How many passes the voice plays. true loops for good, false plays one pass, n plays n passes.
-   * A finite loop leaves when its
-   * passes are done for its latest-staggered subject — over `fade.out` where one is set, at once
-   * where none is — unless it freezes after. Until then a subject that finished its passes holds its
+   * A finite loop leaves at its last subject’s end when running forward, or at its first
+   * subject’s start when running back. It leaves over `fade.out` if set, otherwise at once,
+   * unless it freezes at that edge. Until then a subject that finished its passes holds its
    * frame: its last running forward, its first running back. Default: false.
    */
   loop?: boolean | number;
@@ -780,9 +780,13 @@ export interface Handle<I = unknown> {
    */
   readonly done: Promise<void>;
   /**
-   * Resolves true when a finite loop's last pass ends, false if the voice leaves before that. The
-   * last pass is the one for its latest-staggered subject; {@link VoiceSpec.stagger | `stagger`} says which subjects count.
-   * Never rejects.
+   * For a voice running forward, resolves true at the end of its last pass for its latest-staggered
+   * subject. Running back, it resolves true at the first frame of its earliest-staggered subject
+   * if it has a first pass. {@link VoiceSpec.stagger | `stagger`} says which subjects count.
+   * A plain owner resolves true when all its children have played. A span with children resolves
+   * true at its coast, or as it leaves if earlier, if all its children have played. An arc resolves
+   * true when its clock takes it to an end. A handle that leaves without reaching its completion
+   * condition resolves false. The promise never rejects.
    */
   readonly played: Promise<boolean>;
 }

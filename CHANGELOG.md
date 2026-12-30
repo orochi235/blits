@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- The playback completion reference covers reverse stagger, owners, spans, and arcs.
+
 - The velocity and replacement references explain when a starting voice contributes to a handoff.
 
 - The freeze and handle state references explain how a clock can reopen a completed pass.
