@@ -64,7 +64,7 @@ export function playAhead(
       const to = e < t ? e : t;
       // Where a call there came before its frame's read, `to` was a frame of its mix.
       const reads: ReplayReads | undefined =
-        tape === undefined ? undefined : { frame: new Set(), late: new Map(), waiting: new Set() };
+        tape === undefined ? undefined : { frame: new Set(), late: new Map() };
       const frame = reads?.frame;
       const short = playTo(transport, c, copies, to, true, reads);
       if (to === t && !short) {
@@ -85,7 +85,7 @@ export function playAhead(
         if (copy.dropped) continue;
         const on = copyMix(copy, next);
         const recorded = frame?.has(mix) === true;
-        const read = recorded || (copy.frame > stood && !reads?.waiting.has(mix));
+        const read = recorded || (copy.frame > stood && !reads?.waiting?.has(mix));
         copyAhead(copy, on, true, !read);
         on.asleep = copy.asleep;
         copy.stop = !recorded;

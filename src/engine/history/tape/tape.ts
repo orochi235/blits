@@ -40,7 +40,7 @@ const NO_STOPS: readonly ReadStop[] = [];
 export interface ReplayReads {
   frame: Set<Member>;
   late: Map<Member, number>;
-  waiting: Set<Member>;
+  waiting?: Set<Member>;
 }
 
 const live: Stage = {
@@ -505,6 +505,7 @@ export function replay(
             if (stop.reads.has(m.slot)) reads.frame.add(m);
             else if (stop.calls.has(m.slot)) {
               reads.frame.delete(m);
+              reads.waiting ??= new Set();
               reads.waiting.add(m);
             }
           onto.pausedReplay = { seq, stops: stops.slice(1) };
