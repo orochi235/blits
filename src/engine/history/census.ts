@@ -322,7 +322,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // Which frame a change of it is dated from.
   movedTo: { back: 'clock', copy: 'share' },
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
-  stirred: { back: 'clock', copy: 'blank' },
+  // A host call since the last sync wakes the next frame, which a read ahead plays and one back does not.
+  stirred: { back: 'clock', copy: { ahead: 'share', back: 'blank' } },
   gained: { back: 'host', copy: 'share' },
   gpuBack: { back: 'host', copy: 'blank' },
   gpuAnswered: { back: 'host', copy: 'blank' },

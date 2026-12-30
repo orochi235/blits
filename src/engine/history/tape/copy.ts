@@ -61,7 +61,6 @@ function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): v
   copy.playedMotions = mix.playedMotions;
   copy.playedBy = mix.playedBy ?? mix.owner;
   copy.unmoved = mix.unmoved;
-  copy.stirred = mix.stirred;
   copy.owesFit = mix.owesFit;
   copy.gained = mix.gained;
   if (copy.lanes !== null) copy.lanes.gain = mix.gained;
@@ -111,6 +110,7 @@ export function copyAhead<I, O>(
   );
   c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
+  c.stirred = mix.stirred;
   if (mix.projecting) carryProjectedWakes(mix, c);
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
