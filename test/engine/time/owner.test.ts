@@ -1551,3 +1551,18 @@ it('restores a reversing owner live while a quiet child is returning to its pass
   expect(owner.state).toBe('live');
   m.close();
 });
+
+it('keeps an endless child for a scheduled return through its start', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 2000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: clock, loop: true, start: 100 });
+  m.sync(200);
+  owner.rate = -1;
+  owner.ramp(1, 600);
+  m.sync(500);
+  expect(child.state).toBe('live');
+  expect(m.probe(a).x).toBe(0);
+  m.sync(800);
+  expect(m.probe(a).x).toBeCloseTo(100);
+});
