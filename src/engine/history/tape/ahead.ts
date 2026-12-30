@@ -1,3 +1,4 @@
+import { isMean } from '../../fold/mean.js';
 import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -8,6 +9,7 @@ import { placeFrame, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
+import { voiceKeeps } from '../../voice/records/held.js';
 import { anchoredEarliest } from '../../voice/voice.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, copyMix } from './copy.js';
@@ -119,8 +121,16 @@ function carries(c: Transport): boolean {
     for (const v of m.cued)
       if (
         v.state !== 'done' &&
-        (v.patch.step !== undefined ||
-          v.keeping ||
+        (voiceKeeps(v) ||
+          (v.patch.keys === undefined &&
+            v.patch.wave === undefined &&
+            v.patch.motion === undefined &&
+            v.holding === null) ||
+          (m.band.on > m.band.off &&
+            v.slots.some((slot) => {
+              const channel = m.channels[slot];
+              return channel !== undefined && channel.rest === undefined && !isMean(channel);
+            })) ||
           typeof v.spec.weight === 'function' ||
           (v.state === 'pending' && (v.spec.from === 'current' || anchoredEarliest(v.spec))))
       )

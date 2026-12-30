@@ -1615,3 +1615,7 @@ end of that pass. This applies while staggered subjects finish, during a fade
 after the last pass, and during an explicit after freeze. A stepping patch
 takes its last step to that edge. A reverse clock approaching the end from
 outside the pass still hides the subject unless the voice freezes after.
+
+- **Read-ahead visits known stops when a voice can carry state.** User samplers can call `keep` on
+  their first read, and rest-less bands with distinct thresholds can carry an earlier weight
+  through a later read. Both get intermediate reads even when the voice has no step function.
