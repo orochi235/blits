@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { watched } from '../src/engine/mix/debug/watch.js';
 import { mix } from '../src/engine/mix/mixer.js';
@@ -1047,9 +1047,12 @@ describe('a drag', () => {
   it('leaves a subject dropped by a press wake forgotten', () => {
     const { m, patch, target, fire } = playing(glide<Part, Pose>('y', { from: 5 }));
     const off = fling(target, patch, part);
+    const set = vi.spyOn(patch, 'set');
     m.onWake(() => m.drop(part));
     fire('pointerdown', 0, 0);
     expect(patch.read(part)).toBeUndefined();
+    expect(set).not.toHaveBeenCalled();
+    set.mockRestore();
     off();
   });
 
@@ -1062,9 +1065,12 @@ describe('a drag', () => {
       fire('pointermove', 16, 150);
       m.sync(100);
       expect(m.probe(part).y).toBe(150);
+      const push = vi.spyOn(patch, 'push');
       m.onWake(() => m.drop(part));
       end(fire, off);
       expect(patch.read(part)).toBeUndefined();
+      expect(push).not.toHaveBeenCalled();
+      push.mockRestore();
       off();
     },
   );

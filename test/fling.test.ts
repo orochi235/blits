@@ -1007,3 +1007,18 @@ it('flings once when the primary button is released before the secondary button'
   expect(motion.value).toBe(30);
   expect(pushed).toEqual([0, 1000]);
 });
+
+it.each([true, false])('keeps a nested drag on moves with capture support %s', (capture) => {
+  const child = stage();
+  const parent = stage();
+  if (!capture) delete child.target.setPointerCapture;
+  const inner = stub<number>(0).motion;
+  const outer = stub<number>(0).motion;
+  fling(child.target, inner, page);
+  fling(parent.target, outer, page);
+  for (const s of [child, parent]) s.fire('pointerdown', 0, 0);
+  for (const s of [child, parent]) s.fire('pointermove', 10, 10);
+  expect(inner.value).toBe(10);
+  expect(outer.value).toBe(0);
+  for (const s of [child, parent]) s.fire('pointerup', 20, 15);
+});
