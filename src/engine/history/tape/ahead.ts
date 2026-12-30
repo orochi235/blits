@@ -3,7 +3,7 @@ import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { latestFrame } from '../../mix/move.js';
 import { commitGrids } from '../../time/grid-set.js';
-import { placeTogether, repin } from '../../time/place.js';
+import { placeFrame, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
@@ -48,8 +48,8 @@ export function playAhead(
     playTo(transport, c, copies, t, false);
     return c;
   }
-  // Event marks must read pinned starts on the copy's current clock.
-  repinStarts(c);
+  // Event marks must read starts as the next sync would place them.
+  placeFrame(c.members);
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
   let stood = latestFrame();
@@ -75,7 +75,7 @@ export function playAhead(
       if (!carrying && !carries(c) && !(frame !== undefined && frame.size > 0 && resting(c)))
         continue;
       // Placed now, as the next move would place them, while a target that has just left is here.
-      placeTogether(c.members);
+      placeFrame(c.members);
       const next = restage(c);
       for (const [mix, copy] of copies) {
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.

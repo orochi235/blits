@@ -1,6 +1,6 @@
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
-import { misplaced, placeTogether } from '../../time/place.js';
+import { misplaced, placeFrame } from '../../time/place.js';
 import { heldNeedsFrame } from '../../time/transport/drive.js';
 import { heldHost } from '../../time/transport/drive-host.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -61,14 +61,15 @@ function placedCopies(transport: Transport): Copies | null {
   const { drive } = transport;
   const host = drive === null ? Number.NaN : heldHost(drive);
   const moves = Number.isNaN(host) || heldNeedsFrame(transport, host);
-  const copies = moves && transport.members.some((m) => misplaced(m)) ? placed(transport) : null;
+  const copies =
+    moves && transport.members.some((m) => m.owesFit || misplaced(m)) ? placed(transport) : null;
   kept.set(transport, { stood, copies: copies === null ? null : new WeakRef(copies) });
   return copies;
 }
 
 function placed(transport: Transport): Copies {
   const { on, copies } = standingCopies(transport);
-  readingEach(transport.members, () => placeTogether(on.members));
+  readingEach(transport.members, () => placeFrame(on.members));
   return copies;
 }
 
