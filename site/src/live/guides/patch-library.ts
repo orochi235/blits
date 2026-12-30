@@ -51,6 +51,7 @@ function flicker(faults: ReadonlySet<Fault>) {
 }
 
 const COUNT = 5;
+const SPACING = 80;
 const FAR = -10_000;
 /** Whether two offsets are one place, less the rounding a scroll leaves in them, px. */
 const same = (a: number, b: number) => Math.abs(a - b) < 0.01;
@@ -63,11 +64,11 @@ export default demo((d) => {
   wrap.className = 'rig';
   const stage = document.createElement('div');
   stage.className = 'glow-lamps';
-  const bulbs: Bulb[] = Array.from({ length: COUNT }, () => {
+  const bulbs: Bulb[] = Array.from({ length: COUNT }, (_, i) => {
     const el = document.createElement('span');
     el.className = 'glow-lamp';
     stage.append(el);
-    return { x: 0, y: 0, el };
+    return { x: (i - (COUNT - 1) / 2) * SPACING, y: 0, el };
   });
   const faultRow = document.createElement('div');
   faultRow.className = 'rig-row';
@@ -112,32 +113,37 @@ export default demo((d) => {
   // Keep client coordinates so a layout change can update the distance without a pointer move.
   // Touches the mix only for a change, since a touch after a seek back cuts off what was ahead.
   const measure = () => {
-    let changed = false;
-    const box = stage.getBoundingClientRect();
-    const cx = box.left + box.width / 2;
-    const cy = box.top + box.height / 2;
-    for (const b of bulbs) {
-      const r = b.el.getBoundingClientRect();
-      const x = r.left + r.width / 2 - cx;
-      const y = r.top + r.height / 2 - cy;
-      if (same(b.x, x) && same(b.y, y)) continue;
-      b.x = x;
-      b.y = y;
-      changed = true;
-    }
     const at = pointer;
+    const box = stage.getBoundingClientRect();
     const inside =
       at !== null && at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
-    const x = inside ? at.x - cx : FAR;
-    const y = inside ? at.y - cy : 0;
+    let x = FAR;
+    let y = 0;
+    if (inside) {
+      // Map the live row into the fixed lamp coordinates the tape uses.
+      const first = bulbs[0]?.el.getBoundingClientRect();
+      const last = bulbs[COUNT - 1]?.el.getBoundingClientRect();
+      if (first !== undefined && last !== undefined) {
+        const left = first.left + first.width / 2;
+        const right = last.left + last.width / 2;
+        const width = right - left;
+        const scale = width > 0 ? ((COUNT - 1) * SPACING) / width : 1;
+        x = (at.x - (left + right) / 2) * scale;
+        y = (at.y - (box.top + box.height / 2)) * scale;
+      }
+    }
     if (!same(host.pointer.x, x) || !same(host.pointer.y, y)) {
       host.pointer = { x, y };
-      changed = true;
+      m.touch();
+      return true;
     }
-    if (changed) m.touch();
+    return false;
   };
-  const resize = new ResizeObserver(measure);
-  resize.observe(stage);
+  const layout = () => {
+    if (measure()) d.repaint();
+  };
+  const resize = new ResizeObserver(layout);
+  for (let el: HTMLElement | null = stage; el !== null; el = el.parentElement) resize.observe(el);
   for (const b of bulbs) resize.observe(b.el);
   d.stops(() => resize.disconnect());
   d.on(window, 'resize', measure);

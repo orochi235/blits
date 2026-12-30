@@ -86,3 +86,49 @@ it('moves the glow as the page scrolls under a still pointer', () => {
   vi.advanceTimersByTime(32);
   expect(glow()).toBeGreaterThan(far);
 });
+
+it('measures ancestor layout changes and restores the recorded glow through a reflow', () => {
+  let top = 0;
+  let spacing = 60;
+  const notices = new Map<Element, () => void>();
+  const OriginalObserver = ResizeObserver;
+  class LayoutObserver extends OriginalObserver {
+    #notify: () => void;
+    constructor(notify: () => void) {
+      super(notify);
+      this.#notify = notify;
+    }
+    override observe(el: Element) {
+      notices.set(el, this.#notify);
+    }
+  }
+  vi.stubGlobal('ResizeObserver', LayoutObserver);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    if (!this.classList.contains('glow-lamp')) return new DOMRect(0, top, 400, 96);
+    const index = Array.from(this.parentElement?.children ?? []).indexOf(this);
+    return new DOMRect(190 + (index - 2) * spacing, top + 38, 20, 20);
+  });
+  try {
+    stop = run(root);
+    vi.advanceTimersByTime(160);
+    const stage = root.querySelector('.glow-lamps');
+    const first = root.querySelector<HTMLElement>('.glow-lamp');
+    const glow = () => Number(first?.style.getPropertyValue('--glow'));
+    stage?.dispatchEvent(new PointerEvent('pointermove', { clientX: 80, clientY: 48 }));
+    vi.advanceTimersByTime(32);
+    const time = lamps().now;
+    expect(glow()).toBe(1);
+    top = 100;
+    spacing = 35;
+    expect(notices.has(root)).toBe(true);
+    notices.get(root)?.();
+    expect(glow()).toBeLessThan(1);
+    vi.advanceTimersByTime(64);
+    lamps().seek(time);
+    expect(glow()).toBe(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
