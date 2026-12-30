@@ -26,11 +26,12 @@ The number it moves is the stranded runs, 9 when he asked: `skulkr fix ls --json
   The fix queue is paused and its drain stopped, with fix runs 956 and 958, which had no commits and were largely fixing again
   what 922 and 933 already hold. 938, 943 and 945 are in `main` and recorded.
 - **All six left are merged on branch `land-stranded`** (`.worktrees/land-stranded`): 928, 933, 937, 940, 922, 916. The commit to land
-  is `965c2c678`, the branch head. It is not in `main`.
-- **Next: read the gate of `965c2c678`.** Its four parts run on the fleet from `.worktrees/gate-w6`, logging to
-  `/private/tmp/claude-501/s/785279379775/scratchpad/w6.{1of3,2of3,3of3,types}.log`; `gate6.sh <1/3|2/3|3/3|types>` beside them runs a
-  part again and prints a verdict. No failure is expected. Shard 3 has not finished on any commit that holds 922 and 916, so
-  what it shows is new.
+  is `fb7da6110`, the branch head. It is not in `main`.
+- **Next: read the gate of `fb7da6110`.** Its four parts run on the fleet from `.worktrees/gate-w7`, logging to
+  `/private/tmp/claude-501/s/785279379775/scratchpad/w7.{1of3,2of3,3of3,types}.log`; `gate7.sh <1/3|2/3|3/3|types>` beside them runs a
+  part again and prints a verdict. No failure is expected. Two files hung every earlier run (`test/span.test.ts`, `apps/stress/test/timeline.test.ts`):
+  916's placement check took time exponential in a queue's length. `fb7da6110` fixes that. Its cost against 3.1.1 is not measured: every cue into
+  a span now runs the check, so A/B it before a release.
 - **Then:** merge into `main` from the main checkout with `--no-ff`, `skulkr fix record` (over two minutes, so in the background), and start
   the drain: `skulkr fix resume`, then `skulkr fix drain` detached if `skulkr fix ls --json | jq .drain` is null. Tell Mike the
   landings are unpushed.
@@ -56,7 +57,7 @@ a module-level `let` or a table in `test/owners.test.ts`, a demo's variable in `
   past its start, as `main` had it and `timing` says. An `out` dated by something the clock did read, as an announcement, keeps
   916's date.
 
-**Clean up at the end:** the `gate-w1` to `gate-w6` worktrees and `land-stranded` are this work's, with the local branch `tmp-922`. The `w2` and
+**Clean up at the end:** the `gate-w1` to `gate-w7` worktrees and `land-stranded` are this work's, with the local branch `tmp-922`. The `w2` and
 `w3` gates are superseded; let them finish before removing their worktrees. Mike's Mac was at load
 280: run one test file at a time here, and everything larger on the fleet.
 
