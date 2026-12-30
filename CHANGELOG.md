@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A fade out starts at full weight even when its easing curve ends below one.
+
 - An owner keeps a looping child through a scheduled turn that takes it back across its start.
 
 - A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.

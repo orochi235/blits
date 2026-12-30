@@ -156,7 +156,7 @@ export function envelope(
   if (out && !out.rest) {
     if (reduced || out.over === 0) return 0;
     const u = clampWeight(1 - (now - out.at) / out.over);
-    w *= ease ? ease(u) : u;
+    w *= u < 1 && ease ? ease(u) : u;
   }
   return w;
 }

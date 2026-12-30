@@ -1656,3 +1656,9 @@ outside the pass still hides the subject unless the voice freezes after.
   What a sampler keeps goes with its voice, so where only samplers could carry state and no taped
   call is ahead, the stops begin with the earliest voice whose overlap reaches the time read. A long
   queue of short voices then costs a read the one playing, not every one before it.
+
+### Envelope ramps have full weight at their full endpoint
+
+A fade in or recovery that has reached full progress, and a fade out at its starting
+edge, have full weight. Easing shapes the ramp between its edges. The center of an
+`around` ball still reads its easing curve at full progress.
