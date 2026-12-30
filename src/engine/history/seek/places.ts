@@ -230,7 +230,19 @@ export class Places<I> extends Grid {
     this.parked = [];
     for (const placement of this.placed) placement.by.replaced = placement.i;
     this.placed = [];
-    this.unplaced.clear();
+    let end = n;
+    for (const [index, reservation] of this.unplaced) {
+      if (index < n || subjectOf(reservation) === collected || !playable(reservation))
+        this.unplaced.delete(index);
+      else end = Math.max(end, index + 1);
+    }
+    skipped(n, end, (index) => {
+      this.unpositioned.add(index);
+      if (!this.unplaced.has(index)) {
+        this.free.push(index);
+        this.gaps.add(index);
+      }
+    });
     this.viewed = null;
     for (let i = 0; i < n; i++) {
       const subject = list[i] as I;
@@ -238,7 +250,7 @@ export class Places<I> extends Grid {
       if (this.at.get(subject) !== i) continue;
       this.hold(subject, i);
     }
-    this.n = n;
+    this.n = end;
     this.axes = axes;
     this.xy = xy;
     this.owned = false;

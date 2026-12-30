@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A replacement plot preserves a replayable placement’s reserved index beyond the new list.
+
 - A voice released from history during a pause no longer stays alive in the leaving monitor.
 
 - A new next-mark cue on a gridded mix can still find its beat after a history store archives it.

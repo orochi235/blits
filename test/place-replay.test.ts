@@ -347,3 +347,22 @@ it('replays a drop already undone when a replacement plot was made', () => {
   m.seek(30);
   expect(m.probe('a').gain).toBe(1);
 });
+
+it.each([0, 1])('keeps a replay reservation beyond a replacement plot of length %i', (size) => {
+  const m = taped();
+  light(m);
+  m.sync(0);
+  m.sync(16);
+  const a = m.place('a');
+  m.sync(32);
+  m.seek(0);
+  m.plot(size === 0 ? [] : ['plotted'], new Float64Array([0, 0, 0, 0]));
+  expect(m.place('b')).toBe(1);
+  m.sync(48);
+  m.seek(0);
+  const old = m.tape?.branches().find((x) => !x.current);
+  m.tape?.switchBranch(old?.id as number);
+  m.sync(80);
+  expect(m.place('a')).toBe(size === 0 ? a : 2);
+  expect(m.probe('a').gain).toBe(1);
+});
