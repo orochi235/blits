@@ -188,7 +188,7 @@ describe('seek({ frame })', () => {
     }
     const frame = seqs.get(576) as number;
     expect(() => m.seek({ frame })).toThrow(/prepare/);
-    await m.prepare(480);
+    await m.prepare({ frame });
     m.seek({ frame });
     expect(m.probe(a).x).toBe(poses.get(576));
   });
