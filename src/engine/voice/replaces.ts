@@ -174,10 +174,14 @@ export function replace<I, O>(
   if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
   else if (voice.motion !== undefined) {
     const motion = voice.motion;
-    const kept = releasing(mix);
-    if (kept[0] !== undefined)
-      for (const subject of subjects)
-        if (motion.loanFor(subject) !== undefined) releaseMotion(mix, motion, subject, kept);
+    // A cue being replayed can find its own loan or a run it already started.
+    if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id) {
+      const kept = releasing(mix);
+      if (kept[0] !== undefined)
+        for (const subject of subjects)
+          if (motion.loanFor(subject) !== undefined && motion.known(subject) === undefined)
+            releaseMotion(mix, motion, subject, kept);
+    }
     motion.lend(lent, rotations, subjects);
   }
   for (const [v, out] of going) leave(mix, v, subjects, out);
