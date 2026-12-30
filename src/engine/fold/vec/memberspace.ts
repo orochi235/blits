@@ -1,3 +1,4 @@
+import { Loans } from '../../../nest.js';
 import { shared } from '../../../shared.js';
 import type { Curve } from '../../../values/motion/easing/easing.js';
 import {
@@ -92,6 +93,7 @@ export function spaceOfMembers(
   const vs = new Float64Array(widest);
   const last = members[members.length - 1] as Member;
   const inner = parts.filter((p) => p.space !== null).map((p) => (p.space as Space).is);
+  const measures = new Loans<SettleMeasure>(() => ({ distance: 0, speed: 0 }));
   const solve: ClosedIn = (
     law: Float64Array,
     ease: Curve | undefined,
@@ -111,73 +113,41 @@ export function spaceOfMembers(
   ): boolean => {
     const settle = -(law[1] as number);
     const speedCoast = law[0] === COAST && law[3] === SPEED;
-    const measure: SettleMeasure | undefined =
-      asked ?? (settle > 0 && !speedCoast ? { distance: 0, speed: 0 } : undefined);
-    let straightStill = true;
-    let innerStill = true;
-    for (const p of parts) {
-      const o = p.at;
-      if (p.space === null) {
-        const landed = closed(
-          law,
-          ease,
-          p.axes,
-          at,
-          ms,
-          x0,
-          x + o,
-          v0,
-          v + o,
-          to,
-          g + o,
-          t,
-          xs,
-          vs,
-          undefined,
-          0,
-          false,
-          measure,
-        );
-        straightStill &&= landed;
-      } else {
-        const landed = p.space.closed(
-          law,
-          ease,
-          at,
-          ms,
-          x0,
-          x + o,
-          v0,
-          v + o,
-          to,
-          g + o,
-          t,
-          xs,
-          vs,
-          measure,
-          formOf(p, form),
-        );
-        innerStill &&= landed;
-      }
-      for (let i = 0; i < p.axes; i++) {
-        xo[o + i] = xs[i] as number;
-        vo[o + i] = vs[i] as number;
-      }
-    }
-    if (asked?.permanent)
-      return (
-        straightStill &&
-        innerStill &&
-        (settle <= 0 || withinEnergy(law, asked.distance, asked.speed))
-      );
-    if (measure !== undefined) {
-      if (!straightStill || !innerStill || measure.distance > settle || measure.speed > settle)
-        return false;
-      for (const p of parts)
-        if (p.space !== null) {
-          const o = p.at;
-          const own = formOf(p, form);
-          p.space.closed(
+    const own =
+      asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast
+        ? measures.take()
+        : undefined;
+    if (own !== undefined) own.distance = own.speed = 0;
+    const measure = asked ?? own;
+    try {
+      let straightStill = true;
+      let innerStill = true;
+      for (const p of parts) {
+        const o = p.at;
+        if (p.space === null) {
+          const landed = closed(
+            law,
+            ease,
+            p.axes,
+            at,
+            ms,
+            x0,
+            x + o,
+            v0,
+            v + o,
+            to,
+            g + o,
+            t,
+            xs,
+            vs,
+            undefined,
+            0,
+            false,
+            measure,
+          );
+          straightStill &&= landed;
+        } else {
+          const landed = p.space.closed(
             law,
             ease,
             at,
@@ -191,22 +161,66 @@ export function spaceOfMembers(
             t,
             xs,
             vs,
-            undefined,
-            own,
+            measure,
+            formOf(p, form),
           );
-          for (let i = 0; i < p.axes; i++) {
-            xo[o + i] = xs[i] as number;
-            vo[o + i] = vs[i] as number;
+          innerStill &&= landed;
+        }
+        for (let i = 0; i < p.axes; i++) {
+          xo[o + i] = xs[i] as number;
+          vo[o + i] = vs[i] as number;
+        }
+      }
+      if (asked?.permanent)
+        return (
+          straightStill &&
+          innerStill &&
+          (settle <= 0 || withinEnergy(law, asked.distance, asked.speed))
+        );
+      if (measure !== undefined) {
+        if (
+          !straightStill ||
+          !innerStill ||
+          (settle > 0 && (measure.distance > settle || measure.speed > settle))
+        )
+          return false;
+        for (const p of parts)
+          if (p.space !== null) {
+            const o = p.at;
+            const own = formOf(p, form);
+            p.space.closed(
+              law,
+              ease,
+              at,
+              ms,
+              x0,
+              x + o,
+              v0,
+              v + o,
+              to,
+              g + o,
+              t,
+              xs,
+              vs,
+              undefined,
+              own,
+            );
+            for (let i = 0; i < p.axes; i++) {
+              xo[o + i] = xs[i] as number;
+              vo[o + i] = vs[i] as number;
+            }
           }
-        }
+      }
+      if (straightStill && law[0] !== EASED)
+        for (const p of straight)
+          for (let i = p.at; i < p.at + p.axes; i++) {
+            xo[i] = to[g + i] as number;
+            vo[i] = 0;
+          }
+      return straightStill && innerStill;
+    } finally {
+      if (own !== undefined) measures.give();
     }
-    if (straightStill && law[0] !== EASED)
-      for (const p of straight)
-        for (let i = p.at; i < p.at + p.axes; i++) {
-          xo[i] = to[g + i] as number;
-          vo[i] = 0;
-        }
-    return straightStill && innerStill;
   };
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
     let out = 0;

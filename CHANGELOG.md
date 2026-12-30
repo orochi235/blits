@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Packed springs keep each axis moving until the whole value meets its settling tolerance.
+
 - Custom array channels without a rest can declare their stored width so packed arithmetic receives arrays.
 
 - Cueing into a long queue whose placements follow other voices no longer takes time that doubles with each voice.
