@@ -940,7 +940,34 @@ it.each([
     pack: (state) => state.packed(++capture),
     unpack: () => new State(false),
   });
-  expect(checkPatch(p, { subject: {} }).some((problem) => problem.startsWith('unpack()'))).toBe(
-    true,
+  expect(checkPatch(p, { subject: {} })).toContain(
+    'unpack(pack(state)) through structuredClone gives another state',
+  );
+});
+
+it.each([false, true])('checks private clone state on its own record (stepped=%s)', (stepped) => {
+  class State {
+    #n: number;
+    constructor(n: number) {
+      this.#n = n;
+    }
+    count() {
+      return this.#n;
+    }
+    reset() {
+      this.#n = 0;
+    }
+  }
+  let next = 7;
+  const p = patch<object, Pose, State>(100, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => new State(next++),
+    ...(stepped ? { step: (state: State) => state.reset() } : {}),
+    clone: (state) => new State(stepped ? 0 : state.count()),
+    pack: (state) => state.count(),
+    unpack: (n) => new State(n as number),
+  });
+  expect(checkPatch(p, { subject: {} })).toEqual(
+    stepped ? ['clone() gives a state with different packed data'] : [],
   );
 });

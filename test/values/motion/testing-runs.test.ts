@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkPatch } from '../../../src/testing.js';
-import { patch } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -383,4 +383,18 @@ it('pairs nested keep owners across fresh records', () => {
     },
   );
   expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+});
+
+it('checks the live state of a keys patch after stepping', () => {
+  const p = {
+    ...keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]),
+    state: () => ({ count: 0 }),
+    step: (state: { count: number }) => {
+      state.count++;
+    },
+    clone: () => ({ count: 0 }),
+  };
+  expect(checkPatch(p, { subject: { id: 'a' } })).toContain(
+    'clone() gives a state unequal to the one it was given',
+  );
 });
