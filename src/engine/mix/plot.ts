@@ -64,7 +64,13 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
     }
     const when = placedAt(this, by);
     i = this.replaying
-      ? places.replayPlace(subject, undefined, when, this.transport.keepsFrom())
+      ? places.replayPlace(
+          subject,
+          undefined,
+          when,
+          this.transport.keepsFrom(),
+          this.transport.seekEffects,
+        )
       : places.place(subject, when);
     const made = record(this, 'place', (stage) => {
       if (by.replaced !== undefined) return;
@@ -76,7 +82,7 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
       const live = this.transport;
       const reach = target.transport.now - (live.now - live.keepsFrom());
       if (target.projecting) target.places = to.withPlace(subject, i, by, reach);
-      else to.replayPlace(subject, i, placedAt(target, by), reach);
+      else to.replayPlace(subject, i, placedAt(target, by), reach, target.transport.seekEffects);
       changed(target);
     });
     if (made !== undefined) by.made = made;
@@ -89,6 +95,10 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
 export function prunePlaces<I, O>(mix: Mixer<I, O>, idle = false): void {
   const { transport, places } = mix;
   if (places === null || transport.pager !== null) return;
+  if (transport.seekEffects !== null) {
+    transport.seekEffects.defer(() => prunePlaces(mix, idle));
+    return;
+  }
   const paused = transport.pausedFrame();
   if (idle) places.pruneHeld(transport.keepsFrom(), transport.frames, paused);
   else places.prune(transport.keepsFrom(), transport.frames, paused);

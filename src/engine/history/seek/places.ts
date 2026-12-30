@@ -4,6 +4,7 @@ import type { Made } from '../../time/transport/stamps.js';
 import type { Frame } from '../../time/transport/transport.js';
 import type { Frames } from '../frames.js';
 import { type Cut, within } from './cut.js';
+import type { SeekEffects } from './effects.js';
 import { isReference, Store } from './store.js';
 
 /** The host call a placement was made in: a `Mix.place`, or the `Mix.call` around it. */
@@ -75,6 +76,7 @@ interface Placed<I> extends Parked<I> {
   readonly by: PlacedIn;
   readonly n: number;
   released?: true;
+  undoReuse?: () => void;
 }
 
 type Placement = { version: number; index: number | undefined };
@@ -276,11 +278,12 @@ export class Places<I> extends Grid {
     wanted: number | undefined,
     when: When & { by: PlacedIn },
     reach: number,
+    effects: SeekEffects | null,
   ): number {
     const had = this.at.get(subject);
     if (had !== undefined) return had;
     const i = this.seat(subject, wanted, when.by, reach);
-    this.take(subject, i, when);
+    this.take(subject, i, when, effects);
     return i;
   }
 
@@ -365,7 +368,13 @@ export class Places<I> extends Grid {
   }
 
   /** Gives `subject` index `i`, which `seat` or `place` chose, wherever it was held. */
-  private take(subject: I, i: number, when: (When & { by: PlacedIn }) | undefined): void {
+  private take(
+    subject: I,
+    i: number,
+    when: (When & { by: PlacedIn }) | undefined,
+    effects: SeekEffects | null = null,
+  ): void {
+    let undoReuse: (() => void) | undefined;
     const reserved = this.unplaced.get(i);
     if (reserved !== undefined) this.unplaced.delete(i);
     else if (i >= this.n) {
@@ -381,10 +390,25 @@ export class Places<I> extends Grid {
       let k = free.lastIndexOf(i);
       if (k < 0) {
         // Still held for a drop out of reach, which no sync has let go of yet.
-        const [expired] = parked.splice(
-          parked.findIndex((p) => p.i === i),
-          1,
-        );
+        const at = parked.findIndex((p) => p.i === i);
+        const [expired] = parked.splice(at, 1);
+        if (expired !== undefined && effects !== null) {
+          const oldRelease = expired.origin?.released;
+          const oldPosition = this.xy.slice(i * this.axes, (i + 1) * this.axes);
+          const unpositioned = this.unpositioned.has(i);
+          undoReuse = () => {
+            this.parked.splice(at, 0, expired);
+            const origin = expired.origin;
+            if (origin !== undefined) {
+              if (oldRelease === undefined) delete origin.released;
+              else origin.released = oldRelease;
+            }
+            this.xy.set(oldPosition, i * this.axes);
+            if (unpositioned) this.unpositioned.add(i);
+            else this.unpositioned.delete(i);
+            this.dirty = true;
+          };
+        }
         if (expired?.origin !== undefined) expired.origin.released = true;
         this.release(i);
         k = free.length - 1;
@@ -401,6 +425,13 @@ export class Places<I> extends Grid {
       const { by, seq, t, early } = when;
       const n = reserved?.n ?? ++this.made;
       placement = { ref: reference(subject), i, seq, t, early, by, n };
+      if (undoReuse !== undefined && effects !== null) {
+        const entry = placement;
+        entry.undoReuse = undoReuse;
+        effects.defer(() => {
+          delete entry.undoReuse;
+        });
+      }
       this.placed.push(placement);
     }
     this.hold(subject, i, placement);
@@ -534,14 +565,15 @@ export class Places<I> extends Grid {
       if (p.seq <= seq) break;
       const subject = subjectOf(p);
       this.placed.pop();
-      if (subject === collected || p.released) continue;
-      if (this.at.get(subject) === p.i) {
+      if (p.undoReuse === undefined && (subject === collected || p.released)) continue;
+      if (subject !== collected && this.at.get(subject) === p.i) {
         this.at.delete(subject);
         const token = this.tokens[p.i];
         if (token !== undefined) this.registry?.unregister(token);
         this.clearIndex(p.i);
       }
-      this.unplaced.set(p.i, p);
+      if (p.undoReuse === undefined) this.unplaced.set(p.i, p);
+      else p.undoReuse();
     }
     const parked = this.parked;
     // Latest first, so a subject dropped twice since ends at the index it had before the first.

@@ -389,3 +389,39 @@ it.each([undefined, 100])(
     expect(m.probe('b').gain).toBe(1);
   },
 );
+
+it('rolls a replayed placement back without losing an expired drop it reused', () => {
+  let failing = false;
+  let replayed = false;
+  let replayedIndex: number | undefined;
+  const m = mix<string, Pose>(K, {
+    history: { ms: 500, tape },
+    reduce: () => {
+      if (failing && replayed) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  light(m);
+  m.sync(0);
+  const a = m.place('a');
+  m.put('a', 0, 0);
+  m.sync(10);
+  m.drop('a');
+  m.sync(100);
+  m.call('place b', () => {
+    replayedIndex = m.place('b');
+    replayed = true;
+  });
+  m.sync(120);
+  m.seek(0);
+  m.historyMs = 50;
+  replayed = false;
+  failing = true;
+  expect(() => m.seek(120)).toThrow('reduce failed');
+  expect(m.now).toBe(0);
+  expect(m.probe('a').gain).toBe(2);
+  expect(m.place('a')).toBe(a);
+  failing = false;
+  m.seek(120);
+  expect(replayedIndex).toBeDefined();
+});

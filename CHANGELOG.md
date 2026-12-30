@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A failed forward seek restores the placements and positions it tentatively dropped or reused.
+
 - Paused placement and leaving history still serves time seeks that land on the frame just before the retention boundary.
 
 - Repacking nested keeps after an owner is collected preserves the next owner’s saved value.
