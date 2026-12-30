@@ -17,6 +17,39 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
+## 2026-12-30 — the inputs under a weight wait on Mike to merge; hardening fails on `main`
+
+**Mike asked** (2026-12-28, about 23:15), of the 2026-12-28 section's list: "yes. work your way down that list". This is item 5, the filed
+to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`. Nothing here is merged or pushed; each needs its own go.
+
+**`weight-inputs`** (worktree `.worktrees/filed-todos`) is `apps.playground.blits.expr` D53, now merged with `main` as of `52b3c48a3`. Lint, types,
+bundles, and the suite with lanes on and off pass. Hardening fails the same 13 tests on it as on `main` at that commit. Speed:
+`bench/runs/2026-12-30-weight-inputs-ab.txt` on the branch. Calls made in that merge, the agent's:
+- `assess` says `'held'` for a read back of a weight split into its inputs, as `main` has any weight over a ball since `0444142de`.
+- `main`'s `input()` stands: each call gives a signal of its own. The branch's "one signal for one function" is gone.
+- `input()` of a weight that is split already is split too; it would have been recorded whole.
+
+**`hardening-fixes`** (worktree `.worktrees/main-hardening`) has one commit, tests and `docs/TODO.md` only. Five back scenes threw "placement
+waits on itself": real deadlocks (`k1` queued to start after `k0`, then `k0` cued behind it), so the test now takes that as a refusal.
+`project` 3597 came off `KNOWN`. Its worktree is named for the clean `main` it began as.
+
+**Hardening failures on `main` still to trace,** none started, none in `docs/TODO.md`:
+- `back.test.ts`: `project` scene 288 reads 1.2 at frame 15 where play read 0.8. Left off `KNOWN` so it keeps failing.
+- `callbacks.test.ts`: history seed 15, lanes off: callbacks that only read the mix change a pose after a seek back.
+- `timing.test.ts`: written seed 1897, subject 1 shows at 725.7, where `timing` calls the voice cut.
+- `crossings.test.ts`: both `originOf` rows; one is "for 96.184…: Infinity, past it by 0".
+- `callbacks.test.ts` seed 2988, listed as a known failure, now passes. Not checked whether its bug is fixed or only no longer reached.
+
+**Asked of Mike, not answered when this was written:**
+1. Merge `weight-inputs` into local `main`? He was told that `project` replays a recorded level and `seek` leaves it where the host set it.
+   Once merged, rule D53 fixed (skill `skulkr-rule`).
+2. Trace those failures before the next to-do? The agent's advice was yes, and before any release.
+
+**Then:** an idle subject's chain (`chain` D23), and on in the order the 2026-12-27 "building the to-dos" section gives.
+
+`onto do` needs `--task`, `--kind`, and `--expect`, runs from the worktree it is sent from, and wants `--ref $(git rev-parse HEAD)` for unpushed commits.
+`bench/ab.sh` with `AB_EACH=1` and no rows named measures nothing and exits 0.
+
 ## 2026-12-29, night — items 1 to 4 of the list are done; item 5 is next
 
 The list is the 2026-12-28 section's. All of this is on local `main`, **not pushed**: each push needs its own go.
