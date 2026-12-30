@@ -945,33 +945,43 @@ it.each([false, true])('settles affine drift in solve coordinates (packed=%s)', 
   }
 });
 
-it.each([0, 10])('estimates joint packed spring landing (damping=%s)', (damping) => {
-  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
-  const m = mix<Part, Wide>(kit({ v: channel }));
-  const p = { id: 0 };
-  const h = m.cue({
-    subjects: [p],
-    patch: spring<Part, Wide, number[]>('v', {
-      from: [0.08, ...about(0, 0.08)],
-      to: [0, ...about(0, 0)],
-      stiffness: 100,
-      mass: 1,
-      damping,
-      settle: 0.1,
-      settleBy: 'length',
-    }),
-  });
-  m.sync(0);
-  m.probe(p);
-  expect(h.landed).toBe(false);
-  if (damping === 0) expect(h.landsIn).toBe(Infinity);
-  else {
-    expect(h.landsIn).toBeGreaterThan(0);
-    m.sync(2000);
+it.each([
+  [0, 'length'],
+  [10, 'length'],
+  [0, undefined],
+  [10, undefined],
+] as const)(
+  'estimates joint packed spring landing (damping=%s, settleBy=%s)',
+  (damping, settleBy) => {
+    const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const p = { id: 0 };
+    const h = m.cue({
+      subjects: [p],
+      patch: spring<Part, Wide, number[]>('v', {
+        from: [0.08, ...about(0, settleBy === 'length' ? 0.08 : 0)],
+        velocity: settleBy === 'length' ? undefined : [0, 0.4, 0, 0, 0],
+        to: [0, ...about(0, 0)],
+        stiffness: 100,
+        mass: 1,
+        damping,
+        settle: 0.1,
+        settleBy,
+      }),
+    });
+    m.sync(0);
     m.probe(p);
-    expect(h.landed).toBe(true);
-  }
-});
+    expect(h.landed).toBe(false);
+    if (damping === 0) expect(h.landsIn).toBe(Infinity);
+    else {
+      if (settleBy === 'length') expect(h.landsIn).toBeGreaterThan(0);
+      else expect(Number.isFinite(h.landsIn)).toBe(true);
+      m.sync(2000);
+      m.probe(p);
+      expect(h.landed).toBe(true);
+    }
+  },
+);
 
 it('keeps a packed role accumulator separate from a borrowed lerp result', () => {
   const buffer = [0, 0];
@@ -1087,5 +1097,8 @@ it.each([undefined, 'alternatives'])(
     });
     m.sync(0);
     close(m.probe({ id: 0 }).v, [0, 10]);
+    const flat = new Float64Array(2);
+    role(channel)([0, 2], [0.5, 0.5], 1, flat, 0);
+    close(Array.from(flat), [0, 10]);
   },
 );
