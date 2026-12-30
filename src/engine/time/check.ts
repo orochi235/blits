@@ -176,7 +176,45 @@ export function checkPlacement<I, O>(
   const refuse = (): never => {
     throw new Error(`blits: ${spec.name ?? 'a voice'}'s placement waits on itself`);
   };
+  // Whether an asker's query can name a voice, before any resolver picks by time among those it names.
+  const names = (asker: Waiting<I, O>, q: Query, v: Waiting<I, O>): boolean =>
+    v !== asker &&
+    matchesCueLayer(q, v.spec) &&
+    v.spec.score === (q.score ?? asker.spec.score) &&
+    (q.score !== undefined || (v.owner === asker.owner && v.mix === asker.mix)) &&
+    (q.name === undefined || v.spec.name === q.name) &&
+    (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
+    (q.writes === undefined || writesChannel(v.writes, q.writes));
   const byVoice = new Map(voices.filter((p) => p.voice !== null).map((p) => [p.voice, p]));
+  // Marks of the owners holding the cue are read from it, so what follows one of those follows it too.
+  const read = [self];
+  for (let v = owner; v?.holding != null && v.fitting === null; v = v.owner) {
+    const holder = byVoice.get(v);
+    if (holder !== undefined) read.push(holder);
+  }
+  const reads = (asker: Waiting<I, O>, a: number | Target | undefined): boolean => {
+    if (a === undefined || typeof a === 'number') return false;
+    if (a.form === 'all' || a.form === 'any') return a.members.some((m) => reads(asker, m));
+    const q = typeof a.query === 'string' ? { name: a.query } : a.query;
+    return read.some((v) => names(asker, q, v));
+  };
+  // With no way back in, no loop reaches the cue, and only its own marks need following.
+  const ranked = owner?.fitting != null && owner.fitting.claim.order !== 'together';
+  const reached = voices.some((p) => {
+    if (ranked && p.owner === owner && (p.voice === null || p.voice.state === 'pending')) {
+      const by = rankBy(spec, p.spec);
+      if (by < 0 || (by === 0 && self.id < p.id)) return true;
+    }
+    const { anchor, earliest } = p.spec;
+    return (
+      reads(p, earliest) ||
+      (anchor !== undefined &&
+        (reads(p, anchor.start) ||
+          reads(p, anchor.in) ||
+          reads(p, anchor.out) ||
+          reads(p, anchor.end)))
+    );
+  });
   /** How deep on the way here each mark being followed is. */
   const active = new Map<Waiting<I, O>, Map<MarkName, number>>();
   let depth = 0;
@@ -186,7 +224,9 @@ export function checkPlacement<I, O>(
   const answered = new Map<Waiting<I, O>, Map<string, boolean>>();
   let root: MarkName = 'start';
   const waits = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
-    if (p === self && mark === root) return contradicts(route);
+    if (p === self) {
+      if (mark === root) return contradicts(route);
+    } else if (!reached) return false;
     return markWaits(p, mark, route);
   };
   const markWaits = (p: Waiting<I, O>, mark: MarkName, route: Path): boolean => {
@@ -284,16 +324,7 @@ export function checkPlacement<I, O>(
       !prior.announced &&
       !voices.some((v) => nextSource(prior, v.id, v.mix.slot, false));
     const met = voices
-      .filter(
-        (v) =>
-          v !== asker &&
-          matchesCueLayer(q, v.spec) &&
-          v.spec.score === score &&
-          (anywhere || (v.owner === asker.owner && v.mix === asker.mix)) &&
-          (q.name === undefined || v.spec.name === q.name) &&
-          (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-          (q.writes === undefined || writesChannel(v.writes, q.writes)),
-      )
+      .filter((v) => names(asker, q, v))
       .filter((v) => {
         if (cutoff === undefined || v.voice === null || nextSource(prior, v.id, v.mix.slot, false))
           return true;

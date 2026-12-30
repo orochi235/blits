@@ -6,6 +6,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
+  again at the next drop or late meeting, so a stagger that answers differently each time played on differently.
+
 - Packed roles honor custom vector interpolation and folding at equal axis weights. Zero-weight axes no longer change how the other writers blend.
 
 - An easing that reads another packed tween preserves the outer tween’s sample and velocity.
@@ -21,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Custom array channels without a rest can declare their stored width so packed arithmetic receives arrays.
 
 - Cueing into a long queue whose placements follow other voices no longer takes time that doubles with each voice.
+
+- A cue no other placement follows skips most of the check for a placement that waits on itself.
 
 - A voice whose owner turns back short of its out goes out where its owner's clock runs back past its start, as `timing` says.
 
