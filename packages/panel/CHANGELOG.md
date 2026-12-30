@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Release a wire listener when a buffered hello fails during connection setup.
+
 - Deliver wire renewals in order after queued state, including during opening callbacks.
 
 - Keep unfinished subscription snapshots silent when a label callback disposes the agent.

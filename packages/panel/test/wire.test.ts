@@ -641,3 +641,24 @@ it.each([
 it('preserves signed zero in nested sample values', () => {
   expect(decode(encode({ values: { x: -0, y: 0 } }))).toEqual({ values: { x: -0, y: 0 } });
 });
+
+it('releases a buffered wire listener when its first hello cannot be answered', () => {
+  const a = agent();
+  const listeners = new Set<(text: string) => void>();
+  const wire: Wire = {
+    send() {
+      throw new Error('disconnected');
+    },
+    listen(fn) {
+      listeners.add(fn);
+      fn(encode({ hello: true }));
+      return () => listeners.delete(fn);
+    },
+  };
+  try {
+    expect(() => serve(a, wire)).toThrow('disconnected');
+    expect(listeners.size).toBe(0);
+  } finally {
+    a.dispose();
+  }
+});

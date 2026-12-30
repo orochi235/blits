@@ -215,15 +215,27 @@ export function serve(source: Source, wire: Wire): () => void {
       throw error;
     }
   };
+  let registering = true;
+  let failed: { error: unknown } | undefined;
   stop = wire.listen((text) => {
-    if (closed) return;
+    if (closed || failed !== undefined) return;
     const m = message(text);
     if (m === null) return;
-    if ('hello' in m && m.hello === true) listen();
-    else if ('c' in m && record(m.c)) source.send(m.c);
+    try {
+      if ('hello' in m && m.hello === true) listen();
+      else if ('c' in m && record(m.c)) source.send(m.c);
+    } catch (error) {
+      if (!registering) throw error;
+      failed = { error };
+    }
   });
+  registering = false;
   if (closed) stop();
-  else if (epoch === 0) listen();
+  if (failed !== undefined) {
+    close();
+    throw (failed as { error: unknown }).error;
+  }
+  if (epoch === 0) listen();
   served = true;
   return close;
 }
