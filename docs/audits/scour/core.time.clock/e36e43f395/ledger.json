@@ -202,6 +202,42 @@
    "at": "2026-12-28T03:50:34.144Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5735104,
+   "minutes": 3.76975,
+   "at": "2026-12-29T09:05:31.912Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5353959,
+   "minutes": 3.53925,
+   "at": "2026-12-29T09:09:05.750Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5795994,
+   "minutes": 3.947483333333333,
+   "at": "2026-12-29T09:13:04.416Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1182,12 +1218,18 @@
    "firstOccasion": 15,
    "sightings": [
     15,
-    17
+    17,
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
      15,
-     17
+     17,
+     18,
+     19,
+     20
     ]
    }
   },
@@ -1232,10 +1274,140 @@
      17
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "A fade backdated before a recovery starts still inherits that recovery's attenuation",
+   "where": "src/engine/time/clock.ts:155 (envelope)",
+   "severity": "medium",
+   "scenario": "On a fully visible voice, fade at 100 over 200 ms, then rise at 200 over 1000 ms. At 250, call `fade({ at: 50, over: 1000 })`. The new fade reads the preceding recovery at 50. The recovery had not started then, but `riseWeight` clamps its progress to zero and returns its starting weight of 0.5. The new fade publishes 0.4 at 250, although fading from the full contribution present at 50 gives 0.8.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "historical read extends a recovery backward past its start",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A fade-in and a recovery discard the easing curve's endpoint",
+   "where": "src/engine/time/clock.ts:97 (fadeInAt)",
+   "severity": "low",
+   "scenario": "Cue a long voice with `fade: { in: 100, ease: { linear: [0, 0.75] } }`. Its fade weight approaches 0.75 and jumps to 1 at 100 ms because `fadeInAt` skips the curve at progress 1. A fade-out using the same curve reads 0.75 at progress 1, so the same advertised curve gives two different values at the same phase. `riseWeight` makes the same exception and also jumps at completion.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "incoming and outgoing ramps use different endpoint rules",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A completed step fade keeps a frozen mix from going inert",
+   "where": "src/engine/time/clock.ts:114 (envelopeClimbs)",
+   "severity": "low",
+   "scenario": "Cue a 100 ms patch with freeze: 'after' and fade: { in: 1000, ease: { steps: 1, jump: 'start' } }. After the voice freezes at its final pose, the fade has already been at full weight since its first frame and no later frame changes the pose. Mix.inert still stays false until the nominal 1000 ms fade ends, so a frame loop that sleeps on inert keeps running.",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "function",
+   "cause": "remaining fade time used as a proxy for remaining weight changes",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Legacy owned clocks can inherit the date of a superseded write",
+   "where": "src/engine/time/old-clocks.ts:100 (keyOf)",
+   "severity": "medium",
+   "scenario": "In a legacy store, set a child to rate 2 at owner time 100, then set it to rate 3 while the owner is held at 100. Let the owner advance and return to exactly 100 without crossing below it, then set the child back to rate 2. The two rate-2 clocks have the same anchor, elapsed, rate and ramp. The converter dates the final clock by the first rate-2 write. A course reconstructed from the final controls then reads the rate-2 clock across the intervening excursion, which played at rate 3.",
+   "size": "design",
+   "cause": "clock value used as write identity",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Contiguous fade stalls grow the stall list indefinitely",
+   "where": "src/engine/time/stalls.ts:21 (stalled)",
+   "severity": "low",
+   "scenario": "On a looping voice with a fade-in, call `fade({ over: 100 })`, then every 16 ms call `rise()` followed by another `fade({ over: 100 })` at the same mix time. The fade-in has one uninterrupted hold, but each pair of calls adds three numbers to the live list, even on a mix with no history. A contiguous hold can be represented by a single stretch without losing any backdated reads.",
+   "size": "function",
+   "cause": "adjacent intervals are never coalesced",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Opening a held arc enter can discard motion history still visible in the hold",
+   "where": "src/engine/time/history-range.ts:29 (leastRead)",
+   "severity": "medium",
+   "scenario": "Use a 50 ms history and a motion as the only enter of an arc with a 100 ms enter and a long hold. Schedule a motion change for voice time 125 before mix time 150. The enter holds its pose at voice time 100 from mix time 100 onward. At mix time 200, call the arc's `fade({ at: 50, over: 1000 })` so the enter plays through the fade and its live stop becomes Infinity. The horizon for [150, 200] then reads the enter as running from 150 to 200 throughout. A live motion read can commit the scheduled change and prune the stretch ending at voice time 125, even though projecting mix time 175 restores the hold and needs the stretch at voice time 100.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/marks/course.ts"
+   ],
+   "size": "design",
+   "cause": "current arc stop applied to the entire retention window",
+   "confidence": "likely",
+   "recurs": "D35",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 770,
- "reviewAt": "5df7ebfc1593970b629162faee10835d0b72c7b2",
+ "reviewAt": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
  "fixMoves": [
   {
    "run": 114,
@@ -1256,6 +1428,13 @@
    "after": 14,
    "from": "617912446d94bc6c414ac545c3b88958cbf891a7",
    "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "changed": true
+  },
+  {
+   "run": 803,
+   "after": 17,
+   "from": "5df7ebfc1593970b629162faee10835d0b72c7b2",
+   "to": "ca0de0873f33e44051af7ca0589913a468aaec02",
    "changed": true
   }
  ],
@@ -1286,6 +1465,15 @@
    "from": "415416b7cb74c9e45d6dd273941a3151425054f1",
    "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
    "changed": false
+  },
+  {
+   "id": "D38",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 20,
+   "from": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
+   "to": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1302,6 +1490,12 @@
    "from": "415416b7cb74c9e45d6dd273941a3151425054f1",
    "to": "5df7ebfc1593970b629162faee10835d0b72c7b2",
    "kept": 1
+  },
+  {
+   "after": 17,
+   "from": "ca0de0873f33e44051af7ca0589913a468aaec02",
+   "to": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
+   "kept": 0.979
   }
  ]
 }

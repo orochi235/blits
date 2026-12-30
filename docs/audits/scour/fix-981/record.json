@@ -1,0 +1,417 @@
+{
+ "run": 981,
+ "areas": [
+  {
+   "area": "core.time.owner",
+   "ledgerCommit": "cd7eb5d04f5a0112bb90e1f5fd970368006850de",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/started.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] scour — A seek opens a pending owner in its cue frame — fixed `41f25701d`. Projection and seek replay passed. Paging this specific scenario was unverified.",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] scour — A moving clock recrosses an owner’s start at cue — fixed `41f25701d`. Projection and seek replay passed. Paging this specific scenario was unverified.",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "question",
+       "line": "[D67] scour — Live owners retain expired coast history — question (can frame eviction schedule pruning for affected owners?). Coast history still trims only when a child leaves. Pruning through a sweep would add work to the frame path.",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] scour — An endless child retires before its scheduled return — fixed `6d5cc86cd`.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour981-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 517,
+       "total": 517
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.09697347272727273,
+     "minutes": 1.6860045454545456
+    }
+   ]
+  },
+  {
+   "area": "core.time.check",
+   "ledgerCommit": "cd7eb5d04f5a0112bb90e1f5fd970368006850de",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/time/grid.ts",
+        "src/engine/time/transport/joined.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/ahead.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/project.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] scour — A rewound transport accepts a conflicting member grid — not a defect (no longer applies). `0372a4b1e` checks joins against retained transport writes.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "[D25] scour — A host grid write validates against untaped debugger state — not a defect (no longer applies). `84d7056e1` separates debugger grids from host validation.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "not a defect",
+       "line": "[D26] scour — A debugger edit replaces a pending host grid — not a defect (no longer applies). `84d7056e1` gives debugger edits their own layer.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "not a defect",
+       "line": "[D31] scour — A pending host grid hides a debugger edit — not a defect (no longer applies). `84d7056e1` gives debugger edits effective precedence.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] scour — Projection keeps a grid that live playback drops — not a defect (no longer applies). `25e4c6a7c` reconciles held grids during projection.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] scour — Promoting two held grids throws after dropping both — not a defect (no longer applies). `25e4c6a7c` decides which holds survive before changing either line.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "not a defect",
+       "line": "[D22] scour — Reverse scheduling stops at a masked member grid write — not a defect (no longer applies). `4a2cac376` schedules boundaries on the effective grid.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] scour — Mutually anchored span floors wait on each other — not a defect (no longer applies). `ff4cec5f5` includes span floors in the placement graph.",
+       "sha": null
+      },
+      {
+       "id": "D35",
+       "verdict": "not a defect",
+       "line": "[D35] scour — A child closes a cycle through its owner’s start — not a defect (no longer applies). `ff4cec5f5` includes owner-clock dependencies.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "[D33] scour — The checker refuses a start reachable through an independent out — not a defect (no longer applies). `ff4cec5f5` models independent outs.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "[D37] scour — An explicit out hides an owner coast cycle — not a defect (no longer applies). `ff4cec5f5` gives coast and out separate dependencies.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] scour — The placement check misses a fade-in mark cycle — not a defect (no longer applies). `ff4cec5f5` checks the out bound on the in mark.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] scour — Paused grid writes outlive expired frames — not a defect (no longer applies). `f4305e639` sheds superseded writes using the retained frame sequence.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] scour — A historical frame sees a later paused grid write — not a defect (no longer applies). `01b350f9f` cuts projected grid lines to the historical frame.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour981-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 517,
+       "total": 517
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4525428727272727,
+     "minutes": 7.868021212121211
+    }
+   ]
+  },
+  {
+   "area": "core.time.clock",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/rests.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts",
+        "src/engine/marks/course.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/old-clocks.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/stalls.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] scour — Fade ramps disagree at full weight — fixed `3033f6d8c`. The shared envelope now gives an outgoing fade full weight at its starting edge. Dedicated paused, projected, and sought subject-fade cases were unverified.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] scour — A completed step fade keeps a frozen mix awake — fixed `134c03f8d`.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] scour — A backdated voice fade inherits a later recovery — fixed `efa2674eb`.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "question",
+       "line": "[D46] scour — Opening an arc hold can prune motion history still in reach — question (can control writes maintain stop history for the retention calculation?). `leastRead` still uses the current stop across the window. Scanning historical controls there would add frame-path work.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] scour — A legacy clock inherits a superseded write’s date — fixed `8bb54d83b`.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] scour — Contiguous fade stalls accumulate — fixed `7ffe1b776`.",
+       "sha": null
+      }
+     ],
+     "commits": 9,
+     "branch": "scour981-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 21,
+      "testFiles": {
+       "failed": 0,
+       "passed": 517,
+       "total": 517
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.16162245454545457,
+     "minutes": 2.810007575757576
+    }
+   ]
+  }
+ ],
+ "commit": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T06:27:23.102Z"
+}

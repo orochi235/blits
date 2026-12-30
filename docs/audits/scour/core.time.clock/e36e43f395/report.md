@@ -4,8 +4,8 @@ Repeated blind reviews of the area `core.time.clock` (4 files, 770 lines) at the
 `e36e43f395`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.41, or 40 occasions have run.
-Stopped: the next defect would cost about $0.42, over the limit of $0.41 (4× the $0.10 going rate). The next defect should cost about $0.42. `skulkr ledger report core.time.clock` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.44, or 40 occasions have run.
+Not stopped yet. The next defect should cost about $0.29. `skulkr ledger report core.time.clock` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,6 +32,9 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  15 | codex  |        3 |   2 |       38 |  20 |   8 |       61.3 |   23.3 |    25.6% | $0.59 |    $0.17 |     4.2 |
 |  16 | codex  |        2 |   0 |       38 |  19 |   9 |       56.8 |   18.8 |    23.8% | $0.47 |    $0.18 |     3.1 |
 |  17 | codex  |        3 |   1 |       39 |  19 |   9 |       57.9 |   18.9 |    23.0% | $0.45 |    $0.19 |     2.9 |
+|  18 | codex  |        3 |   2 |       41 |  21 |   8 |       67.0 |   26.0 |    24.8% | $0.57 |    $0.19 |     3.8 |
+|  19 | codex  |        3 |   1 |       42 |  21 |   9 |       65.2 |   23.2 |    23.9% | $0.54 |    $0.20 |     3.5 |
+|  20 | codex  |        4 |   3 |       45 |  24 |   9 |       75.4 |   30.4 |    26.2% | $0.58 |    $0.20 |     3.9 |
 
 ## Estimates
 
@@ -40,8 +43,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |        3 |        3.0 |    0.0 |     8.3% |       – |
-| all sources | Chao2     |        17 |       39 |       17.0 |   18.9 |    23.0% |       – |
+| codex       | Chao2     |         3 |        7 |       10.3 |    3.3 |    41.7% |       – |
+| all sources | Chao2     |        20 |       45 |       20.0 |   30.4 |    26.2% |       – |
 
 ## Defects
 
@@ -86,6 +89,12 @@ Each source's column counts the occasions that found the defect.
 | D35 | The motion history range can put its lower bound past an arc child's held position       | src/engine/time/history-range.ts:22 (elapsedRange) |    13 |     1 | medium   |
 | D36 | A ramp can report no forward crossing at the very time its clock reaches the target      | src/engine/time/clock.ts:397 (crossingWith)        |    14 |     1 | low      |
 | D37 | Legacy owned clock conversion makes later rate writes visible to earlier history reads   | src/engine/time/old-clocks.ts:74 (stintsGiven)     |    14 |     1 | low      |
-| D38 | Restored 2.0.0 owned voices lose their state-preserving seeks                            | src/engine/time/old-clocks.ts:91 (stintsGiven)     |    15 |     2 | medium   |
+| D38 | Restored 2.0.0 owned voices lose their state-preserving seeks                            | src/engine/time/old-clocks.ts:91 (stintsGiven)     |    15 |     5 | medium   |
 | D39 | A history length change leaves a motion's cached history range stale                     | src/engine/time/history-range.ts:34 (leastRead)    |    15 |     3 | low      |
 | D40 | Rebasing a ramp to rest can make its exact endpoint unreachable                          | src/engine/time/clock.ts:434 (rebaseWith)          |    17 |     1 | medium   |
+| D41 | A fade backdated before a recovery starts still inherits that recovery's attenuation     | src/engine/time/clock.ts:155 (envelope)            |    18 |     2 | medium   |
+| D42 | A fade-in and a recovery discard the easing curve's endpoint                             | src/engine/time/clock.ts:97 (fadeInAt)             |    18 |     1 | low      |
+| D43 | A completed step fade keeps a frozen mix from going inert                                | src/engine/time/clock.ts:114 (envelopeClimbs)      |    19 |     1 | low      |
+| D44 | Legacy owned clocks can inherit the date of a superseded write                           | src/engine/time/old-clocks.ts:100 (keyOf)          |    20 |     1 | medium   |
+| D45 | Contiguous fade stalls grow the stall list indefinitely                                  | src/engine/time/stalls.ts:21 (stalled)             |    20 |     1 | low      |
+| D46 | Opening a held arc enter can discard motion history still visible in the hold            | src/engine/time/history-range.ts:29 (leastRead)    |    20 |     1 | medium   |
