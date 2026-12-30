@@ -588,7 +588,10 @@ export class Staggers<I> {
     return e;
   }
 
-  /** Lets go of entries no longer covered by either the time or frame window. */
+  /**
+   * Lets go of entries no longer covered by either the time or frame window. One ahead has the frame
+   * number of the run sought over, which frames played since pass at once, so only time lets it go.
+   */
   prune(reach: number, first = -Infinity): void {
     const list = this.list;
     const live = this.size - this.reserved.size;
@@ -599,7 +602,7 @@ export class Staggers<I> {
       if (e === undefined) continue;
       const t = entryTime(e);
       if (e.state === SPENT || Number.isNaN(t)) this.remove(i, e);
-      else if (t <= reach || e.seq < first) {
+      else if (t <= reach || (e.seq < first && e.state !== AHEAD)) {
         if (this.archive === null) this.remove(i, e);
         else {
           outgoing ??= [];

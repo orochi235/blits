@@ -221,7 +221,37 @@ describe('history with a store', () => {
       expect(voice?.staggers.size).toBeLessThan(40);
     });
 
-  it('replays a stagger past memory, asked again, as the live mix played it', async () => {
+  // docs/schema.html, "History behind a store": the answers page with the rest and come back with them.
+  for (const lanes of [true, false])
+    it(`replays a stagger that never answers twice alike${lanes ? '' : ', without lanes'}`, async () => {
+      const frames = every(0, 1200, 16);
+      for (const seeks of [[96], [400], [656], [656, 96], [96, 400]]) {
+        let calls = 0;
+        const stagger = () => 30 * ++calls;
+        const run = play(
+          (m, t) => {
+            if (t === 0) m.cue({ patch: wave, loop: true, stagger, fade: { in: 100 } });
+            if (t === 304) m.drop(b);
+            if (t === 608) m.drop(a);
+          },
+          frames,
+          paged(memoryStore(), { lanes }),
+        );
+        const asked = calls;
+        expect(asked).toBe(4);
+        for (const t of seeks) {
+          await run.m.prepare(t);
+          const ahead = run.m.project(t);
+          expect([a, b].map((s) => ({ ...ahead.probe(s) }))).toEqual(run.poses.get(t));
+          run.m.seek(t);
+          expect(probes(run.m)).toEqual(run.poses.get(t));
+        }
+        replays(run, frames, seeks[seeks.length - 1] as number);
+        expect(calls).toBe(asked);
+      }
+    });
+
+  it('replays a stagger past memory as the live mix played it', async () => {
     const frames = every(0, 1200, 16);
     const later = (p: Part) => (p.id === 'a' ? 0 : 150);
     const scene: Scene = (m, t) => {
