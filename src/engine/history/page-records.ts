@@ -22,6 +22,11 @@ export function objectPage(record: Paged): boolean {
   return isOrdered(record.data) && record.data.objectSubject === true;
 }
 
+/** The identity a store uses for one row, including its frame. */
+export function pageKey(row: Paged): string {
+  return JSON.stringify([row.mix, row.stream, row.voice, row.subject, row.seq]);
+}
+
 /** A subject's key in history records; undefined for the unit subject. */
 export type Key = string | number | undefined;
 

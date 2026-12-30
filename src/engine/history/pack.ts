@@ -1,9 +1,10 @@
 import { type PackedBatches, packBatches, unpackBatches } from '../fold/step-batches.js';
-import { clone } from '../mix/debug/clone.js';
+import { cloneApart } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import { isRested, wholeRecord } from '../voice/records/record.js';
 import type { Voice } from '../voice/voice.js';
+import type { ArchivedPose, ArchivePoses } from './pose-archive.js';
 
 /** A sampled number the record holds: neither unset nor NaN, the record's none. */
 function known(n: number | undefined): n is number {
@@ -49,6 +50,8 @@ export interface PackedRecord {
   state?: unknown;
   /** The delta already emitted when this sample kept its state. */
   sample?: Record<string, unknown>;
+  /** Session references shared by the archived sample, base and slope. */
+  pose?: ArchivedPose;
   sampleWeight?: number;
   sampleFrom?: number;
   stepped: number;
@@ -87,7 +90,7 @@ export function packWhole<I, O>(
   voice: Voice<I, O>,
   h: Subject<unknown>,
 ): PackedRecord {
-  const p = packHeld(voice, h);
+  const p = packHeld(voice, h, false, mix.transport.pager?.poses);
   const batches = packBatches(mix, h);
   if (batches !== undefined) p.batches = batches;
   return p;
@@ -98,6 +101,7 @@ export function packHeld<I, O>(
   voice: Voice<I, O>,
   h: Subject<unknown>,
   sample = false,
+  poses?: ArchivePoses,
 ): PackedRecord {
   const patch = voice.patch;
   const kept = [...(h.kept?.values() ?? []), ...(h.unkept ?? [])];
@@ -113,7 +117,7 @@ export function packHeld<I, O>(
     stepped: h.stepped,
     ticks: h.ticks,
     rebuilt: h.rebuilt,
-    kept: kept.length === 0 ? null : clone(kept),
+    kept: kept.length === 0 ? null : cloneApart(kept),
   };
   if (h.kept !== null && h.kept.size > 0) {
     let owners = keepOwners.get(patch);
@@ -131,9 +135,18 @@ export function packHeld<I, O>(
   }
   if (isRested(h) && Number.isFinite(h.restedSeq)) p.restedSeq = h.restedSeq;
   if (h.rests !== undefined) p.rests = h.rests;
-  if (h.state !== undefined) p.state = clone(patch.pack ? patch.pack(h.state) : h.state);
-  if (sample && h.delta !== null) {
-    p.sample = clone(h.delta);
+  if (h.state !== undefined) p.state = cloneApart(patch.pack ? patch.pack(h.state) : h.state);
+  const delta = sample ? (h.delta ?? undefined) : undefined;
+  if (poses === undefined) {
+    if (delta !== undefined) p.sample = cloneApart(delta);
+    if (h.base !== undefined) p.base = cloneApart(h.base);
+    if (h.slope !== undefined) p.slope = cloneApart(h.slope);
+  } else if (delta !== undefined || h.base !== undefined || h.slope !== undefined) {
+    const pose = poses.pack({ sample: delta, base: h.base, slope: h.slope });
+    if (pose.refs.length === 0) Object.assign(p, pose.channels);
+    else p.pose = pose;
+  }
+  if (delta !== undefined) {
     if (known(h.deltaWeight)) p.sampleWeight = h.deltaWeight;
     if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
   }
@@ -141,10 +154,8 @@ export function packHeld<I, O>(
   if (sample && h.seeks !== 0) p.seeks = h.seeks;
   if (h.metSeq >= 0) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
-  if (h.base !== undefined) p.base = clone(h.base);
-  if (h.slope !== undefined) p.slope = clone(h.slope);
   if (h.snaps !== undefined)
-    p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held, true)]);
+    p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held, true, poses)]);
   if (h.inputs !== undefined) p.inputs = h.inputs.map((e) => ({ ...e }));
   if (h.bandLog !== undefined)
     p.bandLog = h.bandLog.map((e) => [
@@ -167,10 +178,19 @@ export function unpackHeld<I, O>(
   const h = wholeRecord(
     voice,
     p.reaches,
-    'state' in p ? (patch.unpack ? patch.unpack(clone(p.state)) : clone(p.state)) : undefined,
+    'state' in p
+      ? patch.unpack
+        ? patch.unpack(cloneApart(p.state))
+        : cloneApart(p.state)
+      : undefined,
   );
-  if (p.sample !== undefined) {
-    h.delta = clone(p.sample);
+  const pose = p.pose;
+  const channels =
+    pose === undefined
+      ? { sample: cloneApart(p.sample), base: cloneApart(p.base), slope: cloneApart(p.slope) }
+      : mix?.transport.pager?.poses.unpack(pose);
+  if (channels?.sample !== undefined) {
+    h.delta = channels.sample;
     h.deltaWeight = p.sampleWeight ?? p.weight;
     h.steppedFrom = p.sampleFrom ?? Number.NaN;
   }
@@ -189,9 +209,9 @@ export function unpackHeld<I, O>(
   if (p.seeks !== undefined) h.seeks = p.seeks;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
   h.lifeOrder = p.lifeOrder;
-  if (p.kept !== null) restoreKeeps(patch, h, p, clone(p.kept));
-  if (p.base !== undefined) h.base = clone(p.base);
-  if (p.slope !== undefined) h.slope = clone(p.slope);
+  if (p.kept !== null) restoreKeeps(patch, h, p, cloneApart(p.kept));
+  if (channels?.base !== undefined) h.base = channels.base;
+  if (channels?.slope !== undefined) h.slope = channels.slope;
   if (p.snaps !== undefined)
     h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held, mix) }));
   if (p.inputs !== undefined) h.inputs = p.inputs.map((e) => ({ ...e }));
@@ -213,6 +233,11 @@ function restoreKeeps(patch: object, h: Subject<unknown>, p: PackedRecord, kept:
     h.unkeptSpans = p.keepSpans?.slice();
     return;
   }
+  const live = p.keepIds.map((id) => owners.owners.get(id)?.deref());
+  // Prefix counts let every retained owner measure its subtree in the compacted keep order.
+  const count = [0];
+  for (const [i, owner] of live.entries())
+    count.push((count[i] ?? 0) + (owner === undefined ? 0 : 1));
   for (const [i, id] of p.keepIds.entries()) {
     if (id === 0) {
       // The values no owner had claimed come last, in call order.
@@ -220,11 +245,12 @@ function restoreKeeps(patch: object, h: Subject<unknown>, p: PackedRecord, kept:
       h.unkeptSpans = p.keepSpans?.slice(i);
       return;
     }
-    const owner = owners.owners.get(id)?.deref();
+    const owner = live[i];
     if (owner === undefined) continue;
     h.kept ??= new Map();
     h.kept.set(owner, kept[i]);
-    const span = p.keepSpans?.[i] ?? 0;
+    const through = Math.min(i + 1 + (p.keepSpans?.[i] ?? 0), kept.length);
+    const span = (count[through] ?? 0) - (count[i + 1] ?? 0);
     if (span > 0) {
       h.keepSpans ??= new Map();
       h.keepSpans.set(owner, span);

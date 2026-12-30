@@ -616,6 +616,7 @@ it('requires a missing voice in the frame it left after being read', async () =>
   for (const [key, row] of store.held) if (row.stream === 'voice') store.held.delete(key);
   await m.prepare(40);
   expect(() => m.project(40)).toThrow(/voice/);
+  await m.prepare({ frame });
   expect(() => m.project({ frame })).toThrow(/voice/);
   m.seek(40);
   expect(m.probe('a').x).toBe(0);

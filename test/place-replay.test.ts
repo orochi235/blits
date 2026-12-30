@@ -115,7 +115,7 @@ for (const by of ['around', 'within'] as const) {
     const all = ['a', 'b', 'c', 'x', 'y', 'z'];
     const [ahead, there] = aheadAndThere(m, all);
     expect(ahead).toEqual(there);
-    expect(all.map((s) => m.place(s))).toEqual([3, 4, 5, 6, 1, 2]);
+    expect(all.map((s) => m.place(s))).toEqual([4, 5, 3, 6, 1, 2]);
   });
 }
 
@@ -232,11 +232,12 @@ for (const grid of [undefined, 100]) {
   it(`reclaims a dropped index after idle paused frames expire, grid ${grid}`, () => {
     const t = transport({ grid, history: { ms: 50, tape } });
     const m = mix<string, Pose>(K, { transport: t });
-    m.plot(['a'], new Float64Array(2));
     t.sync(0);
     t.sync(130);
     t.rate = 0;
     t.sync(140);
+    m.place('a');
+    t.sync(145);
     m.drop('a');
     for (let u = 150; u < 1500; u += 10) t.sync(u);
     expect(m.place('b')).toBe(0);
@@ -346,4 +347,98 @@ it('replays a drop already undone when a replacement plot was made', () => {
   m.plot(['a'], new Float64Array(2));
   m.seek(30);
   expect(m.probe('a').gain).toBe(1);
+});
+
+it.each([0, 1])('keeps a replay reservation beyond a replacement plot of length %i', (size) => {
+  const m = taped();
+  light(m);
+  m.sync(0);
+  m.sync(16);
+  const a = m.place('a');
+  m.sync(32);
+  m.seek(0);
+  m.plot(size === 0 ? [] : ['plotted'], new Float64Array([0, 0, 0, 0]));
+  m.sync(m.timestamp + 5);
+  expect(m.place('b')).toBe(1);
+  m.sync(m.timestamp + 5);
+  m.seek(0);
+  const old = m.tape?.branches().find((x) => !x.current);
+  m.tape?.switchBranch(old?.id as number);
+  m.seek(32);
+  expect(m.place('a')).toBe(size === 0 ? a : 2);
+  expect(m.probe('a').gain).toBe(1);
+});
+
+it.each([undefined, 100])(
+  'keeps placement history for the anchor before the cutoff (grid %s)',
+  (grid) => {
+    const t = transport({ grid, history: { ms: 25, tape } });
+    const m = mix<string, Pose>(K, { transport: t });
+    light(m);
+    m.plot(['a'], new Float64Array(4));
+    t.sync(0);
+    t.sync(440);
+    t.sync(475);
+    t.rate = 0;
+    t.sync(485);
+    m.drop('a');
+    m.place('b');
+    m.put('b', 0, 0);
+    for (let u = 495; u < 1500; u += 10) t.sync(u);
+    t.seek(460);
+    expect(m.probe('a').gain).toBe(2);
+    expect(m.probe('b').gain).toBe(1);
+  },
+);
+
+it('keeps a leaving that a time seek can read from the retention anchor', () => {
+  const m = taped(25) as Mixer<string, Pose>;
+  const h = m.cue({ patch: glow, loop: true });
+  m.sync(0);
+  m.sync(440);
+  m.probe('a');
+  m.sync(475);
+  m.rate = 0;
+  m.sync(485);
+  m.drop('a');
+  for (let u = 495; u < 1500; u += 10) m.sync(u);
+  expect(m.cued.find((voice) => voice.id === h.id)?.left?.of('a')).toHaveLength(1);
+  m.seek(460);
+  expect(m.probe('a').gain).toBe(2);
+});
+
+it('rolls a replayed placement back without losing an expired drop it reused', () => {
+  let failing = false;
+  let replayed = false;
+  let replayedIndex: number | undefined;
+  const m = mix<string, Pose>(K, {
+    history: { ms: 500, tape },
+    reduce: () => {
+      if (failing && replayed) throw new Error('reduce failed');
+      return false;
+    },
+  });
+  light(m);
+  m.sync(0);
+  const a = m.place('a');
+  m.put('a', 0, 0);
+  m.sync(10);
+  m.drop('a');
+  m.sync(100);
+  m.call('place b', () => {
+    replayedIndex = m.place('b');
+    replayed = true;
+  });
+  m.sync(120);
+  m.seek(0);
+  m.historyMs = 50;
+  replayed = false;
+  failing = true;
+  expect(() => m.seek(120)).toThrow('reduce failed');
+  expect(m.now).toBe(0);
+  expect(m.probe('a').gain).toBe(2);
+  expect(m.place('a')).toBe(a);
+  failing = false;
+  m.seek(120);
+  expect(replayedIndex).toBeDefined();
 });

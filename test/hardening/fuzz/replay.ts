@@ -104,7 +104,7 @@ function sys(e: Env) {
       sync: (h: number) => t.sync(h),
       rebase: () => t.rebase(),
       seek: (x: number | { frame: number }) => t.seek(x),
-      prepare: (x: number) => t.prepare(x),
+      prepare: (x: number | { frame: number }) => t.prepare(x),
       forward: () => {
         t.rate = 1;
       },
@@ -125,7 +125,7 @@ function sys(e: Env) {
     sync: (h: number) => m.sync(h),
     rebase: () => m.rebase(),
     seek: (x: number | { frame: number }) => m.seek(x),
-    prepare: (x: number) => m.prepare(x),
+    prepare: (x: number | { frame: number }) => m.prepare(x),
     forward: () => {
       m.rate = 1;
     },
@@ -237,8 +237,9 @@ async function runIn(
     made.push(e);
     const S = sys(e);
     try {
-      if (mode.store) await S.prepare(r.now[k] as number);
-      const proj = S.project({ frame: r.seq[k] as number });
+      const at = { frame: r.seq[k] as number };
+      if (mode.store) await S.prepare(at);
+      const proj = S.project(at);
       const got = readPoses(e, (m) => proj(m));
       if (differs(got, r.poses[k]))
         return `behind frame ${k}: ${where(got, r.poses[k] as number[])}`;
@@ -259,7 +260,7 @@ async function runIn(
     if (!alone(r, k)) return null;
   }
   try {
-    if (mode.store) await S.prepare(r.now[k] as number);
+    if (mode.store) await S.prepare(target);
     S.seek(target);
   } catch (err) {
     return `refused:${String(err).slice(0, 60)}`;

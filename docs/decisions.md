@@ -552,7 +552,7 @@ runs at the precision of its runtime.
   played past. For a clock that opened backward, the first forward run fixes the mark's pass and its first crossing fixes
   the date, even if later reversals cross the mark again. Trimming keeps those readings. One still ahead is listed only
   where the controls in force bring the clock forward through it.
-- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** The plot stays off the tape. A placement or drop already undone by a seek remains available to replay.
+- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** The plot stays off the tape. A placement or drop already undone by a seek remains available to replay. A reservation beyond the new list keeps its index and starts without a position. The new list claims any indices it covers.
 - **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
   the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
@@ -1457,12 +1457,27 @@ to a clock, so supply a store on the solo mix or shared transport that owns it.
 A grid write can change sample time within one watched visit. The frame keeps the first time,
 and each probe and pull carries its own. The panel combines reads for a subject at one time.
 
+### Archived poses keep session references
+
+A pose's emitted sample, base and slope follow the same copying rules in an archive as in a
+resident snapshot. The store receives plain placeholders for callable values and class instances.
+The transport retains the exact references strongly until the archived rows are replaced or cut, or the
+transport goes away. A row from another session can restore its plain data, but drops a sample
+or individual base or slope channel that needs a reference that session no longer holds.
+
+### Archive callbacks read resident history
+
+While a transport is restoring an archive, its callbacks can read frames already in memory.
+A read that needs the archive throws until the restore finishes. If a callback throws during
+staging, the preparation remains available for retry.
+
 ### Numbered archive loads follow frame order
 
 A paused clock can write several snapshots at the same time, and a late fade can file a newer
 record at an earlier time. A numbered preparation passes the frame to the store so its lower
 bound is the last record at or before that frame for each archive key. A time preparation asks
-for the timestamp boundary and keeps subsequent frame records as well.
+for the timestamp boundary and keeps subsequent frame records as well. A numbered archive
+read requires a numbered preparation because time ordering can omit its earlier checkpoint.
 
 ### Placement cycles distinguish prerequisites from bounds
 
@@ -1488,6 +1503,10 @@ across changes in the owner’s rate and while that clock holds a reading. Unkno
 supply lower bounds in mix time so an `any` can wait for a potentially earlier mark.
 
 ### Pending `next` anchors keep their selected mark
+
+Paging also keeps marks from the earliest sampling time available to a fresh cue, including
+a cue made after seeking to a retained frame. Sampling is monotone between grid settings,
+so the oldest landing time and subsequent grid settings supply the floor.
 
 While the edge can still move, its `next` query searches from the previous placement sample.
 The first search begins at the cue or its earlier placed start. The last usable pick remains a

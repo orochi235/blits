@@ -303,6 +303,7 @@ describe('call', () => {
     d.m.sync(base + 150);
     expect(d.m.now).toBe(100);
     const t = (d.m as Mixer<object, { x: number }>).transport;
+    d.m.seek({ frame: d.m.seq });
     expect(t.time(base + 175)).toBe(100);
     expect(t.when(125)).toBeCloseTo(base + 225);
     expect(t.leaves(base + 175, 125, 0)).toBeCloseTo(base + 225);

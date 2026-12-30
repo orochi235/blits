@@ -1,3 +1,4 @@
+import { unwatchLeavings } from '../../history/leave-expiry.js';
 import { scoredCut, unholdEmpty } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { Ref } from '../ref.js';
@@ -52,6 +53,7 @@ export function releaseGone<I, O>(
 ): void {
   for (const v of out) {
     release(mix, v);
+    unwatchLeavings(mix, v);
     if (v.doneAt > mix.transport.forgotTo) mix.transport.forgotTo = v.doneAt;
   }
   scoredCut(mix, was, out);

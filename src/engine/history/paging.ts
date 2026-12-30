@@ -1,14 +1,15 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { sampleOf } from '../time/grid.js';
+import { earliestSampleSince, sampleOf } from '../time/grid.js';
 import { nextPicks } from '../time/resolve.js';
 import { type Announced, bookingWindow } from '../time/transport/announce.js';
 import { markAt } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { SUBJECT_HOST } from './host-touches.js';
 import type { PackedRecord } from './pack.js';
-import { lifeData } from './page-records.js';
+import { lifeData, pageKey } from './page-records.js';
 import { endMarks } from './paged-marks.js';
+import { ArchivePoses } from './pose-archive.js';
 import { lastIndex } from './sorted.js';
 
 export {
@@ -109,6 +110,8 @@ export class Pager {
    * read takes it, or more than memory's length of mix time or of host time passes.
    */
   loaded: Prepared | null = null;
+  restoring = false;
+  poses = new ArchivePoses();
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
   /** The latest numbered frame paged, including one at the time memory still reaches. */
@@ -215,6 +218,7 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   pager.store.page(records);
   const loaded = pager.loaded;
   for (const r of records) {
+    pager.poses.paged(r);
     loaded?.append(r);
     for (const pending of pager.pending) pending.records.push(r);
     if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
@@ -278,6 +282,7 @@ export function pageTransport(transport: Transport): void {
     const { from: bookFrom, through, before } = bookingWindow(transport);
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const firstSeq = first?.seq ?? transport.seq;
+    const samplingFloor = earliestSampleSince(transport.members, first?.at ?? reach, transport.now);
     const ends = endMarks(transport.announced, timeOf, firstSeq);
     // Placement and span floor queries can still use marks from before memory's reach.
     for (const m of transport.members) {
@@ -304,7 +309,13 @@ export function pageTransport(transport: Transport): void {
           seq: a.seq,
           data: { ...saved, tags: [...saved.tags] },
         });
-      if (ends.has(a) || a.at >= bookFrom || a.at > through || a.order >= before) {
+      if (
+        ends.has(a) ||
+        t >= samplingFloor ||
+        a.at >= bookFrom ||
+        a.at > through ||
+        a.order >= before
+      ) {
         marked.push(saved);
         kept.push(saved);
       } else {
@@ -458,8 +469,6 @@ function scopedHistoryFrom(
 /** A store may include writes that arrived while it loaded. Keep one record per key and frame. */
 function merged(records: readonly Paged[], pending: readonly Paged[]): Paged[] {
   const byKey = new Map<string, Paged>();
-  for (const list of [records, pending])
-    for (const r of list)
-      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  for (const list of [records, pending]) for (const r of list) byKey.set(pageKey(r), r);
   return [...byKey.values()];
 }

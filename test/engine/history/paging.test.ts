@@ -648,8 +648,9 @@ describe('history with a store', () => {
           seen.push(m.probe('a').x);
           seqs.push(m.seq);
         }
-        await m.prepare(64);
-        m.seek({ frame: seqs[2] as number });
+        const frame = seqs[2] as number;
+        await m.prepare({ frame });
+        m.seek({ frame });
         expect(m.probe('a').x).toBe(seen[2]);
       });
 
@@ -843,6 +844,7 @@ describe('a read back and a seek to before a rate change, once a mark after it h
   it.each(['time', 'frame'])('answers the mark alike, by %s', async (by) => {
     const { m, frame } = await played();
     const to = by === 'time' ? 65 : { frame };
+    if (typeof to !== 'number') await m.prepare(to);
     let read: number | null | undefined;
     projectAll(m.transport, to, undefined, undefined, undefined, undefined, (copies) => {
       read = outOf(copies.get(m as never) as never);
@@ -986,6 +988,25 @@ it.each([true, false])(
     expect(m.probe('a').x).toBe(15);
   },
 );
+
+it.each([false, true])('keeps the next beat for a fresh cue (transport grid %s)', (shared) => {
+  const t = transport({ grid: shared ? 200 : 0, history: { ms: 20, tape, store: memoryStore() } });
+  const m = mix<string, P>(K, { name: 'listener', ...(!shared && { grid: 200 }), transport: t });
+  t.sync(0);
+  t.sync(200);
+  for (const at of [190, 250, 350]) m.announce('beat', { at, score: 's' });
+  t.sync(220);
+  t.sync(380);
+  m.cue({
+    patch: ramp(1000),
+    anchor: { start: { after: { name: 'beat', score: 's', resolver: 'next' } } },
+  });
+  t.sync(400);
+  expect(m.probe('a').x).toBe(15);
+  t.sync(600);
+  t.sync(800);
+  expect((m as Mixer<string, P>).announced.some((a) => a.at === 250)).toBe(false);
+});
 
 it('keeps a paged announcement selected by a pending span floor', () => {
   const t = transport({ history: { ms: 20, tape, store: memoryStore() } });

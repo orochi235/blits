@@ -45,4 +45,4 @@ A query that names no score stays in its own mix, so an anchor across mixes name
 
 ## History beyond memory
 
-A history [`store`](HistoryOptions.store) pages out what is older than [`ms`](HistoryOptions.ms) rather than dropping it. A seek that reaches past memory then needs `await m.prepare(time)` first, or throws `HistoryMiss` before anything moves.
+A history [`store`](HistoryOptions.store) pages out what is older than [`ms`](HistoryOptions.ms) rather than dropping it. A seek that reaches past memory then needs `await m.prepare(time)` first, or throws `HistoryMiss` before anything moves. For a numbered seek or projection past memory, use `await m.prepare({ frame })` so the store can return the checkpoint that precedes that frame.
