@@ -32,7 +32,7 @@ const c: Composition = {
   voices: [
     sweep('forward', 1, 200, {}),
     sweep('backward', 2, 20, { rate: -1 }),
-    sweep('from the middle', 3, 120, { seek: 1000 }),
+    sweep('from the middle', 3, 120, { seek: 500 }),
   ],
 };
 export default c;

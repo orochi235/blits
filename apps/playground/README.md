@@ -522,7 +522,7 @@ One `Composition` per file in `src/blits/presets/`.
 | span fit        | 2.9 s of voices in a 2 s span: one sped up (`faster`), one alongside (`overlap`), one shed (`ballast`), and 100 ms over, inside `overrun`'s 1.2 cap |
 | marks and hits  | a voice tagged `lead` with two hits a pass and a mark `peak` inside it, one voice anchored to `peak`, one to its `coast` by tag, one waiting on the announced mark `beat`, and an fn voice that sends its pass number |
 | anchors         | one voice waiting on an `all` of a voice and the mark `beat`, one on an `any` of a voice and a tag query, a queue span anchored after the first, and a voice anchored to the span's `end` |
-| backward        | one sweep three ways: forward, cued at rate -1 from its end, and cued with a `seek` halfway in |
+| backward        | one sweep three ways: forward, cued at rate -1 from its end, and cued with a `seek` halfway through a pass |
 | logo            | the site's rail logo: the word lit on its sign, its hues on a clock of their own, and the `hover` level, standing in for pointing at it, running a rainbow and a halo round the pointer |
 
 ## Widgets
