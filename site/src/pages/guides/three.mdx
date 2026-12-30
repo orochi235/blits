@@ -27,7 +27,7 @@ A 3D pose is mostly arrays, and blits has a channel for each kind:
 
 ## Meshes as subjects
 
-Each subject here is a part: a mesh, where it rests, and its place in the row. Two voices play on every part, a bob staggered along the row and a spin, and a third makes one part glow while the pointer is over it.
+Each subject here is a part: a mesh, where it rests, and its place in the row. Two voices play on every part, a bob staggered along the row and a spin, and a third uses a live pointer input to weight the glow on each part. The weight rises over 200 ms and falls over 400 ms. The raycast uses the last drawn scene, so a moving part can leave a stationary pointer. Seeking restores the scene while the glow still follows the current pointer.
 
 The scene below runs both of this page's listings on one transport: the row of parts in front, and an instanced field rippling behind them. Point at a part to make it glow; with `?panel` on the URL, the debug panel's **◎ pick** finds parts and single instances in the scene.
 

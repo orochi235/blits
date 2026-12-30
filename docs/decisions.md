@@ -1668,3 +1668,8 @@ A closed socket exposes no close code, so its initial color cannot establish tha
 
 The loading and no-script messages use a viewport-height scroll area so their instructions
 remain reachable at high zoom, while the full-window app continues to own the viewport.
+
+## React demo events use the stage loop's input gate
+
+The React demo registers input through React's event handlers and calls the stage loop's
+`act` from them. This is the gate `d.on` uses to paint after input, including while paused.
