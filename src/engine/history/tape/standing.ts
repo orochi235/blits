@@ -1,8 +1,8 @@
 import { isMean } from '../../fold/mean.js';
 import { recount } from '../../fold/roles/roster.js';
 import type { Mixer } from '../../mix/mixer.js';
-import type { Transport } from '../../time/transport/transport.js';
 import { eachBall } from '../../mix/signals/around.js';
+import type { Transport } from '../../time/transport/transport.js';
 import { patchKeeps } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Cut } from '../seek/cut.js';
