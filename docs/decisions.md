@@ -679,6 +679,8 @@ runs at the precision of its runtime.
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the
   boundary. Requiring `now` beside `raf` was not chosen: `raf` alone is what a test gives.
+  In that configuration, `Ticker.now()` reads the latest accepted frame's timestamp, including skipped frames,
+  and returns NaN before the first frame (scour `core.time.transport.ticker` D15).
 
 - **A debugger takes a transport's calls from inside the engine** (2026-12-23, scour `core.mix.debug.watch` D123, D124).
   `Transport.sync` hands the timestamp to `Transport.debug` where one watches or holds it, and `seek`, `ramp`, `rebase` and `setGrid` ask

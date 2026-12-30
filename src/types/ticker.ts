@@ -43,7 +43,8 @@ export interface TickerOptions {
    * Stands in for `requestAnimationFrame`, as in a test. Mixes sync by the timestamps it hands over,
    * unless `now` is given: each frame then reads that instead, and the timestamp handed over goes unused.
    * With no `now` beside it nothing says what that clock reads between frames, so the ticker asks for
-   * every frame while a mix has one to come; give `now` as well to have it sleep until the next
+   * every frame while a mix has one to come. Give `now` to read the clock before the first frame
+   * or to have the ticker sleep until the next
    * {@link MixOptions.grid | `grid`} boundary.
    */
   raf?: (callback: (timestamp: number) => void) => number;
@@ -88,7 +89,10 @@ export interface Ticker {
    * between syncs.
    */
   wake(): void;
-  /** What the ticker's clock reads now. */
+  /**
+   * What the ticker's clock reads now. With injected animation frames and no `now`, this is the
+   * latest accepted frame timestamp, or NaN before the first frame.
+   */
   now(): number;
   /**
    * Ends the loop for good: cancels the waiting frame, and lets go of every mix it syncs, every

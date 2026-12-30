@@ -385,3 +385,32 @@ describe('a mix callback that calls the ticker back', () => {
     expect(drawn).toEqual([0]);
   });
 });
+
+describe('ticker registrations and clocks', () => {
+  function frames(fps?: number) {
+    const queued: ((at: number) => void)[] = [];
+    const loop = ticker({
+      ...(fps === undefined ? {} : { fps }),
+      raf(cb) {
+        return queued.push(cb);
+      },
+    });
+    return {
+      loop,
+      queued,
+      step: (at: number) => queued.shift()?.(at),
+    };
+  }
+  it('reads the injected clock even on a capped-out frame', () => {
+    const { loop, step } = frames(30);
+    const mix = busy();
+    loop.add(mix);
+    expect(loop.now()).toBeNaN();
+    step(0);
+    expect(loop.now()).toBe(0);
+    step(10);
+    expect(loop.now()).toBe(10);
+    expect(mix.synced).toEqual([0]);
+    expect(ticker({ grain: 'timer', raf: () => 0 }).now()).toBeGreaterThanOrEqual(0);
+  });
+});

@@ -82,7 +82,9 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   /** The time of the last frame synced; a reading before it is of a clock that went back. */
   let synced = Number.NaN;
 
-  const now = opts.now ?? perfNow;
+  const frameClock = byFrame && opts.raf !== undefined && opts.now === undefined;
+  let latestFrame = Number.NaN;
+  const now = opts.now ?? (frameClock ? () => latestFrame : perfNow);
 
   const request = byFrame
     ? (opts.raf ??
@@ -151,7 +153,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     }
     if (until === Number.POSITIVE_INFINITY) return;
     // Frames given with no clock are the only reading of their time, so the next one is asked for.
-    if (byFrame && opts.raf !== undefined && opts.now === undefined) {
+    if (frameClock) {
       schedule();
       return;
     }
@@ -173,6 +175,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     pending = null;
     // A timer's stamp is already a reading of `now`; read again, a scripted clock would lose one.
     const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
+    latestFrame = t;
     const back = t < synced;
     // Short of the boundary it sleeps toward, with nothing woken, a frame shows nothing new.
     if (!woken && holds === 0 && !back && short(t, until)) {
