@@ -24,6 +24,10 @@ export function stalled(stalls: Stalls | null, a: number, b: number): Stalls | n
   }
   if (keep > 0) a = Math.max(a, list[keep - 2] as number);
   if (!(b > a)) return stalls;
+  if (keep > 0 && a === list[keep - 2]) {
+    a = list[keep - 3] as number;
+    keep -= 3;
+  }
   const stood = keep === 0 ? 0 : (list[keep - 1] as number);
   const own = keep === list.length ? list : list.slice(0, keep);
   own.push(a, b, stood + (b - a));

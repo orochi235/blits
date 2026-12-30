@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Repeated fades and rises during one uninterrupted hold keep a single fade-in stall.
+
 - A fade out starts at full weight even when its easing curve ends below one.
 
 - An owner keeps a looping child through a scheduled turn that takes it back across its start.

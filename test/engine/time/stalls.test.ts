@@ -60,3 +60,11 @@ it('reads a weight past thousands of stretches without walking them', () => {
   expect(stoodIn({ list: counted, n }, 12_000, 25_000)).toBe(1300 * 5);
   expect(reads).toBeLessThan(80);
 });
+
+it('coalesces adjacent stalls without changing earlier snapshots', () => {
+  const first = stalled(null, 10, 20) as Stalls;
+  const joined = stalled(first, 20, 30) as Stalls;
+  expect(joined.list).toEqual([10, 30, 20]);
+  expect(stoodIn(first, 15, 25)).toBe(5);
+  expect(stoodIn(joined, 15, 25)).toBe(10);
+});
