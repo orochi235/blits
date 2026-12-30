@@ -444,7 +444,10 @@ export const sharedConfig = (x: Timed) => ({
 });
 
 /** A shared row edited and written back into `x`; undefined for a row that is not shared. */
-export function writtenShared<T extends Timed>(x: T, path: string, value: unknown): T | undefined {
+export function writtenShared(x: Voice, path: string, value: unknown): Voice | undefined;
+export function writtenShared(x: Group, path: string, value: unknown): Group | undefined;
+export function writtenShared(x: Timed, path: string, value: unknown): Timed | undefined;
+export function writtenShared(x: Timed, path: string, value: unknown): Timed | undefined {
   const n = Number.isFinite(value) ? (value as number) : undefined;
   switch (path) {
     case 'name':
@@ -463,7 +466,7 @@ export function writtenShared<T extends Timed>(x: T, path: string, value: unknow
     case 'fadeEase':
       return { ...x, fade: withKey(x.fade, 'ease', value as Timed['fade']['ease']) };
     case 'freeze':
-      return withKey(x, 'freeze', value === 'none' ? undefined : (value as T['freeze']));
+      return withKey(x, 'freeze', value === 'none' ? undefined : (value as Timed['freeze']));
     default:
       return undefined;
   }
