@@ -72,13 +72,19 @@ export default demo((d) => {
     for (const [reply, request] of pending) if (reply.state === 'done') void request.cancel();
   };
 
+  const life = { stopped: false };
+  const controls = recordedControls(d, m);
   const fetchIt = (name: string, wait: number) => {
+    if (life.stopped || controls.locked()) return;
     const present = m.voices('reply');
     for (const [reply, request] of pending) {
       if (request.name === name && !present.includes(reply)) {
         const canceled = request.cancel();
         if (canceled !== undefined) {
-          void canceled.then(() => fetchIt(name, wait));
+          void canceled.then(() => {
+            fetchIt(name, wait);
+            d.repaint();
+          });
           return;
         }
       }
@@ -121,7 +127,8 @@ export default demo((d) => {
               hits: [{ at: wait, event: send }],
             });
             const cancel = () => {
-              if (pending.has(reply)) return client.cancelQueries({ queryKey: [name], exact: true });
+              if (pending.has(reply))
+                return client.cancelQueries({ queryKey: [name], exact: true });
             };
             pending.set(reply, { name, cancel });
             signal.addEventListener('abort', abort, { once: true });
@@ -133,7 +140,6 @@ export default demo((d) => {
       .catch(() => {});
   };
 
-  const controls = recordedControls(d, m);
   for (const { name, wait } of QUERIES) {
     const line = document.createElement('div');
     line.className = 'status-row';
@@ -208,6 +214,7 @@ export default demo((d) => {
     before = was;
   });
   d.stops(() => {
+    life.stopped = true;
     client.unmount();
     client.clear();
     if (before !== undefined) onlineManager.setOnline(before);

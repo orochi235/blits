@@ -124,6 +124,7 @@ export function recordedControls(d: Pick<Demo, 'on'>, mix: Pick<Mix<never, never
   const locked = unrecorded(mix);
   const controls = new Set<HTMLElement>();
   return {
+    locked,
     on<K extends keyof HTMLElementEventMap>(
       control: HTMLElement,
       type: K,
