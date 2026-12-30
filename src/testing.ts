@@ -70,7 +70,7 @@ export interface CheckOptions<I, O, H = unknown> {
 
 /**
  * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It plays the
- * patch in a mix of its own, so each callback is handed what play would hand it, and reads
+ * patch in a mix of its own, so each callback is handed what play would hand it, including warmup reads, and samples
  * `at` across its phase in the next full pass after the steps, twice from fresh state. A patch
  * without a finite pass stays at phase zero as elapsed time advances. It checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,
@@ -200,6 +200,16 @@ export function checkPatch<I, O, S = void, H = unknown>(
     let before: { start: unknown; owners: unknown[] } | undefined;
     let state = undefined as S;
     let start: unknown;
+    const built = patch.form === 'keys' && patch.keys !== undefined;
+    const copy = motion === undefined ? undefined : new Motions(motion.shape);
+    const captureStart = () => {
+      before ??= {
+        start: snapshot([state, ...kept().values()]),
+        owners: keepOwners(kept(), state),
+      };
+    };
+    const motionPatch = copy === undefined ? undefined : historyPatch(patch, copy);
+    const fromVoice = built || copy !== undefined;
     const watched = {
       // Told of above, and refused by the mix.
       reads: { value: undefined },
@@ -229,15 +239,12 @@ export function checkPatch<I, O, S = void, H = unknown>(
       },
       at: {
         value: (phase: number, s: I, setting: Setting<S, H>) => {
-          if (broke || !reading) return {};
-          before ??= {
-            start: snapshot([state, ...kept().values()]),
-            owners: keepOwners(kept(), state),
-          };
+          if (broke) return {};
+          if (reading) captureStart();
           const delta = attempt('at()', () =>
             observed(() => {
-              const fields = taken(patch.at(phase, s, setting));
-              if (fields !== failed) value = snapshot(fields);
+              const fields = taken((motionPatch ?? patch).at(phase, s, setting));
+              if (reading && fields !== failed) value = snapshot(fields);
               return fields;
             }),
           );
@@ -245,15 +252,15 @@ export function checkPatch<I, O, S = void, H = unknown>(
         },
       },
     };
-    // A motion keeps its subjects on the patch, so it plays on storage of its own.
-    const played = (
-      motion !== undefined
-        ? historyPatch(patch, new Motions(motion.shape))
-        : patch.form === 'keys' && patch.keys
-          ? patch
-          : Object.create(patch, watched)
-    ) as Patch<I, O, S, H>;
-    const own = played === patch || motion !== undefined;
+    const played = new Proxy(Object.defineProperties({}, watched) as Patch<I, O, S, H>, {
+      get(target, key) {
+        if (Object.hasOwn(target, key)) return Reflect.get(target, key);
+        if (motionPatch !== undefined && Object.hasOwn(motionPatch, key))
+          return Reflect.get(motionPatch, key);
+        const value = Reflect.get(patch, key, patch);
+        return typeof value === 'function' ? value.bind(patch) : value;
+      },
+    });
     const m = mix<I, O, H>(kit ?? openKit(patch), {
       name: 'checkPatch',
       lanes: false,
@@ -275,22 +282,22 @@ export function checkPatch<I, O, S = void, H = unknown>(
       const frame = (at: number) => {
         const probed = attempt('at()', () =>
           observed(() => {
+            if (fromVoice && reading) captureStart();
             m.sync(at);
             return m.probe(subject);
           }),
         );
-        if (own && probed !== failed) value = snapshot(held()?.delta);
+        if (fromVoice && reading && probed !== failed) value = snapshot(held()?.delta);
       };
       const reads = sampling ? samplesAt : [];
       const samples: unknown[] = [];
       // Every frame up to the last step is played; the read at that moment is a frame of its own only
       // where it is later, since a mix reads a subject once a frame.
-      if (!own)
-        for (let n = 0; n <= steps && !broke; n++) {
-          if (patch.step === undefined && n > 0) break;
-          if (n * tick === reads[0]) break;
-          frame(n * tick);
-        }
+      for (let n = 0; n <= steps && !broke; n++) {
+        if (patch.step === undefined && n > 0) break;
+        if (n * tick === reads[0]) break;
+        frame(n * tick);
+      }
       for (const at of reads) {
         if (broke) break;
         value = failed;

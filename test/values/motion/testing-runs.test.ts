@@ -316,3 +316,36 @@ it('compares a deterministic keep owned by its per-record state', () => {
   );
   expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
 });
+
+describe('checkPatch plays every patch form through warmup', () => {
+  it('reports a throw on the first warmup read', () => {
+    let first = true;
+    const p = patch<Part, Pose, object>(
+      100,
+      () => {
+        if (first) {
+          first = false;
+          throw new Error('first read');
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'], state: () => ({}), step: () => {} },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' } })).toContain('at() threw: first read');
+  });
+
+  it('cues a class-backed patch on its original receiver', () => {
+    class PrivatePatch {
+      #duration = 100;
+      readonly writes = ['x'] as const;
+      get duration() {
+        return this.#duration;
+      }
+      at() {
+        return { x: this.#duration };
+      }
+    }
+
+    expect(checkPatch<Part, Pose>(new PrivatePatch(), { subject: { id: 'a' } })).toEqual([]);
+  });
+});
