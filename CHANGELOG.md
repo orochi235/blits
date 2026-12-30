@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- The freeze and handle state references explain how a clock can reopen a completed pass.
+
 - The remap reference distinguishes clamped phase from unclamped source elapsed time.
 
 - The voice start reference explains the clock and default for an owned voice.

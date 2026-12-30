@@ -198,8 +198,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * last pass after a finite loop plays out. `both`
    * shows both. A frozen subject's clock stands still: {@link Patch.at | `at`} is asked for the edge frame and {@link Patch.step | `step`}
    * does not run, past one last step to the end of the last pass. `fade.in` counts from the first
-   * frame the voice shows. A voice freezing after stays, `frozen`, until `fade()` or an anchored
-   * {@link Placement.out | `out`} takes it out, so every one cued must be faded or it stays in the mix for good. Does
+   * frame the voice shows. A voice freezing after becomes `frozen` when its passes end running
+   * forward. Turning the clock back or seeking into its passes can resume playback. Use
+   * `fade()` or an anchored {@link Placement.out | `out`} to take it out while it holds. Does
    * nothing to a motion patch, which keeps its target already. Default: neither.
    */
   freeze?: 'before' | 'after' | 'both';
@@ -655,7 +656,7 @@ export interface Handle<I = unknown> {
   readonly id: number;
   /**
    * Where the voice is in its life. `frozen`: a voice freezing after has played every pass and shows
-   * its last frame until faded. `done` once it has left, and where a mix seek went back to before its
+   * its last frame. Turning back or seeking into its passes can make it live again. `done` once it has left, and where a mix seek went back to before its
    * cue and the tape's path no longer makes that cue, which picking that branch again undoes. A voice
    * cued inside {@link Mix.call | `call`} is `done` after such a seek, as the call made again cues a new one.
    */
