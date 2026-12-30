@@ -559,3 +559,17 @@ it('keeps a subject released when an independent mix projects or rewinds', () =>
   expect(a.probe(faded).x).toBe(1);
   expect(motion?.holds(faded)).toBe(true);
 });
+
+it('does not carry recovery attenuation into a fade dated before the recovery', () => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  m.sync(0);
+  const h = m.cue({ patch: one(), loop: true });
+  m.sync(100);
+  h.fade({ over: 200 });
+  m.sync(200);
+  h.rise({ over: 1000 });
+  m.sync(250);
+  h.fade({ at: 50, over: 1000 });
+  expect(m.probe(a).x).toBeCloseTo(0.8);
+});
