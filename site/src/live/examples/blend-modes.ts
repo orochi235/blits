@@ -261,7 +261,6 @@ export default gpuDemo((d, ready) => {
     }
 
     let draw: () => void;
-    let free = () => {};
     let picked: (pick: Pick) => void;
     if (device !== null) {
       // The GPU folds every mode for every cell, and each view lays its mode over the ramp.
@@ -287,8 +286,13 @@ export default gpuDemo((d, ready) => {
           cpu: probed(mx, cells),
         });
       };
-      const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
+      const tiles: Grid[] = [];
       let large1: Grid | undefined;
+      d.stops(() => {
+        for (const g of tiles) g.destroy();
+        large1?.destroy();
+      });
+      for (const t of thumbs) tiles.push(view(t.el, m, small, t.name));
       picked = ({ name, mixes: [mx], side }) => {
         large1?.destroy();
         large1 = view(big, mx, large, name, side);
@@ -296,10 +300,6 @@ export default gpuDemo((d, ready) => {
       draw = () => {
         for (const g of tiles) g.draw();
         large1?.draw();
-      };
-      free = () => {
-        for (const g of tiles) g.destroy();
-        large1?.destroy();
       };
     } else {
       const pose = m.pose();
@@ -345,11 +345,8 @@ export default gpuDemo((d, ready) => {
     };
     for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
+    d.stops(() => picks.close());
     choose('overlay');
-    d.stops(() => {
-      picks.close();
-      free();
-    });
     const paint = () => {
       picks.follow();
       const locked = picks.locked();

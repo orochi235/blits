@@ -244,11 +244,11 @@ export default gpuDemo((d, ready) => {
       if (s.who >= 0) hit(s.who);
     });
 
-    choose('difference');
     d.stops(() => {
       grid?.destroy();
       picks.close();
     });
+    choose('difference');
     const draw = device === null ? drawer(el, cells) : () => grid?.draw();
     const paint = () => {
       picks.follow();
