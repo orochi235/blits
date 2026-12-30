@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { kit, type Vec, vec } from '../../../src/engine/fold/channels.js';
+import type { Laned } from '../../../src/engine/lanes/lane.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Mix } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
-import { meanTurn, shortWay } from '../../../src/values/geometry/turns.js';
+import { meanTurn, shortWay, turnFrom, turnToward } from '../../../src/values/geometry/turns.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -245,4 +246,40 @@ it.each([360, 2 * Math.PI])('keeps the antipodal cut stable on a turn of %s', (t
   const first = weighted([0, 180, 90, 90, 270, 270], pairs);
   const second = weighted([0, 180, 90, 90, 270, 270].reverse(), [...pairs].reverse());
   expect(shortWay(first - second, turn)).toBeCloseTo(0, 9);
+});
+
+it('keeps a gathered lane value across a nested fold', () => {
+  const source = new Float64Array([3, 30]);
+  const target = new Float64Array(2);
+  const lane = {
+    turn: 0,
+    axes: 2,
+    foldAt(out: Float64Array, base: number, value: number[]) {
+      expect(value).toHaveLength(2);
+      if (value[0] === 3) turnFrom(lane, new Float64Array(2), 0, new Float64Array([9, 90]), 0, 1);
+      out[base] = value[0] as number;
+      out[base + 1] = value[1] as number;
+    },
+  } as unknown as Laned;
+  turnFrom(lane, target, 0, source, 0, 1);
+  expect(Array.from(target)).toEqual([3, 30]);
+});
+
+it('keeps the starting lane value across a nested lerp and releases it after a throw', () => {
+  const make = (lerp: (a: number[]) => number[]) =>
+    ({ axes: 2, turn: 0, channel: { lerp } }) as unknown as Laned;
+  const fail = make(() => {
+    throw new Error('nested channel');
+  });
+  const inner = make((a) => a);
+  const outer = make((a) => {
+    expect(() => turnToward(fail, new Float64Array([6, 60]), 0, [0, 0], 1, 0.5)).toThrow(
+      'nested channel',
+    );
+    turnToward(inner, new Float64Array([9, 90]), 0, [0, 0], 1, 0.5);
+    return a;
+  });
+  const target = new Float64Array([3, 30]);
+  turnToward(outer, target, 0, [0, 0], 1, 0.5);
+  expect(Array.from(target)).toEqual([3, 30]);
 });
