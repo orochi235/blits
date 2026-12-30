@@ -1,0 +1,442 @@
+{
+ "run": 982,
+ "areas": [
+  {
+   "area": "core.geometry.parts",
+   "ledgerCommit": "866227c75b903df0cb40dd8f5d31216f1e4fb00a",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/parts.ts",
+        "src/values/geometry/affine.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/affine.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/parts.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/parts.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/parts.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/turns.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/turns.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/turns.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/turns.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts",
+        "src/values/motion/laws/spaces.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "not a defect",
+       "line": "[D18] Affine drift settles in matrix coordinates (scour) | not a defect (no longer applies). `56a378b46` moved release settling into affine solve coordinates, and packed length settling includes the affine’s rates in the joint decision.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "not a defect",
+       "line": "[D24] Affine drift reports rest before moving (scour) | not a defect (no longer applies). `56a378b46` stops the reported rotation and shear rates at release, so that stretch stays still.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Flat affine glides invent spin (scour) | fixed d448dc13c",
+       "sha": "d448dc13c"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Collapsed affine springs invent a turn (scour) | fixed d448dc13c",
+       "sha": "d448dc13c"
+      },
+      {
+       "id": "D26",
+       "verdict": "not a defect",
+       "line": "[D26] Backward affine tweens lose endpoint velocity (scour) | not a defect (no longer applies). `de4472fc2` preserves the incoming derivative at the exact backward endpoint.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Whole-turn offsets change weighted headings (scour) | fixed 9202cde80",
+       "sha": "9202cde80"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Member order changes weighted headings (scour) | fixed 9202cde80",
+       "sha": "9202cde80"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Nested folds overwrite gathered lane values (scour) | fixed f087097c4",
+       "sha": "f087097c4"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Nested interpolation overwrites lane starts (scour) | fixed f087097c4",
+       "sha": "f087097c4"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Packed affine retargets lose their overshot form (scour) | fixed 0e621c179",
+       "sha": "0e621c179"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour982-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.9057899374999999,
+     "minutes": 13.508802083333332
+    }
+   ]
+  },
+  {
+   "area": "core.color.blend-modes",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/take.ts",
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D39",
+       "verdict": "question",
+       "line": "[D39] Equal signed norm contributions leave a residual (scour) | question (CPU accumulator integration remains open). The ruled fix requires retaining signed powers through stack, role, and packed-vector folds and rooting once when the pose is published.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Packed motions flatten stationary ordered stacks (scour) | fixed 860a19a1f. Moving multilayer stops incur a layer scan to derive the compact color. Before/after timings are pending because the fleet was unreachable. Run `npm run build && node bench/packed-stack.mjs` on each revision using the same benchmark script.",
+       "sha": "860a19a1f"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour982-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.09057899374999999,
+     "minutes": 1.3508802083333333
+    }
+   ]
+  },
+  {
+   "area": "core.color.color",
+   "ledgerCommit": "99595a446e62b6ac388c36d0b360e76225338a82",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/spaces.ts",
+        "src/values/color/blend-modes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] Folded blend tweens lose coverage (scour) | question (authored endpoint provenance remains open). The straight solver still sees the folded tag as signed coverage.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Retargets can expose hidden signed samples (scour) | question (retarget provenance remains open). Endpoint equality still lets a sampled negative coverage impersonate an authored layer.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "question",
+       "line": "[D45] Folded ink tweens use the tag as coverage (scour) | question (hue endpoint provenance remains open). The hue solver still receives the folded tag where it expects signed coverage.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour982-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.fold.roles",
+   "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/role.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "src/engine/history/history.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D29",
+       "verdict": "question",
+       "line": "[D29] A lone role member bypasses replacement width validation (scour) | question (published width contract). Function patches can change their output width after construction, so cue-time validation cannot cover the reported case and the proposed fold-time check conflicts with the brief’s per-frame restriction.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] History can restore a stale role band after a lead change (scour) | fixed 8c5ab2360",
+       "sha": "8c5ab2360"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour982-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.09057899374999999,
+     "minutes": 1.3508802083333333
+    }
+   ]
+  },
+  {
+   "area": "core.fold.vec.vec",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/mean.ts",
+        "src/types/channel.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vecwide.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vecwide.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Conditional replacement members drop packed axes (scour) | fixed 22c4bef81",
+       "sha": "22c4bef81"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Widthless array means receive scalar operands (scour) | fixed 47537f2e8",
+       "sha": "47537f2e8"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Packed custom folds reuse accumulator identity (scour) | fixed 6a4e8dcc7",
+       "sha": "6a4e8dcc7"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Packed replacement axes bend during retargets (scour) | fixed 8d19e9a48",
+       "sha": "8d19e9a48"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour982-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 25,
+      "testFiles": {
+       "failed": 0,
+       "passed": 510,
+       "total": 510
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.36231597499999996,
+     "minutes": 5.403520833333333
+    }
+   ]
+  }
+ ],
+ "commit": "81c175d3ad78cb5b0ba736ded7fdff0db165eaf0",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T06:30:59.017Z"
+}

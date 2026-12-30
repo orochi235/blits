@@ -1,0 +1,635 @@
+{
+ "area": "core.fold.vec.vec",
+ "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+ "files": [
+  "src/engine/fold/vec/vec.ts",
+  "src/engine/fold/vec/vecwide.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.298033,
+   "minutes": 2.125366666666667,
+   "at": "2026-12-29T02:06:42.165Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2795614,
+   "minutes": 1.6900666666666666,
+   "at": "2026-12-29T02:08:34.181Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2965061,
+   "minutes": 1.758,
+   "at": "2026-12-29T02:10:24.844Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2643877,
+   "minutes": 1.8811333333333333,
+   "at": "2026-12-29T02:12:27.735Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.35287140000000006,
+   "minutes": 2.7607666666666666,
+   "at": "2026-12-29T02:15:35.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A one-element array member is passed to its channel as a scalar",
+   "where": "src/engine/fold/vec/vec.ts:163 (vec)",
+   "severity": "medium",
+   "scenario": "`vec([vec(1, sum()), sum()])` should have rest `[0, 0]` and merge `[2, 3]` with `[4, 5]` to give `[6, 8]`. The outer constructor uses the scalar path because the first member is one axis wide. It stores the inner rest array in the first slot, and the inner merge receives scalar inputs, reads missing index 0 from each, and returns `[0]` into that slot.",
+   "fix": [
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/vec/members.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "design",
+   "cause": "scalar shape inferred from width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A rest-less vector loses its width when composed",
+   "where": "src/engine/fold/vec/vec.ts:34 (vecOf)",
+   "severity": "medium",
+   "scenario": "`vec([vec(2, last<number>()), sum()])` should have three axes. The inner vector has no rest and records no width, so the outer vector counts it as one scalar. Merging `[1, 2, 3]` with `[4, 5, 6]` produces `[[0, 0], 7]` instead of `[4, 5, 9]`.",
+   "size": "function",
+   "cause": "constructed vector width is not registered",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/vec/vecwide.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Reentering vector arithmetic during a member callback overwrites its input",
+   "where": "src/engine/fold/vec/vecwide.ts:100 (lerpTo)",
+   "severity": "low",
+   "scenario": "A two-number custom member's `lerp` computes an interpolation after it calls `merge` on the same outer vector with other operands. The nested merge refills the same member buffers the outer interpolation received, so it interpolates between the merge operands instead of its own inputs.",
+   "size": "design",
+   "cause": "member scratch shared across active calls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D10",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A vector drops the receiver of a custom scale method",
+   "where": "src/engine/fold/vec/vec.ts:36 (vecOf)",
+   "severity": "medium",
+   "scenario": "Define a custom numeric channel with rest 1 and `scale(v, w) { return this.rest + (v - this.rest) * w; }`. The channel works directly in a mix and inside `vec([channel, channel])`. Folding through `vec(2, channel)` calls the extracted scale without its receiver and throws. Axis-weighted folds extract the method the same way, so even the list overload throws when axis weights are supplied.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "function",
+   "cause": "calling an unbound method",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Vector padding turns a compact ink contribution into zero coverage",
+   "where": "src/engine/fold/vec/vecwide.ts:36 (cut)",
+   "severity": "medium",
+   "scenario": "For `vec([sum(), ink()])`, fold `[2, ...oklab(0xff0000)]` into rest. The trailing ink member reads five numbers because the vector pads its four-number contribution with a zero. Ink interprets the fifth number as coverage and reads the original coverage as chroma. A standalone ink fold on the same four color numbers computes chroma and preserves coverage 1. Axis-weighted and role folds also pad the member before handing it to ink.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "design",
+   "cause": "rest padding changes the encoding of variable-length member contributions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An infinite dynamic width hangs vector construction",
+   "where": "src/engine/fold/vec/vec.ts:34 (vecOf)",
+   "severity": "low",
+   "scenario": "Pass a dynamic number computed as `10 / 0` to `vec(n, sum())`. The constructor enters the unbounded allocation loop in `doubles` before it can reach any array-length validation. It should reject a non-finite width.",
+   "size": "line",
+   "cause": "missing width validation before allocation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D14",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A compact ink value consumes the scalar right after it in the wide fold",
+   "where": "src/engine/fold/vec/vecwide.ts:168 (vecWide fold)",
+   "severity": "medium",
+   "scenario": "Cue an ordinary full-weight patch writing `[...oklab(0xff0000), 2]` to `vec([ink(), sum()])`. The color reader sees five available numbers and treats 2 as ink coverage, and the following scalar reads past the end and stays 0. The color should keep coverage 1 and the scalar should be 2. Compact ink works in the trailing position, and the public number-array value type gives no indication that putting it first requires padding to its stored width.",
+   "fix": [
+    "src/engine/fold/vec/member-value.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "compact and packed members share one flat representation with fixed offsets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D19",
+    "sightings": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The vec overload treats a rest-less array replacement as a single scalar member",
+   "where": "src/engine/fold/vec/vec.ts:172 (vec overload)",
+   "severity": "medium",
+   "scenario": "Use the documented array replacement `last<number[]>()` as a member of `vec([last<number[]>(), sum()])`, passing `[10, 20, 3]` to its merge as a two-coordinate replacement plus a scalar. The overload accepts it, but the replacement has no stored width and is classified as a scalar. The result from merging with `[1, 2, 4]` is `[10, 22]`, losing a coordinate and adding the wrong numbers. The existing tuple restriction should also refuse this array replacement and direct callers to `vec(2, last<number>())` for the member.",
+   "size": "design",
+   "cause": "the overload rejects widthless tuple replacements but explicitly permits widthless array replacements",
+   "confidence": "sure",
+   "recurs": "D20",
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/types/channel.ts",
+    "src/engine/fold/vec/members.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D23",
+    "sightings": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Repeated vectors keep using a member's old scale callback after it has been replaced",
+   "where": "src/engine/fold/vec/vec.ts:47 (vecOf)",
+   "severity": "medium",
+   "scenario": "Follow the channels test's pattern of customizing a scalar after passing it to `vec(2, axis)`, but replace `sum()`'s scale with `(v, w) => v * w * w`. A weight of 0.5 on `[8, 4]` produces `[4, 2]` in the ordinary fold. Giving the same cue `axes: { v: [1, 1] }` produces `[2, 1]` through the current callback, though those axis weights leave the voice weight unchanged.",
+   "size": "function",
+   "cause": "repeated vectors capture scale while axial folds read the live channel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D25",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A wide vector keeps using a member's old lerp after it has been replaced",
+   "where": "src/engine/fold/vec/vecwide.ts:104 (lerpTo)",
+   "severity": "medium",
+   "scenario": "Build `vec([vec(2, sum()), sum()])` with the inner vector kept in a variable, then replace the inner vector's lerp with a step that keeps the first value until the endpoint. Interpolating the outer vector between `[0, 0, 0]` and `[10, 20, 30]` at 0.5 yields `[5, 10, 15]` instead of `[0, 0, 15]`. The callback customization pattern is covered for scalar members in the channels tests.",
+   "size": "function",
+   "cause": "the cached in-place lerp bypasses the check that its public callback is still current",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D26",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A packed custom fold receives an accumulator that its copier did not initialize",
+   "where": "src/engine/fold/vec/vecwide.ts:173 (vecWide fold)",
+   "severity": "medium",
+   "scenario": "Use the vector channel from the channels test whose `copy` sets up a WeakMap entry and whose `fold` reads that entry by accumulator identity. Nest it in `vec([channel, sum()])` and probe a voice writing three numbers with lanes disabled. The inner callback receives a scratch slice with no entry, so the first coordinate becomes NaN from finite inputs. The same member also receives an uninitialized slice on the axis-weighted path.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "design",
+   "cause": "member fold accumulators are sliced without calling the member's copier",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D27",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A vector's stock last member can lose to a lighter role alternative",
+   "where": "src/engine/fold/vec/vec.ts:222 (vecNarrow lerpTo)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, cue three alternatives in one role on an optional field with channel `vec([sum(), last<number>()])`. Give them values `[0, 1]`, `[0, 2]`, and `[0, 3]` and weights 0.2, 0.3, and 0.4 in cue order. The second alternative replaces the first when its share is 0.3/0.5, but the third loses at 0.4/0.9. The replacement coordinate reads 2 despite 3 being the heaviest. Using `angle()` for the unrelated first member switches to the per-member resolver and correctly returns 3.",
+   "fix": [
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "function",
+   "cause": "the ordinary vector role uses pairwise lerp for stock last members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D29",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A vector role can spend several ordered color layers on one role",
+   "where": "src/engine/fold/vec/vecwide.ts:185 (vecWide)",
+   "severity": "medium",
+   "scenario": "Use `vec([color(overlay({ layers: 2 })), sum()])` and cue a role member carrying a full-width two-layer stack obtained from another mix, followed by a normal ungrouped overlay contribution. The vector has no role travel of its own, so a plain role keeps both source layers and the later overlay has no room. Adding all-one axis weights to the role takes the per-member path, which collapses the source stack to one color and leaves room for the later overlay, as the ordered blend contract requires.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/role.ts"
+   ],
+   "size": "design",
+   "cause": "composite role bypasses ordered member travel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "id": "D32",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Packing an array mean without a width passes individual numbers to its array lerp",
+   "where": "src/engine/fold/vec/vec.ts:208 (vec)",
+   "severity": "medium",
+   "scenario": "Take the working `mean<[number, number]>({ lerp })` from `test/engine/fold/channels.test.ts` and compose it as `vec([channel, mean()])`. The result is typed as a three-number channel. When two voices contribute `[0, 2, 10]` and `[4, 6, 20]` with equal weights, it should produce `[2, 4, 15]`. With no explicitly registered width or rest on the first member, the constructor treats it as scalar. Its lerp receives 0 and 4 as if they were pairs, the scalar mean consumes the pairs' second coordinate, and the third coordinate is dropped. The composition needs to require a declared width for a rest-less array member.",
+   "fix": [
+    "src/engine/fold/mean.ts",
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "packing accepts rest-less array channels without requiring stored width metadata",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Retargeting a packed replacement axis can invent an intermediate mode",
+   "where": "src/engine/fold/vec/vecwide.ts:186 (vecWide)",
+   "severity": "medium",
+   "scenario": "Use the two-probe setup from the step-lerp retarget test in `test/values/motion/keys.test.ts`, with an optional pair on `vec([vec(1, last<number>()), sum()])`. The outgoing role writes `[0, 0]` at 0 ms and `[1, 0]` at 16 ms. Cue linear 100 ms keys on the same role with `from: 'current'` and the sole target `[1, 0]`. At 32 ms the replacement axis should still be 1. Because its start and target agree, derivative sampling sees a constant axis and infers a zero derivative. The packed lerp never advertises the axis as discrete, so the key bend adds the outgoing speed to the constant mode and produces a fraction above 1.",
+   "size": "function",
+   "cause": "packed interpolation drops member discreteness metadata",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A wide vector's lane fold ignores a customized angle scale",
+   "where": "src/engine/fold/vec/vecwide.ts:208 (vecWide)",
+   "severity": "medium",
+   "scenario": "Create `heading = angle()`, set `heading.scale = (v, w) => v * w * w`, then build `vec([heading, quat()])`. Cue a keys patch writing `[80, 0, 0, 0, 1]` at weight 0.5. The wide lane fold produces a heading of 40, while the vector's general fold calls the supplied scale and produces 20. The repository already exercises this kind of scale customization in the repeated-vector member test.",
+   "fix": [
+    "src/engine/fold/vec/vecwide.ts"
+   ],
+   "size": "line",
+   "cause": "angle geometry used as proof of stock arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A conditional replacement member can silently shrink the vector",
+   "where": "src/engine/fold/vec/vec.ts:185 (vec)",
+   "severity": "medium",
+   "scenario": "Choose `const xy = snap ? last<[number, number]>() : vec(2, sum())` for a two-coordinate field and construct `vec([xy, sum()] as const)`. The call typechecks because the union does not extend `Replacement` as a whole. With snapping on, `merge([1, 2, 3], [4, 5, 6])` returns `[4, 7]`: the tuple replacement is treated as one scalar, and the sum reads the second coordinate instead of the third. The declaration should reject the bare replacement branch and require a width via `vec(2, last<number>())`.",
+   "fix": [
+    "src/engine/fold/vec/vec.ts"
+   ],
+   "size": "design",
+   "cause": "replacement width guard misses union members",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A packed custom fold without a copier gets the same accumulator on later calls",
+   "where": "src/engine/fold/vec/vecwide.ts:175 (vecWide)",
+   "severity": "medium",
+   "scenario": "Pack a two-number custom channel with a rest, scale, and in-place fold beside a scalar. Use the default array copying allowed by Channel.copy, and have the fold attach per-call bookkeeping in a WeakMap keyed by the accumulator. Fold into two different fresh outer arrays in succession. Both calls pass the same p.a to the member fold, so the second call sees bookkeeping from the first despite the vec contract limiting that state to one fold call. The explicit axis-weight path allocates a fresh member accumulator.",
+   "size": "line",
+   "cause": "reusable scratch doubles as the observable accumulator for a custom fold",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.fold.vec",
+  "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+  "reviewAt": "560a221be0f5483358fd32e189270a6681c05541",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.21040679999999998,
+    "minutes": 2.1007666666666664,
+    "at": "2026-12-07T02:40:24.550Z",
+    "findings": 10
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2618356,
+    "minutes": 2.1529666666666665,
+    "at": "2026-12-07T02:42:35.201Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2450252,
+    "minutes": 2.4823500000000003,
+    "at": "2026-12-07T02:45:05.048Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.465907,
+    "minutes": 2.2459333333333333,
+    "at": "2026-12-09T03:22:52.241Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.42220579999999996,
+    "minutes": 2.322583333333333,
+    "at": "2026-12-09T03:25:12.293Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.46699100000000004,
+    "minutes": 2.3081666666666667,
+    "at": "2026-12-09T03:27:31.494Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.44836879999999996,
+    "minutes": 2.9505166666666667,
+    "at": "2026-12-27T11:24:51.332Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3915762,
+    "minutes": 2.712133333333333,
+    "at": "2026-12-27T11:27:39.325Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3023617,
+    "minutes": 2.38335,
+    "at": "2026-12-27T11:30:04.049Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3218613,
+    "minutes": 1.8242666666666667,
+    "at": "2026-12-27T11:31:56.646Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3498274,
+    "minutes": 1.9859333333333336,
+    "at": "2026-12-27T11:34:04.535Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 11,
+  "lines": 960
+ },
+ "lines": 513
+}
