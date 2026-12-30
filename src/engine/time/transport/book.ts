@@ -22,6 +22,13 @@ import {
 } from './book-items.js';
 import { throwLater } from './ticker.js';
 
+/** Whether a `seek`, on a cue or a handle, moved a voice's clock or an owner's. A span's fit is none. */
+function wasSought<I, O>(voice: Voice<I, O>): boolean {
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
+    if (v.spec.seek !== undefined || v.jumps > 0) return true;
+  return false;
+}
+
 /** Ms within which a hit counts as reached where its voice starts. */
 const REACHED = 1e-9;
 
@@ -747,8 +754,10 @@ export class Book<I, O> implements Booker {
     const stop = voice.state === 'done' ? Math.min(end ?? voice.doneAt, voice.doneAt) : end;
     if (!Number.isFinite(t) || (stop !== undefined && t >= stop)) return undefined;
     // What a seek put behind it before it started, its own or an owner's, it never plays.
-    const opened = placedAt(voice);
-    if (t <= opened + REACHED && elapsed < voice.elapsedAt(opened) - REACHED) return undefined;
+    if (wasSought(voice)) {
+      const opened = placedAt(voice);
+      if (t <= opened + REACHED && elapsed < voice.elapsedAt(opened) - REACHED) return undefined;
+    }
     return this.host.hostOf(t);
   }
 }
