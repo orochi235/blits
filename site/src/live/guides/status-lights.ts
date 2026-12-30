@@ -67,12 +67,22 @@ export default demo((d) => {
   });
   d.stops(() => booker.cancel());
   let fails = false;
-  const pending = new Map<Handle<Light>, () => void>();
+  const pending = new Map<Handle<Light>, { name: string; cancel(): Promise<void> | undefined }>();
   const settleReplies = () => {
-    for (const [reply, settle] of pending) if (reply.state === 'done') settle();
+    for (const [reply, request] of pending) if (reply.state === 'done') void request.cancel();
   };
 
   const fetchIt = (name: string, wait: number) => {
+    const present = m.voices('reply');
+    for (const [reply, request] of pending) {
+      if (request.name === name && !present.includes(reply)) {
+        const canceled = request.cancel();
+        if (canceled !== undefined) {
+          void canceled.then(() => fetchIt(name, wait));
+          return;
+        }
+      }
+    }
     void client
       .fetchQuery({
         queryKey: [name],
@@ -104,9 +114,9 @@ export default demo((d) => {
               hits: [{ at: wait, event: send }],
             });
             const cancel = () => {
-              if (pending.has(reply)) void client.cancelQueries({ queryKey: [name], exact: true });
+              if (pending.has(reply)) return client.cancelQueries({ queryKey: [name], exact: true });
             };
-            pending.set(reply, cancel);
+            pending.set(reply, { name, cancel });
             signal.addEventListener('abort', abort, { once: true });
             void reply.done.then(cancel);
             // A cue on a new branch can drop a parked reply without completing its old promise.
