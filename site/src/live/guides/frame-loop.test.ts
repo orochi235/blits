@@ -125,7 +125,9 @@ it('reads the reduced-motion preference and pauses on blur without a fade', () =
   stop = run(root);
   vi.advanceTimersByTime(500);
   const before = frames();
+  expect(x()).toBeGreaterThan(0);
   window.dispatchEvent(new Event('blur'));
+  expect(x()).toBe(0);
   vi.advanceTimersByTime(500);
   expect(status()).toBe('paused');
   expect(frames()).toBe(before);
@@ -254,4 +256,35 @@ it('keeps the hidden Catch up gap when Pause preempts the first returning frame'
   setHeld(root, false);
   vi.advanceTimersByTime(48);
   expect(x()).toBeGreaterThan(0.99);
+});
+
+it('keeps gain down when a seek restores a trip after blurring asleep', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(4500);
+  expect(status()).toBe('asleep');
+  window.dispatchEvent(new Event('blur'));
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop');
+  if (!entry) throw new Error('missing frame-loop mix');
+  entry.mix.seek(1000);
+  expect(x()).toBe(0);
+  window.dispatchEvent(new Event('focus'));
+  vi.advanceTimersByTime(400);
+  expect(x()).toBeGreaterThan(0);
+});
+
+it('writes the bar position once per counted blur frame', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(1000);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop');
+  if (!entry) throw new Error('missing frame-loop mix');
+  const draws = vi.spyOn(entry.mix, 'probe');
+  const before = frames();
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(500);
+  expect(frames()).toBeGreaterThan(before);
+  expect(draws).toHaveBeenCalledTimes(frames() - before);
 });
