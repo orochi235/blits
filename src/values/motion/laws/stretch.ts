@@ -113,6 +113,9 @@ export interface Slept extends MotionSleep {
   /** The mix time of the wake, and the voice ms it counts from since. */
   woke: number;
   lands: number;
+  /** The exact mix and host readings of the wake, absent from older archives. */
+  wakeTime?: number;
+  wakeHost?: number;
 }
 
 /** What a release asked the host: a tween's length, and a glide's bounds. Empty until released. */

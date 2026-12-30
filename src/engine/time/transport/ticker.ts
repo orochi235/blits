@@ -18,20 +18,6 @@ export function throwLater(err: unknown): void {
   });
 }
 
-/**
- * The host time a mix next shows something new, seen from `t`: Infinity while inert, and `t` where it
- * has no `next` or needs host frames with its grid off. One that throws needs every frame.
- */
-function dueOf(mix: Ticked & { [tickerNext]?(t: number): number }, t: number): number {
-  try {
-    if (mix.inert) return Number.POSITIVE_INFINITY;
-    return mix[tickerNext]?.(t) ?? mix.next?.(t) ?? t;
-  } catch (err) {
-    throwLater(err);
-    return t;
-  }
-}
-
 /** Slack under a capped loop's interval that still counts as due, for a display whose frames jitter. */
 const SLACK = 1;
 /**
@@ -50,6 +36,9 @@ const LEAD = 20;
 /** The longest a `setTimeout` waits, ms: past it, one fires at once. */
 const LONGEST = 2 ** 31 - 1;
 
+/** Checks that an engine registration can move its own clock. */
+export const tickerAdd = Symbol();
+
 /**
  * One frame loop for any number of mixes. It runs while a mix would still change or something
  * holds it, and sleeps otherwise, until a mix wakes it. A mix or `after` callback that throws stops
@@ -67,6 +56,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   if (fps !== undefined && !(fps > 0 && fps < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a ticker's fps is a finite number above 0, not ${fps}`);
   const interval = fps === undefined ? 0 : 1000 / fps;
+  const earliest = Math.max(0, interval - SLACK);
 
   /** Each mix's registration, in the order added, and how many of the removes `add` handed out for it are uncalled. */
   const unwakes = new Map<Ticked, { unwake: () => void; adds: number }>();
@@ -82,19 +72,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   /** The time of the last frame synced; a reading before it is of a clock that went back. */
   let synced = Number.NaN;
 
-  const now = opts.now ?? perfNow;
+  const frameClock = byFrame && opts.raf !== undefined && opts.now === undefined;
+  let latestFrame = Number.NaN;
+  const now = opts.now ?? (frameClock ? () => latestFrame : perfNow);
 
   const request = byFrame
     ? (opts.raf ??
       ((cb: (t: number) => void) =>
         (g.requestAnimationFrame as NonNullable<Clocks['requestAnimationFrame']>)(cb)))
     : (cb: (t: number) => void) => {
-        // Over a whole interval to wait, the clock went back past the grid: due at once.
-        const wait = Number.isNaN(last) ? 0 : last + interval - now();
-        return g.setTimeout(
-          () => cb(now()),
-          wait > interval ? 0 : Math.min(LONGEST, Math.max(0, wait)),
-        );
+        const at = Number.isNaN(last) ? last : now();
+        const wait = at < synced || Number.isNaN(last) ? 0 : last + interval - at;
+        return g.setTimeout(() => cb(now()), Math.min(LONGEST, Math.max(0, wait)));
       };
   const cancel = byFrame
     ? (opts.caf ??
@@ -131,15 +120,15 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   /** Asks for the next frame, and starts a stopped loop, without saying anything new shows on it. */
   const rouse = () => {
     if (closed) return;
+    schedule();
     stopped = false;
     until = Number.NEGATIVE_INFINITY;
     unsleep();
-    schedule();
   };
   const wake = () => {
     if (closed) return;
-    woken = true;
     rouse();
+    woken = true;
   };
   /** Waits on what comes next: a frame, a timer to just before `until`, or nothing. */
   const settle = () => {
@@ -151,7 +140,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     }
     if (until === Number.POSITIVE_INFINITY) return;
     // Frames given with no clock are the only reading of their time, so the next one is asked for.
-    if (byFrame && opts.raf !== undefined && opts.now === undefined) {
+    if (frameClock) {
       schedule();
       return;
     }
@@ -173,6 +162,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     pending = null;
     // A timer's stamp is already a reading of `now`; read again, a scripted clock would lose one.
     const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
+    latestFrame = t;
     const back = t < synced;
     // Short of the boundary it sleeps toward, with nothing woken, a frame shows nothing new.
     if (!woken && holds === 0 && !back && short(t, until)) {
@@ -182,13 +172,13 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // A capped loop skips a frame that comes early, and steps a grid so its rate does not drift
     // with the display's or with a timer's rounding. A long gap, as after sleeping, starts it again,
     // and so does a clock that went back.
-    if (interval > 0 && !Number.isNaN(last)) {
+    if (!back && interval > 0 && !Number.isNaN(last)) {
       const gap = t - last;
-      if (gap >= 0 && gap < interval - SLACK) {
+      if (gap < earliest) {
         ask();
         return;
       }
-      last = gap < 0 || gap >= 2 * interval ? t : last + interval;
+      last = gap >= 2 * interval ? t : last + interval;
     } else last = t;
     synced = t;
     until = Number.NEGATIVE_INFINITY;
@@ -200,20 +190,13 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     for (const [mix, reg] of held)
       try {
         if (unwakes.get(mix) !== reg) continue;
+        // A boundary on a clock that has since gone back says nothing.
+        const due = dues.get(mix) ?? t;
+        if (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY)) drawn = true;
         mix.sync(t);
       } catch (err) {
         throwLater(err);
       }
-    // A frame that reached no mix's next boundary, and that nothing woke, drew nothing new. A boundary
-    // on a clock that has since gone back says nothing.
-    for (const [mix, reg] of held) {
-      const due = dues.get(mix) ?? t;
-      if (
-        unwakes.get(mix) === reg &&
-        (!short(t, due) || (back && due !== Number.POSITIVE_INFINITY))
-      )
-        drawn = true;
-    }
     if (drawn)
       for (const entry of [...fns]) {
         if (closed) break;
@@ -228,9 +211,19 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     // even past one that decides it: once that one is removed, the rest are judged by their answers.
     for (const [mix, reg] of held) {
       if (unwakes.get(mix) !== reg) continue;
-      const due = dueOf(mix, t);
-      // Its `next` may have taken it off.
-      if (unwakes.get(mix) === reg) dues.set(mix, due);
+      let due = t;
+      try {
+        if (mix.inert) due = Number.POSITIVE_INFINITY;
+        else {
+          if (reg.adds === 0) continue;
+          const ticked: Ticked & { [tickerNext]?(t: number): number } = mix;
+          due = ticked[tickerNext]?.(t) ?? mix.next?.(t) ?? t;
+        }
+      } catch (err) {
+        throwLater(err);
+      }
+      // Either callback may have taken it off.
+      if (reg.adds !== 0) dues.set(mix, due);
     }
     // Once all have answered, since one's `next` may take off another.
     const at = soonest();
@@ -253,13 +246,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   return {
     add(mix) {
       open('add');
+      const ticked: Ticked & { [tickerAdd]?(): void } = mix;
+      ticked[tickerAdd]?.();
       let held = unwakes.get(mix);
       if (held === undefined) {
         // On before its `onWake` runs, which may close the ticker or add the mix again.
         held = { unwake: () => {}, adds: 1 };
         unwakes.set(mix, held);
         try {
-          held.unwake = mix.onWake(wake);
+          const reg = held;
+          held.unwake = mix.onWake(() => {
+            if (unwakes.get(mix) === reg) wake();
+          });
         } catch (err) {
           if (unwakes.get(mix) === held) unwakes.delete(mix);
           throw err;
@@ -267,8 +265,21 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         // Closed meanwhile, with no unsubscribe yet for the close to call.
         if (closed) held.unwake();
       } else held.adds++;
-      wake();
       const mine = held;
+      try {
+        wake();
+      } catch (err) {
+        if (unwakes.get(mix) === mine && --mine.adds === 0) {
+          unwakes.delete(mix);
+          dues.delete(mix);
+          try {
+            mine.unwake();
+          } catch (cleanup) {
+            throwLater(cleanup);
+          }
+        }
+        throw err;
+      }
       let removed = false;
       return () => {
         if (removed || unwakes.get(mix) !== mine) return;
@@ -276,12 +287,20 @@ export function ticker(opts: TickerOptions = {}): Ticker {
         if (--mine.adds > 0) return;
         unwakes.delete(mix);
         dues.delete(mix);
-        // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
-        if (until > Number.NEGATIVE_INFINITY) {
-          until = soonest();
-          settle();
+        try {
+          // Waiting on a boundary, which may have been this mix's; else the next frame settles it.
+          if (until > Number.NEGATIVE_INFINITY) {
+            until = soonest();
+            settle();
+          }
+        } catch (err) {
+          try {
+            mine.unwake();
+          } catch (cleanup) {
+            throwLater(cleanup);
+          }
+          throw err;
         }
-        // Last, so one that throws leaves the mix off.
         mine.unwake();
       };
     },
@@ -297,8 +316,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     },
     hold() {
       open('hold');
-      holds++;
       rouse();
+      holds++;
       let released = false;
       return () => {
         if (released || closed) return;
@@ -312,21 +331,23 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     close() {
       if (closed) return;
       closed = true;
+      const registrations = [...unwakes.values()];
+      for (const reg of registrations) reg.adds = 0;
+      unwakes.clear();
+      dues.clear();
+      fns.length = 0;
+      holds = 0;
       try {
         stop();
       } catch (err) {
         throwLater(err);
       }
-      for (const { unwake } of unwakes.values())
+      for (const { unwake } of registrations)
         try {
           unwake();
         } catch (err) {
           throwLater(err);
         }
-      unwakes.clear();
-      dues.clear();
-      fns.length = 0;
-      holds = 0;
     },
   };
 }

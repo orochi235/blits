@@ -36,6 +36,25 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Weighted headings stay consistent across cue order and whole-turn offsets when a member is opposite the mean.
 
 - Affine motions from a collapsed axis preserve the opening direction without inventing rotation.
+- Replayed fades and motion changes stay asleep until their recorded wake, even at a paused time or within one grid cell.
+
+- Adding a mix on a shared transport to a ticker throws immediately and directs the caller to add its transport.
+
+- Removing a sleeping mix releases its wake subscription even if the ticker clock throws.
+
+- A rejected ticker frame request leaves existing grid waits intact and acquires no extra registration or hold.
+
+- Closing a ticker unsubscribes each mix once even when teardown calls a returned remove.
+
+- A wake already dispatched by a removed mix cannot restart its ticker.
+
+- Ticker after callbacks see a final sync even if the mix was removed during that frame.
+
+- A ticker stops polling a mix if its inert getter removes it or closes the ticker.
+
+- A capped ticker syncs immediately when its clock goes behind its last sync and skips early frames while the clock advances.
+
+- A ticker with only an injected animation frame source reports its latest frame timestamp, or NaN before its first frame.
 
 - A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.
 

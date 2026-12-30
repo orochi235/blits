@@ -680,7 +680,14 @@ runs at the precision of its runtime.
   D96). The frames' own stamps are the only reading of that clock, and `performance.now()` is another clock, so a wait
   worked out from both could sleep past a frame already due. It asks for the next frame, and syncs nothing short of the
   boundary. Requiring `now` beside `raf` was not chosen: `raf` alone is what a test gives.
+  In that configuration, `Ticker.now()` reads the latest accepted frame's timestamp, including skipped frames,
+  and returns NaN before the first frame (scour `core.time.transport.ticker` D15).
 
+- **A failed ticker request leaves the previous schedule and registrations in place** (scour
+  `core.time.transport.ticker` D13). A failed `add` releases only its own registration, and a failed
+  `hold` acquires nothing. An existing grid wait is superseded only after a frame request succeeds.
+- **A ticker only registers clocks it can sync** (scour `core.time.transport.ticker` D12). A mix on a
+  shared transport refuses registration. Adding the transport syncs all its mixes through one clock.
 - **A debugger takes a transport's calls from inside the engine** (2026-12-23, scour `core.mix.debug.watch` D123, D124).
   `Transport.sync` hands the timestamp to `Transport.debug` where one watches or holds it, and `seek`, `ramp`, `rebase` and `setGrid` ask
   the hold whether to wait. Assigning over the public methods, as before, missed a method the host had bound earlier and threw
@@ -778,6 +785,9 @@ runs at the precision of its runtime.
   `core.time.transport.pace` D66). It wakes when it did while the recorded calls play on, and at the next sync once a new call
   has replaced them. The recorded time stays on the ramp that waited, since replaying from the next sync would move a fade
   the host had already been shown.
+  Compare a recorded wake by the exact mix and host clock readings. The sampled time still dates
+  the change, and the replay's new frame number does not decide whether it has reached the wake.
+
 - **A recorded wake belongs to the branch where it happened**. Its place between tape calls decides
   whether the selected path contains it. A new future can wake the same sleeping cue, fade or motion
   change at a different time. The sibling future still plays with its original wake.

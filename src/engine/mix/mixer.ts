@@ -119,7 +119,7 @@ import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
 import { type Dozed, type Woke, wakeAt } from '../time/transport/doze.js';
 import type { Pace } from '../time/transport/pace.js';
-import { throwLater } from '../time/transport/ticker.js';
+import { throwLater, tickerAdd } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
 import {
@@ -847,6 +847,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
   next(timestamp: number): number {
     return nextFrameAt(this as unknown as Mixer<unknown, unknown>, timestamp);
+  }
+
+  [tickerAdd](): void {
+    this.own('ticker.add');
   }
 
   [tickerNext](timestamp: number): number {

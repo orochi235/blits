@@ -385,3 +385,169 @@ describe('a mix callback that calls the ticker back', () => {
     expect(drawn).toEqual([0]);
   });
 });
+
+describe('ticker registrations and clocks', () => {
+  function frames(fps?: number) {
+    const queued: ((at: number) => void)[] = [];
+    const loop = ticker({
+      ...(fps === undefined ? {} : { fps }),
+      raf(cb) {
+        return queued.push(cb);
+      },
+    });
+    return {
+      loop,
+      queued,
+      step: (at: number) => queued.shift()?.(at),
+    };
+  }
+  it('reads the injected clock even on a capped-out frame', () => {
+    const { loop, step } = frames(30);
+    const mix = busy();
+    loop.add(mix);
+    expect(loop.now()).toBeNaN();
+    step(0);
+    expect(loop.now()).toBe(0);
+    step(10);
+    expect(loop.now()).toBe(10);
+    expect(mix.synced).toEqual([0]);
+    expect(ticker({ grain: 'timer', raf: () => 0 }).now()).toBeGreaterThanOrEqual(0);
+  });
+  it('caps forward frames but restarts at a rollback within its grid cell', () => {
+    const { loop, step } = frames(30);
+    const mix = busy();
+    loop.add(mix);
+    for (const at of [0, 50, 45, 78, 78.2, 112]) step(at);
+    expect(mix.synced).toEqual([0, 50, 45, 78, 112]);
+  });
+  it('requests a timer immediately when its clock goes behind the last sync', () => {
+    vi.useFakeTimers();
+    const readings = [0, 0, 50, 45, 45];
+    const loop = ticker({ grain: 'timer', fps: 30, now: () => readings.shift() ?? 45 });
+    const mix = busy();
+    loop.add(mix);
+    vi.advanceTimersByTime(33);
+    expect(mix.synced).toEqual([0, 50]);
+    vi.advanceTimersByTime(1);
+    expect(mix.synced).toEqual([0, 50, 45]);
+    loop.close();
+  });
+
+  it.each(['remove', 'close'])('stops polling when inert calls %s', (action) => {
+    const { loop, step, queued } = frames();
+    const next = vi.fn(() => 0);
+    const off = loop.add({
+      ...busy(),
+      get inert() {
+        if (action === 'close') loop.close();
+        else off();
+        return false;
+      },
+      next,
+    });
+    step(0);
+    expect(next).not.toHaveBeenCalled();
+    expect(queued).toHaveLength(0);
+  });
+  it('draws a final sync that removes its own mix', () => {
+    const { loop, step } = frames();
+    const after = vi.fn();
+    loop.after(after);
+    const off = loop.add({
+      ...busy(),
+      sync(at) {
+        if (at === 16) off();
+      },
+    });
+    step(0);
+    step(16);
+    expect(after.mock.calls).toEqual([[0], [16]]);
+  });
+  it('ignores a wake already dispatched when its mix was removed', () => {
+    const { loop, step, queued } = frames();
+    let wake = () => {};
+    const off = loop.add({
+      ...busy(),
+      onWake(fn) {
+        wake = fn;
+        return () => {};
+      },
+    });
+    step(0);
+    off();
+    loop.stop();
+    queued.length = 0;
+    wake();
+    expect(queued).toHaveLength(0);
+  });
+  it('clears registrations before teardowns run on close', () => {
+    const { loop } = frames();
+    const first = vi.fn(() => {
+      offFirst();
+      offSecond();
+    });
+    const second = vi.fn();
+    const offFirst = loop.add({ ...busy(), onWake: () => first });
+    const offSecond = loop.add({ ...busy(), onWake: () => second });
+    loop.close();
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+  it.each(['add', 'add again', 'hold'])(
+    'rolls back a failed %s while preserving a sleeping mix',
+    (action) => {
+      vi.useFakeTimers();
+      const { step, queued } = frames();
+      // Use a clock read between frames so a grid boundary can own the wait.
+      const sleeping = { ...busy(), next: () => 100 };
+      const timed = ticker({
+        now: () => clock,
+        raf(cb) {
+          if (broken) throw new Error('no frames');
+          return queued.push(cb);
+        },
+      });
+      let clock = 0;
+      let broken = false;
+      const unwake = vi.fn();
+      const other = { ...busy(), inert: true, onWake: () => unwake };
+      timed.add(sleeping);
+      const off = action === 'add again' ? timed.add(other) : undefined;
+      step(0);
+      broken = true;
+      const take = () => (action === 'hold' ? timed.hold() : timed.add(other));
+      expect(take).toThrow('no frames');
+      broken = false;
+      clock = 80;
+      vi.advanceTimersByTime(80);
+      expect(queued).toHaveLength(1);
+      clock = 100;
+      step(100);
+      expect(sleeping.synced).toEqual([0, 100]);
+      off?.();
+      expect(unwake).toHaveBeenCalledTimes(action === 'hold' ? 0 : 1);
+      const release = take();
+      release();
+      timed.close();
+    },
+  );
+  it('unsubscribes a removed mix when reading the sleeping clock fails', () => {
+    let fail = false;
+    const queued: ((at: number) => void)[] = [];
+    const loop = ticker({
+      now() {
+        if (fail) throw new Error('no clock');
+        return 0;
+      },
+      raf: (cb) => queued.push(cb),
+    });
+    const unwake = vi.fn();
+    const off = loop.add({ ...busy(), next: () => 100, onWake: () => unwake });
+    loop.add({ ...busy(), next: () => 200 });
+    queued.shift()?.(0);
+    fail = true;
+    expect(off).toThrow('no clock');
+    expect(unwake).toHaveBeenCalledTimes(1);
+    loop.close();
+  });
+});

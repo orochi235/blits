@@ -18,7 +18,7 @@ import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
 import { unfixAhead } from '../../time/transport/announce.js';
-import { motionWake, motionWakeAt } from '../../time/transport/doze.js';
+import { motionWake, motionWakeAt, reachedMotionWake } from '../../time/transport/doze.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
@@ -56,7 +56,7 @@ export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): 
 
 /** Leaves out of a read ahead at `t` the motion changes its tape made in a sleep that ends later. */
 function stillAsleep(stood: Transport, t: number): void {
-  const wakes = (c: Change) => c.slept === undefined || c.slept.woke <= t;
+  const wakes = (c: Change) => c.slept === undefined || reachedMotionWake(stood, c.slept, t);
   for (const bySubject of stood.ahead.values())
     for (const [subject, list] of bySubject)
       if (!(list as Change[]).every(wakes))
@@ -233,7 +233,7 @@ export function projectAll(
         const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
         const slept = motionWake(mix, d.change);
         // Still asleep at `t` where the mix, played on to there, had yet to wake.
-        if (slept !== undefined && t < slept.woke) continue;
+        if (slept !== undefined && !reachedMotionWake(stood, slept, t)) continue;
         const at = slept?.lands ?? (v === undefined ? undefined : motionWakeAt(d, v, t));
         if (at === undefined) continue;
         retimed ??= new Map();
