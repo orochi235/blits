@@ -146,6 +146,11 @@ export default demo((d) => {
     for (const clock of clocks) if (clock.rate !== next) clock.rate = next;
   };
   d.on(rate, 'input', applyRate);
+  d.on(rate, 'click', applyRate);
+  d.on(rate, 'keyup', ({ key }) => {
+    if (['Home', 'End', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key))
+      applyRate();
+  });
 
   const pose = { x: 0 };
   const draw = (lane: Lane, now?: number) => {
