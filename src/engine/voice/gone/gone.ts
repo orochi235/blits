@@ -156,7 +156,7 @@ export function expireGone<I, O>(
   if (!eligible) return;
   // Compacted in place: a spread into `splice` throws past the engine's argument limit.
   const out: Voice<I, O>[] = [];
-  let w = from;
+  let kept = from;
   let settled = from;
   let settledGeneral = ix.settledGeneral;
   let i = from;
@@ -166,21 +166,27 @@ export function expireGone<I, O>(
       const gone = expired(v);
       if (gone && (page === undefined || page(mix, v, reach))) out.push(v);
       else {
-        if (page !== undefined && settled === w && gone) {
+        if (page !== undefined && settled === kept && gone) {
           settled++;
           if (v.named === null) settledGeneral++;
         }
-        list[w++] = v;
+        kept++;
       }
     }
   } finally {
     // Where `page` throws, the voice it threw on and those after it stay; those already out go.
-    for (; i < end; i++) list[w++] = list[i] as Voice<I, O>;
-    ix.settled = settled;
-    if (w < end) {
-      for (let k = end; k < list.length; k++) list[w + k - end] = list[k] as Voice<I, O>;
-      list.length -= end - w;
+    if (out.length > 0) {
+      let w = from;
+      let next = 0;
+      for (let read = from; read < i; read++) {
+        const voice = list[read] as Voice<I, O>;
+        if (voice === out[next]) next++;
+        else list[w++] = voice;
+      }
+      list.copyWithin(w, i);
+      list.length -= out.length;
     }
+    ix.settled = settled;
     remove(ix, out);
     releaseGone(mix, list, out);
     ix.count = list.length;

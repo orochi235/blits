@@ -620,3 +620,37 @@ it('requires a missing voice in the frame it left after being read', async () =>
   m.seek(40);
   expect(m.probe('a').x).toBe(0);
 });
+
+it('lets a store project while a batch of gone voices is being paged', () => {
+  const memory = memoryStore();
+  const patch = voice(1000);
+  let cId = -1;
+  let during: number | undefined;
+  const store = {
+    ...memory,
+    page(records: readonly Paged[]) {
+      if (records.some((r) => r.stream === 'voice' && r.voice === cId))
+        during = m.project(60).probe('a').x;
+      memory.page(records);
+    },
+  };
+  const m = archive(store, () => ({ patch }));
+  m.sync(0);
+  const [a, b, c] = ['a', 'b', 'c'].map((id) => m.cue({ patch, as: as(id) }));
+  cId = c!.id;
+  m.sync(10);
+  a!.fade({ over: 0 });
+  m.sync(20);
+  c!.fade({ over: 0 });
+  m.sync(60);
+  m.probe('a');
+  m.sync(80);
+  b!.fade({ over: 0 });
+  m.sync(85);
+  m.sync(90);
+  m.seek(85);
+  const before = m.project(60).probe('a').x;
+  expect(before).toBe(1);
+  m.sync(150);
+  expect(during).toBe(before);
+});
