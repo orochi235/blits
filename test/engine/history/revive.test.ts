@@ -60,6 +60,26 @@ describe('rebuilding a voice from an immutable archive', () => {
     expect(m.probe('a').x).toBe(0.5);
   });
 
+  it('can change the rate after restoring a complete stint log', async () => {
+    const store = immutableStore();
+    const spec = { patch: voice(1000) };
+    const m = archive(store, () => spec);
+    m.sync(0);
+    const h = m.cue({ ...spec, as: as('clock') });
+    m.sync(20);
+    h.rate = 0.5;
+    m.sync(40);
+    m.probe('a');
+    m.sync(60);
+    h.fade({ over: 0 });
+    m.sync(250);
+    expect(pages(store, 'voice', h.id)).toHaveLength(1);
+    await m.prepare(40);
+    m.seek(40);
+    h.rate = 2;
+    expect(h.rate).toBe(2);
+  });
+
   it('can commit a pending change from a frozen archived run', async () => {
     const store = immutableStore();
     const make = () => ({ patch: motion() });

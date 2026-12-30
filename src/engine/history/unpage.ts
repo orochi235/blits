@@ -1,5 +1,6 @@
 import type { Paged } from '../../types.js';
 import type { Motions } from '../../values/motion/motions.js';
+import { clone } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
@@ -23,7 +24,7 @@ export function restore(
   transport: Transport,
   loaded: Pick<NonNullable<Pager['loaded']>, 't' | 'records'>,
 ): void {
-  unpage(transport, loaded.records);
+  unpage(transport, clone(loaded.records));
   const pager = transport.pager as Pager;
   pager.loaded = null;
   // Each announcement has its own archive key, so a full preparation restores the whole gap.
