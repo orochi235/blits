@@ -23,6 +23,7 @@ it('sets the listing’s shared tint and follows the key when the cache uses a c
   const client = new QueryClient({
     defaultOptions: { queries: { queryKeyHashFn: (key) => String(key[0]), gcTime: Infinity } },
   });
+  inbox.style.setProperty('--tint', 'pink', 'important');
   vi.stubGlobal('jobs', jobs);
   vi.stubGlobal('inbox', inbox);
   vi.stubGlobal('queryClient', client);
@@ -54,6 +55,9 @@ it('sets the listing’s shared tint and follows the key when the cache uses a c
     } else stop = () => mix.close();
   } finally {
     stop?.();
+    expect.soft(inbox.style.getPropertyValue('--tint')).toBe('pink');
+    expect.soft(inbox.style.getPropertyPriority('--tint')).toBe('important');
+    expect.soft(jobs.style.getPropertyValue('--flash')).toBe('');
     client.clear();
     vi.unstubAllGlobals();
     undo();
@@ -157,10 +161,15 @@ function socketAt(readyState: number) {
   return Object.assign(new EventTarget(), { readyState }) as unknown as WebSocket;
 }
 
-it('shows the connected state on a socket that was already open', () => {
+it.each([
+  [WebSocket.CONNECTING, 'pending'],
+  [WebSocket.OPEN, 'success'],
+  [WebSocket.CLOSING, 'paused'],
+  [WebSocket.CLOSED, 'paused'],
+])('shows the initial socket state %s', (readyState, status) => {
   const show = vi.fn();
-  const stop = watchSocket(socketAt(WebSocket.OPEN), { show, flash: vi.fn() }, light());
-  expect(show).toHaveBeenCalledWith(expect.anything(), 'success', false);
+  const stop = watchSocket(socketAt(readyState), { show, flash: vi.fn() }, light());
+  expect(show).toHaveBeenCalledWith(expect.anything(), status, false);
   stop();
 });
 
@@ -189,7 +198,108 @@ it('detaches every listener without closing a socket shared by another view', ()
   expect(flash).toHaveBeenCalledTimes(1);
   stop();
   for (const event of ['open', 'close', 'error', 'message']) socket.dispatchEvent(new Event(event));
-  expect(show).not.toHaveBeenCalled();
+  expect(show).toHaveBeenCalledTimes(1);
   expect(flash).toHaveBeenCalledTimes(1);
   expect(other).toHaveBeenCalledTimes(2);
+});
+
+it('shares the tint voice and pulse tags across controllers on a mix', () => {
+  const { m, lights } = make();
+  const other = statusLights(m);
+  const first = light();
+  const second = light();
+  try {
+    m.probe(first);
+    m.probe(second);
+    lights.show(first, 'success', true);
+    other.show(second, 'error', true);
+    for (let time = 50; time <= 350; time += 50) {
+      m.sync(time);
+      m.probe(first);
+      m.probe(second);
+    }
+    expect.soft(css(m.probe(first).tint)).toBe(css(oklab(0x2fb86a)));
+    expect.soft(css(m.probe(second).tint)).toBe(css(oklab(0xe5484d)));
+    expect(m.voices('busy:1')).toHaveLength(1);
+  } finally {
+    m.close();
+  }
+});
+
+it('coalesces flashes per light at one paused time, including after a seek', () => {
+  const { m, lights } = make();
+  const first = light();
+  const second = light();
+  try {
+    m.rate = 0;
+    for (let i = 0; i < 5; i++) {
+      lights.flash(first);
+      lights.flash(second);
+      m.sync(20 * (i + 1));
+    }
+    expect(m.voices()).toHaveLength(3);
+    const paused = m.seq;
+    m.rate = 1;
+    m.sync(150);
+    expect(m.probe(first).flash).toBeLessThanOrEqual(1);
+    m.seek({ frame: paused });
+    lights.flash(first);
+    expect(m.voices()).toHaveLength(3);
+  } finally {
+    m.close();
+  }
+});
+
+it.each(['refresh', 'events'])('keeps both pulses through a reassignment by %s', (by) => {
+  const { m, lights } = make();
+  const { client, query } = fetching();
+  const other = client.getQueryCache().build(client, { queryKey: ['inbox'], gcTime: Infinity });
+  other.setState({ fetchStatus: 'fetching' });
+  const first = light();
+  const second = light();
+  const assignments = new Map([
+    ['jobs', first],
+    ['inbox', second],
+  ]);
+  const stop = watchQueries(client, lights, (q) => assignments.get(String(q.queryKey[0])));
+  try {
+    m.sync(10);
+    lights.flash(first);
+    lights.flash(second);
+    assignments.set('jobs', second);
+    assignments.set('inbox', first);
+    if (by === 'refresh') stop.refresh();
+    else {
+      query.setState({ fetchStatus: 'fetching' });
+      other.setState({ fetchStatus: 'fetching' });
+    }
+    for (const tag of ['busy:0', 'busy:1'])
+      expect.soft(m.voices(tag).some((v) => v.state !== 'fading')).toBe(true);
+    for (const tag of ['flash:busy:0', 'flash:busy:1'])
+      expect.soft(m.voices(tag).some((v) => v.state !== 'fading')).toBe(false);
+  } finally {
+    stop();
+    client.clear();
+    m.close();
+  }
+});
+
+it('releases an idle light when its row unregisters and refreshes', () => {
+  const { m, lights } = make();
+  const { client, query } = fetching();
+  query.setState({ fetchStatus: 'idle' });
+  let item: Light | undefined = light();
+  const stopBusy = vi.spyOn(lights, 'stopBusy');
+  const stop = watchQueries(client, lights, () => item);
+  try {
+    item = undefined;
+    stop.refresh();
+    stopBusy.mockClear();
+    client.getQueryCache().remove(query);
+    expect(stopBusy).not.toHaveBeenCalled();
+  } finally {
+    stop();
+    client.clear();
+    m.close();
+  }
 });

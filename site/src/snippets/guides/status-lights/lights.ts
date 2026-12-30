@@ -30,7 +30,17 @@ const flash = patch<Light, LightPose>(500, (phase) => ({ flash: 1 - phase }), {
   writes: ['flash'],
 });
 
-export function statusLights(m: Mix<Light, LightPose>) {
+const controllers = new WeakMap<Mix<Light, LightPose>, StatusLights>();
+
+export function statusLights(m: Mix<Light, LightPose>): StatusLights {
+  const existing = controllers.get(m);
+  if (existing !== undefined) return existing;
+  const lights = makeLights(m);
+  controllers.set(m, lights);
+  return lights;
+}
+
+function makeLights(m: Mix<Light, LightPose>) {
   // One voice colors every light, and each light has its own target.
   const tint = tween<Light, LightPose, number[]>('tint', {
     from: TINTS.pending,
@@ -82,7 +92,9 @@ export function statusLights(m: Mix<Light, LightPose>) {
     },
     /** Flashes `light` once. */
     flash(light: Light) {
-      m.cue({ patch: flash, subjects: [light], name: 'flash', tags: [`flash:${tagOf(light)}`] });
+      const tag = `flash:${tagOf(light)}`;
+      if (m.voices(tag).some((h) => h.state !== 'fading' && h.elapsed === 0)) return;
+      m.cue({ patch: flash, subjects: [light], name: 'flash', tags: [tag] });
     },
     clearFlash(light: Light) {
       const tag = tags.get(light);
@@ -99,4 +111,4 @@ export function statusLights(m: Mix<Light, LightPose>) {
   };
 }
 
-export type StatusLights = ReturnType<typeof statusLights>;
+export type StatusLights = ReturnType<typeof makeLights>;

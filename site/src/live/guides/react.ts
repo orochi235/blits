@@ -1,5 +1,6 @@
 import { createElement, StrictMode, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { demo } from '../demo';
 import { Demo } from './react-stage';
 
 function Ready({ onCommit }: { onCommit: () => void }) {
@@ -7,7 +8,8 @@ function Ready({ onCommit }: { onCommit: () => void }) {
   return null;
 }
 
-export default function run(root: HTMLElement): () => void {
+export default demo((d) => {
+  const { root } = d;
   const host = document.createElement('div');
   host.className = 'react-demo';
   const counts = document.createElement('p');
@@ -48,11 +50,11 @@ export default function run(root: HTMLElement): () => void {
       createElement(Ready, { onCommit }),
     ),
   );
-  return () => {
+  d.stops(() => {
     // Live stops this from inside its own React commit, where a synchronous unmount is refused.
     delete root.dataset.pending;
     host.remove();
     counts.remove();
     queueMicrotask(() => app.unmount());
-  };
-}
+  });
+});

@@ -1,4 +1,17 @@
-import { color, kit, mix, mul, oklab, patch, quat, sum, transport, vec } from '@msb235/blits';
+import {
+  color,
+  input,
+  kit,
+  mix,
+  mul,
+  oklab,
+  patch,
+  quat,
+  slew,
+  sum,
+  transport,
+  vec,
+} from '@msb235/blits';
 import { offer } from '@msb235/blits-panel';
 import {
   AmbientLight,
@@ -7,6 +20,7 @@ import {
   DirectionalLight,
   IcosahedronGeometry,
   InstancedMesh,
+  type Intersection,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
@@ -18,7 +32,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { demo } from '../demo';
-import { frameTime, hasFuture } from '../loop';
+import { frameTime } from '../loop';
 import { watchPixelRatio } from './three-fit';
 import { type Dot, drawThree, type Part, type Pose, type Spin } from './three-render';
 
@@ -113,9 +127,11 @@ export default demo((d) => {
   rotation.cue({ patch: spin, loop: true, name: 'spin' });
   f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60, name: 'wave' });
 
-  // Glow while the pointer is over a part: cue on enter, fade on leave.
+  // One hit test supplies all part weights for the last drawn scene.
   const ray = new Raycaster();
   const at = new Vector2();
+  const pickable = [...parts.map((p) => p.mesh), field];
+  const hits: Intersection[] = [];
   const under = (x: number, y: number) => {
     const box = canvas.getBoundingClientRect();
     if (
@@ -129,59 +145,48 @@ export default demo((d) => {
       return undefined;
     at.set(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1);
     ray.setFromCamera(at, camera);
-    return ray.intersectObjects([...parts.map((p) => p.mesh), field], false)[0];
+    hits.length = 0;
+    return ray.intersectObjects(pickable, false, hits)[0];
   };
   const partOf = (hit: ReturnType<typeof under>) => parts.find((p) => p.mesh === hit?.object);
 
-  const glows = 'hover glow';
-  const tag = (part: Part) => `glow ${part.index}`;
-  // Where the pointer rests.
   let pointer: { x: number; y: number } | undefined;
   let focused = document.hasFocus();
-  const hover = () => {
-    // Over a recorded future, a cue would cut it off.
-    if (hasFuture(show)) return;
-    const part =
-      !focused || pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
-    const keep = part === undefined ? undefined : m.voices(tag(part))[0];
-    for (const voice of m.voices(glows))
-      if (voice !== keep && voice.state !== 'fading') voice.fade();
-    if (part === undefined) return;
-    if (keep?.state === 'fading') keep.rise({ over: 200 });
-    else if (keep === undefined)
-      m.cue({
-        patch: glow,
-        subjects: [part],
-        fade: { in: 200, out: 400 },
-        name: 'glow',
-        tags: [glows, tag(part)],
-      });
+  const pick = { dirty: true, part: undefined as Part | undefined };
+  const hovered = input<Part>((part) => {
+    if (pick.dirty) {
+      pick.part =
+        focused && pointer !== undefined ? partOf(under(pointer.x, pointer.y)) : undefined;
+      pick.dirty = false;
+    }
+    return part === pick.part ? 1 : 0;
+  });
+  m.cue({
+    patch: glow,
+    name: 'glow',
+    weight: slew(hovered, { riseMs: 200, fallMs: 400, from: 0 }),
+  });
+  const pointerChanged = () => {
+    pick.dirty = true;
+    hovered.touch();
   };
-  const point = (ev: PointerEvent) => {
-    if (!focused) return;
+  d.on(canvas, 'pointermove', (ev) => {
     pointer = { x: ev.clientX, y: ev.clientY };
-    hover();
-  };
-  const leave = () => {
+    pointerChanged();
+  });
+  d.on(canvas, 'pointerleave', () => {
     pointer = undefined;
-    if (focused && m.voices(glows).some((v) => v.state !== 'fading'))
-      m.call('leave hovered mesh', () => {
-        for (const v of m.voices(glows)) if (v.state !== 'fading') v.fade();
-      });
-  };
-  d.on(canvas, 'pointermove', point);
-  d.on(canvas, 'pointerleave', leave);
-  // Focus settles the scene, while the pointer alone controls hover glows.
+    pointerChanged();
+  });
   d.on(window, 'blur', () => {
     focused = false;
-    pointer = undefined;
-    hover();
+    pointerChanged();
   });
   d.on(window, 'focus', () => {
     focused = true;
     if (pointer !== undefined && document.elementFromPoint(pointer.x, pointer.y) !== canvas)
       pointer = undefined;
-    hover();
+    pointerChanged();
   });
 
   // Lets the debug panel's pick find a part, or an instance by its index, under the pointer.
@@ -250,5 +255,13 @@ export default demo((d) => {
   resize.observe(canvas);
   d.stops(() => resize.disconnect());
   d.stops(watchPixelRatio(d.repaint));
-  d.frame(show, (now) => show.sync(now), draw, { settle: [m, f] });
+  d.frame(
+    show,
+    (now) => show.sync(now),
+    () => {
+      draw();
+      pick.dirty = true;
+    },
+    { settle: [m, f] },
+  );
 });

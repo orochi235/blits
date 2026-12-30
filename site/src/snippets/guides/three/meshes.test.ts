@@ -34,6 +34,8 @@ async function scene() {
   vi.stubGlobal('document', document);
   vi.spyOn(performance, 'now').mockReturnValue(1000);
   const meshes = [mesh(), mesh()];
+  let hit: ReturnType<typeof mesh> | undefined;
+  vi.stubGlobal('meshUnderPointer', () => hit);
   const array = new Float32Array(DOTS * 16);
   const layout = { columns: 6 };
   const render = vi.fn();
@@ -54,6 +56,10 @@ async function scene() {
   return {
     ...listing,
     meshes,
+    point(at?: ReturnType<typeof mesh>) {
+      hit = at;
+      listing.pointerChanged();
+    },
     layout,
     render,
     document,
@@ -93,34 +99,34 @@ it('leaves the time a tab spent hidden out of the scene', async () => {
 });
 
 it('glows the part whose mesh a raycast hit, until the pointer leaves', async () => {
-  const { hover, frame, meshes, finish } = await scene();
+  const { point, frame, meshes, finish } = await scene();
   const hexes = () => meshes.map((m) => m.material.hex);
   try {
     frame(1016);
     const [first, second] = meshes as [(typeof meshes)[0], (typeof meshes)[0]];
     expect(hexes()).toEqual([0x8899aa, 0x8899aa]);
-    const leave = hover(second);
+    point(second);
     for (let now = 1032; now < 1400; now += 16) frame(now);
     expect(hexes()).toEqual([0x8899aa, 0xff8a3d]);
-    leave();
+    point();
     for (let now = 1400; now < 2000; now += 16) frame(now);
     expect(hexes()).toEqual([0x8899aa, 0x8899aa]);
     // Another object in the host's scene is no part.
-    expect(hover({ ...first })).not.toThrow();
+    expect(() => point({ ...first })).not.toThrow();
   } finally {
     finish();
   }
 });
 
 it('lets a hover end, or begin, after the scene has stopped', async () => {
-  const { hover, stop, frame, meshes, finish } = await scene();
+  const { point, stop, frame, meshes, finish } = await scene();
   const [first] = meshes as [(typeof meshes)[0]];
   try {
     frame(1016);
-    const leave = hover(first);
+    point(first);
     stop();
-    expect(leave).not.toThrow();
-    expect(hover(first)).not.toThrow();
+    expect(() => point()).not.toThrow();
+    expect(() => point(first)).not.toThrow();
   } finally {
     finish();
   }

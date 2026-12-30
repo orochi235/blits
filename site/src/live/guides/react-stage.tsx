@@ -1,4 +1,4 @@
-import { keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
+import { input, keys, kit, type Mix, mix, mul, patch, slew, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import {
   createContext,
@@ -6,11 +6,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { frameTime, loop } from '../loop';
+import { frameTime, type Loop, loop } from '../loop';
+import { unrecorded } from '../play';
 
 interface CardPose {
   y: number;
@@ -23,11 +25,12 @@ const CARD = kit<CardPose>({ y: sum(), scale: mul() });
 
 interface Stage {
   mix: Mix<HTMLElement, CardPose> | null;
-  track(el: HTMLElement, hit: HTMLElement, hover: string): () => void;
-  /** Reconciles restored hovers before a host input can branch the tape. */
-  reconcileHover(changed?: HTMLElement, entered?: boolean): void;
+  track(el: HTMLElement): () => void;
+  point(el: HTMLElement, over: boolean): void;
+  act: Loop['act'];
+  edit(fn: () => void): void;
   /** Calls `fn` after every paint, until the returned function is called. */
-  everyFrame(fn: () => void): () => void;
+  everyFrame(fn: (locked: boolean) => void): () => void;
 }
 
 const StageContext = createContext<Stage | null>(null);
@@ -47,9 +50,11 @@ function StageProvider({
   root: Element;
   onFrame: () => void;
 }) {
-  const elements = useRef(new Map<HTMLElement, { hit: HTMLElement; hover: string }>()).current;
-  const focused = useRef(document.hasFocus());
-  const frames = useRef(new Set<() => void>()).current;
+  const elements = useRef(new Set<HTMLElement>()).current;
+  const hover = useRef<(el: HTMLElement, over: boolean) => void>(() => {});
+  const active = useRef<Loop | null>(null);
+  const frames = useRef(new Set<(locked: boolean) => void>()).current;
+  const editingLocked = useRef<() => boolean>(() => true);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
   // The latest callback, read each frame, so a new one does not make a new mix under the cards.
@@ -64,12 +69,30 @@ function StageProvider({
     // Synced before anyone can cue on it, or a cue starts at 0 and the first frame finds its fade over.
     m.sync(frameTime());
     startBreathing(m);
+    const pointed = new Set<HTMLElement>();
+    let focused = document.hasFocus();
+    const over = input<HTMLElement>((el) => (focused && pointed.has(el) ? 1 : 0));
+    m.cue({
+      patch: raised,
+      name: 'hover',
+      weight: slew(over, { riseMs: 150, fallMs: 300, from: 0 }),
+    });
+    hover.current = (el, entered) => {
+      if (pointed.has(el) === entered) return;
+      if (entered) pointed.add(el);
+      else pointed.delete(el);
+      over.touch();
+    };
+    const locked = unrecorded(m);
+    editingLocked.current = locked;
     setMix(m);
     const blur = () => {
-      focused.current = false;
+      focused = false;
+      over.touch();
     };
     const focus = () => {
-      focused.current = true;
+      focused = true;
+      over.touch();
     };
     window.addEventListener('blur', blur);
     window.addEventListener('focus', focus);
@@ -79,11 +102,16 @@ function StageProvider({
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
-      for (const fn of frames) fn();
+      const off = locked();
+      for (const fn of frames) fn(off);
       frameFn.current();
     };
     const on = loop(m, root, (now) => m.sync(now), paint);
+    active.current = on;
     return () => {
+      active.current = null;
+      editingLocked.current = () => true;
+      hover.current = () => {};
       on.stop();
       window.removeEventListener('blur', blur);
       window.removeEventListener('focus', focus);
@@ -94,35 +122,19 @@ function StageProvider({
   const stage = useMemo<Stage>(
     () => ({
       mix: m,
-      track(el, hit, hover) {
-        elements.set(el, { hit, hover });
+      track(el) {
+        elements.add(el);
         return () => {
           elements.delete(el);
+          hover.current(el, false);
           el.style.removeProperty('transform');
           m?.drop(el);
         };
       },
-      reconcileHover(changed, entered) {
-        if (!m || (entered && !focused.current)) return;
-        for (const [el, { hit, hover }] of elements) {
-          const raises = m.voices(hover);
-          const pointed = hit === changed ? entered : hit.matches(':hover');
-          if (!pointed) {
-            for (const v of raises) if (v.state !== 'fading') v.fade();
-            continue;
-          }
-          if (!focused.current) continue;
-          // Reverse a fade already in flight, or restore a raise missing after a seek.
-          const fading = raises.find((v) => v.state === 'fading');
-          if (fading) fading.rise({ over: 150 });
-          else if (raises.length === 0)
-            m.cue({
-              patch: raised,
-              subjects: [el],
-              fade: { in: 150, out: 300 },
-              tags: [hover],
-            });
-        }
+      point: (el, over) => hover.current(el, over),
+      act: (fn) => active.current?.act(fn),
+      edit(fn) {
+        if (!editingLocked.current()) active.current?.act(fn);
       },
       everyFrame(fn) {
         frames.add(fn);
@@ -151,26 +163,27 @@ const raised = patch<HTMLElement, CardPose>(0, () => ({ y: -6, scale: 1.03 }), {
 function Card({ title }: { title: string }) {
   const stage = useStage();
   const lifts = `lift ${title}`;
-  const hovers = `hover ${title}`;
   const [lifted, setLifted] = useState(false);
+  const [locked, setLocked] = useState(false);
   const card = useRef<HTMLSpanElement | null>(null);
   const track = useCallback(
     (el: HTMLSpanElement | null) => {
-      if (el === null || el.parentElement === null) return;
+      if (el === null) return;
       card.current = el;
-      const untrack = stage.track(el, el.parentElement, hovers);
+      const untrack = stage.track(el);
       return () => {
         card.current = null;
         untrack();
       };
     },
-    [stage, hovers],
+    [stage],
   );
   useRendered();
   // A seek into a lift, or back before it, updates the label at its next draw.
   useEffect(
     () =>
-      stage.everyFrame(() => {
+      stage.everyFrame((off) => {
+        setLocked(off);
         const on = stage.mix?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
         setLifted(on ?? false);
       }),
@@ -181,14 +194,23 @@ function Card({ title }: { title: string }) {
       <button
         type="button"
         className="react-card-hit"
-        onPointerEnter={(e) => stage.reconcileHover(e.currentTarget, true)}
-        onPointerLeave={(e) => stage.reconcileHover(e.currentTarget, false)}
-        onClick={() => {
-          const el = card.current;
-          if (el === null) return;
-          stage.reconcileHover();
-          stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
-        }}
+        disabled={locked}
+        onPointerEnter={() =>
+          stage.act(() => {
+            if (card.current !== null) stage.point(card.current, true);
+          })
+        }
+        onPointerLeave={() =>
+          stage.act(() => {
+            if (card.current !== null) stage.point(card.current, false);
+          })
+        }
+        onClick={() =>
+          stage.edit(() => {
+            const el = card.current;
+            if (el !== null) stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
+          })
+        }
       >
         <span className="card" ref={track}>
           {title}
@@ -220,47 +242,53 @@ function startBreathing(m: Mix<HTMLElement, CardPose>) {
 }
 
 function BreatheSwitch() {
-  const { mix, everyFrame, reconcileHover } = useStage();
+  const { mix, everyFrame, edit } = useStage();
   const [breathing, setBreathing] = useState(true);
+  const [locked, setLocked] = useState(false);
   useRendered();
   // Read recorded starts and stops both after a seek and as the tape plays forward.
   useEffect(() => {
     if (mix === null) return;
-    return everyFrame(() => setBreathing(breathingIn(mix)));
+    return everyFrame((off) => {
+      setLocked(off);
+      setBreathing(breathingIn(mix));
+    });
   }, [mix, everyFrame]);
   return (
     <button
       type="button"
       className="switch"
-      onClick={() => {
-        if (!mix) return;
-        const stop = breathingIn(mix);
-        reconcileHover();
-        // A panel hold defers the complete action, so it branches from the position the panel frees.
-        mix.call(stop ? 'stop breathing' : 'start breathing', () => {
-          if (stop) {
+      disabled={locked}
+      onClick={() =>
+        edit(() => {
+          if (mix === null) return;
+          if (breathingIn(mix)) {
             for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
           } else startBreathing(mix);
-        });
-        setBreathing(breathingIn(mix));
-      }}
+        })
+      }
     >
       {breathing ? 'Stop breathing' : 'Breathe'}
     </button>
   );
 }
 
-const RenderCount = createContext<() => void>(() => {});
+const RenderCount = createContext<{ dirty: boolean; count(): void } | null>(null);
 
-/** Counts each commit of the calling component, once even where StrictMode runs effects twice. */
+/** Layout effects mark the commit, and its first passive effect counts it. */
 function useRendered() {
-  const counted = useContext(RenderCount);
+  const counter = useContext(RenderCount);
   const commit = {};
   const last = useRef<object | null>(null);
-  useEffect(() => {
-    if (last.current === commit) return;
+  useLayoutEffect(() => {
+    if (counter === null || last.current === commit) return;
     last.current = commit;
-    counted();
+    counter.dirty = true;
+  });
+  useEffect(() => {
+    if (!counter?.dirty) return;
+    counter.dirty = false;
+    counter.count();
   });
 }
 
@@ -273,8 +301,9 @@ export function Demo({
   onRender: () => void;
   onFrame: () => void;
 }) {
+  const counter = useMemo(() => ({ dirty: false, count: onRender }), [onRender]);
   return (
-    <RenderCount.Provider value={onRender}>
+    <RenderCount.Provider value={counter}>
       <StageProvider root={root} onFrame={onFrame}>
         <div className="cards">
           {TITLES.map((title) => (

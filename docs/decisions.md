@@ -1656,3 +1656,29 @@ outside the pass still hides the subject unless the voice freezes after.
   What a sampler keeps goes with its voice, so where only samplers could carry state and no taped
   call is ahead, the stops begin with the earliest voice whose overlap reaches the time read. A long
   queue of short voices then costs a read the one playing, not every one before it.
+
+## Status light controllers belong to the mix
+
+Every view using a mix shares its one tint voice and pulse tag namespace. Separate controllers
+would blend the tint twice and could take over each other's pulse tags.
+
+## A socket light starts from the current connection state
+
+A watcher attached during or after closing shows paused until it sees a close event with a reason.
+A closed socket exposes no close code, so its initial color cannot establish that it failed.
+
+## Playground startup messages have their own scroll area
+
+The loading and no-script messages use a viewport-height scroll area so their instructions
+remain reachable at high zoom, while the full-window app continues to own the viewport.
+
+## React demo events use the stage loop's input gate
+
+The React demo registers input through React's event handlers and calls the stage loop's
+`act` from them. This is the gate `d.on` uses to paint after input, including while paused.
+
+## Lamp glow replays the pointer position from its cue
+
+The patch-library demo maps the moving row into fixed lamp coordinates when the pointer or
+layout changes. The glow voice owns that point, since a live seek reads host fields from the
+current host and only a historical projection reads their recorded values.

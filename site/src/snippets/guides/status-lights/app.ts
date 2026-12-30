@@ -23,6 +23,18 @@ const byQuery = new Map<string, Light>([
   [hashKey(['inbox']), { el: inbox }],
 ]);
 
+const painted = ['--tint', '--gain', '--flash'];
+const restore = [...new Set([jobs, inbox])].map((el) => {
+  const saved = painted.map((name) => ({
+    name,
+    value: el.style.getPropertyValue(name),
+    priority: el.style.getPropertyPriority(name),
+  }));
+  return () => {
+    for (const { name, value, priority } of saved) el.style.setProperty(name, value, priority);
+  };
+});
+
 const pose = m.pose();
 const paint = () => {
   for (const light of byQuery.values()) {
@@ -47,9 +59,6 @@ export function stop() {
   unseek();
   remove();
   m.close();
-  for (const { el } of byQuery.values()) {
-    el.style.removeProperty('--tint');
-    el.style.removeProperty('--gain');
-    el.style.removeProperty('--flash');
-  }
+  for (const reset of restore.splice(0)) reset();
+  byQuery.clear();
 }

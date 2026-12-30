@@ -3,17 +3,21 @@ declare const scene: object;
 declare const camera: object;
 declare const renderer: { render(scene: object, camera: object): void };
 declare const field: Parameters<typeof makeField>[1];
+// The host raycasts from its current pointer against the last rendered scene.
+declare function meshUnderPointer(): Mesh | undefined;
 declare const grid: Parameters<typeof makeField>[2];
 
 // ---
 import {
   color,
+  input,
   kit,
   mix,
   mul,
   oklab,
   patch,
   quat,
+  slew,
   sum,
   toHex,
   transport,
@@ -94,6 +98,24 @@ export const instances = makeField(show, field, grid);
 m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150 });
 m.cue({ patch: spin, loop: true });
 
+// A raycast supplies the weight for every part until the next draw or pointer change.
+const picked = { dirty: true, mesh: undefined as Mesh | undefined };
+const pointed = input<Part>((part) => {
+  if (picked.dirty) {
+    picked.mesh = meshUnderPointer();
+    picked.dirty = false;
+  }
+  return picked.mesh === part.mesh ? 1 : 0;
+});
+m.cue({ patch: glow, weight: slew(pointed, { riseMs: 200, fallMs: 400, from: 0 }) });
+
+// Call after the host changes its pointer, including on leave or a change of focus.
+export function pointerChanged() {
+  if (stopped) return;
+  picked.dirty = true;
+  pointed.touch();
+}
+
 // One pose object for every part: probe writes its arrays in place, so copy them out at once.
 const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
 
@@ -110,6 +132,7 @@ function paint() {
   }
   instances.draw();
   renderer.render(scene, camera);
+  picked.dirty = true;
 }
 function frame(now: number) {
   show.sync(now);
@@ -123,18 +146,6 @@ const unseek = show.onSeek(paint);
 // Hidden, the page gets no frames. Rebased as it shows again, the scene picks up where it stopped.
 const shown = () => document.hidden || show.rebase();
 document.addEventListener('visibilitychange', shown);
-
-// Glow while the pointer is over a part's mesh: cue on enter with the mesh a raycast hit, fade on
-// leave. The voices play on the part `paint` probes, so the mesh is looked up.
-export function hover(mesh: Mesh): () => void {
-  const part = parts.find((p) => p.mesh === mesh);
-  if (part === undefined || stopped) return () => {};
-  const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 } });
-  return () => {
-    // A stopped scene's mix is off its transport and takes no more calls.
-    if (!stopped) h.fade();
-  };
-}
 
 // For the host to call before it disposes the scene: no frame draws the parts or the field again.
 export function stop() {

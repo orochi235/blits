@@ -68,19 +68,22 @@
     "page": "guides/patch-library",
     "of": "guides/patch-library.ts",
     "mixes": ["patch-library: lamps"],
-    "press": "button[aria-pressed] >> nth=0"
+    "press": "button[aria-pressed] >> nth=0",
+    "locks": "fault edits are disabled while the debugger holds the mix behind recorded edits"
   },
   {
     "page": "guides/physics",
     "of": "guides/physics.ts",
     "mixes": ["physics"],
-    "press": "text=Tidy"
+    "press": "text=Tidy",
+    "locks": "physics edits are disabled while the debugger holds the mix behind recorded edits"
   },
   {
     "page": "guides/react",
     "of": "guides/react.ts",
     "mixes": ["cards"],
     "press": ".react-card-hit >> nth=0",
+    "locks": "card lifts are disabled while the debugger holds the mix behind recorded edits",
     "watch": ".cards"
   },
   {
@@ -94,7 +97,8 @@
     "page": "guides/status-lights",
     "of": "guides/status-lights.ts",
     "mixes": ["status lights"],
-    "press": "text=Fetch >> nth=0"
+    "press": "text=Fetch >> nth=0",
+    "locks": "requests and network changes are disabled while the debugger holds the mix behind recorded edits"
   },
   {
     "page": "guides/three",
