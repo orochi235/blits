@@ -102,6 +102,18 @@ export interface Space {
   /** Optional. `landsAfter` in the space: the fewest ms before a motion at `x` from `xi`, moving at
    *  `v` from `vi` toward `to` from `ti`, can land. Without it, a motion in the space says 0. */
   readonly landsAfter?: LandsAfterIn;
+  /** Writes the residual and rate used to estimate a joint landing bound. */
+  readonly landingCoordinates?: (
+    x: ArrayLike<number>,
+    xi: number,
+    v: ArrayLike<number>,
+    vi: number,
+    to: ArrayLike<number>,
+    ti: number,
+    distances: Float64Array,
+    speeds: Float64Array,
+    at: number,
+  ) => number;
 }
 
 /** {@link Space.placed}: a stretch's start in `size` numbers, and `closed` read from them. */

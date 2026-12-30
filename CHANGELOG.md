@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Packed spring landing estimates account for straight and quaternion motion together.
+
 - Affine drifts use translation, rotation, shear and scale rates to decide whether to stop at release.
 
 - Packed springs keep each axis moving until the whole value meets its settling tolerance.

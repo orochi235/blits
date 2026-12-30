@@ -86,7 +86,7 @@ export function spaceOfMembers(
     const i = form === 0 ? -1 : formed.indexOf(p);
     return i < 0 ? 0 : (form >>> i) & 1;
   };
-  const width = straight.reduce((n, p) => n + p.axes, 0);
+  const width = parts.reduce((n, p) => n + p.axes, 0);
   const distances = new Float64Array(width);
   const speeds = new Float64Array(width);
   const xs = new Float64Array(widest);
@@ -248,7 +248,6 @@ export function spaceOfMembers(
   };
   // A stretch lands once every part has, so it can land no sooner than its slowest part.
   const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {
-    const joint = (law[1] as number) < 0 && width > 0;
     let most = 0;
     let axis = 0;
     for (const p of parts) {
@@ -258,22 +257,17 @@ export function spaceOfMembers(
           most,
           (p.space.landsAfter as LandsAfterIn)(law, x, xi + o, v, vi + o, to, ti + o),
         );
+        axis +=
+          p.space.landingCoordinates?.(x, xi + o, v, vi + o, to, ti + o, distances, speeds, axis) ??
+          0;
         continue;
       }
       for (let i = 0; i < p.axes; i++) {
-        const distance = (x[xi + o + i] as number) - (to[ti + o + i] as number);
-        const speed = v[vi + o + i] as number;
-        if (joint) {
-          distances[axis] = distance;
-          speeds[axis++] = speed;
-        } else {
-          xs[i] = distance;
-          vs[i] = speed;
-        }
+        distances[axis] = (x[xi + o + i] as number) - (to[ti + o + i] as number);
+        speeds[axis++] = v[vi + o + i] as number;
       }
-      if (!joint) most = Math.max(most, landsAfter(law, p.axes, xs, vs));
     }
-    return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
+    return axis === 0 ? most : Math.max(most, landsAfter(law, axis, distances, speeds));
   };
   const release: ReleaseVelocity = (law, values, velocities) => {
     const settle = law[1] as number;

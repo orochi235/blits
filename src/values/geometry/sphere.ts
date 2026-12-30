@@ -1,5 +1,5 @@
 import { Loans } from '../../nest.js';
-import type { Curve } from '../motion/easing/easing.js';
+import type { Curve, Space } from '../motion/easing/easing.js';
 import { COAST, closed, DRIFT, landsAfter, velocityFor } from '../motion/laws/closed.js';
 import type { Placed, ReleaseVelocity, SettleMeasure } from '../motion/laws/spaces.js';
 
@@ -354,3 +354,21 @@ export function landsAfterSphere(
   place(x, xi, v, vi, to, ti, false);
   return landsAfter(law, 3, Y0, W0);
 }
+
+/** Writes the three coordinates used by the sphere's landing bound. */
+export const landingCoordinatesSphere: NonNullable<Space['landingCoordinates']> = (
+  x,
+  xi,
+  v,
+  vi,
+  to,
+  ti,
+  distances,
+  speeds,
+  at,
+) => {
+  place(x, xi, v, vi, to, ti, false);
+  distances.set(Y0, at);
+  speeds.set(W0, at);
+  return 3;
+};

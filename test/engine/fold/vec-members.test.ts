@@ -944,3 +944,31 @@ it.each([false, true])('settles affine drift in solve coordinates (packed=%s)', 
     }
   }
 });
+
+it.each([0, 10])('estimates joint packed spring landing (damping=%s)', (damping) => {
+  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }));
+  const p = { id: 0 };
+  const h = m.cue({
+    subjects: [p],
+    patch: spring<Part, Wide, number[]>('v', {
+      from: [0.08, ...about(0, 0.08)],
+      to: [0, ...about(0, 0)],
+      stiffness: 100,
+      mass: 1,
+      damping,
+      settle: 0.1,
+      settleBy: 'length',
+    }),
+  });
+  m.sync(0);
+  m.probe(p);
+  expect(h.landed).toBe(false);
+  if (damping === 0) expect(h.landsIn).toBe(Infinity);
+  else {
+    expect(h.landsIn).toBeGreaterThan(0);
+    m.sync(2000);
+    m.probe(p);
+    expect(h.landed).toBe(true);
+  }
+});
