@@ -637,3 +637,7 @@ it.each([
     source.close();
   }
 });
+
+it('preserves signed zero in nested sample values', () => {
+  expect(decode(encode({ values: { x: -0, y: 0 } }))).toEqual({ values: { x: -0, y: 0 } });
+});

@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Preserve signed zero in values sent across the panel wire.
+
 - Fit wide lane names and compact emoji tick labels to the available plot space.
 
 - Start plan shading at the raw mix clock and leave room ahead during reverse playback.

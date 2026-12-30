@@ -16,10 +16,13 @@ export interface Wire {
 /** `opening`: the event is part of the state that answers a hello. An older `serve` leaves it out. */
 type Message = { e: Event; opening?: boolean } | { c: Command } | { hello: true };
 
-/** JSON, keeping the numbers JSON has no word for: NaN and the infinities. */
+/** JSON, keeping NaN, the infinities and signed zero. */
 export function encode(value: unknown): string {
   return JSON.stringify(value, (_k, v: unknown) => {
-    if (typeof v === 'number' && !Number.isFinite(v)) return { $n: String(v) };
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) return { $n: String(v) };
+      if (Object.is(v, -0)) return { $n: '-0' };
+    }
     if (!record(v)) return v;
     const entries = Object.entries(v);
     return entries.some(([k]) => k.startsWith('$'))
@@ -34,7 +37,7 @@ export function decode<T>(text: string): T {
     const entries = Object.entries(v);
     if (entries.length === 1 && entries[0]?.[0] === '$n') {
       const marked = v.$n;
-      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity')
+      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity' || marked === '-0')
         return Number(marked);
     }
     return entries.some(([k]) => k.startsWith('$$'))
