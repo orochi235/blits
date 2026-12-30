@@ -617,10 +617,10 @@ function storages(): (x: object, kind?: string) => object {
   };
 }
 
-interface ViewRange extends ReturnType<typeof viewOf> {
+type ViewRange = ReturnType<typeof viewOf> & {
   storage: object;
   bytes: number;
-}
+};
 
 function rangeOf(view: ArrayBufferView, storageOf: ReturnType<typeof storages>): ViewRange {
   const range = viewOf(view);
