@@ -830,8 +830,7 @@ export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
 export function forgetGone<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (history === undefined || mix.gone.length === 0) return;
-  if (mix.transport.pager !== null) expireGone(mix, mix.sampled - history.ms, pageVoice);
-  else expireGone(mix, mix.transport.keepsFrom());
+  expireGone(mix, mix.transport.memoryFrom(), mix.transport.pager === null ? undefined : pageVoice);
 }
 
 /** Warns when the first sync lands past the end of a voice cued before it with no start of its own. */

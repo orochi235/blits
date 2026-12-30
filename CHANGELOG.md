@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Paused and gridded mixes retain gone voices while their live frames remain reachable.
+
 - Projections inside a history store’s page callback see each gone voice once.
 
 - Rewinding a subject drop restores a motion’s first pose even when only the GPU had prepared it.

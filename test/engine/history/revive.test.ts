@@ -654,3 +654,31 @@ it('lets a store project while a batch of gone voices is being paged', () => {
   m.sync(150);
   expect(during).toBe(before);
 });
+
+it('keeps a gone voice through a pause when earlier frames still showed it', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape } }) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ patch: voice(100), loop: false });
+  m.sync(90);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(100);
+  m.rate = 0;
+  for (let t = 101; t <= 360; t++) m.sync(t);
+  expect(m.gone.some((v) => v.id === h.id)).toBe(true);
+  expect(m.project(90).probe('a').x).toBe(1);
+});
+
+it('keeps a gridded voice while its last live frame is still reachable', () => {
+  const m = mix<string, P>(K, { grid: 100, history: { ms: 65, tape } }) as Mixer<string, P>;
+  m.sync(0);
+  const h = m.cue({ patch: voice(1000) });
+  m.sync(100);
+  m.sync(140);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(150);
+  h.fade({ over: 0 });
+  m.sync(151);
+  m.sync(200);
+  expect(m.gone.some((v) => v.id === h.id)).toBe(true);
+  expect(m.project(140).probe('a').x).toBe(1);
+});

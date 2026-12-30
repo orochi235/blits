@@ -1,4 +1,4 @@
-import { passedPaused } from '../../history/seek/leavings.js';
+import { doneEarly } from '../../history/seek/cut.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
 import { Filed } from './filed.js';
@@ -16,16 +16,17 @@ export class GoneIndex<I, O> {
   count = 0;
   general: Voice<I, O>[] = [];
   named = new Filed<I, Voice<I, O>>('goneGroup');
-  /** The latest `reachedTo` in `of`, and how far any voice's falls before one listed ahead of it. */
+  /** The latest `doneSeq` in `of`, and how far any voice's falls before one listed ahead of it. */
   latest = Number.NEGATIVE_INFINITY;
   slack = 0;
   /** How many at the front of `of` history no longer reaches and that stay for good, unpaged. */
   settled = 0;
   settledGeneral = 0;
+  sweptCuts = -1;
 }
 
 function add<I, O>(ix: GoneIndex<I, O>, voice: Voice<I, O>): void {
-  const to = voice.reachedTo;
+  const to = voice.doneSeq;
   if (to < ix.latest) ix.slack = Math.max(ix.slack, ix.latest - to);
   else ix.latest = to;
   if (voice.named === null) {
@@ -68,6 +69,7 @@ export function resetGoneIndex<I, O>(mix: Mixer<I, O>): void {
   ix.slack = 0;
   ix.settled = 0;
   ix.settledGeneral = 0;
+  ix.sweptCuts = -1;
 }
 
 /** The index caught up with `mix.gone`. */
@@ -107,10 +109,11 @@ export function keepGone<I, O>(mix: Mixer<I, O>, keep: (v: Voice<I, O>) => boole
     ix.of = kept;
     ix.count = kept.length;
     ix.settled = 0;
+    ix.sweptCuts = -1;
     ix.latest = Number.NEGATIVE_INFINITY;
     ix.slack = 0;
     for (const v of kept) {
-      const to = v.reachedTo;
+      const to = v.doneSeq;
       if (to < ix.latest) ix.slack = Math.max(ix.slack, ix.latest - to);
       else ix.latest = to;
     }
@@ -130,30 +133,38 @@ export function expireGone<I, O>(
   page?: (mix: Mixer<I, O>, v: Voice<I, O>, reach: number) => boolean,
 ): void {
   const ix = goneIndex(mix);
-  const paused = mix.transport.rate === 0 ? mix.sampledPause() : undefined;
-  const expired = (v: Voice<I, O>): boolean =>
-    v.reachedTo < reach || passedPaused(paused, v.reachedTo, v.doneSeq);
-  if (!Number.isFinite(ix.slack)) {
-    keepGone(mix, (v) => !expired(v) || (page !== undefined && !page(mix, v, reach)));
-    return;
-  }
+  const frames = mix.transport.frames;
+  const seed = frames.at(reach);
+  // A seed before reach answers only interpolated reads, which include its departure.
+  const first = seed === undefined ? frames.first?.seq : seed.seq + Number(seed.at < reach);
+  if (first === undefined) return;
+  const gaps = frames.cuts !== ix.sweptCuts;
+  const through = gaps ? frames.cutThrough + 1 : -Infinity;
+  const expired = (v: Voice<I, O>): boolean => {
+    if (v.doneSeq < first) return true;
+    if (v.doneSeq > through) return v.doneSeq === first && doneEarly(v);
+    return !frames.landsBetween(Math.max(first, v.cuedSeq), v.doneSeq + Number(!doneEarly(v)));
+  };
   const list = mix.gone;
   // In chronological in-memory history, compact once the expired front is a share of the list.
-  if (page === undefined && ix.slack === 0 && list.length > 0) {
+  if (!gaps && page === undefined && ix.slack === 0 && list.length > 0) {
     const threshold = list[Math.ceil(list.length / 8) - 1] as Voice<I, O>;
     if (!expired(threshold)) return;
   }
-  const edge = Math.max(reach, paused?.at ?? reach) + ix.slack;
+  const edge = Math.max(first, through) + ix.slack;
   const from = ix.settled;
   let end = from;
   let eligible = false;
   for (let seen = Number.NEGATIVE_INFINITY; end < list.length && seen <= edge; end++) {
     const v = list[end] as Voice<I, O>;
-    const done = v.reachedTo;
+    const done = v.doneSeq;
     if (expired(v)) eligible = true;
     if (done > seen) seen = done;
   }
-  if (!eligible) return;
+  if (!eligible) {
+    ix.sweptCuts = frames.cuts;
+    return;
+  }
   // Compacted in place: a spread into `splice` throws past the engine's argument limit.
   const out: Voice<I, O>[] = [];
   let kept = from;
@@ -173,6 +184,7 @@ export function expireGone<I, O>(
         kept++;
       }
     }
+    ix.sweptCuts = frames.cuts;
   } finally {
     // Where `page` throws, the voice it threw on and those after it stay; those already out go.
     if (out.length > 0) {
