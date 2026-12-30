@@ -22,6 +22,8 @@ export interface SettleMeasure {
   speed: number;
   /** The read asks whether later samples can leave tolerance. */
   permanent?: true;
+  /** Defer snapping to the enclosing stretch without accumulating joint lengths. */
+  snapOnly?: boolean;
 }
 
 /**

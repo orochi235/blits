@@ -94,7 +94,7 @@ export function spaceOfMembers(
   const scratch = new Loans(() => ({
     xs: new Float64Array(widest),
     vs: new Float64Array(widest),
-    settling: { distance: 0, speed: 0 },
+    settling: { distance: 0, speed: 0, snapOnly: false },
   }));
   const solve: ClosedIn = (
     law: Float64Array,
@@ -118,7 +118,10 @@ export function spaceOfMembers(
     const { xs, vs, settling } = scratch.take();
     const own =
       asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast ? settling : undefined;
-    if (own !== undefined) own.distance = own.speed = 0;
+    if (own !== undefined) {
+      own.distance = own.speed = 0;
+      own.snapOnly = settle <= 0;
+    }
     const measure = asked ?? own;
     try {
       let straightStill = true;
