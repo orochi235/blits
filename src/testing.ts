@@ -262,7 +262,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
         return typeof value === 'function' ? value.bind(patch) : value;
       },
     });
-    const m = mix<I, O, H>(kit ?? openKit(patch, wave), {
+    const m = mix<I, O, H>(kit ?? openKit(patch, wave, opts.kit !== undefined), {
       name: 'checkPatch',
       lanes: false,
       host: host as H,
@@ -413,20 +413,24 @@ export function checkPatch<I, O, S = void, H = unknown>(
   return problems;
 }
 
-/** A kit for a patch checked without one: its own channels, else ones that take any value. */
+/**
+ * A kit for a patch checked without one, or with one that was `refused`: its wave's channels, its own
+ * kit's, else ones that take any value. After a refusal its own come first, since `cue` holds it to
+ * those and would refuse it again for the same mismatch.
+ */
 function openKit<I, O, S, H>(
   patch: Patch<I, O, S, H>,
   wave: ReturnType<typeof wavePlanOf>,
+  refused: boolean,
 ): Kit<O> {
   const open: Partial<Channel<unknown>> = { merge: (_a, b) => b };
   const channels = new Map(wave?.writes.map((key, i) => [key, wave.channels[i]]));
   return Object.fromEntries(
-    patch.writes.map((key) => [
-      key,
-      (typeof key === 'symbol' ? undefined : channels.get(String(key))) ??
-        ownChannel(patch.kit, key as keyof O) ??
-        open,
-    ]),
+    patch.writes.map((key) => {
+      const waved = typeof key === 'symbol' ? undefined : channels.get(String(key));
+      const own = ownChannel(patch.kit, key as keyof O);
+      return [key, (refused ? (own ?? waved) : (waved ?? own)) ?? open];
+    }),
   ) as unknown as Kit<O>;
 }
 
@@ -599,18 +603,30 @@ function checkClone<S>(
       note('clone() shares mutable state between copies');
     return copies;
   };
+  // The packed checks stay on a record of their own, so `pack` cannot change what `clone` is given.
+  if (pack !== undefined && baseline !== failed)
+    checkPackedClone(pack, baseline, copiesOf, note, attempt);
   copiesOf(state);
-  if (pack === undefined || baseline === failed) return;
+}
+
+/** Compares the packed data of `source`, before and after it is cloned, with that of its copies. */
+function checkPackedClone<S>(
+  pack: (state: S) => unknown,
+  source: S,
+  copiesOf: (source: S) => (S | typeof failed)[],
+  note: (problem: string) => void,
+  attempt: Attempt,
+): void {
   const origins = new WeakMap<object, object>();
-  const start = snapshot(baseline, origins);
-  const encode = () => packState(pack, baseline, 'pack()', note, attempt);
+  const start = snapshot(source, origins);
+  const encode = () => packState(pack, source, 'pack()', note, attempt);
   const first = encode();
-  if (first === failed || !equal(baseline, start, true, origins)) return;
+  if (first === failed || !equal(source, start, true, origins)) return;
   const firstCopy = snapshot(first);
   const second = encode();
-  if (second === failed || !equal(baseline, start, true, origins)) return;
+  if (second === failed || !equal(source, start, true, origins)) return;
   const stable = snapshot(second);
-  const copies = copiesOf(baseline);
+  const copies = copiesOf(source);
   const live = encode();
   if (live !== failed && !matchesPacked(firstCopy, stable, live))
     note('clone() changed the state it was given');

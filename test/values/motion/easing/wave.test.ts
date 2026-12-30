@@ -263,6 +263,7 @@ it('refuses to cue a copied wave whose kit is not the mix’s, whichever kit the
   expect(() => mix<unknown, X>(scaled).cue({ patch: swings })).toThrow(patch_);
   expect(() => mix<unknown, X>(scaled).cue({ patch: says })).toThrow(wave_);
   expect(checkPatch(swings, { subject: null, kit: added })).toEqual([expect.stringMatching(wave_)]);
+  expect(checkPatch(swings, { subject: null })).toEqual([expect.stringMatching(patch_)]);
   const both = { ...swings, kit: scaled };
   const m = mix<unknown, X>(scaled);
   m.cue({ patch: both, start: 0 });
