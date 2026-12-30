@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A resting fade leaves channels exact for subjects that have already rested.
+
 - Discarded projections release their registry entries during subsequent previews on the same frame.
 
 - Callbacks run by timing and read-ahead previews cannot change the live mixes through handles.

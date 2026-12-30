@@ -5,6 +5,7 @@ import { eachBall } from '../../mix/signals/around.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
+import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
 import { same as sameHostValue } from '../host-equal.js';
 import { type HostFields, touchedFields } from '../host-touches.js';
@@ -81,9 +82,13 @@ export function doubts<I, O>(
     for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
   }
   if (skipped)
-    for (const voice of mix.cued)
-      if (voice.out?.rest === true && voice.state !== 'done' && mix.aims(voice, subject))
-        for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
+    for (const voice of mix.cued) {
+      if (voice.out?.rest !== true || voice.state === 'done' || !mix.aims(voice, subject)) continue;
+      const held = voice.everyone ?? voice.subjects.get(subject);
+      if (held !== undefined && isRested(held)) continue;
+      if (voice.parted?.has(subject)) continue;
+      for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
+    }
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;
