@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A queued numbered seek keeps its frame when a store pages it out and it is prepared before the seek runs.
+
 - A replacement plot preserves a replayable placement’s reserved index beyond the new list.
 
 - A voice released from history during a pause no longer stays alive in the leaving monitor.

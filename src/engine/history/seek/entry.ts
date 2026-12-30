@@ -81,8 +81,8 @@ function timeKept(t: Transport, to: number): number {
 
 /**
  * Validates a seek made now that lands once host code has run, a watcher's or whatever comes before
- * a hold's free, and answers where it goes then: a frame another seek let go meanwhile is gone, or
- * its number names another, so it is sought by its time instead. A time outside the history still
+ * a hold's free, and answers where it goes then: a frame still reachable is sought by number. If
+ * history can no longer reach the frame, the seek uses its time. A time outside the history still
  * kept by then lands at the earliest reachable time.
  */
 export function pin(
@@ -94,22 +94,11 @@ export function pin(
   // Its number read now: the host may reuse the object it gave.
   const frame = { frame: to.frame };
   const at = seekableFrame(t, frame.frame);
-  const f = t.frames.numbered(frame.frame);
-  if (f === undefined)
-    return () => {
-      try {
-        if (seekableFrame(t, frame.frame) === at) return frame;
-      } catch {}
-      return timeKept(t, at);
-    };
   return () => {
-    if (t.frames.numbered(f.seq) === f) {
-      try {
-        seekableFrame(t, f.seq);
-        return frame;
-      } catch {}
-    }
-    return timeKept(t, f.at);
+    try {
+      if (seekableFrame(t, frame.frame) === at) return frame;
+    } catch {}
+    return timeKept(t, at);
   };
 }
 

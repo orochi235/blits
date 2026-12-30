@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { GONE, Keys } from '../../../src/engine/history/paging.js';
+import { pin } from '../../../src/engine/history/seek/entry.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Paged } from '../../../src/types.js';
@@ -315,4 +316,22 @@ it('asks a bounded store for the snapshot before a numbered paused frame', async
   await m.prepare({ frame });
   const archived = transport.pager?.loaded?.records;
   expect(archived?.filter((r) => r.stream === 'snap').map((r) => r.data)).toEqual([1, 2]);
+});
+
+it('keeps the number of a queued seek when its paused frame pages out', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(110);
+  const frame = m.seq;
+  m.sync(120);
+  const landing = pin((m as Mixer<string, { x: number }>).transport, { frame });
+  m.rate = 1;
+  m.sync(220);
+  m.sync(320);
+  expect([...store.held.values()].some((r) => r.stream === 'frame' && r.seq === frame)).toBe(true);
+  await m.prepare({ frame });
+  expect(landing()).toEqual({ frame });
 });
