@@ -143,6 +143,7 @@ export function fling<I, O, V extends Value>(
   const width = axis === 'xy' ? 2 : 1;
   const path = track<number[]>({ ms: opts.ms, stop: opts.stop, axes: width });
   let drag: Drag | undefined;
+  let disposed = false;
   const at = (e: PointerLike): number[] =>
     axis === 'x' ? [e.clientX] : axis === 'y' ? [e.clientY] : [e.clientX, e.clientY];
   const value = (x: number[]) => (axis === 'xy' ? x : x[0]) as Widen<V>;
@@ -276,7 +277,7 @@ export function fling<I, O, V extends Value>(
   const slipped = (e: PointerLike, current: Drag): boolean =>
     Math.hypot(...at(e).map((x, k) => x - (current.pressed[k] as number))) >= SLOP;
   const down = (e: PointerLike) => {
-    if (e.button !== undefined && e.button !== 0) return;
+    if (disposed || (e.button !== undefined && e.button !== 0)) return;
     if (drag !== undefined) {
       // A nested target may have lost pending capture before the browser could report it. Without
       // capture, a release can land elsewhere: the same pointer pressing again tells of one, and so
@@ -290,6 +291,7 @@ export function fling<I, O, V extends Value>(
       )
         return;
       rest();
+      if (disposed || drag !== undefined) return;
     }
     claims.delete(e.pointerId);
     const now = motion.read(subject);
@@ -400,6 +402,7 @@ export function fling<I, O, V extends Value>(
   ];
   for (const [type, fn] of on) target.addEventListener(type, fn);
   return () => {
+    disposed = true;
     for (const [type, fn] of on) target.removeEventListener(type, fn);
     rest();
   };

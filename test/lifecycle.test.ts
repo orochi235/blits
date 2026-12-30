@@ -1080,6 +1080,20 @@ describe('a drag', () => {
     expect(box.captured).toBeUndefined();
   });
 
+  it('ends a stale press when its recovery wakes a host that tears down the fling', () => {
+    const { m, patch, target, fire } = playing(spring<Part, Pose>('y', { to: 0 }));
+    delete target.setPointerCapture;
+    const off = fling(target, patch, part, { home: 0 });
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 16, 150);
+    m.sync(100);
+    expect(m.probe(part).y).toBe(150);
+    m.onWake(off);
+    fire('pointerdown', 100, 150);
+    m.sync(10_000);
+    expect(m.probe(part).y).toBeCloseTo(0, 6);
+  });
+
   it('springs back from past an edge where reading the bounds throws at the release', () => {
     let ready = true;
     const bounds = (): [number, number] => {
