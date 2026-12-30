@@ -27,6 +27,7 @@ export const sampleOf = (
   const pulled = pull?.fields;
   const probeTime = probe?.sampled ?? frame.now;
   const at = pull?.at ?? probeTime;
+  if (!Number.isFinite(at)) return null;
   const sameSample = Object.is(at, probeTime);
   // A watcher called before this one can have moved the mix on since the frame.
   const moved = e.mix.seq !== frame.seq;
