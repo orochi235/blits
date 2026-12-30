@@ -11,10 +11,11 @@ export interface PointerLike {
   clientY: number;
   timeStamp: number;
   button?: number;
-  /** The buttons held down. A move with none held tells of a release the target missed. */
+  /** The buttons held down. If the primary bit is clear, its press has ended. */
   buttons?: number;
   /** True for the first contact down of its pointer type: a second finger's is false. */
   isPrimary?: boolean;
+  pointerType?: string;
   target?: object | null;
   currentTarget?: object | null;
 }
@@ -41,8 +42,13 @@ const REACH = 0.99;
 /** How far a pressed pointer moves along the followed axes before the press is a drag, px. */
 const SLOP = 4;
 
-/** The target whose drag holds each captured pointer, so nested flings do not take one from another. */
-const captors = new Map<number, PointerTarget>();
+interface Claim {
+  target: WeakRef<PointerTarget>;
+  ended: boolean;
+}
+
+/** A drag owns a contact independently of browser capture. */
+const claims = new Map<number, Claim>();
 
 interface FlingMotion<I, O, V extends Value> extends Pick<Moving<I, O, V>, 'read'> {
   set: (subject: I, value: MotionInput<V>) => void;
@@ -89,7 +95,7 @@ interface FlingOptions<V extends Value> {
  * and less of the drag, never more than `give` past; one caught past an edge follows the drag exactly
  * on the way in, and stays put on the way out. Bounds that change mid-drag leave it where it is, or bring it within `give` of
  * an edge that moved in past it. One pointer at a time; a canceled one lets go at rest, as does one
- * whose release a target without pointer capture missed, once it or a new primary pointer presses.
+ * whose release a target without pointer capture missed, once it or a new primary pointer of the same type presses.
  * `axis` says how wide the subject is: `'xy'` for two axes, else one. Returns the function that
  * removes its listeners and lets go at rest of a pointer still down.
  *
@@ -137,6 +143,7 @@ export function fling<I, O, V extends Value>(
   const width = axis === 'xy' ? 2 : 1;
   const path = track<number[]>({ ms: opts.ms, stop: opts.stop, axes: width });
   let drag: Drag | undefined;
+  let disposed = false;
   const at = (e: PointerLike): number[] =>
     axis === 'x' ? [e.clientX] : axis === 'y' ? [e.clientY] : [e.clientX, e.clientY];
   const value = (x: number[]) => (axis === 'xy' ? x : x[0]) as Widen<V>;
@@ -146,14 +153,17 @@ export function fling<I, O, V extends Value>(
     const edges = motion.bounds?.(subject);
     return edges === undefined ? undefined : [flat(edges[0]), flat(edges[1])];
   };
-  // A call to the motion can wake a host that tears this down, so each checks the drag is still on.
+  // Each write can wake a host that drops the subject. A later write would bring it back.
+  const write = (op: 'set' | 'to' | 'push', next: MotionInput<V>) => {
+    if (motion.read(subject) !== undefined) motion[op]?.(subject, next);
+  };
+  // A write can also wake a host that tears down the fling.
   const hold = (x: number[], current: Drag) => {
     const target = value(x);
-    if (drag === current) motion.set(subject, target);
-    if (drag === current) motion.to?.(subject, target);
+    if (drag === current) write('set', target);
+    if (drag === current) write('to', target);
   };
   const release = (id: number) => {
-    if (captors.get(id) === target) captors.delete(id);
     try {
       if (target.hasPointerCapture?.(id) !== false) target.releasePointerCapture?.(id);
     } catch {
@@ -161,14 +171,17 @@ export function fling<I, O, V extends Value>(
     }
   };
   /** The one end of a drag, however it ends: does nothing for one already over. */
-  const letGo = (ended: Drag, velocity: Widen<V>) => {
+  const letGo = (ended: Drag, velocity: Widen<V>, up = false) => {
     if (drag !== ended) return;
     drag = undefined;
+    const claim = claims.get(ended.id);
+    if (claim?.target.deref() === target) {
+      if (up) claim.ended = true;
+      else claims.delete(ended.id);
+    }
     if (ended.captured) release(ended.id);
-    // A write to a subject the motion let go of would make its state again.
-    if (motion.read(subject) === undefined) return;
-    if (opts.home !== undefined) motion.to?.(subject, opts.home);
-    motion.push(subject, velocity);
+    if (opts.home !== undefined) write('to', opts.home);
+    write('push', velocity);
   };
   const rest = () => {
     if (drag !== undefined) letGo(drag, zero);
@@ -193,8 +206,13 @@ export function fling<I, O, V extends Value>(
       const aim = from + ((p[k] as number) - (current.p0[k] as number)) * scale;
       const lo = least(current.edges, k);
       const hi = greatest(current.edges, k);
-      if (current.far[k] === 1 && from > hi && aim > hi) return Math.min(from, aim);
-      if (current.far[k] === -1 && from < lo && aim < lo) return Math.max(from, aim);
+      const far = current.far[k];
+      if ((far === 1 && from > hi && aim > hi) || (far === -1 && from < lo && aim < lo)) {
+        if (far * (aim - from) >= 0) return from;
+        current.from[k] = aim;
+        current.p0[k] = p[k] as number;
+        return aim;
+      }
       current.far[k] = 0;
       return aim < lo ? lo - resist(lo - aim, give) : aim > hi ? hi + resist(aim - hi, give) : aim;
     });
@@ -222,16 +240,26 @@ export function fling<I, O, V extends Value>(
       grip(current, k);
     }
   };
-  /** Makes the press a drag and captures its pointer, unless a nested fling's drag has it. */
-  const start = (e: PointerLike, current: Drag) => {
-    // An element taken off the page mid-drag loses its capture without hearing so.
-    for (const [id, captor] of captors)
-      if (captor.hasPointerCapture?.(id) !== true) captors.delete(id);
-    if (captors.has(e.pointerId) && captors.get(e.pointerId) !== target) {
-      rest();
-      return;
+  /** Lets only the first nested press to slip own the contact, through its release. */
+  const claim = (current: Drag) => {
+    for (const [id, record] of claims) {
+      const owner = record.target.deref();
+      if (
+        owner === undefined ||
+        (record.ended ? id !== current.id : owner.hasPointerCapture?.(id) === false)
+      )
+        claims.delete(id);
     }
+    if (claims.has(current.id)) {
+      rest();
+      return false;
+    }
+    claims.set(current.id, { target: new WeakRef(target), ended: false });
     current.started = true;
+    return true;
+  };
+  const start = (e: PointerLike, current: Drag) => {
+    if (!claim(current)) return;
     if (target.setPointerCapture === undefined) return;
     try {
       target.setPointerCapture(e.pointerId);
@@ -240,7 +268,6 @@ export function fling<I, O, V extends Value>(
         return;
       }
       current.captured = true;
-      captors.set(e.pointerId, target);
     } catch (error) {
       letGo(current, zero);
       throw error;
@@ -250,19 +277,25 @@ export function fling<I, O, V extends Value>(
   const slipped = (e: PointerLike, current: Drag): boolean =>
     Math.hypot(...at(e).map((x, k) => x - (current.pressed[k] as number))) >= SLOP;
   const down = (e: PointerLike) => {
-    if (e.button !== undefined && e.button !== 0) return;
+    if (disposed || (e.button !== undefined && e.button !== 0)) return;
     if (drag !== undefined) {
       // A nested target may have lost pending capture before the browser could report it. Without
       // capture, a release can land elsewhere: the same pointer pressing again tells of one, and so
-      // does a new primary pointer, which only goes down once earlier contacts have lifted.
+      // does a new primary contact of the same type. Stand-ins may omit the type.
+      const sameType =
+        drag.pointerType === undefined ||
+        e.pointerType === undefined ||
+        drag.pointerType === e.pointerType;
       if (
         drag.captured
           ? target.hasPointerCapture?.(drag.id) !== false
-          : e.pointerId !== drag.id && e.isPrimary !== true
+          : e.pointerId !== drag.id && !(sameType && e.isPrimary === true)
       )
         return;
       rest();
+      if (disposed || drag !== undefined) return;
     }
+    claims.delete(e.pointerId);
     const now = motion.read(subject);
     if (now === undefined) return;
     const here = flat(now.value);
@@ -274,6 +307,7 @@ export function fling<I, O, V extends Value>(
     const p0 = at(e);
     const current: Drag = {
       id: e.pointerId,
+      pointerType: e.pointerType,
       from: [...here],
       far: here.map(() => 0),
       caught: here.map((x, k) => reachable(edges, k, x) !== x),
@@ -292,7 +326,7 @@ export function fling<I, O, V extends Value>(
     // Set before the calls below, so a teardown one of them sets off finds a drag to end.
     drag = current;
     try {
-      motion.push(subject, zero);
+      write('push', zero);
       hold(here, current);
     } catch (error) {
       letGo(current, zero);
@@ -319,11 +353,27 @@ export function fling<I, O, V extends Value>(
       current.pointed = p;
     }
   };
+  const up = (e: PointerLike) => {
+    if (e.pointerId !== drag?.id) return;
+    const current = drag;
+    let velocity = zero;
+    // The pointer is up, so there is nothing left to capture.
+    if (!current.started && slipped(e, current) && !claim(current)) return;
+    try {
+      // An unchanged pointer adds no sample, preserving the stillness measured by `stop`.
+      follow(e, current);
+      velocity = value(path.velocity(e.timeStamp));
+    } finally {
+      letGo(current, velocity, true);
+    }
+  };
+  const buttonReleased = (e: PointerLike) => e.buttons !== undefined && (e.buttons & 1) === 0;
   const move = (e: PointerLike) => {
     const current = drag;
     if (current === undefined || e.pointerId !== current.id) return;
-    if (!current.captured && e.buttons === 0) {
-      rest();
+    if (buttonReleased(e)) {
+      if (e.button === 0) up(e);
+      else rest();
       return;
     }
     if (!current.started && slipped(e, current)) start(e, current);
@@ -333,23 +383,9 @@ export function fling<I, O, V extends Value>(
   const leave = (e: PointerLike) => {
     const current = drag;
     if (current === undefined || e.pointerId !== current.id || current.started) return;
-    if (e.buttons === 0) rest();
+    if (buttonReleased(e)) rest();
     else start(e, current);
     if (drag === current) follow(e, current);
-  };
-  const up = (e: PointerLike) => {
-    if (e.pointerId !== drag?.id) return;
-    const current = drag;
-    let velocity = zero;
-    // The pointer is up, so there is nothing left to capture.
-    if (slipped(e, current)) current.started = true;
-    try {
-      // An unchanged pointer adds no sample, preserving the stillness measured by `stop`.
-      follow(e, current);
-      velocity = value(path.velocity(e.timeStamp));
-    } finally {
-      letGo(current, velocity);
-    }
   };
   const cancel = (e: PointerLike) => {
     if (e.pointerId === drag?.id) rest();
@@ -370,6 +406,7 @@ export function fling<I, O, V extends Value>(
   ];
   for (const [type, fn] of on) target.addEventListener(type, fn);
   return () => {
+    disposed = true;
     for (const [type, fn] of on) target.removeEventListener(type, fn);
     rest();
   };
@@ -384,6 +421,7 @@ const same = (a: Edges, b: Edges): boolean =>
 
 interface Drag {
   id: number;
+  pointerType: string | undefined;
   /** Whether the press has become a drag, which moves the subject. */
   started: boolean;
   captured: boolean;

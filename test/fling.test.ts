@@ -889,3 +889,136 @@ it('starts a drag of a pointer whose captor was taken off the page mid-drag', ()
   fire('pointermove', 30, 10);
   expect(motion.value).toBe(10);
 });
+
+it.each([true, false])(
+  'keeps the first nested drag through release with capture support %s',
+  (capture) => {
+    const child = stage();
+    const parent = stage();
+    if (!capture) delete child.target.setPointerCapture;
+    const inner = stub<number>(0).motion;
+    const outer = stub<number>(0).motion;
+    fling(child.target, inner, page, { axis: 'x' });
+    fling(parent.target, outer, page);
+    child.fire('pointerdown', 0, 0);
+    parent.fire('pointerdown', 0, 0);
+    child.fire('pointermove', 10, 1, 12);
+    parent.fire('pointermove', 10, 1, 12);
+    child.fire('pointerup', 20, 6, 18);
+    parent.fire('pointerup', 20, 6, 18);
+    expect(inner.value).toBe(18);
+    expect(outer.value).toBe(0);
+    parent.fire('pointerdown', 30, 0);
+    parent.fire('pointermove', 40, 10);
+    expect(outer.value).toBe(10);
+    parent.fire('pointerup', 50, 10);
+  },
+);
+
+it('lets the first nested press to slip on release own the drag', () => {
+  const child = stage();
+  const parent = stage();
+  const inner = stub<number>(0).motion;
+  const outer = stub<number>(0).motion;
+  fling(child.target, inner, page);
+  fling(parent.target, outer, page);
+  for (const target of [child, parent]) target.fire('pointerdown', 0, 0);
+  for (const target of [child, parent]) target.fire('pointerup', 10, 10);
+  expect(inner.value).toBe(10);
+  expect(outer.value).toBe(0);
+});
+
+it.each([
+  [120, 1, 0, -20, -10, -5, -12, 108],
+  [-20, -1, 0, -20, -10, -5, -12, -8],
+])(
+  'holds a caught subject at %s when the pointer reverses',
+  (from, scale, lo, inward, first, reverse, back, final) => {
+    const { motion } = stub<number>(from, [lo, 100]);
+    const { target, fire } = stage();
+    fling(target, motion, page, { give: 0, scale });
+    fire('pointerdown', 0, inward);
+    fire('pointermove', 10, inward + first);
+    expect(motion.value).toBe(from + first * scale);
+    fire('pointermove', 20, inward + reverse);
+    expect(motion.value).toBe(from + first * scale);
+    fire('pointermove', 30, inward + back);
+    expect(motion.value).toBe(final);
+    fire('pointerup', 30, inward + back);
+  },
+);
+
+it('holds only the caught axis on reversal after an edge moves', () => {
+  const { motion } = stub<number[]>([1060, 100]);
+  let upper = 1000;
+  motion.bounds = () => [
+    [0, 0],
+    [upper, 1000],
+  ];
+  const { target, fire } = stage();
+  fling(target, motion, page, { axis: 'xy' });
+  fire('pointerdown', 0, 0, 0);
+  fire('pointermove', 10, 10, -20);
+  expect(motion.value).toEqual([1040, 110]);
+  upper = 1010;
+  fire('pointermove', 20, 10, -20);
+  fire('pointermove', 30, 20, -10);
+  expect(motion.value).toEqual([1040, 120]);
+  fire('pointerup', 30, 20, -10);
+});
+
+it('keeps a pending mouse press when a primary touch lands', () => {
+  const { motion } = stub<number>(0);
+  const { target, fire } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 1, { isPrimary: true, pointerType: 'mouse' });
+  fire('pointerdown', 10, 40, 0, 2, { isPrimary: true, pointerType: 'touch' });
+  fire('pointermove', 20, 60, 0, 2);
+  expect(motion.value).toBe(0);
+  fire('pointermove', 30, 10);
+  expect(motion.value).toBe(10);
+  fire('pointerup', 40, 10);
+});
+
+it('ends a missed release on hover after capture was lost while detached', () => {
+  const { motion, pushed } = stub<number>(0);
+  const { target, fire } = stage();
+  let attached = true;
+  target.hasPointerCapture = () => attached;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, 10, 0, 1, { buttons: 1 });
+  attached = false;
+  fire('pointermove', 20, 30, 0, 1, { buttons: 0, button: -1 });
+  expect(motion.value).toBe(10);
+  expect(pushed).toEqual([0, 0]);
+});
+
+it('flings once when the primary button is released before the secondary button', () => {
+  const { motion, pushed } = stub<number>(0);
+  const { target, fire } = stage();
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 1, { buttons: 1 });
+  fire('pointermove', 10, 10, 0, 1, { buttons: 1 });
+  fire('pointermove', 20, 20, 0, 1, { buttons: 3, button: 2 });
+  fire('pointermove', 30, 30, 0, 1, { buttons: 2, button: 0 });
+  fire('pointermove', 40, 40, 0, 1, { buttons: 2, button: -1 });
+  fire('pointerup', 50, 50, 0, 1, { buttons: 0, button: 2 });
+  expect(motion.value).toBe(30);
+  expect(pushed).toEqual([0, 1000]);
+});
+
+it.each([true, false])('keeps a nested drag on moves with capture support %s', (capture) => {
+  const child = stage();
+  const parent = stage();
+  if (!capture) delete child.target.setPointerCapture;
+  const inner = stub<number>(0).motion;
+  const outer = stub<number>(0).motion;
+  fling(child.target, inner, page);
+  fling(parent.target, outer, page);
+  for (const s of [child, parent]) s.fire('pointerdown', 0, 0);
+  for (const s of [child, parent]) s.fire('pointermove', 10, 10);
+  expect(inner.value).toBe(10);
+  expect(outer.value).toBe(0);
+  for (const s of [child, parent]) s.fire('pointerup', 20, 15);
+});

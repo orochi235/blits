@@ -6,6 +6,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.
+
+- A fling torn down while recovering a missed release no longer starts a new press.
+
+- A primary touch no longer takes over a pending mouse fling, and other pointer types likewise wait for the current press.
+
+- A fling caught beyond an edge holds its latest inward position on reversal, including after a bounds change.
+
+- A fling leaves a subject forgotten when a wake listener drops it during a press or release.
+
+- Nested flings keep the first drag through release even without browser pointer capture, and detached targets can be collected.
+
 - `book` skips the hits that a cue's `seek`, or its owner's, puts behind the voice. One cued ahead was booked before the voice started,
   and one starting at once got them all late together. A voice whose start has gone by still takes what it missed late.
 
