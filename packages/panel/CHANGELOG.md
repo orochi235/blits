@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep one-component custom channels on the same plot when older engines omit pull shapes.
+
 - Use engine-placed plan marks and keep canceled cues visible beside paged-out announcements. Older engines without the marks query show no plan marks.
 
 - Fit the outline within the bounds of thin subjects.

@@ -23,7 +23,7 @@ export const sampleOf = (
     probe === undefined
       ? frame.pulled
       : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
-  const pull = pulledPose(e, pulls, subject, frame.now);
+  const pull = pulledPose(e, pulls, subject, frame.now, probe?.pose);
   const pulled = pull?.fields;
   const probeTime = probe?.sampled ?? frame.now;
   const at = pull?.at ?? probeTime;

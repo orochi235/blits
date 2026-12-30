@@ -93,12 +93,33 @@ export function readPose(
 const isNumbers = (v: unknown): v is ArrayLike<number> =>
   Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView));
 
+/** Channel shapes are fixed for a watched kit, including on engines that omit pull shapes. */
+const shapes = new WeakMap<Watched, Map<string, boolean>>();
+
+function arrayOf(e: Watched, name: string, subject: unknown, probe: unknown): boolean {
+  let byName = shapes.get(e);
+  const known = byName?.get(name);
+  if (known !== undefined) return known;
+  let value = (probe as Record<string, unknown> | undefined)?.[name];
+  if (value === undefined) {
+    try {
+      value = (e.read(subject) as Record<string, unknown> | undefined)?.[name];
+    } catch {}
+  }
+  if (value === undefined) return e.kinds[e.channels.indexOf(name)]?.startsWith('vec(') === true;
+  byName ??= new Map();
+  byName.set(name, isNumbers(value));
+  shapes.set(e, byName);
+  return isNumbers(value);
+}
+
 /** The latest host read of each column for this subject, without assuming buffers are full. */
 export function pulledPose(
-  entry: Pick<Watched, 'channels' | 'kinds'>,
+  entry: Watched,
   pulls: readonly Pulled<unknown>[],
   subject: unknown,
   frameTime: number,
+  probe?: unknown,
 ): { fields: Record<string, unknown>; at: number } | undefined {
   let fields: Record<string, unknown> | undefined;
   let at = frameTime;
@@ -117,10 +138,7 @@ export function pulledPose(
         at = time;
       }
       const start = index * width;
-      // A copy of blits that does not say leaves only the kind to go by, which is a label.
-      const array =
-        width > 1 ||
-        (arrays?.[name] ?? entry.kinds[entry.channels.indexOf(name)]?.startsWith('vec(') === true);
+      const array = width > 1 || (arrays?.[name] ?? arrayOf(entry, name, subject, probe));
       const row = column.subarray(start, start + width);
       fields[name] = row.every(Number.isNaN) ? undefined : array ? row : row[0];
     }
