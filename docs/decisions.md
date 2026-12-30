@@ -328,6 +328,8 @@ runs at the precision of its runtime.
   D50). Node's small Buffers share one pool, so comparing the whole buffer blamed a patch for a scratch Buffer of its
   own. Bytes no view covers are the subject's only where it holds the buffer itself. The cost is that a write past a
   view through `view.buffer` goes unseen.
+- **Patch mutation checks track record key order** (scour `core.deep` D60). Equality across independent
+  states compares record keys by name. Use a Map or array when ordering is part of the value.
 - **To `checkPatch`, a shared buffer is its memory, not its wrapper** (2026-12-28, the scour ruling, `core.deep` D47). Two
   `structuredClone`s of one `SharedArrayBuffer` are two objects on the same bytes, so a clone that gives each its own memory
   splits what the state shares. The checker finds them by writing a byte, so only a state with two or more is probed.
@@ -861,8 +863,6 @@ runs at the precision of its runtime.
   every system shares, and its normal matrix on the system, so a nested emission corrupts the rest of the outer one even with the
   start values handled. A write from an `at` callback runs before the birth and is still taken on another driver.
 
-Mutation checks compare a record with its snapshot in own-key order. Equality across independent states still compares record keys by name. Use Maps or arrays when that order is part of the state.
-
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders
@@ -883,7 +883,8 @@ Mutation checks compare a record with its snapshot in own-key order. Equality ac
 
 - **A replacing color channel takes four numbers and refuses any other length** (2026-12-28, the scour ruling, `core.color.color`
   D32). A folded ink pose or stack kept whole off lanes was cut to four numbers on them. Lanes hold a fixed width, so refusing is
-  the one answer both paths can give, and `ink(last())` gave it already.
+  the one answer both paths can give, and `ink(last())` gave it already. Direct merges also check
+  the width of the incoming value. The public value type remains `number[]`.
 - **A motion contributes no color while its coverage is not above 0** (2026-12-28, the scour ruling, `core.color.color` D31, D34),
   as every color channel's `lerp` gives between keys. `cover` in `coverage.ts` decides it for the general path, the lanes, a
   read ahead or back, and the GPU, where a sample becomes a contribution. The motion keeps the signed state, which `read`, a
