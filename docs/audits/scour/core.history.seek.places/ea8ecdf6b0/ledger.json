@@ -2,6 +2,7 @@
  "area": "core.history.seek.places",
  "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
  "files": [
+  "src/engine/history/seek/entry.ts",
   "src/engine/history/seek/places.ts"
  ],
  "occasions": [
@@ -38,6 +39,54 @@
    "costUsd": 0.31248560000000003,
    "minutes": 2.179483333333333,
    "at": "2026-12-29T02:54:52.757Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4186647,
+   "minutes": 3.48385,
+   "at": "2026-12-29T17:35:14.626Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4645934,
+   "minutes": 3.5230166666666665,
+   "at": "2026-12-29T17:38:54.752Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6212732000000001,
+   "minutes": 4.74975,
+   "at": "2026-12-29T17:44:01.100Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3969603,
+   "minutes": 2.8056,
+   "at": "2026-12-29T17:47:08.636Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
   }
@@ -1045,6 +1094,167 @@
      3
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Pruning paused placements ignores the frame a numeric seek can still land on",
+   "where": "src/engine/history/seek/places.ts:146 (firstInReach)",
+   "severity": "medium",
+   "scenario": "With a 25 ms tape, plot A, sync at 0 and 440, then reach 475 and pause. In subsequent frames at 475, drop A and place B. Keep syncing while paused until the early frames at 475 expire. History retains 440 as the anchor for numeric seeks between the cutoff at 450 and the pause at 475. Pruning starts after 440 anyway, so a seek to 460 can neither restore A nor remove B.",
+   "size": "function",
+   "cause": "time cutoff excludes the retained anchor frame",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A failed forward seek can permanently discard a subject from the frame it restores",
+   "where": "src/engine/history/seek/places.ts:483 (prune)",
+   "severity": "medium",
+   "scenario": "With a long taped history, plot A, record a drop of A at 10 and a place of B at 100, and play to 120. Seek back to 0, shorten history to 50 ms, and seek forward to 120 with a reduce callback that throws on the final move after the placement has replayed. The replayed place prunes the drop of A at 10 using the tentative cutoff of 50 and frees A's index. The failed seek restores the clock and tape to 0, but Places.back has no parked drop left to undo, so A stays missing from the restored frame.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "irreversible placement pruning during tentative replay",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A watched seek can mistake a replacement for the paged frame it pinned",
+   "where": "src/engine/history/seek/entry.ts:99 (pin)",
+   "severity": "medium",
+   "scenario": "Prepare a store page containing a numbered frame at time T that is absent from memory and an earlier frame. Seek to the paged frame while a pending watcher first seeks to the earlier frame, cutting the target, then advances to T and creates a new paused run there. If the run reuses the target's frame number and has another frame at T after it, the outer seek goes to the replacement frame because its number and time match. It should fall back to a numeric seek to T, which uses the last frame at T.",
+   "size": "function",
+   "cause": "paged frame identity reduced to number and time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/history/seek/entry.ts",
+    "src/engine/history/unpage.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A replacement plot frees an unused index that is still reserved for a rewound tape branch",
+   "where": "src/engine/history/seek/places.ts:233 (Places.set)",
+   "severity": "medium",
+   "scenario": "On a taped mix with an empty plot, place `a` at index 0 in a later frame and seek back before that placement. Replace the plot with another empty list backed by an array with spare room, then place `b` on a new branch. The plot never claimed index 0, but clearing all reservations lets `b` take it. Seek back again and switch to the original branch. The rewound `b` now reserves 0, so `a`'s original placement has to replay at another index. An undone placement remains replayable across a replacement plot, and an index the new plot leaves vacant should stay reserved while its branch can replay it.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "design",
+   "cause": "replacement clears all rewound reservations",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Seeking to a mix drop keeps sibling placement changes that came after it",
+   "where": "src/engine/history/seek/places.ts:525 (back)",
+   "severity": "medium",
+   "scenario": "On a taped transport with two mixes, sync, drop the first mix from the transport, then place a subject on the second mix in that same frame and put it inside an around weight’s ball. Sync again and seek to the drop frame by number. The transport restores the first mix and rewinds the tape to before its drop, but the second mix still returns the later placement and its around weight because Places.back keeps the entire frame. The placement should take effect when its call is played again.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "placement rewind uses frame number alone",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Seeking to the current frame erases the remaining pause from a replayed rebase",
+   "where": "src/engine/history/seek/entry.ts:132 (seekUntold)",
+   "severity": "medium",
+   "scenario": "Follow the grouped-rebase case in test/engine/history/tape/onseek.test.ts: sync at 100, call rebase inside Mix.call, sync at 200 and 250, seek to 0, and sync 150 host ms into replay. The mix is paused at 100 with 50 host ms still to spend. Seek to the current numbered frame. The seek stays on that frame, but clears the remaining gap, so the transport's time and crossing queries cease to include the remaining pause. That frame should keep the recorded pause.",
+   "size": "line",
+   "cause": "clears replay gap even when no frame changes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A deferred numbered seek loses the paused frame it pinned when that frame pages out before the seek runs",
+   "where": "src/engine/history/seek/entry.ts:106 (pin)",
+   "severity": "low",
+   "scenario": "With a history store, record two frames at the same paused mix time, with a placement change in the second. Queue a seek to the first frame while a debugger holds the transport and that frame is resident. Step the hold far enough forward that both frames page out, prepare the first frame by number, and release the hold. The requested frame is available again through the prepared page. The resident object check nevertheless fails, so the queued seek becomes a time seek and lands on the second frame, restoring the placement change that the numbered seek should have excluded.",
+   "size": "function",
+   "cause": "treating loss of a resident frame object as loss of the frame",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1229,14 +1439,35 @@
   "lines": 742,
   "kept": 0.884
  },
- "reviewAt": "d938fd69aabf3d70a7ce64510e60356f725253e4",
+ "reviewAt": "d1b02e74ad3432cc54daa7a59604138e35adc2b0",
  "drifts": [
   {
    "after": 0,
    "from": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
    "to": "d938fd69aabf3d70a7ce64510e60356f725253e4",
    "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "99c45c9ae9902b9947ddc07a3db2fe6c695cb9bd",
+   "to": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+   "kept": 1
+  },
+  {
+   "after": 7,
+   "from": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+   "to": "d1b02e74ad3432cc54daa7a59604138e35adc2b0",
+   "kept": 1
   }
  ],
- "lines": 674
+ "lines": 674,
+ "fixMoves": [
+  {
+   "run": 854,
+   "after": 3,
+   "from": "d938fd69aabf3d70a7ce64510e60356f725253e4",
+   "to": "99c45c9ae9902b9947ddc07a3db2fe6c695cb9bd",
+   "changed": true
+  }
+ ]
 }

@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { GONE, Keys } from '../../../src/engine/history/paging.js';
+import { pin } from '../../../src/engine/history/seek/entry.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Paged } from '../../../src/types.js';
@@ -23,7 +24,7 @@ it('prepares paged frames even when their paused time is still in memory', async
   m.sync(220);
 
   expect([...store.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
-  await m.prepare(100);
+  await m.prepare({ frame });
   expect(m.project({ frame }).timestamp).toBe(100);
   m.seek({ frame });
   expect(m.now).toBe(100);
@@ -85,11 +86,13 @@ it('prepares frames paged after the store took its asynchronous snapshot', async
     },
   };
   const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
-  for (const t of [0, 100, 200]) m.sync(t);
+  m.sync(0);
+  const older = m.seq;
+  for (const t of [100, 200]) m.sync(t);
   const frame = m.seq;
   m.sync(300);
   await expect(m.prepare(Number.NaN)).rejects.toThrow(RangeError);
-  const pending = m.prepare(100);
+  const pending = m.prepare({ frame: older });
   await Promise.resolve();
   m.sync(500);
   expect(snapshot.some((p) => p.stream === 'frame' && p.seq === frame)).toBe(false);
@@ -142,7 +145,7 @@ it('projects the early control value when early and late weights share a paged f
   expect([...store.held.values()].some((p) => p.stream === 'controls' && p.seq === frame)).toBe(
     true,
   );
-  await m.prepare(16);
+  await m.prepare({ frame });
   expect(m.project({ frame }).probe('a').x).toBe(early);
 });
 
@@ -309,7 +312,28 @@ it('asks a bounded store for the snapshot before a numbered paused frame', async
     { mix: '', stream: 'snap', voice: 1, subject: 'a', seq: frame - 1, at: 90, data: 1 },
     { mix: '', stream: 'snap', voice: 1, subject: 'a', seq: frame + 1, at: 100, data: 2 },
   ]);
+  await m.prepare(100);
+  expect(() => m.project({ frame })).toThrow(/prepare/);
+  expect(() => m.seek({ frame })).toThrow(/prepare/);
   await m.prepare({ frame });
   const archived = transport.pager?.loaded?.records;
   expect(archived?.filter((r) => r.stream === 'snap').map((r) => r.data)).toEqual([1, 2]);
+});
+
+it('keeps the number of a queued seek when its paused frame pages out', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(110);
+  const frame = m.seq;
+  m.sync(120);
+  const landing = pin((m as Mixer<string, { x: number }>).transport, { frame });
+  m.rate = 1;
+  m.sync(220);
+  m.sync(320);
+  expect([...store.held.values()].some((r) => r.stream === 'frame' && r.seq === frame)).toBe(true);
+  await m.prepare({ frame });
+  expect(landing()).toEqual({ frame });
 });

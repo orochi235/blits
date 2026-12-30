@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
+import { ArchivePoses } from '../../../../src/engine/history/pose-archive.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
@@ -250,6 +251,62 @@ describe('project back', () => {
     const frame = m.seq;
     m.sync(20);
     expect(m.project({ frame }).probe(subject).callback).toBe(callback);
+  });
+
+  it.each([false, true])(
+    'keeps referenced pose values through paging (class %s)',
+    async (instance) => {
+      class Value {
+        read() {
+          return 'recorded';
+        }
+      }
+      type Pose = { value?: Value | (() => string); count: number };
+      const value = instance ? new Value() : () => 'recorded';
+      const K = kit<Pose>({ value: last(), count: sum() });
+      const store = memoryStore();
+      const m = mix<string, Pose>(K, { history: { ms: 30, every: 0, tape, store } });
+      const owner = {};
+      m.sync(0);
+      m.cue({
+        patch: patch<string, Pose>(
+          1000,
+          (_p, _s, settings) => ({
+            count: ++settings.keep(owner, () => ({ reads: 0 })).reads,
+            value,
+          }),
+          { writes: ['count', 'value'] },
+        ),
+      });
+      m.sync(20);
+      const frame = m.seq;
+      const live = m.probe('a');
+      m.sync(25);
+      m.drop('a');
+      m.sync(100);
+      await m.prepare({ frame });
+      const restored = m.project({ frame }).probe('a');
+      expect(restored.value).toBe(value);
+      expect(restored.count).toBe(live.count);
+    },
+  );
+
+  it('releases pose references when their row is replaced or cut', () => {
+    const poses = new ArchivePoses();
+    const old = () => 'old';
+    const next = () => 'new';
+    const record = { mix: '', stream: 'snap' as const, voice: 1, subject: 'a', at: 10, seq: 2 };
+    const first = poses.pack({ sample: { value: old } });
+    poses.paged({ ...record, data: { pose: first } });
+    expect(poses.unpack(first).sample?.value).toBe(old);
+
+    const second = poses.pack({ base: { value: next, count: 3 } });
+    poses.paged({ ...record, data: { pose: second } });
+    expect(poses.unpack(first).sample).toBeUndefined();
+    expect(poses.unpack(second).base?.value).toBe(next);
+
+    poses.cut(1);
+    expect(poses.unpack(second).base).toEqual({ count: 3 });
   });
 
   it('needs history for a voice that keeps state, and only reaches as far back as it keeps', () => {

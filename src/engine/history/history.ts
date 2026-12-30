@@ -661,7 +661,7 @@ function pageSnaps<I, O>(
     mix.keys?.key(subject),
     snaps.slice(start, end),
     (e) => {
-      const p = packHeld(voice, e.held, true);
+      const p = packHeld(voice, e.held, true, mix.transport.pager?.poses);
       const to = snaps[snaps.indexOf(e) + 1]?.seq ?? Number.POSITIVE_INFINITY;
       const batches = packBatchesAfter(mix, held, e.held, e.seq, to);
       if (batches !== undefined) p.batches = batches;

@@ -193,7 +193,7 @@ const builtIns = new WeakMap<object, boolean>();
  * Whether `v` is an instance of a class the runtime defines, which `structuredClone` copies as one
  * or refuses. One of a class or subclass written in JavaScript comes back without its class. Told by the prototype alone, so no getter of `v` runs.
  */
-function builtIn(v: object): boolean {
+export function builtIn(v: object): boolean {
   const proto = Object.getPrototypeOf(v) as object | null;
   if (proto === null) return true;
   let known = builtIns.get(proto);

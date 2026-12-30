@@ -17,6 +17,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A fling leaves a subject forgotten when a wake listener drops it during a press or release.
 
 - Nested flings keep the first drag through release even without browser pointer capture, and detached targets can be collected.
+- Archived pose snapshots preserve callable and class-instance channel values during the same transport session.
+
+- A failed forward seek restores the placements and positions it tentatively dropped or reused.
+
+- Paused placement and leaving history still serves time seeks that land on the frame just before the retention boundary.
+
+- Repacking nested keeps after an owner is collected preserves the next owner’s saved value.
+
+- Restoring a batch of departed subjects checks for duplicate leavings without scanning the batch for each row.
+
+- Paused history lets go of unprobed subject fades once no retained frame can restore them.
+
+- A queued numbered seek keeps its frame when a store pages it out and it is prepared before the seek runs.
+
+- A replacement plot preserves a replayable placement’s reserved index beyond the new list.
+
+- A voice released from history during a pause no longer stays alive in the leaving monitor.
+
+- A new next-mark cue on a gridded mix can still find its beat after a history store archives it.
+
+- An archive callback can read resident history. A nested read that needs the archive throws and leaves the preparation available.
+
+- History stores own a copy of shared-memory values when packing and restoring records.
+
+- Seeking to the current frame preserves the remaining pause of a replayed rebase.
+
+- Numbered reads past memory require a numbered preparation so paused frames restore the right checkpoint.
 
 - `book` skips the hits that a cue's `seek`, or its owner's, puts behind the voice. One cued ahead was booked before the voice started,
   and one starting at once got them all late together. A voice whose start has gone by still takes what it missed late.

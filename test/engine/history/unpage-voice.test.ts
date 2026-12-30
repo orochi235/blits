@@ -2,11 +2,13 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { rebuildMark } from '../../../src/engine/fold/step-sends.js';
+import { hasLeavings } from '../../../src/engine/history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { lifeData } from '../../../src/engine/history/paging.js';
 import type { LivesLog } from '../../../src/engine/history/sent-pages.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { releaseGone } from '../../../src/engine/voice/gone/release.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
 
@@ -296,25 +298,72 @@ it('pages the sends of a pause’s earlier frames before memory lets go of them'
   for (const [seq, n] of counts) expect([seq, last.get(seq)]).toEqual([seq, n]);
 });
 
-it('packs each state apart when a patch’s pack hands back one object it reuses', () => {
+it.each([false, true])('packs each state apart from reused output (shared %s)', (shared) => {
   const store = memoryStore();
-  const scratch = { n: 0 };
+  const scratch = shared ? new Int32Array(new SharedArrayBuffer(4)) : { n: 0 };
   const m = mix<string, { x: number }>(K, {
     history: { ms: 30, every: 0, tape, store },
     stepMs: 10,
   }) as Mixer<string, { x: number }>;
   m.sync(0);
-  m.cue({ patch: sender((state) => Object.assign(scratch, state)) });
+  m.cue({
+    patch: sender((state) => {
+      if (scratch instanceof Int32Array) {
+        scratch[0] = state.n;
+        return scratch;
+      }
+      return Object.assign(scratch, state);
+    }),
+  });
   m.sync(50);
   expect([m.probe('a').x, m.probe('b').x]).toEqual([5, 10]);
   m.drop('a');
   m.drop('b');
   m.sync(150);
   const left = [...store.held.values()].filter((r) => r.stream === 'left');
-  expect(left.map((r) => [r.subject, (lifeData(r).data as [PackedRecord])[0].state])).toEqual([
-    ['a', { n: 5 }],
-    ['b', { n: 10 }],
+  expect(
+    left.map((r) => {
+      const { state } = (lifeData(r).data as [PackedRecord])[0];
+      return [r.subject, state instanceof Int32Array ? state[0] : (state as { n: number }).n];
+    }),
+  ).toEqual([
+    ['a', 5],
+    ['b', 10],
   ]);
+});
+
+it('restores a fresh copy of shared archive bytes on every unpack', () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, Int32Array>(
+      1000,
+      (_phase, _subject, st) => ({
+        x: st.state[0] ?? 0,
+      }),
+      {
+        writes: ['x'],
+        state: () => new Int32Array(new SharedArrayBuffer(4)).fill(5),
+        pack: (state) => state,
+        unpack: (state) => state as Int32Array,
+      },
+    ),
+  });
+  m.sync(20);
+  expect(m.probe('a').x).toBe(5);
+  m.drop('a');
+  m.sync(100);
+  const voice = m.cued[0];
+  const row = [...store.held.values()].find((entry) => entry.stream === 'left');
+  if (voice === undefined || row === undefined) throw new Error('missing archived record');
+  const [archived] = lifeData(row).data as [PackedRecord];
+  const live = unpackHeld(voice, archived).state as Int32Array;
+  live[0] = 9;
+  const again = unpackHeld(voice, archived).state as Int32Array;
+  expect(again[0]).toBe(5);
 });
 
 it('keeps a bound owner’s value when a partly restored record pages again', () => {
@@ -359,6 +408,34 @@ it('keeps a bound owner’s value when a partly restored record pages again', ()
   expect(sample('ba')).toBe(123);
   expect(again.unkept).toBeUndefined();
   expect(again.kept?.get(inner)).toEqual({ n: 3 });
+});
+
+it('recounts nested keep spans when an archived owner is gone', () => {
+  const [outer, inner, sibling] = [{}, {}, {}];
+  const m = mix<string, { x: number }>(K) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }>(
+      100,
+      (_phase, _subject, st) => {
+        const a = st.keep(outer, () => 2 + st.keep(inner, () => 3));
+        return { x: a + st.keep(sibling, () => 7) };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe('row').x).toBe(12);
+  const voice = m.cued[0];
+  const held = voice?.subjects.get('row');
+  if (voice === undefined || held === undefined) throw new Error('missing record');
+  const archived = packHeld(voice, held);
+  const ids = archived.keepIds;
+  if (ids === undefined) throw new Error('missing keep owners');
+  // A missing ID is exactly what the original patch sees once this weak owner is collected.
+  ids[1] = -1;
+  const repacked = packHeld(voice, unpackHeld(voice, archived));
+  expect(repacked.kept).toEqual([5, 7]);
+  expect(repacked.keepSpans?.[0] ?? 0).toBe(0);
 });
 
 it('retries a whole voice’s page with the send counts of a life that paged before it', () => {
@@ -510,4 +587,104 @@ it('does not attach rows from an absent archived subject life to its next leavin
   expect(record).toBeDefined();
   expect(record?.inputs).toBeUndefined();
   expect(record && m.sends?.get(record)).toBeUndefined();
+});
+
+it('refuses a nested archive restore and keeps the preparation for retry', async () => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, every: 0, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  let nested = true;
+  let decoding = false;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { n: number }>(1000, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 1 }),
+      pack: (state) => state,
+      unpack: (state) => {
+        if (decoding) throw new Error('recursive unpack');
+        decoding = true;
+        try {
+          expect(m.project(m.now).timestamp).toBe(m.now);
+          if (nested) m.project(20);
+        } finally {
+          decoding = false;
+        }
+        return state as { n: number };
+      },
+    }),
+  });
+  m.sync(20);
+  m.probe('a');
+  m.drop('a');
+  m.sync(100);
+  await m.prepare(20);
+  const pager = m.transport.pager;
+  const loaded = pager?.loaded;
+  expect(loaded).not.toBeNull();
+  const frames = m.transport.frames.all().slice();
+  expect(() => m.project(20)).toThrow(/while it is being restored/);
+  expect(pager?.loaded).toBe(loaded);
+  expect(m.transport.frames.all()).toEqual(frames);
+  nested = false;
+  expect(m.project(20).timestamp).toBe(20);
+});
+
+it('takes a released voice out of the leaving monitor during a pause', () => {
+  const store = memoryStore();
+  const spec = () => ({
+    patch: sender(),
+    as: { kind: 'sender', data: null },
+  });
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape, store, revive: spec } });
+  m.sync(0);
+  m.sync(50);
+  m.rate = 0;
+  m.sync(52);
+  // Cued in the pause, so no frame from before it can still show the voice and keep it.
+  const h = m.cue(spec());
+  m.sync(54);
+  m.probe('a');
+  m.drop('a');
+  expect(hasLeavings(m)).toBe(true);
+  m.sync(60);
+  h.fade({ over: 0 });
+  for (let i = 7; i < 100; i++) m.sync(i * 10);
+  expect([...store.held.values()].some((r) => r.stream === 'voice')).toBe(true);
+  expect(hasLeavings(m)).toBe(false);
+});
+
+it('stops monitoring a voice as history lets go of it, its leavings unexpired', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.sync(10);
+  m.probe('a');
+  m.drop('a');
+  expect(hasLeavings(m)).toBe(true);
+  releaseGone(m, m.cued, [...m.cued]);
+  expect(hasLeavings(m)).toBe(false);
+});
+
+it.each([false, true])('expires unprobed fades during a pause (store %s)', (paged) => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 20, tape, ...(paged && { store: memoryStore() }) },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+  });
+  m.sync(10);
+  m.rate = 0;
+  for (let i = 2; i <= 100; i++) {
+    m.sync(i * 10);
+    const subject = String(i);
+    h.fade({ subject, over: 100 });
+    m.drop(subject);
+    if (i === 2) expect(m.cued[0]?.left?.all()).toHaveLength(1);
+  }
+  expect(m.cued[0]?.left?.all().length ?? 0).toBeLessThan(40);
 });

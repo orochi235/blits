@@ -782,6 +782,7 @@ describe.each([
     }
     if (paged) await m.prepare(0);
     const watched = paged ? inspectPage(m as never, 'a', 30)?.pose : m.project(30).probe('a');
+    if (paged) await m.prepare({ frame });
     const read = m.project({ frame });
     expect(watched).toEqual(read.probe('a'));
     return { read, after: m.project(40) };

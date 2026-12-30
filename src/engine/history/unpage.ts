@@ -25,8 +25,14 @@ export function restore(
   transport: Transport,
   loaded: Pick<NonNullable<Pager['loaded']>, 't' | 'records'>,
 ): void {
-  unpage(transport, clone(loaded.records));
   const pager = transport.pager as Pager;
+  checkRestoring(pager);
+  pager.restoring = true;
+  try {
+    unpage(transport, clone(loaded.records));
+  } finally {
+    pager.restoring = false;
+  }
   pager.loaded = null;
   // Each announcement has its own archive key, so a full preparation restores the whole gap.
   pager.markGaps.scored.clear();
@@ -86,11 +92,12 @@ function covering(
 ): NonNullable<Pager['loaded']> {
   const pager = transport.pager;
   if (pager === null) throw new Error(`blits: ${t} is older than this mix's history reaches`);
+  checkRestoring(pager);
   const loaded = pager.loaded;
   if (
     loaded === null ||
     loaded.t > t ||
-    (seq !== undefined && loaded.seq !== undefined && seq < loaded.seq)
+    (seq !== undefined && (loaded.seq === undefined || seq < loaded.seq))
   ) {
     const last = pager.last;
     throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t, seq);
@@ -144,9 +151,15 @@ export function seekableFrame(transport: Transport, seq: number): number {
   return at;
 }
 
+function checkRestoring(pager: Pager): void {
+  if (pager.restoring)
+    throw new Error('blits: history past memory cannot be read while it is being restored');
+}
+
 function preparedFrame(transport: Transport, seq: number): Paged | undefined {
   const pager = transport.pager;
   if (pager === null || seq > transport.seq) return undefined;
+  checkRestoring(pager);
   const paged = pager.loaded?.records.find(
     (r) => r.stream === 'frame' && r.mix === '' && r.seq === seq,
   );
@@ -184,6 +197,7 @@ export function cut(
 ): void {
   const pager = transport.pager;
   if (pager === null) return;
+  pager.poses.cut(seq);
   for (const [order, frame] of pager.withdrawn) if (frame > seq) pager.withdrawn.delete(order);
   const keepMark = (mark: { seq: number; order: number }) => {
     const kept = stays(mark);

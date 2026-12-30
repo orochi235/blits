@@ -41,7 +41,7 @@ describe('holding', () => {
     m.sync(1000);
     const h = entryOf(m).hold();
     expect(() => m.seek({ frame })).toThrow(/await prepare/);
-    await m.prepare(20);
+    await m.prepare({ frame });
     m.seek({ frame });
     h.free();
     expect(m.now).toBe(20);
@@ -281,12 +281,13 @@ it('keeps a numbered paged seek pinned after a held seek discards the frame', as
   const store = memoryStore();
   const m = mix<object, Pose>(K, { history: { ms: 100, tape, store } });
   m.sync(0);
+  const first = m.seq;
   m.sync(20);
   const frame = m.seq;
   m.sync(500);
   m.sync(1000);
   const hold = entryOf(m).hold();
-  await m.prepare(0);
+  await m.prepare({ frame: first });
   m.seek({ frame });
   hold.seek(0);
   hold.free();

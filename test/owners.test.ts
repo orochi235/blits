@@ -111,6 +111,7 @@ test('only the list of them builds a stint, so every clock a voice was given is 
 const kept: Record<string, string[]> = {
   'a count that only goes up': [
     'engine/history/pack.ts: scopeCount',
+    'engine/history/pose-archive.ts: scope',
     'engine/lanes/keys/fill.ts: marks',
     'engine/lanes/keys/keyrows.ts: eased',
     'engine/lanes/keys/keyrows.ts: timed',
