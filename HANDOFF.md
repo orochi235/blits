@@ -17,38 +17,24 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — the inputs under a weight wait on Mike to merge; hardening fails on `main`
+## 2026-12-30 — `weight-inputs` and `hardening-fixes` are in `main`; the hardening failures are next
 
 **Mike asked** (2026-12-28, about 23:15), of the 2026-12-28 section's list: "yes. work your way down that list". This is item 5, the filed
-to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`. Nothing here is merged or pushed; each needs its own go.
+to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`.
 
-**`weight-inputs`** (worktree `.worktrees/filed-todos`) is `apps.playground.blits.expr` D53, now merged with `main` as of `52b3c48a3`. Lint, types,
-bundles, and the suite with lanes on and off pass. Hardening fails the same 13 tests on it as on `main` at that commit. Speed:
-`bench/runs/2026-12-30-weight-inputs-ab.txt` on the branch. Calls made in that merge, the agent's:
+Both branches are merged into local `main`, **not pushed**: a push needs its own go. `apps.playground.blits.expr` D53 is fixed by
+`fa26a5869`, but skulkr cannot record that: a repartition dropped the area, so `defect rule` finds no ledger. On the merged tree, lint, types, bundles, and the suite with lanes on and off pass. Hardening fails six tests, all of which failed on `main` before.
+Calls made in the `weight-inputs` merge, the agent's:
 - `assess` says `'held'` for a read back of a weight split into its inputs, as `main` has any weight over a ball since `0444142de`.
 - `main`'s `input()` stands: each call gives a signal of its own. The branch's "one signal for one function" is gone.
 - `input()` of a weight that is split already is split too; it would have been recorded whole.
 
-**`hardening-fixes`** (worktree `.worktrees/main-hardening`) has one commit, tests and `docs/TODO.md` only. Five back scenes threw "placement
-waits on itself": real deadlocks (`k1` queued to start after `k0`, then `k0` cued behind it), so the test now takes that as a refusal.
-`project` 3597 came off `KNOWN`. Its worktree is named for the clean `main` it began as.
+**Next:** trace the six hardening failures ("Six hardening tests fail on `main`" in `docs/TODO.md`), before the next to-do and before any
+release. That order is the agent's advice; Mike has not answered it. **Then** an idle subject's chain (`chain` D23), and on in the order the
+2026-12-27 "building the to-dos" section gives.
 
-**Hardening failures on `main` still to trace,** none started, none in `docs/TODO.md`:
-- `back.test.ts`: `project` scene 288 reads 1.2 at frame 15 where play read 0.8. Left off `KNOWN` so it keeps failing.
-- `callbacks.test.ts`: history seed 15, lanes off: callbacks that only read the mix change a pose after a seek back.
-- `timing.test.ts`: written seed 1897, subject 1 shows at 725.7, where `timing` calls the voice cut.
-- `crossings.test.ts`: both `originOf` rows; one is "for 96.184…: Infinity, past it by 0".
-- `callbacks.test.ts` seed 2988, listed as a known failure, now passes. Not checked whether its bug is fixed or only no longer reached.
-
-**Asked of Mike, not answered when this was written:**
-1. Merge `weight-inputs` into local `main`? He was told that `project` replays a recorded level and `seek` leaves it where the host set it.
-   Once merged, rule D53 fixed (skill `skulkr-rule`).
-2. Trace those failures before the next to-do? The agent's advice was yes, and before any release.
-
-**Then:** an idle subject's chain (`chain` D23), and on in the order the 2026-12-27 "building the to-dos" section gives.
-
-`onto do` needs `--task`, `--kind`, and `--expect`, runs from the worktree it is sent from, and wants `--ref $(git rev-parse HEAD)` for unpushed commits.
-`bench/ab.sh` with `AB_EACH=1` and no rows named measures nothing and exits 0.
+`onto do` needs `--task`, `--kind`, `--about`, and `--expect`, runs from the worktree it is sent from, and wants `--ref $(git rev-parse HEAD)` for
+unpushed commits. `bench/ab.sh` with `AB_EACH=1` and no rows named measures nothing and exits 0.
 
 ## 2026-12-29, night — items 1 to 4 of the list are done; item 5 is next
 
@@ -61,7 +47,7 @@ The list is the 2026-12-28 section's. All of this is on local `main`, **not push
   playing them late at the cue. The rule is in `docs/decisions.md`. It goes by where a voice was placed to start, so a voice that
   starts a frame late still plays its hits late. Hits that a span's fit jumps a child past still play as they did: he was not asked about those.
 - **Item 4, `domutils`, reaches only the site's build.** It waits on `svgo`; see `docs/TODO.md`.
-- **Next: item 5, the filed to-dos,** starting with the inputs under a weight (`apps.playground.blits.expr` D53 in `docs/TODO.md`).
+- **Next: item 5, the filed to-dos.** Its first, the inputs under a weight, is done.
   The order is in the 2026-12-27 section "building the to-dos triage filed". His request, word for word (2026-12-28, about
   23:15, of the list below): "yes. work your way down that list".
 - **Before a release:** a plain cue costs about 1.6x what it did in 3.1.1 (`docs/TODO.md`, Speed), cause unknown.
@@ -129,7 +115,7 @@ both `prefs-kernel`; Mike was told, and nobody has been asked to land them.
 **Mike asked** (2026-12-27, about 20:10): "actually let's do some of the todos you filed". The number it moves is the entries dated
 2026-12-27 in `docs/TODO.md`: `grep -c '2026-12-27' docs/TODO.md`.
 
-Branch `filed-todos` is merged into local `main`, not pushed; its worktree `.worktrees/filed-todos` can go. Three are built, ruled fixed, and
+Three are built, ruled fixed, and
 out of the to-do list:
 
 - `core.types.history` D56: a debugger's reads are handed over from inside `probe`, `pull` and `drain`. Unwatched reads cost the same
@@ -152,7 +138,7 @@ in site changes only. That commit also fixes a type error fix run 749 left in `m
 
 **Next:**
 1. Push `main` once Mike says so: he agreed to the merge, not to a push. Fetch first.
-2. Still to build, roughly in order: the inputs under a weight (`expr` D53), an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
+2. Still to build, roughly in order: an idle subject's chain (`chain` D23), `muted` on a voice (`kit`
    D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits on (`timing`).
 
 **This laptop refuses** a vitest run of more than one file and any `tsc`: send them with `onto do`.
