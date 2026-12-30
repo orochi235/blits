@@ -89,6 +89,10 @@ export class Overlay {
  * root, so what opens inside one covers an overlay until that is next raised.
  */
 function watch(): () => void {
+  const styles = document.createElement('style');
+  styles.textContent =
+    '[data-blits-panel="outline"]::backdrop, [data-blits-panel="circles"]::backdrop { display: none !important; }';
+  document.documentElement.appendChild(styles);
   const onToggle = (ev: Event) => {
     const { target } = ev;
     // Raising an overlay sends one too, another copy of the panel's among them.
@@ -114,6 +118,7 @@ function watch(): () => void {
     document.removeEventListener('toggle', onToggle, true);
     document.removeEventListener('fullscreenchange', raiseOverlays);
     dialogs.disconnect();
+    styles.remove();
   };
 }
 

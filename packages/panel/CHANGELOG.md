@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep page backdrop styles from dimming the page under panel outlines and circles.
+
 - Restore active overlays to the top layer when the page hides their popovers.
 
 - Preserve opening error handling when wire traffic is already in flight at subscription.
