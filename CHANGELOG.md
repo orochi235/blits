@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Read-ahead waits for a sibling mix’s recorded pre-read calls before sampling its frame.
+
 - Read-ahead samples known stops for custom samplers and for channels that carry band state.
 
 - Read-ahead starts off-grid cues on the first grid sample that reaches their start.
