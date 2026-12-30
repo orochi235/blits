@@ -245,12 +245,13 @@ Owner tags:
   passes of a loop and a curve that turns back past its start read, and record it in `docs/decisions.md`. Closes when tests
   retarget through a late window, a backward one, and a curve not starting at 0, and the first frame reads what the
   subject showed, played, sought back, and on the GPU.
-- **[agent] Record the inputs under a weight, not the weight they make** (2026-12-27, scour
-  `apps.playground.blits.expr` D53). With `history.inputs`, `base` (`src/engine/fold/weigh.ts`) records the whole
-  output of a signal marked `input`, so a weight reading a level and an `around` ball replays the old ball, though the
-  ball is to be read where it is now. Record what each input signal under the weight read, and compute the weight
-  again on a read back. Closes when a seek back and a `project` of `level * around` read the recorded level and the
-  ball where it is now, with lanes on and off, bounded or not, under an owner, and from a paged store.
+- **[agent] A bounded weight that keeps state takes too long a step as a subject comes back inside** (2026-12-27, found
+  building `history.inputs` for `around`). Outside its bound a voice is not read, so the record's `stepped` stands still
+  (`contribution` in `src/engine/fold/contribution.ts`), and the first read back inside gives the signal a `dt` that covers the
+  whole time away. A `slew` read only inside then jumps, where the same weight with no `within`, or with
+  `history.inputs`, moves one frame's worth. Reading every subject outside would lose what the bound is for (`markBounds`
+  in `src/engine/lanes/off.ts` skips them), so work out on the way back in what `dt` the unbounded voice would have
+  given. Closes when `near > 0 ? slew(level) : 0` reads the same bounded or not, with lanes on and off, and after a seek.
 - **[agent] An idle subject's chain holds retired voices** (2026-12-27, scour `core.voice.records.chain` D23). A
   subject kept but not read again holds each voice its chain last linked (`changed` and `relink` in
   `voice/records/chain.ts`), after `gone/release.ts` let the voice go. No pose is wrong. Two ways, neither chosen:

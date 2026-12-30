@@ -1,0 +1,10 @@
+# AB_BENCH=bench/inputs.mjs AB_EACH=1 bench/ab.sh ea8ecdf6b 54fb60f59 <rounds>, --quiet --max-cores 3: main against weight-inputs, medians
+# 5 rounds on studio; nest+rec read 3.3 or 4.7 there, so it and own+rec were run again below
+ball       ea8ecdf6b 2.268 -> 54fb60f59 2.339 1.03x [2.361, 2.202, 2.339, 2.461, 2.208]
+level+rec  ea8ecdf6b 3.421 -> 54fb60f59 2.996 0.88x [2.993, 2.996, 3.777, 2.997, 2.994]
+own+rec    ea8ecdf6b 2.429 -> 54fb60f59 2.412 0.99x [3.34, 2.367, 2.412, 2.259, 3.433]
+nest+rec   ea8ecdf6b 3.494 -> 54fb60f59 4.609 1.32x [4.792, 3.366, 3.331, 4.748, 4.609]
+ball+rec   ea8ecdf6b 3.164 -> 54fb60f59 3.354 1.06x [3.339, 3.348, 3.435, 3.354, 3.394]
+# 12 rounds on keiei
+nest+rec   ea8ecdf6b 2.945 -> 54fb60f59 2.856 0.97x [2.86, 3.343, 2.946, 2.876, 2.807, 2.752, 2.836, 2.758, 2.868, 2.938, 2.852, 2.83]
+own+rec    ea8ecdf6b 2.073 -> 54fb60f59 2.035 0.98x [2.041, 2.023, 2.02, 2.058, 1.949, 2.045, 2.019, 2.03, 2.005, 2.163, 2.083, 2.169]

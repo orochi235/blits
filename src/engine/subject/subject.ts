@@ -2,6 +2,7 @@ import type { KeyLeaving } from '../../values/motion/key-bend.js';
 import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
+import type { Reads } from '../mix/signals/taps.js';
 import type { Woke } from '../time/transport/doze.js';
 
 /**
@@ -113,6 +114,13 @@ export interface Snap<S> {
   shared?: true;
 }
 
+/** What an input weight read at a frame. It may lie on many records, so it is replaced, never written. */
+export interface InputEntry {
+  readonly at: number;
+  readonly seq: number;
+  readonly value: number | Reads;
+}
+
 /** Everything one voice holds for one subject, chained through the next voice that reaches it. */
 export interface Subject<S> {
   /** The voice's `target` answer, fixed on first sight. */
@@ -195,10 +203,13 @@ export interface Subject<S> {
   unknown?: boolean;
   /** Under `history`, its band state each time it changed, which a seek or read back puts back. */
   bandLog?: BandMark[];
-  /** Under `history` with `inputs`, what an input weight signal read for this subject, when it changed. */
-  inputs?: { at: number; seq: number; value: number }[];
+  /**
+   * Under `history` with `inputs`, what an input weight signal read for this subject, when it changed:
+   * its own read, or where `inputsUnder` splits it, each input's under it.
+   */
+  inputs?: InputEntry[];
   /** In a projection reading back: that record, to read in place of the signal. */
-  replay?: Subject<S>['inputs'];
+  replay?: InputEntry[];
   /** The voice this is the record of; null on a subject's stub. */
   voice: object | null;
   /** The next voice's record for this subject, in voice order, among those that reach it. */

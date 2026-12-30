@@ -127,6 +127,15 @@ export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean 
   return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
 }
 
+/**
+ * Whether a record reads its weight back whole. One whose inputs alone were recorded reads its ball
+ * where it is now, which may move, so it is no surer than the ball read by itself.
+ */
+function replaysWhole<I, O>(mix: Mixer<I, O>, held: Subject<unknown> | undefined): boolean {
+  const replay = held?.replay;
+  return typeof replay?.[sampledIndex(replay, mix.sampled)]?.value === 'number';
+}
+
 /** Whether a weight depends on an external value that a projection cannot predict. */
 function readsLiveInput(weight: unknown): boolean {
   if (typeof weight !== 'function') return false;
@@ -146,14 +155,12 @@ function doubtOf<I, O>(
 ): Doubt {
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
-  // A weight read back from a recording is what the mix used then, so its signal's state is moot.
-  const replayed = held.replay !== undefined && sampledIndex(held.replay, mix.sampled) >= 0;
+  // A weight read back whole is what the mix used then, so its signal's state is moot.
+  const replayed = replaysWhole(mix, held);
   if (!replayed && readsLiveInput(weight)) return 'held';
   for (let owner = voice.owner; owner !== null; owner = owner.owner) {
     const signal = owner.spec.weight;
-    if (!readsLiveInput(signal)) continue;
-    const replay = owner.subjects.get(subject)?.replay;
-    if (replay === undefined || sampledIndex(replay, mix.sampled) < 0) return 'held';
+    if (readsLiveInput(signal) && !replaysWhole(mix, owner.subjects.get(subject))) return 'held';
   }
   const reads = voice.patch.reads;
   const host = hostReads.get(mix);

@@ -6,7 +6,7 @@ import { ownTime, remapSlope, sourceOf, sourcePhase } from '../../values/motion/
 import type { DelayedSlope, KeyLeaving } from '../../values/motion/key-bend.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
-import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
+import { apart, copyState, recordHost, remember } from '../history/history.js';
 import { moved } from '../lanes/keys/moved.js';
 import { trackedRead } from '../lanes/off.js';
 import type { Sample } from '../lanes/pull/trail.js';
@@ -36,7 +36,7 @@ import {
 } from './step-batches.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { outsideBound, Primed, placeSetting, readTime } from './weigh.js';
+import { outsideBound, Primed, placeSetting, readTime, recordOutside } from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -189,7 +189,7 @@ export function contribution<I, O>(
   // A signal that keeps state makes its voice stateful, as a patch that does: a lane would call
   // it for subjects no probe asked about.
   const weight = outside ? 0 : weighKeeping(this, voice, subject, now, held);
-  if (recorded) recordInput(this, voice, subject, held, 0);
+  if (recorded) recordOutside(this, voice, subject, held);
   setting.weight = weight;
   held.weight = weight;
   if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);

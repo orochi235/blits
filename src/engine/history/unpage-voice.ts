@@ -5,6 +5,7 @@ import { rejoinBatches } from '../fold/step-batches.js';
 import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
+import type { Reads } from '../mix/signals/taps.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
@@ -189,7 +190,7 @@ function unpageVoice(
     const subject = keys.subject(key);
     for (const [held, inputs] of lives(voice, subject, list))
       held.inputs = before(
-        inputs.map((r) => ({ at: r.at, seq: r.seq, value: r.data as number })),
+        inputs.map((r) => ({ at: r.at, seq: r.seq, value: r.data as number | Reads })),
         held.inputs ?? [],
       );
   }

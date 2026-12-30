@@ -70,6 +70,13 @@ the machine being used.
   `AB_BENCH=bench/nest.mjs bench/ab.sh`. Lending every buffer through `src/nest.ts` (2026-12-18, nine rounds against
   `d870ecbef`, `runs/2026-12-18-nest.txt`) read 0.99–1.02×, geometric mean 1.003, no row significant. Reading through
   `Ambient.within` cost a closure, 128 B a read, so `Motions.read` uses `enter`.
+- `bench/inputs.mjs` times weights that read input signals, with and without `history.inputs` (`+rec`). Run it with
+  `AB_BENCH=bench/inputs.mjs bench/ab.sh`. Recording the inputs under a weight apart (2026-12-27, four rounds against
+  `866227c75`, `runs/2026-12-27-weight-inputs-ab.txt`) read 1.61× on `ball+rec`, a recorded level times a ball, the one row
+  whose reads are split. Lending the taps and sharing history entries among subjects took only 8% off; a profile put the cost in
+  trimming each subject's list, which copied out what it dropped with no store to page to, and in tapping each level for each
+  subject. With both gone (2026-12-28, five rounds against `ea8ecdf6b`, `runs/2026-12-28-weight-inputs-ab.txt`), `ball+rec` reads
+  1.06×, `level+rec` 0.88×, and the rest 0.97–1.03×.
 - `bench/rest.mjs` measures a mix at rest under `onto do --solo --gui`: a gpu host that syncs and
   asks for a channel every frame, and a ticker under level weights, each as it is and
   with the resting checks edited out (the `old` rows).

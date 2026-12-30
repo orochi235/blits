@@ -863,6 +863,14 @@ runs at the precision of its runtime.
 - **Signals are read at the frame that reads, under `catchUp: 'frames'` too** (2026-12-27, the agent's call), as steps on a `stepMs`
   grid read them: what an input or a host field held in a frame nobody read in is not known. So a weight that keeps state is
   not carried through the frames, and a read back over one still says `'stepped'`.
+- **A weight built on inputs and an `around` ball has its inputs recorded apart; any other input weight is still recorded whole**
+  (2026-12-27, the agent's call). Recording whole gives a follower or a host's wrapper back exactly as it read, so it is kept
+  wherever no ball is under it, and for the largest such signal under a weight that has one: a `slew` over a `level` is replayed, not
+  stepped again. A follower over the ball itself is recorded whole too: its state came of where the ball was, and stepping it
+  again from a copy read 0.7 where 0.3 was shown. An input the weight left unread, as one that stops at 0 outside the ball does,
+  is read aside if it is a `level` or blits' own signals over one. A host's own input is not, as asking it may probe or
+  move the mix, so a read back that comes to need it reads it live. `assess` calls every such weight `'held'` on a read back, as it
+  does the ball by itself: the inputs are known, but the ball can still move (2026-12-30).
 - **A frame passed inside one sync is not one `catchUp: 'frames'` steps in** (2026-12-28, the agent's call; weasel's clock met it). The tape
   plays a recorded call or jump again in a frame of its own, but the sync goes on before the host can read there, so a subject read
   at every sync never stepped in it. A seek still lands on it.

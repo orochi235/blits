@@ -2,10 +2,12 @@ import type { Ball, Easing, Signal } from '../../../types.js';
 import { withinDistance } from '../../../values/geometry/grid.js';
 import { curve } from '../../../values/motion/easing/easing.js';
 import type { Lanes } from '../../lanes/lanes.js';
+import type { InputEntry } from '../../subject/subject.js';
 import { clampWeight } from '../../time/clock.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
-import { inputRead, partsOf } from './signals.js';
+import { follows, inputRead, partsOf } from './signals.js';
+import { alike, isTapped } from './taps.js';
 
 /** Geometry treats signed zeros as one position and repeated NaNs as unchanged. */
 const sameGeometry = (a: number, b: number): boolean =>
@@ -50,6 +52,69 @@ export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) 
 /** Coordinates beyond the source's plotted dimensions do not change its reads. */
 function axis(input: SpatialInput, key: 'y' | 'z', dimension: number): number {
   return (input.mix.places?.axes ?? 0) >= dimension ? (input.ball[key] ?? 0) : 0;
+}
+
+function overBall(weight: unknown): boolean {
+  let found = false;
+  eachBall(weight, () => {
+    found = true;
+  });
+  return found;
+}
+
+/** The inputs under one weight, recorded apart from it. */
+export interface Split {
+  readonly inputs: readonly object[];
+  /** Whether each is a `level`, which reads alike for every subject. */
+  readonly levels: boolean;
+  /** What the levels read last, for every subject read before one reports a change, and `reading.inputs` then. */
+  entry: InputEntry | undefined;
+  heard: number;
+}
+
+const under = new WeakMap<object, Split | null>();
+
+/**
+ * The inputs under a weight that also reads an `around` ball, each the largest signal there with no
+ * ball under it. History records these apart, so a read back asks them for what they read and the
+ * ball for where it is now. Null where the weight is recorded whole: one with no ball or no input, one
+ * with a follower over the ball, whose state came of where the ball was, or one with an input whose
+ * reads blits cannot see, as one flagged by hand.
+ */
+export function inputsUnder(weight: unknown): Split | null {
+  if (typeof weight !== 'function' || (weight as { input?: boolean }).input !== true) return null;
+  let found = under.get(weight);
+  if (found === undefined) {
+    const inputs = overBall(weight) ? gather(weight) : null;
+    found =
+      inputs === null
+        ? null
+        : { inputs, levels: inputs.every((s) => alike.has(s)), entry: undefined, heard: 0 };
+    under.set(weight, found);
+  }
+  return found;
+}
+
+function gather(weight: object): readonly object[] | null {
+  const out: object[] = [];
+  const pending: (object | undefined)[] = [weight];
+  const seen = new Set<object>();
+  while (pending.length > 0) {
+    const signal = pending.pop() as object;
+    if (seen.has(signal) || (signal as { input?: boolean }).input !== true) continue;
+    seen.add(signal);
+    if (!overBall(signal)) {
+      if (!isTapped(signal)) return null;
+      out.push(signal);
+      continue;
+    }
+    // `input(read)` of a signal reads just as that signal does.
+    const parts = partsOf(signal) ?? [inputRead(signal)];
+    if (follows(signal) || !parts.some((s) => (s as { input?: boolean })?.input === true))
+      return null;
+    pending.push(...parts);
+  }
+  return out;
 }
 
 /** Tracks the same geometry changes in a cached blend selector as a lane fill. */
