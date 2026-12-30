@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
-import { equal, sharedIn } from '../../../src/testing/deep.js';
+import { equal, sharedIn, snapshot } from '../../../src/testing/deep.js';
 import { checkPatch } from '../../../src/testing.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -786,11 +786,11 @@ it('tells apart shared buffers when another thread stores a probe’s value in o
   }
 });
 
-it('compares two lone views by their bytes though they lie in one buffer', () => {
+it('compares disjoint views by their bytes regardless of where they lie in a pool', () => {
   const pool = new ArrayBuffer(4);
   const at = (offset: number) => new Uint8Array(pool, offset, 2);
   expect(equal(at(0), at(2))).toBe(true);
-  expect(equal([at(0), at(2)], [at(2), at(0)])).toBe(false);
+  expect(equal([at(0), at(2)], [at(2), at(0)])).toBe(true);
 });
 
 it('refuses a clone that copies an array into an ordinary object', () => {
@@ -969,5 +969,65 @@ it.each([false, true])('checks private clone state on its own record (stepped=%s
   });
   expect(checkPatch(p, { subject: {} })).toEqual(
     stepped ? ['clone() gives a state with different packed data'] : [],
+  );
+});
+
+it('snapshots a view without copying its entire backing allocation', () => {
+  const view = new Uint16Array(new ArrayBuffer(1024), 54, 2);
+  view.set([7, 9]);
+  const copy = snapshot(view);
+  expect(Array.from(copy)).toEqual([7, 9]);
+  expect(copy.buffer.byteLength).toBeLessThan(16);
+});
+
+it('compares independent pooled views by their own bytes', () => {
+  const pool = new ArrayBuffer(20);
+  const values = (at: number) => ({
+    a: new Uint8Array(pool, at, 2),
+    b: new Uint8Array(pool, at + 4, 2),
+  });
+  expect(equal(values(0), values(10))).toBe(true);
+});
+
+it('compares the bytes and relative offsets of overlapping views', () => {
+  const view = (buffer: ArrayBuffer, offset: number) => ({
+    a: new Uint8Array(buffer, offset, 4),
+    b: new DataView(buffer, offset + 2, 2),
+  });
+  const buffer = new ArrayBuffer(12);
+  new Uint8Array(buffer)[0] = 3;
+  const a = view(buffer, 2);
+  const b = view(new ArrayBuffer(8), 3);
+  expect(equal(a, b)).toBe(true);
+  expect(equal(a, { ...b, b: new DataView(new ArrayBuffer(2)) })).toBe(false);
+});
+
+it('does not report disjoint views sharing a pool as sharing state', () => {
+  const pool = new ArrayBuffer(12);
+  const source = { bytes: new Uint8Array(pool, 0, 4) };
+  expect(sharedIn({ bytes: new Uint8Array(pool, 4, 4) }, source, 'state')).toBeUndefined();
+  expect(sharedIn({ bytes: new Uint8Array(pool, 3, 4) }, source, 'state')).toBe(
+    'state.bytes.buffer',
+  );
+});
+
+it('compares stepped records that start with independent pooled views', () => {
+  const pool = new ArrayBuffer(64);
+  let next = 0;
+  let turn = 0;
+  type State = { a: Uint8Array; b: Uint8Array; n: number };
+  const p = patch<object, Pose, State>(100, () => ({ x: 1 }), {
+    writes: ['x'],
+    state: () => ({
+      a: new Uint8Array(pool, next++, 1),
+      b: new Uint8Array(pool, next++, 1),
+      n: 0,
+    }),
+    step: (state) => {
+      state.n = ++turn;
+    },
+  });
+  expect(checkPatch(p, { subject: {}, steps: 1 })).toContain(
+    'step() lands somewhere else from the same start and steps',
   );
 });

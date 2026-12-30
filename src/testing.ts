@@ -85,8 +85,8 @@ export interface CheckOptions<I, O, H = unknown> {
  * A frozen class instance with mutable private state can be shared without a
  * diagnostic, and weak collection entries go unchecked. A change that shows only through a proxy, an
  * object from another realm, replaced built-in methods, or a getter whose answer changes may be
- * missed. A subject that holds a view but not its buffer answers only for the bytes viewed, so a
- * write through `view.buffer` to the rest goes unseen. To detect aliases in shared storage,
+ * missed. A view answers only for the bytes viewed unless its buffer is held separately or carries own properties, so a
+ * write through `view.buffer` to the rest goes unseen. Copies can separate disjoint views. To detect aliases in shared storage,
  * the checker briefly writes to shared buffers. The default clone is checked for whether it can
  * copy the state. A
  * callback that throws is a problem too. Meant for a library's own tests:

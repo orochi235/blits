@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Patch checks compare, snapshot and detect sharing through the viewed byte ranges of pooled buffers.
+
 - Flat packed roles preserve the outer values and taken weights when a member callback folds another subject.
 
 - Patch checks recognize corresponding nested keep owners in fresh records.
