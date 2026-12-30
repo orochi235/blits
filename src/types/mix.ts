@@ -502,8 +502,9 @@ export interface Mix<I, O, H = unknown> {
    * moving the history horizon back. At the mix's own time it reads what
    * `probe` does, including host changes that take effect on the next read, such as `gain`. Ahead of the mix
    * it plays what is cued forward, with the calls the tape holds after a `seek` back, and while a
-   * voice could carry state (a patch that steps, a signal weight) it reads each subject asked about
-   * at every known event on the way: each call, and each mark `marks` would list. It throws
+   * voice could carry state (a patch that steps or keeps state, a signal weight, or a channel with
+   * band hysteresis), it reads each subject asked about at every known event on the way: each call,
+   * and each mark `marks` would list. It throws
    * for the two a copy cannot take: a `drop` of a subject a motion patch holds, and a retarget or
    * push made before its voice met the subject. It reads at those events, not at every frame
    * between, so it cannot see a frame where a voice fading out at rest (`fade({ at: 'rest' })`)
@@ -517,7 +518,7 @@ export interface Mix<I, O, H = unknown> {
    *
    * Without {@link MixOptions.history | `history`} it reads back only where how the mix stands now says what it showed then,
    * and throws otherwise, saying why. Every voice has to play as it was cued and read by its clock
-   * alone: no state, motion, live weight input, host reads, `from: 'current'`, anchor or owner, no
+   * alone: no state, motion, live weight input, spatial weights or bounds, host reads, `from: 'current'`, anchor or owner, no
    * write to its handle, and no channel without a rest
    * at a weight that moves. The mix's rate has never been set. And `time` is no earlier than the
    * last cue, `drop`, `touch`, `announce` or `rebase`, or the last frame a voice left in.

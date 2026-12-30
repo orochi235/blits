@@ -2319,3 +2319,116 @@ it('assesses a projected spatial weight as held while its ball can move', () => 
   m.sync(100);
   expect(m.probe(subject).x).toBe(0);
 });
+
+it('carries a cue wake into an ahead read in the same paced grid cell', () => {
+  const m = mix<Part, Pose>(K, { grid: 100 });
+  m.rate = 2;
+  m.sync(0);
+  m.sync(60);
+  expect(m.inert).toBe(true);
+  m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }) });
+  const projected = m.project(140).probe(a).x;
+  m.sync(70);
+  expect(m.probe(a).x).toBe(4);
+  expect(projected).toBe(4);
+});
+
+it('requires history to read a spatial weight back after its ball moved', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const ball = { x: 0, r: 10 };
+  m.plot([a], new Float64Array([0, 0]));
+  m.cue({
+    patch: patch<Part, Pose>(1000, () => ({ x: 4 }), { writes: ['x'] }),
+    weight: m.around(ball),
+  });
+  m.sync(20);
+  expect(m.probe(a).x).toBe(4);
+  ball.x = 20;
+  m.sync(40);
+  expect(m.project(40).probe(a).x).toBe(0);
+  expect(m.project(50).probe(a).x).toBe(0);
+  expect(() => m.project(20)).toThrow(/spatial input/);
+});
+
+it('settles only projections held when a subject drop begins', () => {
+  const m = mix<Part, Pose>(K);
+  let calls = 0;
+  const nested: ReturnType<typeof m.project>[] = [];
+  m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      () => {
+        if (++calls <= 3) nested.push(m.project(0));
+        return { x: 4 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const p = m.project(0);
+  m.drop(a);
+  expect(nested).toHaveLength(1);
+  expect(p.probe(a).x).toBe(4);
+});
+
+it('reads an unread sampler at a known mark before the projected frame', () => {
+  const key = {};
+  const m = mix<Part, Pose>(K);
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      (_phase, _subject, setting) => ({ x: ++setting.keep(key, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  m.announce('mid', { at: 100 });
+  expect(m.project(200).probe(a).x).toBe(2);
+});
+
+it.each(['grid', 'anchor'] as const)(
+  'reads the first playing sample of a newly placed start on the %s',
+  (where) => {
+    const m = mix<Part, Pose>(K, where === 'grid' ? { grid: 10 } : {});
+    const first = where === 'grid' ? 20 : 80;
+    m.sync(0);
+    m.cue({
+      patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+      weight: slew(level(1), { riseMs: 100, from: 0 }),
+      ...(where === 'grid' ? { start: 15 } : { anchor: { start: { after: 'go', by: -20 } } }),
+    });
+    if (where === 'anchor') m.announce('go', { at: 100 });
+    const projected = m.project(first + 10).probe(a).x;
+    m.sync(first);
+    m.probe(a);
+    m.sync(first + 10);
+    expect(m.probe(a).x).toBeGreaterThan(0);
+    expect(projected).toBeCloseTo(m.probe(a).x);
+  },
+);
+
+it('reads the overlapping samplers a kept value reaches the projected frame through', () => {
+  const key = {};
+  const counts = (ms: number) =>
+    patch<Part, Pose>(
+      ms,
+      (_phase, _subject, setting) => ({ x: ++setting.keep(key, () => ({ n: 0 })).n }),
+      { writes: ['x'] },
+    );
+  const made = () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: counts(20), start: 10, loop: false });
+    m.cue({ patch: counts(40), start: 30, loop: false });
+    m.cue({ patch: counts(60), start: 50, loop: false });
+    return m;
+  };
+  const live = made();
+  for (const t of [10, 30, 50, 70, 90]) {
+    live.sync(t);
+    live.probe(a);
+  }
+  const m = made();
+  expect(m.project(90).probe(a).x).toBe(live.probe(a).x);
+  expect(m.project(90).probe(a).x).toBe(3);
+});

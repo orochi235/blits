@@ -12,7 +12,7 @@ import { firstUnder, mixStart, mixTime, ownerRead, untilFromStart } from './map.
 import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { descendants } from './owner.js';
 import { type Answer, mixAt, resolve } from './resolve.js';
-import { misfitted, refloor } from './spans.js';
+import { misfitted, refloor, retryFits } from './spans.js';
 import { unlisted } from './stints.js';
 
 /** Registered by name, so a mix reads it off a spec another copy of this release's `play` made. */
@@ -113,6 +113,12 @@ export function place<I, O>(mix: Mixer<I, O>): boolean {
     moved = true;
   }
   return moved;
+}
+
+/** Run the placement phase shared by playback and previews. */
+export function placeFrame<I, O>(mixes: readonly Mixer<I, O>[]): void {
+  for (const mix of mixes) retryFits(mix);
+  placeTogether(mixes);
 }
 
 /** Settle pins before anchors, then follow chains across members before any voice starts. */

@@ -745,7 +745,9 @@ runs at the precision of its runtime.
 - **A drop or immediate subject fade leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
-  drop costs a read for each one still held, and nothing where there is none.
+  drop costs a read for each one still held, and nothing where there is none. The batch is set when
+  the drop begins. Projections made by callbacks during settlement do not join that batch.
+  A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
 - **A fit reads an `earliest` as if its own span had not ended** (2026-12-24, the agent's call, scenes 1343 and 3764 of
   `test/hardening/back.test.ts`). `marks` ends a frozen child where its span takes it out, and that end comes from the fit, so
   a sibling placed after it was placed by its own answer. The spans over it are left out too, since their ends follow from the
@@ -1645,3 +1647,9 @@ outside the pass still hides the subject unless the voice freezes after.
   fills in missing pose channels before calling any watcher. A subject only the panel reads
   gets its pose and weights from the projection that folded it. A visit that has already ended
   can only report the host reads it kept. Older copies of blits can still plot their host reads.
+- **Read-ahead visits known stops when a voice can carry state.** User samplers can call `keep` on
+  their first read, and rest-less bands with distinct thresholds can carry an earlier weight
+  through a later read. Both get intermediate reads even when the voice has no step function.
+  What a sampler keeps goes with its voice, so where only samplers could carry state and no taped
+  call is ahead, the stops begin with the earliest voice whose overlap reaches the time read. A long
+  queue of short voices then costs a read the one playing, not every one before it.

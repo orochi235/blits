@@ -1,13 +1,16 @@
-import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
+import { isMean } from '../../fold/mean.js';
+import { customMarksOf, freezesAtExit, markOf, voiceMarks } from '../../marks/marks.js';
 import { advances, landsWaiting, moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { latestFrame } from '../../mix/move.js';
+import { nextBoundary, sampleOf } from '../../time/grid.js';
 import { commitGrids } from '../../time/grid-set.js';
-import { placeTogether, repin } from '../../time/place.js';
+import { placeFrame, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
-import { anchoredEarliest } from '../../voice/voice.js';
+import { voiceKeeps } from '../../voice/records/held.js';
+import { anchoredEarliest, type Voice } from '../../voice/voice.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, copyMix } from './copy.js';
 import { branchAhead } from './stagger-branches.js';
@@ -48,15 +51,15 @@ export function playAhead(
     playTo(transport, c, copies, t, false);
     return c;
   }
-  // Event marks must read pinned starts on the copy's current clock.
-  repinStarts(c);
+  // Event marks must read starts as the next sync would place them.
+  placeFrame(c.members);
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
   let stood = latestFrame();
   try {
     for (;;) {
-      const carrying = carries(c);
-      const e = nextEvent(transport, c, t, carrying);
+      const from = carriesFrom(transport, c, t);
+      const e = nextEvent(transport, c, t, from);
       // At `t` itself, a frame's read between its calls stops too.
       const to = e < t ? e : t;
       // Where a call there came before its frame's read, `to` was a frame of its mix.
@@ -72,17 +75,21 @@ export function playAhead(
         break;
       }
       // A cue that just started can need the stop it was waiting for to take its base.
-      if (!carrying && !carries(c) && !(frame !== undefined && frame.size > 0 && resting(c)))
+      if (
+        from === Number.POSITIVE_INFINITY &&
+        carriesFrom(transport, c, t) === Number.POSITIVE_INFINITY &&
+        !(frame !== undefined && frame.size > 0 && resting(c))
+      )
         continue;
       // Placed now, as the next move would place them, while a target that has just left is here.
-      placeTogether(c.members);
+      placeFrame(c.members);
       const next = restage(c);
       for (const [mix, copy] of copies) {
         // A copy the tape dropped on the way stands where it was dropped; a stage would join it.
         if (copy.dropped) continue;
         const on = copyMix(copy, next);
         const recorded = frame?.has(mix) === true;
-        const read = copy.frame > stood || recorded;
+        const read = recorded || (copy.frame > stood && !reads?.waiting?.has(mix));
         copyAhead(copy, on, true, !read);
         on.asleep = copy.asleep;
         copy.stop = !recorded;
@@ -109,22 +116,80 @@ export function playAhead(
 }
 
 /**
- * Whether a voice on a read ahead's copies could carry state from one known event to the next: a
- * patch or signal that keeps state, or a cue that needs placement at an event. Where none could, a read
- * crosses the events in one go, as fast as one with none.
+ * The mix time from which a read ahead's copies need a read at each known event on the way to `t`:
+ * -Infinity where a voice could carry state across any of them, and Infinity where none could, so a
+ * read crosses the events in one go, as fast as one with none.
  */
-function carries(c: Transport): boolean {
+function carriesFrom(transport: Transport, c: Transport, t: number): number {
+  let samplers = false;
   for (const m of c.members)
-    for (const v of m.cued)
-      if (
-        v.state !== 'done' &&
-        (v.patch.step !== undefined ||
-          v.keeping ||
-          typeof v.spec.weight === 'function' ||
-          (v.state === 'pending' && (v.spec.from === 'current' || anchoredEarliest(v.spec))))
-      )
-        return true;
-  return false;
+    for (const v of m.cued) {
+      if (v.state === 'done') continue;
+      if (carries(m, v)) return Number.NEGATIVE_INFINITY;
+      samplers ||= mayKeep(v);
+    }
+  if (!samplers) return Number.POSITIVE_INFINITY;
+  const call = nextStamp(transport);
+  // A call or a fit still to come can move the marks the reads are chosen by.
+  if ((call !== undefined && call.at <= t) || c.members.some((m) => m.owesFit))
+    return Number.NEGATIVE_INFINITY;
+  return samplersFrom(c, t);
+}
+
+/** Whether a voice is known to carry state from one read to the next, or needs placing at an event. */
+function carries(m: Mixer<unknown, unknown>, v: Voice<unknown, unknown>): boolean {
+  return (
+    voiceKeeps(v) ||
+    (m.band.on > m.band.off &&
+      v.slots.some((slot) => {
+        const channel = m.channels[slot];
+        return channel !== undefined && channel.rest === undefined && !isMean(channel);
+      })) ||
+    typeof v.spec.weight === 'function' ||
+    (v.state === 'pending' && (v.spec.from === 'current' || anchoredEarliest(v.spec)))
+  );
+}
+
+/** Whether a voice plays a sampler of the host's, which can call `keep` on any read. */
+function mayKeep(v: Voice<unknown, unknown>): boolean {
+  const { keys, wave, motion } = v.patch;
+  return keys === undefined && wave === undefined && motion === undefined && v.holding === null;
+}
+
+/**
+ * Where the reads that samplers playing at `t` could depend on begin. What a sampler keeps goes with
+ * its voice, so it reaches `t` only through voices that overlap, back from one still playing there.
+ */
+function samplersFrom(c: Transport, t: number): number {
+  const spans: { from: number; to: number }[] = [];
+  for (const m of c.members)
+    for (const v of m.cued) {
+      if (v.state === 'done' || !mayKeep(v)) continue;
+      const start = markOf(m, v, 'start');
+      const from =
+        v.state !== 'pending' || start === undefined || v.part >= 0
+          ? Number.NEGATIVE_INFINITY
+          : readFrom(c, m, start);
+      const end =
+        v.out !== null || v.part >= 0 || freezesAtExit(v) ? undefined : markOf(m, v, 'end');
+      const to = end === undefined ? Number.POSITIVE_INFINITY : readFrom(c, m, end);
+      if (from < t) spans.push({ from, to });
+    }
+  spans.sort((a, b) => b.to - a.to);
+  let need = t;
+  let found = false;
+  for (const { from, to } of spans) {
+    // One that ends as the next starts is not read there.
+    if (found ? to <= need : to <= t) break;
+    found = true;
+    need = Math.min(need, from);
+  }
+  return found ? need : Number.POSITIVE_INFINITY;
+}
+
+/** The first mix time at which a frame of `m` samples `at` or later. */
+function readFrom(c: Transport, m: Mixer<unknown, unknown>, at: number): number {
+  return Number.isFinite(at) && sampleOf(m, at) < at ? nextBoundary(c.grids, m.grids, at, 1) : at;
 }
 
 /** Whether a voice on a read ahead's copies takes a subject out at its first resting frame. */
@@ -135,32 +200,36 @@ function resting(c: Transport): boolean {
 
 /**
  * The earliest known event a read ahead's copies have yet to reach before `t`, mix time: the next
- * call the tape holds, and while a voice could carry state across one, a mark of a voice or one
+ * call the tape holds, and `from` where a voice could carry state on, a mark of a voice or one
  * announced. Infinity where there is none.
  */
-function nextEvent(transport: Transport, c: Transport, t: number, carrying: boolean): number {
+function nextEvent(transport: Transport, c: Transport, t: number, from: number): number {
   // Before the first sync the clock reads NaN, and every known event is still ahead.
   const now = Number.isNaN(c.now) ? Number.NEGATIVE_INFINITY : c.now;
   let e = Number.POSITIVE_INFINITY;
   const call = nextStamp(transport);
   if (call !== undefined) e = call.at;
-  if (!carrying) return e < t ? e : Number.POSITIVE_INFINITY;
+  if (from === Number.POSITIVE_INFINITY) return e < t ? e : Number.POSITIVE_INFINITY;
   // Play never reaches the mix time a jump passes over: an event there, a start pinned to host time
   // before the jump moves it, comes after the jump plays again.
   let reach = e;
   if (call?.jump === true) {
-    const from = jumpFrom(call);
-    reach = Math.min(e, c.pace === null ? from : c.pace.reading(from));
+    const jump = jumpFrom(call);
+    reach = Math.min(e, c.pace === null ? jump : c.pace.reading(jump));
   }
   const sooner = (at: number | undefined): void => {
-    if (at !== undefined && at > now && at < e && at <= reach) e = at;
+    if (at !== undefined && at > now && at >= from && at < e && at <= reach) e = at;
   };
-  for (const m of c.members)
+  for (const m of c.members) {
+    const sample = (at: number | undefined): void => {
+      if (at !== undefined && Number.isFinite(at)) sooner(readFrom(c, m, at));
+    };
     for (const v of m.cued) {
       if (v.state === 'done') continue;
-      for (const mark of voiceMarks) sooner(markOf(m, v, mark));
-      for (const mark of customMarksOf(v)) sooner(markOf(m, v, mark));
+      for (const mark of voiceMarks) sample(markOf(m, v, mark));
+      for (const mark of customMarksOf(v)) sample(markOf(m, v, mark));
     }
+  }
   for (const a of c.announced) if (c.keeps(a)) sooner(markAt(c.pace, a, c.u));
   return e < t ? e : Number.POSITIVE_INFINITY;
 }

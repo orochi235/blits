@@ -5,9 +5,10 @@ import { eachBall } from '../../mix/signals/around.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
+import { isRested } from '../../voice/records/record.js';
 import type { Voice } from '../../voice/voice.js';
 import { same as sameHostValue } from '../host-equal.js';
-import { type HostFields, touchedFields } from '../host-touches.js';
+import { captureTouches, type HostFields, touchedFields } from '../host-touches.js';
 import { sampledIndex } from '../sorted.js';
 
 type HostChange<I> = (subject: I, from: number, reads: readonly string[]) => boolean;
@@ -25,17 +26,21 @@ export function noteSavedSample(held: Subject<unknown>, delta: Record<string, un
 }
 
 /** The field snapshots cannot tell which subject's probe took each step in a historical gap. */
-export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number): void {
+export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, seq: number) {
   if (source.hostLog.length === 0 && source.hostTouches.size === 0) return;
   const log = source.hostLog.filter((entry) => entry.seq <= seq).map((entry) => ({ ...entry }));
   const touches = [...source.hostTouches.values()]
     .filter((frame) => frame.seq <= seq)
-    .map(({ at, subjects }) => ({ at, subjects }));
+    .map(captureTouches);
   const changed: HostChange<I> = (subject, from, reads) => {
     const base = log[sampledIndex(log, from)]?.fields;
     if (base === undefined) return true;
-    const differs = (fields: Record<string, unknown>) =>
-      reads.some((name) => !sameHostValue(base[name], fields[name]));
+    const values = reads.map((name) => base[name]);
+    const differs = (fields: HostFields) =>
+      !sameHostValue(
+        values,
+        reads.map((name) => fields[name]),
+      );
     for (const entry of log) {
       if (entry.at < from) continue;
       // Those of the frame it starts from were read before it.
@@ -47,11 +52,12 @@ export function assessHostChanges<I, O>(source: Mixer<I, O>, copy: Mixer<I, O>, 
     }
     return false;
   };
-  const frame = source.hostTouches.get(seq);
+  const frame = touches.find((entry) => entry.seq === seq);
   hostReads.set(copy, {
     changed: changed as HostChange<never>,
     scoped: (subject) => (frame === undefined ? undefined : touchedFields(frame, subject)),
   });
+  return frame;
 }
 
 /**
@@ -80,9 +86,13 @@ export function doubts<I, O>(
     for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
   }
   if (skipped)
-    for (const voice of mix.cued)
-      if (voice.out?.rest === true && voice.state !== 'done' && mix.aims(voice, subject))
-        for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
+    for (const voice of mix.cued) {
+      if (voice.out?.rest !== true || voice.state === 'done' || !mix.aims(voice, subject)) continue;
+      const held = voice.everyone ?? voice.subjects.get(subject);
+      if (held !== undefined && isRested(held)) continue;
+      if (voice.parted?.has(subject)) continue;
+      for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
+    }
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;

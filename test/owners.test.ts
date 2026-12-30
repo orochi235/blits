@@ -322,6 +322,7 @@ const tables: Record<string, string[]> = {
     'engine/history/tape/tape.ts: frame',
     'engine/history/tape/tape.ts: late',
     'engine/history/tape/tape.ts: members',
+    'engine/history/tape/tape.ts: waiting',
     'engine/time/transport/transport.ts: replayJoins',
   ],
   'nothing: it holds only weak references': [
@@ -384,7 +385,9 @@ test('a table that holds what a mix lets go of says what takes it off', () => {
         const said = `${type} ${value}`;
         if (/=>/.test(type) || (type === '' && !/^new /.test(value))) return [];
         if (
-          !/(?<!Weak)(?:Map|Set)<|\[\]|Filed<|Array<|Store<|PartedSubjects</.test(said) ||
+          !/(?<!Weak)(?:Map|Set)<|\[\]|Filed<|Array<|Store<|PartedSubjects<|TouchSubjects</.test(
+            said,
+          ) ||
           !held.test(said)
         )
           return [];

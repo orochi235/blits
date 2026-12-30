@@ -10,6 +10,39 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and one starting at once got them all late together. A voice whose start has gone by still takes what it missed late.
 
 - `book` no longer hands over a hit twice where it falls at the start of a voice cued with a `seek`.
+- Debugger page inspection keeps the resident motion run when an archived voice used the same patch.
+
+- Numbered projections retain the scoped host fields and assessment that stood when the projection was made.
+
+- Dropping a subject preserves its projected pose on other mixes whose weights read its position.
+
+- Read-ahead waits for a sibling mix’s recorded pre-read calls before sampling its frame.
+
+- Read-ahead samples known stops for custom samplers and for channels that carry band state.
+
+- Read-ahead starts off-grid cues on the first grid sample that reaches their start.
+
+- Timing previews retry owed span fits, and read-ahead visits starts placed by new announcements.
+
+- A resting fade leaves channels exact for subjects that have already rested.
+
+- Discarded projections release their registry entries during subsequent previews on the same frame.
+
+- Callbacks run by timing and read-ahead previews cannot change the live mixes through handles.
+
+- Historical reads use the recorded owner clock after the owner and child have retired.
+
+- Timing can preview pinned starts when catch-up uses recorded frames.
+
+- Historical assessment accounts for changing references shared across declared host fields.
+
+- Drop settlement preserves the pose and assessment from one projected sample.
+
+- A subject drop completes when a projection callback creates another projection.
+
+- History-free reads back refuse spatial weights and bounds whose earlier geometry cannot be recovered.
+
+- Read-ahead wakes newly cued voices even within a paced grid cell.
 
 - With a history store, playing on from a seek past memory gives each `stagger` answer the first run got. It asked
   again at the next drop or late meeting, so a stagger that answers differently each time played on differently.

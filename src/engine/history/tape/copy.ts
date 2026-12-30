@@ -110,6 +110,7 @@ export function copyAhead<I, O>(
   );
   c.lastPoses = new Masked(mix.lastPoses);
   c.waking = mix.waking;
+  c.stirred = mix.stirred;
   if (mix.projecting) carryProjectedWakes(mix, c);
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
   recount(c);
@@ -175,7 +176,7 @@ export function copyVoices<I, O>(
     return copy;
   });
   ownBlends(c.cued, current || ahead ? { live: mix, copy: c.frame, reuse: current } : undefined);
-  if (mix.owners !== null) rewire(c.cued, cut);
+  rewire(c.cued, cut);
 }
 
 /**

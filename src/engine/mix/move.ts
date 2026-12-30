@@ -20,9 +20,9 @@ import {
   ownerReading,
   starts,
 } from '../time/owner.js';
-import { place, placeTogether, startAt, startOf } from '../time/place.js';
+import { place, placeFrame, placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
-import { type Fitting, lapse, lapses, retryFits } from '../time/spans.js';
+import { type Fitting, lapse, lapses } from '../time/spans.js';
 import { holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { stampAnnounced } from '../time/transport/announce.js';
@@ -128,8 +128,7 @@ function endMoves<I, O>(mixes: readonly Mixer<I, O>[], failed: boolean): void {
 
 function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
   for (const mix of mixes) prepareMove(mix, clock);
-  for (const mix of mixes) retryFits(mix);
-  placeTogether(mixes);
+  placeFrame(mixes);
   const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
   let changedMarks = false;
   for (const mix of mixes) {

@@ -3,7 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { same } from './host-equal.js';
 import { GONE, isObjectSubject, type Key, lifeData, objectPage } from './page-records.js';
 import { pageOut } from './paging.js';
-import { Store } from './seek/store.js';
+import { isReference, Store } from './seek/store.js';
 
 /** Distinguishes a scoped host record from a mix-wide one, even for the unit subject. */
 export const SUBJECT_HOST = 0;
@@ -27,12 +27,33 @@ type SubjectFields = {
 };
 type HostPage = { entry: SubjectFields; objectSubject: boolean };
 
+class TouchSubjects<I> extends Store<I, SubjectFields> {
+  private readonly references: WeakRef<object>[] = [];
+
+  override set(subject: I, entry: SubjectFields): void {
+    if (isReference(subject) && !this.has(subject)) this.references.push(new WeakRef(subject));
+    super.set(subject, entry);
+  }
+
+  copy(): TouchSubjects<I> {
+    const copy = new TouchSubjects<I>();
+    for (const [subject, entry] of this.valuesById()) copy.set(subject, { ...entry });
+    for (const ref of this.references) {
+      const subject = ref.deref() as I | undefined;
+      if (subject === undefined) continue;
+      const entry = this.get(subject);
+      if (entry !== undefined) copy.set(subject, { ...entry });
+    }
+    return copy;
+  }
+}
+
 export interface HostTouchFrame<I> {
   at: number;
   seq: number;
   /** How many times the whole mix was touched since the frame's first scoped touch. */
   wide: number;
-  subjects: Store<I, SubjectFields>;
+  subjects: TouchSubjects<I>;
   pages: Map<Key, HostPage> | null;
 }
 
@@ -53,7 +74,7 @@ export function touchHost<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void
       at: mix.sampled,
       seq,
       wide: 0,
-      subjects: new Store(),
+      subjects: new TouchSubjects(),
       pages: mix.keys === null ? null : new Map(),
     };
     mix.hostTouches.set(seq, frame);
@@ -150,6 +171,11 @@ export function pruneHostTouches<I, O>(mix: Mixer<I, O>, reach: number): void {
   }
 }
 
+/** Captures what scoped reads had recorded when the projection was made. */
+export function captureTouches<I>(frame: HostTouchFrame<I>): HostTouchFrame<I> {
+  return { ...frame, subjects: frame.subjects.copy(), pages: null };
+}
+
 /** The host fields a touch of `subject` alone left in force in `frame`; undefined for the mix's own. */
 export function touchedFields<I>(frame: HostTouchFrame<I>, subject: I): HostFields | undefined {
   const entry = frame.subjects.get(subject);
@@ -166,7 +192,7 @@ export function restoreHostTouch(mix: Mixer<unknown, unknown>, record: Paged): v
       at: record.at,
       seq: record.seq,
       wide: 0,
-      subjects: new Store(),
+      subjects: new TouchSubjects(),
       pages: mix.keys === null ? null : new Map(),
     };
     mix.hostTouches.set(record.seq, frame);

@@ -1,6 +1,7 @@
 import { isMean } from '../../fold/mean.js';
 import { recount } from '../../fold/roles/roster.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { eachBall } from '../../mix/signals/around.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { patchKeeps } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
@@ -18,6 +19,12 @@ function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): string | undefined {
   if (patchKeeps(patch)) return 'its patch keeps state';
   if (patch.reads?.length) return 'its patch reads host fields';
   if (typeof spec.weight === 'function' && spec.weight.input) return 'its weight reads live input';
+  let spatial = voice.bound !== null;
+  if (!spatial && typeof spec.weight === 'function')
+    eachBall(spec.weight, () => {
+      spatial = true;
+    });
+  if (spatial) return 'it reads mutable spatial input';
   if (voice.motion !== undefined) return 'it plays a motion';
   if (voice.keeping) return 'its patch or its weight keeps state';
   if (spec.from === 'current') return 'it starts from the pose its subjects had';

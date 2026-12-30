@@ -293,6 +293,7 @@ export function ownersWeight<I, O>(
  * back to frame `seq`, as its children that had left by then left it.
  */
 export function rewire<I, O>(copies: readonly Voice<I, O>[], cut?: Cut): void {
+  if (!copies.some((voice) => voice.owner !== null || voice.holding !== null)) return;
   const byId = new Map<number, Voice<I, O>>();
   for (const v of copies) {
     byId.set(v.id, v);
