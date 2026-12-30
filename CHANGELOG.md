@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Weighted headings stay consistent across cue order and whole-turn offsets when a member is opposite the mean.
+
 - Affine motions from a collapsed axis preserve the opening direction without inventing rotation.
 
 - A fling ends when its primary button lifts even if another button stays down, or if a detached target missed the release.

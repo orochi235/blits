@@ -230,3 +230,19 @@ it('keeps the same direction when unequally weighted opposite angles switch orde
   const reversed = meanTurn([b, a], [0.7, 1], 0, 2, turn);
   expect(shortWay(rotated - reversed, turn)).toBeCloseTo(0, 10);
 });
+
+it.each([360, 2 * Math.PI])('keeps the antipodal cut stable on a turn of %s', (turn) => {
+  const weighted = (degrees: number[], weights: number[]) =>
+    meanTurn(degrees.map((d) => (d / 360) * turn), weights, 0, degrees.length, turn);
+  const weights = [0.125, 0.125, 0.125, 0.25];
+  const degrees = [0, 45, 135, 225];
+  const reference = weighted(degrees, weights);
+  for (let i = 0; i < degrees.length; i++) {
+    const equivalent = degrees.map((d, j) => d + (i === j ? 360 : 0));
+    expect(shortWay(weighted(equivalent, weights) - reference, turn)).toBeCloseTo(0, 9);
+  }
+  const pairs = [0.5001, 0.5, 1, 0.1, 1, 0.1];
+  const first = weighted([0, 180, 90, 90, 270, 270], pairs);
+  const second = weighted([0, 180, 90, 90, 270, 270].reverse(), [...pairs].reverse());
+  expect(shortWay(first - second, turn)).toBeCloseTo(0, 9);
+});

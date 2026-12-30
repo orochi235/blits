@@ -58,19 +58,20 @@ export function meanTurn(
   to: number,
   turn: number,
 ): number {
-  let first = Number.POSITIVE_INFINITY;
+  let anchor = Number.POSITIVE_INFINITY;
+  let single = 0;
   let total = 0;
   let count = 0;
   for (let i = from; i < to; i++) {
     const w = ws[i] as number;
     if (!(w > 0)) continue;
-    first = Math.min(first, vs[i] as number);
+    single = vs[i] as number;
+    anchor = Math.min(anchor, shortWay(single, turn));
     total += w;
     count++;
   }
   if (count === 0) return 0;
-  if (count === 1) return first;
-  const anchor = shortWay(first, turn);
+  if (count === 1) return single;
   const tau = 2 * Math.PI;
   let sin = 0;
   let cos = 0;
@@ -84,14 +85,19 @@ export function meanTurn(
       cos += w * Math.cos(fraction * tau);
     }
   }
-  const cancels = Math.hypot(sin, cos) < 1e-9 * total;
+  const resultant = Math.hypot(sin, cos);
+  const cancels = resultant < 1e-9 * total;
+  const half = turn / 2;
+  // Accumulated rounding, amplified by the inverse length of the resultant direction.
+  const margin = cancels ? 0 : (4 * Number.EPSILON * count * total * turn) / resultant;
   const mean = cancels ? 0 : (Math.atan2(sin, cos) / tau) * turn;
   let sum = 0;
   for (let i = from; i < to; i++) {
     const w = ws[i] as number;
     if (!(w > 0)) continue;
     const v = vs[i] as number;
-    sum += w * (cancels ? shortWay(v, turn) : shortWay(shortWay(v, turn) - anchor - mean, turn));
+    const offset = cancels ? shortWay(v, turn) : shortWay(shortWay(v, turn) - anchor - mean, turn);
+    sum += w * (!cancels && half - Math.abs(offset) <= margin ? -half : offset);
   }
   return cancels ? sum / total : anchor + mean + sum / total;
 }

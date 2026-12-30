@@ -1656,3 +1656,9 @@ outside the pass still hides the subject unless the voice freezes after.
   What a sampler keeps goes with its voice, so where only samplers could carry state and no taped
   call is ahead, the stops begin with the earliest voice whose overlap reaches the time read. A long
   queue of short voices then costs a read the one playing, not every one before it.
+
+### The antipodal cut of a weighted heading
+
+A weighted heading uses a wrapped reference. When a member is opposite the mean within the
+rounding error of the resultant direction, its offset is the negative half turn, the same
+convention as an exact half turn.
