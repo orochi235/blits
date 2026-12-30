@@ -439,13 +439,28 @@ export class Motions<I> {
     segment.to = unwrapped(segment.x0, segment.to, turns);
   }
 
-  aim(x: number[], v: number[], goal: number[], subject: I, put: boolean, box?: Bounds): number[] {
+  aim(
+    x: number[],
+    v: number[],
+    goal: number[],
+    subject: I,
+    put: boolean,
+    box?: Bounds,
+    stored = x,
+  ): number[] {
     const prepare = this.space?.prepare;
-    if (prepare !== undefined && goal !== x) {
-      goal = goal.slice();
-      prepare(goal, 0);
+    let stop = goal;
+    if (prepare !== undefined) {
+      if (goal === stored) goal = x;
+      else {
+        stop = goal.slice();
+        goal = goal.slice();
+        prepare(goal, 0, undefined, stop);
+      }
     }
-    const to = this.shape.aim(x, v, goal, subject, put, box);
+    let to = this.shape.aim(x, v, goal, subject, put, box);
+    if (to === goal) to = stop;
+    else this.space?.holdLayers?.(to, x, stored, 0);
     const turns = this.turns;
     if (turns === null) return to;
     return this.shortenTargets() ? unwrapped(x, to, turns) : to;
@@ -613,16 +628,18 @@ export class Motions<I> {
   fresh(subject: I, loan?: Loan<I>): Run {
     const from = this.shape.from(subject);
     const x = axes(from);
-    const given = this.withLent(subject, x, this.shape.velocity(subject, x), loan);
     const prepare = this.space?.prepare;
     const start = typeof from === 'number' ? from : prepare === undefined ? x : x.slice();
-    prepare?.(x, 0, given);
-    const v = this.moving(x, given);
+    const stored = prepare === undefined ? x : x.slice();
+    const given = this.shape.velocity(subject, x);
+    prepare?.(x, 0, given, stored);
+    const v = this.moving(x, this.withLent(subject, x, given, loan));
     const box = this.shape.bounds?.(x, subject);
     const target = this.shape.target(subject, start);
-    const to = this.aim(x, v, Object.is(target, start) ? x : axes(target), subject, false, box);
+    const goal = Object.is(target, start) ? stored : axes(target);
+    const to = this.aim(x, v, goal, subject, false, box, stored);
     const scalar = typeof target === 'number';
-    const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
+    const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: stored, v0: v, to };
     const edges = this.shape.edges?.(x, subject, false, box);
     if (edges !== undefined) seg.edges = edges;
     const n = this.n < 0 ? x.length : this.n;

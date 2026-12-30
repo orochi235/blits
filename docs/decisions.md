@@ -1673,3 +1673,10 @@ convention as an exact half turn.
 A role’s band state is written to all its members on a switch. Any of them can lead after a
 seek or a projection and must restore the same latch. A member cued since the last switch
 can restore it from the newest mark kept by a peer.
+
+### Packed ordered color stops
+
+A packed motion stores the authored ordered layers of each endpoint. During travel it solves
+their compact OKLab averages and keeps its tangent in that numeric space. At the start and the
+landed end, or while holding the same layers, it gives the authored stack back. History restores
+the stored endpoints and tangent directly.

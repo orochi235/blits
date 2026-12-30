@@ -17,7 +17,7 @@ import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
-import { overlay } from '../../../src/values/color/stack-rules.js';
+import { difference, overlay } from '../../../src/values/color/stack-rules.js';
 import { affine, matrix } from '../../../src/values/geometry/affine.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
@@ -1152,33 +1152,36 @@ it.each([
   [vec([vec(1, last<number>()), sum()]), 0, 1],
   [vec([vec(2, sum()), vec(1, last<number>())]), 2, 0],
   [vec([sum(), vec([vec(1, last<number>()), sum()])]), 1, 0],
-] as const)('retargets packed replacement axes without bending them', (channel, discrete, straight) => {
-  const subject = { id: 0 };
-  type Pose = { v?: number[] };
-  const m = mix<Part, Pose>(kit({ v: channel as unknown as Channel<number[]> }));
-  const stop = (n: number) => {
-    const v = new Array<number>(discrete === 0 ? 2 : 3).fill(0);
-    v[discrete] = v[straight] = n;
-    return v;
-  };
-  m.cue({
-    role: 'mode',
-    patch: patch<Part, Pose>(0, () => ({ v: stop(m.now === 0 ? 0 : 1) }), { writes: ['v'] }),
-  });
-  for (const t of [0, 16]) {
-    m.sync(t);
-    m.probe(subject);
-  }
-  m.cue({
-    role: 'mode',
-    from: 'current',
-    patch: keys<Part, Pose>(100, [{ at: 1, delta: { v: stop(1) }, ease: 'linear' }]),
-  });
-  m.sync(32);
-  const v = m.probe(subject).v;
-  expect(v?.[discrete]).toBe(1);
-  expect(v?.[straight]).toBeGreaterThan(1);
-});
+] as const)(
+  'retargets packed replacement axes without bending them',
+  (channel, discrete, straight) => {
+    const subject = { id: 0 };
+    type Pose = { v?: number[] };
+    const m = mix<Part, Pose>(kit({ v: channel as unknown as Channel<number[]> }));
+    const stop = (n: number) => {
+      const v = new Array<number>(discrete === 0 ? 2 : 3).fill(0);
+      v[discrete] = v[straight] = n;
+      return v;
+    };
+    m.cue({
+      role: 'mode',
+      patch: patch<Part, Pose>(0, () => ({ v: stop(m.now === 0 ? 0 : 1) }), { writes: ['v'] }),
+    });
+    for (const t of [0, 16]) {
+      m.sync(t);
+      m.probe(subject);
+    }
+    m.cue({
+      role: 'mode',
+      from: 'current',
+      patch: keys<Part, Pose>(100, [{ at: 1, delta: { v: stop(1) }, ease: 'linear' }]),
+    });
+    m.sync(32);
+    const v = m.probe(subject).v;
+    expect(v?.[discrete]).toBe(1);
+    expect(v?.[straight]).toBeGreaterThan(1);
+  },
+);
 
 it('keeps an overshot affine form until all packed members settle', () => {
   const channel = vec([sum(), affine()]) as unknown as Channel<number[]>;
@@ -1206,4 +1209,59 @@ it('keeps an overshot affine form until all packed members settle', () => {
     return m.probe(subject).v.slice(1);
   };
   close(run(true), run(false), 9);
+});
+
+it.each([color, ink])('keeps authored packed layers at rest and at both endpoints', (make) => {
+  const member = make(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const stack = (a: number, b: number) =>
+    member.merge(member.scale(oklab(a), 1), member.scale(oklab(b), 1));
+  const start = stack(0x000000, 0xffffff);
+  const goal = stack(0xffffff, 0xffffff);
+  const subject = { id: 0 };
+  for (const lanes of [false, true]) {
+    for (const travel of [false, true]) {
+      const m = mix<Part, Wide>(kit({ v: channel }), { lanes, history: { ms: 1000, tape } });
+      const from = [...(travel ? start : goal), 0];
+      const to = [...goal, travel ? 10 : 0];
+      const motion = tween<Part, Wide, number[]>('v', { from, to, ms: 100, ease: 'linear' });
+      m.cue({ patch: motion, subjects: [subject] });
+      for (const at of [0, 50, 100, 150]) {
+        m.sync(at);
+        m.probe(subject);
+        const expected = at === 0 ? from : travel && at === 50 ? undefined : to;
+        if (expected !== undefined) expect(motion.read(subject)?.value).toEqual(expected);
+        else expect(motion.read(subject)?.value[0]).toBeGreaterThanOrEqual(0);
+      }
+      m.seek(0);
+      m.probe(subject);
+      expect(motion.read(subject)?.value).toEqual(from);
+    }
+  }
+});
+
+it('holds packed layers while a spring sibling moves and when a glide is retargeted', () => {
+  const member = color(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
+  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const white = member.scale(oklab(0xffffff), 1);
+  const stack = member.merge(white, white);
+  const subject = { id: 0 };
+  const from = [...stack, 0];
+  const motions = [
+    spring<Part, Wide, number[]>('v', { from, to: [...stack, 10], settleBy: 'length' }),
+    glide<Part, Wide, number[]>('v', { from }),
+  ];
+  for (const motion of motions) {
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    m.cue({ patch: motion, subjects: [subject] });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(30);
+    m.probe(subject);
+    expect(motion.read(subject)?.value.slice(0, stack.length)).toEqual(stack);
+    motion.push(subject, new Array<number>(from.length).fill(0), 30);
+    m.sync(60);
+    m.probe(subject);
+    expect(motion.read(subject)?.value.slice(0, stack.length)).toEqual(stack);
+  }
 });

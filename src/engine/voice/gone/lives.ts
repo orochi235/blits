@@ -264,18 +264,8 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
   if (this.n < 0) this.size((run.stretches[0] as Segment).x0.length);
   const s = this.take(subject);
   this.runs[this.base(s) + RunField.FLAGS] = run.flags & ~(OLDER | PENDING);
-  const prepare = this.space?.prepare;
-  const stretches =
-    prepare === undefined
-      ? run.stretches
-      : run.stretches.map((segment) => {
-          const x0 = segment.x0.slice();
-          const v0 = segment.v0.slice();
-          const to = segment.to.slice();
-          prepare(x0, 0, v0);
-          prepare(to, 0);
-          return { ...segment, x0, v0, to };
-        });
+  // Packed stacks keep their authored endpoints, with velocity already in the numeric space.
+  const { stretches } = run;
   const latest = stretches[stretches.length - 1] as Segment;
   this.write(s, latest);
   if (stretches.length > 1) {

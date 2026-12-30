@@ -1,5 +1,6 @@
 import { membersOf } from '../../../engine/fold/vec/members.js';
 import { spaceOfMembers } from '../../../engine/fold/vec/memberspace.js';
+import { Loans } from '../../../nest.js';
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { blendRuleOf } from '../../color/blend-modes.js';
@@ -12,7 +13,7 @@ import {
   releaseRatesInk,
   releaseRatesLch,
 } from '../../color/lch.js';
-import { prepareStackMotion } from '../../color/stacked-modes.js';
+import { hasStack, prepareStackMotion, stackColor } from '../../color/stacked-modes.js';
 import type { Curve } from '../easing/easing.js';
 import { closed } from './closed.js';
 
@@ -92,8 +93,10 @@ export interface Space {
   /** For a packed color stack, how it moves: two of one width and way solve alike, built apart. */
   readonly stack?: 'hue' | 'straight';
   readonly closed: ClosedIn;
-  /** Canonicalizes a stretch stop and, at launch, its tangent before storage. */
-  readonly prepare?: (value: number[], at: number, velocity?: number[]) => void;
+  /** Prepares numeric coordinates and a launch tangent, keeping authored layers in the stored stop. */
+  readonly prepare?: (value: number[], at: number, velocity?: number[], stored?: number[]) => void;
+  /** Restores any whole stack that a computed target holds at its starting color. */
+  readonly holdLayers?: (value: number[], start: number[], stored: number[], at: number) => void;
   readonly releaseVelocity?: ReleaseVelocity;
   /** Drift launch velocity in solve coordinates, for a composite length decision. */
   readonly releaseRates?: (value: number[], velocity: number[]) => ArrayLike<number>;
@@ -180,9 +183,11 @@ const PACKED_INK: Space = {
   releaseRates: releaseRatesInk,
 };
 
-/** A stack is averaged at release, so its solve only sees compact color plus numeric padding. */
+/** Packed stacks travel as compact colors and keep the authored layers at the stops. */
 function packedStack(axes: number, round: boolean): Space {
-  const solve: ClosedIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure) => {
+  const scratch = new Loans(() => ({ start: [0, 0, 0, 0], goal: [0, 0, 0, 0] }));
+  const stationary = [0, 0, 0, 0];
+  const compact: ClosedIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure) => {
     const still = round
       ? closedLch(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure)
       : closed(
@@ -209,6 +214,46 @@ function packedStack(axes: number, round: boolean): Space {
     vo.fill(0, 4, axes);
     return still;
   };
+  const solve: ClosedIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure) => {
+    const fromStack = hasStack(x0, x, axes);
+    const toStack = hasStack(to, g, axes);
+    if (!fromStack && !toStack)
+      return compact(law, ease, at, ms, x0, x, v0, v, to, g, t, xo, vo, measure);
+    let same = fromStack && toStack;
+    for (let i = 0; same && i < axes; i++) same = x0[x + i] === to[g + i] && v0[v + i] === 0;
+    const { start, goal } = scratch.take();
+    try {
+      if (!same) {
+        if (fromStack) stackColor(x0, x, axes, start);
+        if (toStack) stackColor(to, g, axes, goal);
+      }
+      const still = compact(
+        law,
+        ease,
+        at,
+        ms,
+        same ? stationary : fromStack ? start : x0,
+        fromStack ? 0 : x,
+        v0,
+        v,
+        same ? stationary : toStack ? goal : to,
+        toStack ? 0 : g,
+        t,
+        xo,
+        vo,
+        measure,
+      );
+      if (measure === undefined && still && toStack) {
+        for (let i = 0; i < axes; i++) xo[i] = to[g + i] as number;
+      } else if (!measure?.permanent && fromStack && (same || t <= at)) {
+        // The residual above is numeric even while a sibling needs the pose to stay unsnapped.
+        for (let i = 0; i < axes; i++) xo[i] = x0[x + i] as number;
+      }
+      return still;
+    } finally {
+      scratch.give();
+    }
+  };
   return {
     ...(round ? HUE : {}),
     stack: round ? 'hue' : 'straight',
@@ -216,7 +261,12 @@ function packedStack(axes: number, round: boolean): Space {
     values: 'ordered color stacks or padded OKLab values',
     axes,
     closed: solve,
-    prepare: (value, at, velocity) => prepareStackMotion(axes, value, at, velocity),
+    prepare: (value, at, velocity, stored) => prepareStackMotion(axes, value, at, velocity, stored),
+    holdLayers: (value, start, stored, at) => {
+      if (!hasStack(stored, at, axes)) return;
+      for (let i = at; i < at + axes; i++) if (value[i] !== start[i]) return;
+      for (let i = at; i < at + axes; i++) value[i] = stored[i] as number;
+    },
     ...(round
       ? {
           releaseVelocity: (law, value, velocity) => {

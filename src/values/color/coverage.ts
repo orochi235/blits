@@ -3,7 +3,7 @@ import type { Channel } from '../../types.js';
 import { between } from '../motion/easing/tweened.js';
 import { isFreeLayer } from './blend-modes.js';
 import { lerpsCoverage, roundsHue } from './color.js';
-import { blends } from './stacked-modes.js';
+import { blends, hasStack } from './stacked-modes.js';
 
 /** The color among a motion's axes, from `at` to its coverage at `last`. */
 interface Covered {
@@ -11,6 +11,7 @@ interface Covered {
   readonly last: number;
   /** A blend mode's channel, where the fourth number can be a folded layer's tag instead. */
   readonly layer: boolean;
+  readonly stackWidth?: number;
 }
 
 /** Where the values a motion hands a channel hold color with its coverage, on `axes` axes in all. */
@@ -37,7 +38,7 @@ export function coverageOf(channel: Channel<unknown>): Coverage | null {
     // OKLab sample in the first four axes and pads the other axes with zeroes.
     else if (m.axes === 5) colors.push({ at: m.at, last: axes - 1, layer: false });
     else if (blends.get(m.of)?.kind === 'stack')
-      colors.push({ at: m.at, last: m.at + 3, layer: false });
+      colors.push({ at: m.at, last: m.at + 3, layer: false, stackWidth: m.axes });
   }
   return colors.length === 0 ? null : { axes, colors };
 }
@@ -58,9 +59,9 @@ export function cover(
 ): void {
   const { colors } = coverage;
   for (let c = 0; c < colors.length; c++) {
-    const { at, last, layer } = colors[c] as Covered;
+    const { at, last, layer, stackWidth } = colors[c] as Covered;
     const w = xs[last] as number;
-    if (!(w <= 0)) continue;
+    if (!(w <= 0) || (stackWidth !== undefined && hasStack(xs, at, stackWidth))) continue;
     if (layer && (w === to[g + last] || w === x0[x + last]) && isFreeLayer(xs, at, w)) continue;
     for (let i = at; i <= last; i++) xs[i] = 0;
   }
@@ -77,7 +78,12 @@ export function uncovers(
 ): boolean {
   const { colors } = coverage;
   for (let c = 0; c < colors.length; c++) {
-    const { at, last } = colors[c] as Covered;
+    const { at, last, stackWidth } = colors[c] as Covered;
+    if (
+      stackWidth !== undefined &&
+      (hasStack(x0, x + at, stackWidth) || hasStack(to, g + at, stackWidth))
+    )
+      return true;
     if (!(between(x0[x + last] as number, to[g + last] as number, share) <= 0)) continue;
     for (let i = at; i <= last; i++)
       if (between(x0[x + i] as number, to[g + i] as number, share) !== 0) return true;

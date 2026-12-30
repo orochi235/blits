@@ -234,12 +234,12 @@ export function spaceOfMembers(
     rate: new Float64Array(width),
   }));
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
-    const joint = (law[1] as number) < 0 && law[0] !== COAST && law[0] !== DRIFT && law[0] !== EASED;
+    const joint =
+      (law[1] as number) < 0 && law[0] !== COAST && law[0] !== DRIFT && law[0] !== EASED;
     if (joint) {
       const { pose, rate } = formScratch.take();
       try {
-        if (solve(law, ease, at, ms, x0, x, v0, v, to, g, t, pose, rate, undefined, form))
-          return 0;
+        if (solve(law, ease, at, ms, x0, x, v0, v, to, g, t, pose, rate, undefined, form)) return 0;
       } finally {
         formScratch.give();
       }
@@ -343,11 +343,14 @@ export function spaceOfMembers(
     return out;
   };
   const prepared = parts.filter((p) => p.space?.prepare !== undefined);
-  const prepare: NonNullable<Space['prepare']> = (value, at, velocity) => {
-    for (const part of prepared) part.space?.prepare?.(value, at + part.at, velocity);
+  const prepare: NonNullable<Space['prepare']> = (value, at, velocity, stored) => {
+    for (const part of prepared) part.space?.prepare?.(value, at + part.at, velocity, stored);
+  };
+  const holdLayers: NonNullable<Space['holdLayers']> = (value, start, stored, at) => {
+    for (const part of prepared) part.space?.holdLayers?.(value, start, stored, at + part.at);
   };
   const space: Space = {
-    ...(prepared.length === 0 ? {} : { prepare }),
+    ...(prepared.length === 0 ? {} : { prepare, holdLayers }),
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,
