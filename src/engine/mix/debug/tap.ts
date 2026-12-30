@@ -114,28 +114,27 @@ function flushEach(t: Transport, before: number): void {
     if (m !== undefined) members.add(m);
   }
   const ready: (() => void)[] = [];
-  for (const m of members) {
-    const own = taps.get(m);
-    if (own === undefined) continue;
-    const { delivery, frame } = own;
-    if (frame !== null && own.visit < before) {
-      own.frame = null;
-      delivery.handed = own.visit;
-      if (own.visit === ctl.visit) complete(m, own, frame);
-      own.whole.clear();
-      delivery.queue(frame, own.begun, own.fns);
+  ctl.deliver(() => {
+    for (const m of members) {
+      const own = taps.get(m);
+      if (own === undefined) continue;
+      const { delivery, frame } = own;
+      if (frame !== null && own.visit < before) {
+        own.frame = null;
+        delivery.handed = own.visit;
+        delivery.queue(frame, own.begun, own.fns);
+        if (own.visit === ctl.visit) complete(m, own, frame);
+        if (own.frame === null) own.whole.clear();
+      }
+      if (delivery.waiting) {
+        const frames = delivery.take();
+        ready.push(() => delivery.deliver(frames));
+      }
+      if (own.frame === null) ctl.pending.delete(own.ref);
+      if (m.dropped) retireTap(m);
     }
-    if (delivery.waiting) {
-      const frames = delivery.take();
-      ready.push(() => delivery.deliver(frames));
-    }
-    if (own.frame === null) ctl.pending.delete(own.ref);
-    if (m.dropped) retireTap(m);
-  }
-  if (ready.length > 0)
-    ctl.deliver(() => {
-      for (const send of ready) send();
-    });
+    for (const send of ready) send();
+  });
 }
 
 /** Hears what the engine's own `probe`, `pull` and `drain` give the host, from outside any other read. */
@@ -440,13 +439,16 @@ function complete(mix: Any, tap: Tap, frame: Frame): void {
     !Number.isFinite(frame.now)
   )
     return;
-  for (const { picked } of tap.selections.values()) {
+  const visit = mix.clock.visit;
+  for (const selection of tap.selections.values()) {
+    if (mix.clock.visit !== visit) break;
+    const { picked } = selection;
     if (picked === null) continue;
     const { subject } = picked;
     const host = frame.observed?.get(subject);
     if (host?.pose !== undefined || (host !== undefined && host.sampled !== frame.now)) continue;
     if (tap.whole.get(subject) === frame.now) continue;
-    try {
+    const capture = () => {
       let copy: Any | undefined;
       const transport = mix.dropped ? mix.clock : mix.transport;
       const projection = projectAll(
@@ -469,6 +471,10 @@ function complete(mix: Any, tap: Tap, frame: Frame): void {
           weights: host?.weights ?? weightsOf(copy, subject),
         });
       }
+    };
+    try {
+      if (selection.capture === undefined) capture();
+      else selection.capture(capture);
     } catch {
       // An unavailable projected read does not change what the host already read.
     }

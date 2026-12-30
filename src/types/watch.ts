@@ -96,7 +96,11 @@ export interface Watched<I = unknown, O = unknown> {
    */
   watch(
     fn: (frame: WatchedFrame<I, O>) => void,
-    selection?: { readonly picked: { readonly subject: I } | null },
+    selection?: {
+      readonly picked: { readonly subject: I } | null;
+      /** Optional synchronous scope around a projected read, for deferring reentrant commands. */
+      capture?(read: () => void): void;
+    },
   ): () => void;
   /**
    * The subjects named by its voices that have not finished, those yet to start included. It also

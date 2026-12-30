@@ -93,7 +93,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   // The picked mix's name, which outlives it, for a hold waiting on a rebuild.
   let curName: string | null = null;
   let picked: { subject: unknown } | null = null;
-  const watchedSubject: { picked: { subject: unknown } | null } = { picked };
+  const watchedSubject: { picked: { subject: unknown } | null; capture(read: () => void): void } = {
+    picked,
+    capture: delivery.unit((read: () => void) => read()),
+  };
   let plotWeights: Record<number, number> | undefined;
   let unwatch: (() => void) | null = null;
   let wanted: Wanted | null = null;
