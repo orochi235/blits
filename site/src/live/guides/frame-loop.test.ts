@@ -288,3 +288,18 @@ it('writes the bar position once per counted blur frame', () => {
   expect(frames()).toBeGreaterThan(before);
   expect(draws).toHaveBeenCalledTimes(frames() - before);
 });
+
+it('finishes settling at the end of a Hide interval while blurred', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(1000);
+  const before = x();
+  press('Hide');
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(700);
+  expect(x()).toBe(before);
+  vi.advanceTimersByTime(850);
+  expect(x()).toBe(0);
+  window.dispatchEvent(new Event('focus'));
+  vi.advanceTimersByTime(350);
+  expect(x()).toBeGreaterThan(0);
+});

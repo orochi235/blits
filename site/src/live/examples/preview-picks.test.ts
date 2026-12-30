@@ -119,6 +119,17 @@ test('every pick made while paused can be restored by frame', () => {
   picks.follow();
   expect(draw.mock.lastCall?.[0]).toBe(played);
   hold?.free();
+  draw.mockClear();
+  for (let i = 0; i < 20; i++) {
+    show.sync(show.timestamp + 20);
+    picks.follow();
+  }
+  expect(made.map(({ pick }) => draw.mock.calls.some(([shown]) => shown === pick))).toEqual([
+    true,
+    true,
+    true,
+    true,
+  ]);
   expect(kept).not.toHaveBeenCalled();
   picks.close();
 });
