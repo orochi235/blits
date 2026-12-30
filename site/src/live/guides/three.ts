@@ -1,4 +1,17 @@
-import { color, input, kit, mix, mul, oklab, patch, quat, slew, sum, transport, vec } from '@msb235/blits';
+import {
+  color,
+  input,
+  kit,
+  mix,
+  mul,
+  oklab,
+  patch,
+  quat,
+  slew,
+  sum,
+  transport,
+  vec,
+} from '@msb235/blits';
 import { offer } from '@msb235/blits-panel';
 import {
   AmbientLight,
@@ -142,7 +155,8 @@ export default demo((d) => {
   const pick = { dirty: true, part: undefined as Part | undefined };
   const hovered = input<Part>((part) => {
     if (pick.dirty) {
-      pick.part = focused && pointer !== undefined ? partOf(under(pointer.x, pointer.y)) : undefined;
+      pick.part =
+        focused && pointer !== undefined ? partOf(under(pointer.x, pointer.y)) : undefined;
       pick.dirty = false;
     }
     return part === pick.part ? 1 : 0;

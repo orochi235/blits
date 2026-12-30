@@ -54,7 +54,7 @@ function StageProvider({
   const hover = useRef<(el: HTMLElement, over: boolean) => void>(() => {});
   const active = useRef<Loop | null>(null);
   const frames = useRef(new Set<(locked: boolean) => void>()).current;
-  const editingLocked = useRef(() => true);
+  const editingLocked = useRef<() => boolean>(() => true);
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
   // The latest callback, read each frame, so a new one does not make a new mix under the cards.
@@ -195,16 +195,22 @@ function Card({ title }: { title: string }) {
         type="button"
         className="react-card-hit"
         disabled={locked}
-        onPointerEnter={() => stage.act(() => {
-          if (card.current !== null) stage.point(card.current, true);
-        })}
-        onPointerLeave={() => stage.act(() => {
-          if (card.current !== null) stage.point(card.current, false);
-        })}
-        onClick={() => stage.edit(() => {
-          const el = card.current;
-          if (el !== null) stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
-        })}
+        onPointerEnter={() =>
+          stage.act(() => {
+            if (card.current !== null) stage.point(card.current, true);
+          })
+        }
+        onPointerLeave={() =>
+          stage.act(() => {
+            if (card.current !== null) stage.point(card.current, false);
+          })
+        }
+        onClick={() =>
+          stage.edit(() => {
+            const el = card.current;
+            if (el !== null) stage.mix?.cue({ patch: lift, subjects: [el], tags: [lifts] });
+          })
+        }
       >
         <span className="card" ref={track}>
           {title}
@@ -253,12 +259,14 @@ function BreatheSwitch() {
       type="button"
       className="switch"
       disabled={locked}
-      onClick={() => edit(() => {
-        if (mix === null) return;
-        if (breathingIn(mix)) {
-          for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
-        } else startBreathing(mix);
-      })}
+      onClick={() =>
+        edit(() => {
+          if (mix === null) return;
+          if (breathingIn(mix)) {
+            for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+          } else startBreathing(mix);
+        })
+      }
     >
       {breathing ? 'Stop breathing' : 'Breathe'}
     </button>

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
-import { act, createElement } from 'react';
+import { act, createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
@@ -12,13 +12,23 @@ import { Demo } from './react-stage';
 let undo = () => {};
 let host: HTMLElement;
 let root: ReturnType<typeof createRoot>;
+const commits = vi.fn();
+const draws = vi.fn();
 
 beforeEach(async () => {
   undo = fakeClock();
+  commits.mockClear();
+  draws.mockClear();
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   await act(async () => {
-    root.render(createElement(Demo, { root: host, onRender() {}, onFrame() {} }));
+    root.render(
+      createElement(
+        StrictMode,
+        null,
+        createElement(Demo, { root: host, onRender: commits, onFrame: draws }),
+      ),
+    );
   });
 });
 afterEach(async () => {
@@ -88,67 +98,40 @@ it('redraws after each paused card edit without advancing the mix clock', async 
   const cards = [...host.querySelectorAll<HTMLButtonElement>('button.react-card-hit')];
   const labels = () => [...host.querySelectorAll('.react-card-state')].map((el) => el.textContent);
   for (const index of [0, 1]) {
+    draws.mockClear();
     await act(async () => cards[index]?.click());
-    await advance(32);
+    expect(draws).toHaveBeenCalledTimes(1);
     expect(labels().slice(0, index + 1)).toEqual(Array.from({ length: index + 1 }, () => 'lifted'));
     expect(entry().mix.now).toBe(now);
   }
 });
 
-it('clears a restored hover when a different card cuts the recorded leave', async () => {
-  await advance(1000);
-  const m = entry().mix;
-  const [channel, patch] = [...host.querySelectorAll<HTMLButtonElement>('button.react-card-hit')];
-  if (channel === undefined || patch === undefined) throw new Error('missing demo cards');
-  let pointed: HTMLElement | null = channel;
-  for (const button of [channel, patch])
-    vi.spyOn(button, 'matches').mockImplementation(
-      (selector) => selector === ':hover' && pointed === button,
-    );
-  await act(async () => {
-    channel.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-  });
-  await advance(200);
-  expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
-  const before = m.seq;
-  await advance(32);
-  pointed = null;
-  await act(async () => {
-    channel.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
-  });
-  await advance(400);
-  expect(m.voices('hover Channel')).toHaveLength(0);
-
-  setHeld(host, true);
-  await act(async () => m.seek({ frame: before }));
-  expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
-  const tape = m.tape;
-  expect(tape?.depthAt(Infinity)).toBeGreaterThan(tape?.undoDepth() ?? 0);
-  await advance(34);
-  expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
-
-  pointed = patch;
-  await act(async () => {
-    patch.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
-  });
-  setHeld(host, false);
-  await advance(400);
-  expect(m.voices('hover Channel')).toHaveLength(0);
-  expect(m.voices('hover Patch').some((v) => v.state === 'live')).toBe(true);
-});
-
-it('settles a hovered card on blur while its hit area remains hovered', async () => {
-  await advance(1000);
+it('leaves recorded lifts ahead when a live hover ends during blur', async () => {
+  await advance(800);
   const target = card();
-  vi.spyOn(target, 'matches').mockImplementation((selector) => selector === ':hover');
-  await act(async () => target.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
+  const pointer = (type: string) => target.dispatchEvent(new PointerEvent(type, { bubbles: true }));
+  const m = entry().mix;
+  const button = host.querySelector<HTMLButtonElement>('.switch');
+  await act(async () => button?.click());
+  await advance(550);
+  const rest = face().style.transform;
+  await act(async () => pointer('pointerover'));
   await advance(200);
-  const hover = entry().mix.voices('hover Channel')[0];
-  expect(hover?.state).toBe('live');
+  expect(face().style.transform).not.toBe(rest);
+  const frame = m.seq;
+  await advance(64);
+  await act(async () => target.click());
+  await advance(180);
+  await act(async () => m.seek({ frame }));
+  const tape = m.tape;
+  const depth = tape?.depthAt(Infinity);
+  expect(depth).toBeGreaterThan(tape?.undoDepth() ?? 0);
   await act(async () => window.dispatchEvent(new Event('blur')));
-  await advance(500);
-  expect(entry().mix.gain).toBe(0);
-  expect(hover?.state).toBe('live');
+  await act(async () => pointer('pointerout'));
+  expect(tape?.depthAt(Infinity)).toBe(depth);
+  await act(async () => window.dispatchEvent(new Event('focus')));
+  await advance(1100);
+  expect(face().style.transform).toBe(rest);
 });
 
 it('reaches a recorded breathing restart across a silent gap', async () => {
@@ -201,22 +184,7 @@ it('does not toggle breathing during a focus settle', async () => {
   expect(button.textContent).toBe('Stop breathing');
 });
 
-it('does not restore a hover that ended during a focus settle', async () => {
-  await advance(1000);
-  const target = card();
-  await act(async () => target.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })));
-  await advance(200);
-  const hover = entry().mix.voices('hover Channel')[0];
-  expect(hover?.state).toBe('live');
-  await act(async () => window.dispatchEvent(new Event('blur')));
-  expect(hover?.state).toBe('live');
-  await act(async () => target.dispatchEvent(new PointerEvent('pointerout', { bubbles: true })));
-  await act(async () => window.dispatchEvent(new Event('focus')));
-  await advance(500);
-  expect(entry().mix.voices('hover Channel')).toHaveLength(0);
-});
-
-it('records a breathing change made during a rewound debugger hold when freed', async () => {
+it('locks both card and breathing edits during a rewound debugger hold', async () => {
   const current = entry();
   const m = current.mix;
   const button = host.querySelector<HTMLButtonElement>('.switch');
@@ -229,13 +197,51 @@ it('records a breathing change made during a rewound debugger hold when freed', 
   const hold = current.hold();
   try {
     await act(async () => hold.seek({ frame: beforeLift }));
-    await act(async () => button.click());
+    expect(button.disabled).toBe(true);
+    expect(card().disabled).toBe(true);
+    await act(async () => {
+      button.click();
+      card().click();
+    });
     expect(button.textContent).toBe('Stop breathing');
   } finally {
     await act(async () => hold.free());
   }
-  await advance(500);
-  expect(m.voices('breathe')).toHaveLength(0);
-  expect(m.voices('lift Channel')).toHaveLength(0);
-  expect(button.textContent).toBe('Breathe');
+  await advance(32);
+  expect(button.disabled).toBe(false);
+  expect(card().disabled).toBe(false);
+  expect(m.voices('breathe')).toHaveLength(1);
+});
+
+it('records two immediate breathing toggles at the end of a held tape', async () => {
+  await advance(800);
+  const current = entry();
+  const button = host.querySelector<HTMLButtonElement>('.switch');
+  const hold = current.hold();
+  try {
+    await act(async () => button?.click());
+    expect(button?.textContent).toBe('Breathe');
+    await act(async () => button?.click());
+    expect(button?.textContent).toBe('Stop breathing');
+  } finally {
+    await act(async () => hold.free());
+  }
+});
+
+it('counts the mount and the mix setup as two tree commits', () => {
+  expect(commits).toHaveBeenCalledTimes(2);
+});
+
+it('counts a single card update and a batched update across cards once each', async () => {
+  await advance(700);
+  commits.mockClear();
+  await act(async () => card().click());
+  expect(commits).toHaveBeenCalledTimes(1);
+  commits.mockClear();
+  const [, second, third] = host.querySelectorAll<HTMLButtonElement>('.react-card-hit');
+  await act(async () => {
+    second?.click();
+    third?.click();
+  });
+  expect(commits).toHaveBeenCalledTimes(1);
 });

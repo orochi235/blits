@@ -113,6 +113,8 @@ const keepReasons: Record<string, string[]> = {
     'live/examples/glow.ts: hovered',
     'live/guides/debugging.ts: picked',
     'live/guides/patch-library.ts: pointer',
+    'live/guides/react-stage.tsx: focused',
+    'live/guides/react-stage.tsx: pointed',
     'live/guides/three.ts: focused',
     'live/guides/three.ts: pointer',
     'live/start/field.ts: client',
