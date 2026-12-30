@@ -959,3 +959,19 @@ it('refuses an end at an inner mark that determines it', () => {
     m.cue({ patch: one, name: 'B', anchor: { start: { of: 'A', mark: 'hit' } } }),
   ).toThrow(/itself/);
 });
+
+it('checks a long queue whose voices follow one another without walking every way through', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.span({ duration: 1000, order: 'queue' });
+  for (let i = 0; i < 40; i++)
+    m.cue({
+      owner,
+      patch: one,
+      name: `v${i}`,
+      ...(i > 0 && { earliest: { with: `v${i - 1}` } }),
+    });
+  expect(() =>
+    m.cue({ owner, patch: one, name: 'last', rank: -1, earliest: { with: 'v39' } }),
+  ).toThrow(/itself/);
+});

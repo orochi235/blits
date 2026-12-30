@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Cueing into a long queue whose placements follow other voices no longer takes time that doubles with each voice.
+
 - A voice whose owner turns back short of its out goes out where its owner's clock runs back past its start, as `timing` says.
 
 - After a seek back, a CPU read of a subject the GPU had already answered for takes that answer, not a later meeting’s.
