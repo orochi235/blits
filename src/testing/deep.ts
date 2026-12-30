@@ -291,7 +291,8 @@ export function snapshot<T>(v: T, origins?: WeakMap<object, object>): T {
  * by its code: the same function, or, where both carry data, one that reads the same (`sameCode`).
  * With `origins`, `b` is a snapshot taken of `a`: a view's place and its buffer must be the ones it
  * had, but bytes no view covers count only where the buffer is held some other way too, so a write
- * to them through `view.buffer` goes unseen, as does a method swapped on a function.
+ * to them through `view.buffer` goes unseen, as does a method swapped on a function. Own-key
+ * order counts for nonfunctions in this snapshot comparison.
  */
 export function equal(
   a: unknown,
@@ -431,6 +432,7 @@ export function equal(
       ky = ky.filter(kept);
     }
     if (kx.length !== ky.length) return false;
+    if (!callable && origins !== undefined && kx.some((key, i) => key !== ky[i])) return false;
     for (const k of kx) {
       const dx = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
       const dy = Object.getOwnPropertyDescriptor(y, k);

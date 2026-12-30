@@ -349,3 +349,18 @@ describe('checkPatch plays every patch form through warmup', () => {
     expect(checkPatch<Part, Pose>(new PrivatePatch(), { subject: { id: 'a' } })).toEqual([]);
   });
 });
+
+it('reports a subject mutation that changes own-key order', () => {
+  const subject = { base: 1, overlay: 2 } as { base?: number; overlay: number };
+  const p = patch<typeof subject, Pose>(
+    100,
+    (_phase, s) => {
+      const base = s.base;
+      delete s.base;
+      s.base = base;
+      return { x: 1 };
+    },
+    { writes: ['x'] },
+  );
+  expect(checkPatch(p, { subject })).toContain(changed);
+});

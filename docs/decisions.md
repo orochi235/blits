@@ -861,6 +861,8 @@ runs at the precision of its runtime.
   every system shares, and its normal matrix on the system, so a nested emission corrupts the rest of the outer one even with the
   start values handled. A write from an `at` callback runs before the birth and is still taken on another driver.
 
+Mutation checks compare a record with its snapshot in own-key order. Equality across independent states still compares record keys by name. Use Maps or arrays when that order is part of the state.
+
 ## Source layout
 
 - **`src/` has two levels** (Mike, 2026-12-06): `engine/` and `values/`, split into topical folders

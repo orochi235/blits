@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Patch checks detect own-key reordering when checking for mutation.
+
 - Direct replacement color merges enforce the four-number incoming color contract.
 
 - Patch checks infer channels declared by a copied wave.
