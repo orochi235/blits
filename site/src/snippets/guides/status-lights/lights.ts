@@ -92,7 +92,9 @@ function makeLights(m: Mix<Light, LightPose>) {
     },
     /** Flashes `light` once. */
     flash(light: Light) {
-      m.cue({ patch: flash, subjects: [light], name: 'flash', tags: [`flash:${tagOf(light)}`] });
+      const tag = `flash:${tagOf(light)}`;
+      if (m.voices(tag).some((h) => h.state !== 'fading' && h.elapsed === 0)) return;
+      m.cue({ patch: flash, subjects: [light], name: 'flash', tags: [tag] });
     },
     clearFlash(light: Light) {
       const tag = tags.get(light);
