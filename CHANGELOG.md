@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Packed vectors reject widthless array means and conditional array replacements that would drop axes.
+
 - Weighted headings stay consistent across cue order and whole-turn offsets when a member is opposite the mean.
 
 - Affine motions from a collapsed axis preserve the opening direction without inventing rotation.

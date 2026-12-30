@@ -27,6 +27,11 @@ export interface MeanOptions<V> {
 export const meansOwned = Symbol('owned mean inputs');
 export type StagedDelta = Record<string, unknown> & { [meansOwned]?: true };
 
+declare const widthlessMean: unique symbol;
+
+/** An omissible mean whose options do not guarantee a stored width. */
+export type WidthlessMean<V> = Omissible<V> & { readonly [widthlessMean]: true };
+
 const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
 
 /**
@@ -41,9 +46,12 @@ const means = shared<object, true | readonly Channel<unknown>[]>('mean@2');
  * @category channel
  */
 export function mean(opts?: MeanOptions<number>): Omissible<number>;
+export function mean<V extends readonly number[]>(
+  opts: MeanOptions<V> & { width: V['length']; lerp: NonNullable<MeanOptions<V>['lerp']> },
+): Omissible<V>;
 export function mean<V>(
   opts: MeanOptions<V> & Required<Pick<MeanOptions<V>, 'lerp'>>,
-): Omissible<V>;
+): WidthlessMean<V>;
 export function mean<V>(opts?: MeanOptions<V>): Channel<V> {
   const lerp = opts?.lerp ?? (lerpNumber as unknown as (a: V, b: V, u: number) => V);
   if (opts?.lerp === undefined) keepsEnds(lerp);

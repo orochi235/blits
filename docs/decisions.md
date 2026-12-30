@@ -1662,3 +1662,7 @@ outside the pass still hides the subject unless the voice freezes after.
 A weighted heading uses a wrapped reference. When a member is opposite the mean within the
 rounding error of the resultant direction, its offset is the negative half turn, the same
 convention as an exact half turn.
+
+A packed vector requires a stored width on every possible array member, including each arm of a
+conditional channel. A whole-array mean can omit width when used directly; a packed mean must
+declare it before the vector can hand the interpolation its array.

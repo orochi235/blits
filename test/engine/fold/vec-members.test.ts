@@ -11,6 +11,7 @@ import {
   vec,
 } from '../../../src/engine/fold/channels.js';
 import { restsAt } from '../../../src/engine/fold/fold.js';
+import { mean } from '../../../src/engine/fold/mean.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -699,7 +700,20 @@ it('settles using the joint length of the straight and angular solve coordinates
 });
 
 it('requires a stored width for an array replacement member at the type boundary', () => {
-  const check = () => {
+  const check = (snap: boolean) => {
+    const xy = snap ? last<[number, number]>() : vec(2, sum());
+    const reversed = snap ? vec(2, sum()) : last<[number, number]>();
+    const lerp = (a: [number, number], _b: [number, number]) => a;
+    // @ts-expect-error one arm of the member does not have a stored width
+    vec([xy, sum()]);
+    // @ts-expect-error the order of the arms does not supply a width
+    vec([reversed, sum()]);
+    // @ts-expect-error a widthless array mean cannot be packed
+    vec([mean({ lerp }), sum()]);
+    // @ts-expect-error an optional width does not guarantee storage
+    vec([mean({ lerp, width: snap ? 2 : undefined }), sum()]);
+    vec([mean({ lerp, width: 2 }), sum()]);
+    vec([snap ? vec(2, last<number>()) : vec(2, sum()), mean()]);
     // @ts-expect-error a tuple typed as a replacement does not carry a stored width
     vec([last<[number, number]>(), sum()]);
     // @ts-expect-error an open array replacement does not carry a stored width either

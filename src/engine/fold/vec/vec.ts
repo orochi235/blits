@@ -18,7 +18,7 @@ import {
   vouch,
   widen,
 } from '../channels.js';
-import { isMean, markMean } from '../mean.js';
+import { isMean, markMean, type WidthlessMean } from '../mean.js';
 import { arrayMember, boundsOf, membersOf, remember } from './members.js';
 import { vecWide } from './vecwide.js';
 
@@ -160,6 +160,20 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
     ? []
     : number[];
 
+declare const sizedVec: unique symbol;
+type SizedVec = { readonly [sizedVec]: true };
+
+/** Finds any possible array member for which a stored width is missing. */
+type WithoutWidth<C> = C extends Replacement<infer V> | WidthlessMean<infer V>
+  ? Extract<V, readonly number[]>
+  : C extends Channel<number[]>
+    ? 'rest' extends keyof C
+      ? never
+      : 'width' extends keyof C
+        ? never
+        : C
+    : never;
+
 /**
  * A channel of numbers laid end to end, each member of `axes` combining its own: `vec([sum(),
  * sum(), angle()])` is a position and a heading, the heading taken the short way round. A member
@@ -185,17 +199,7 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  */
 export function vec<const A extends readonly (Channel<number> | Channel<number[]>)[]>(
   axes: A & {
-    readonly [K in keyof A]: A[K] extends Replacement<infer V>
-      ? V extends readonly number[]
-        ? never
-        : A[K]
-      : A[K] extends Channel<number[]>
-        ? 'rest' extends keyof A[K]
-          ? A[K]
-          : 'width' extends keyof A[K]
-            ? A[K]
-            : never
-        : A[K];
+    readonly [K in keyof A]: [WithoutWidth<A[K]>] extends [never] ? A[K] : never;
   },
 ): Extract<A[number], Omissible<unknown>> extends never ? Channel<VecOf<A>> : Omissible<VecOf<A>>;
 /**
@@ -204,8 +208,8 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
  *
  * @category channel
  */
-export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>>;
-export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>>;
+export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>> & SizedVec;
+export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> & SizedVec;
 export function vec(
   n: number | readonly (Channel<number> | Channel<number[]>)[],
   of?: Channel<number>,
