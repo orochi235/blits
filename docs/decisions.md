@@ -740,6 +740,7 @@ runs at the precision of its runtime.
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
   drop costs a read for each one still held, and nothing where there is none. The batch is set when
   the drop begins. Projections made by callbacks during settlement do not join that batch.
+  A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
 - **A fit reads an `earliest` as if its own span had not ended** (2026-12-24, the agent's call, scenes 1343 and 3764 of
   `test/hardening/back.test.ts`). `marks` ends a frozen child where its span takes it out, and that end comes from the fit, so
   a sibling placed after it was placed by its own answer. The spans over it are left out too, since their ends follow from the

@@ -13,6 +13,7 @@ import { copySample } from '../../mix/debug/clone.js';
 import { copyHeld as copyKept } from '../../mix/held-poses.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { readingEach } from '../../mix/refuse.js';
+import { eachBall } from '../../mix/signals/around.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { sampleOf } from '../../time/grid.js';
@@ -310,12 +311,36 @@ export function projectAll(
     }
   }
 
+  function dependsOnPlaces(
+    live: Mixer<unknown, unknown>,
+    source: Mixer<unknown, unknown>,
+  ): boolean {
+    const reads = (copy: Mixer<unknown, unknown>): boolean => {
+      let found = false;
+      for (const voice of copy.cued) {
+        if (voice.state === 'done' || typeof voice.spec.weight !== 'function') continue;
+        eachBall(voice.spec.weight, (_ball, input) => {
+          if (input.mix === source) found = true;
+        });
+        if (found) return true;
+      }
+      return false;
+    };
+    const final = copies.get(live);
+    return (final !== undefined && reads(final)) || (earlier?.get(live)?.at.some(reads) ?? false);
+  }
+
   // Read by `probe` and `assess`, so it lasts as long as anything the host can ask.
   const settling: Settling & {
     answers: Map<Mixer<unknown, unknown>, Store<unknown, Settled>> | null;
+    keep(mix: Mixer<unknown, unknown>, subject: unknown): void;
   } = {
     answers: null,
-    settle(mix, subject) {
+    settle(source, subject) {
+      for (const live of copies.keys())
+        if (live === source || dependsOnPlaces(live, source)) this.keep(live, subject);
+    },
+    keep(mix: Mixer<unknown, unknown>, subject: unknown) {
       const copy = copies.get(mix);
       let of = this.answers?.get(mix);
       if (copy === undefined || of?.get(subject) !== undefined) return;

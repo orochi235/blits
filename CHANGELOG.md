@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- Dropping a subject preserves its projected pose on other mixes whose weights read its position.
+
 - Read-ahead waits for a sibling mix’s recorded pre-read calls before sampling its frame.
 
 - Read-ahead samples known stops for custom samplers and for channels that carry band state.
