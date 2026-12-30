@@ -331,6 +331,40 @@ it.each([false, true])('packs each state apart from reused output (shared %s)', 
   ]);
 });
 
+it('restores a fresh copy of shared archive bytes on every unpack', () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 30, tape, store },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, Int32Array>(
+      1000,
+      (_phase, _subject, st) => ({
+        x: st.state[0] ?? 0,
+      }),
+      {
+        writes: ['x'],
+        state: () => new Int32Array(new SharedArrayBuffer(4)).fill(5),
+        pack: (state) => state,
+        unpack: (state) => state as Int32Array,
+      },
+    ),
+  });
+  m.sync(20);
+  expect(m.probe('a').x).toBe(5);
+  m.drop('a');
+  m.sync(100);
+  const voice = m.cued[0];
+  const row = [...store.held.values()].find((entry) => entry.stream === 'left');
+  if (voice === undefined || row === undefined) throw new Error('missing archived record');
+  const [archived] = lifeData(row).data as [PackedRecord];
+  const live = unpackHeld(voice, archived).state as Int32Array;
+  live[0] = 9;
+  const again = unpackHeld(voice, archived).state as Int32Array;
+  expect(again[0]).toBe(5);
+});
+
 it('keeps a bound owner’s value when a partly restored record pages again', () => {
   const [a, b, inner] = [{}, {}, {}];
   // Another descriptor's patch each time, so the first pack's owner ids mean nothing to the second.

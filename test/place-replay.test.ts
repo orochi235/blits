@@ -391,6 +391,22 @@ it.each([undefined, 100])(
   },
 );
 
+it('keeps a leaving that a time seek can read from the retention anchor', () => {
+  const m = taped(25) as Mixer<string, Pose>;
+  const h = m.cue({ patch: glow, loop: true });
+  m.sync(0);
+  m.sync(440);
+  m.probe('a');
+  m.sync(475);
+  m.rate = 0;
+  m.sync(485);
+  m.drop('a');
+  for (let u = 495; u < 1500; u += 10) m.sync(u);
+  expect(m.cued.find((voice) => voice.id === h.id)?.left?.of('a')).toHaveLength(1);
+  m.seek(460);
+  expect(m.probe('a').gain).toBe(2);
+});
+
 it('rolls a replayed placement back without losing an expired drop it reused', () => {
   let failing = false;
   let replayed = false;
