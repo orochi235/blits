@@ -199,6 +199,14 @@ function byMember(channel: Channel<number[]>): RoleFold {
   const customFold = customVecFold(channel as Channel<unknown>);
   const wholeFold = customLerp ? whole(channel, axes) : undefined;
   const averageValues: number[] = customFold ? new Array<number>(axes).fill(0) : [];
+  const memberValues: unknown[] = customFold ? new Array<unknown>(axes) : [];
+  const applyMember = (m: Member, value: unknown, total: number): void => {
+    const of = m.of;
+    const rest = !m.array ? of.rest : (of.rest as number[]).slice();
+    const folded = total > 0 ? foldMemberValue(of, rest, value, Math.min(1, total)) : rest;
+    if (!m.array) results[m.at] = folded as number;
+    else for (let a = 0; a < m.axes; a++) results[m.at + a] = (folded as number[])[a] as number;
+  };
   const fold = (
     values: ArrayLike<number>,
     weights: ArrayLike<number>,
@@ -220,29 +228,31 @@ function byMember(channel: Channel<number[]>): RoleFold {
     }
     for (const { m, average } of members) {
       if (m.axes === 0) continue;
-      const of = m.of;
       tally.total = 0;
       const acc = average(values, weights, count, m.at, m.at * count);
       const total = tally.total;
       if (taken !== undefined || customFold) totals.fill(total, m.at, m.at + m.axes);
-      if (customFold)
+      if (customFold) {
+        memberValues[m.at] = acc;
         for (let a = 0; a < m.axes; a++)
           averageValues[m.at + a] =
             (m.array ? (acc as number[] | undefined)?.[a] : (acc as number | undefined)) ?? 0;
-      const rest = !m.array ? of.rest : (of.rest as number[]).slice();
-      const held = total > 1 ? 1 : total;
-      const r = total > 0 ? foldMemberValue(of, rest, acc, held) : rest;
-      if (!m.array) results[m.at] = r as number;
-      else for (let a = 0; a < m.axes; a++) results[m.at + a] = (r as number[])[a] as number;
+      } else applyMember(m, acc, total);
     }
-    if (customFold && (totals[0] ?? 0) > 0 && totals.every((total) => total === totals[0])) {
-      const value = foldMemberValue(
-        channel,
-        (channel.rest as number[]).slice(),
-        averageValues,
-        Math.min(1, totals[0] as number),
-      );
-      results.set(value);
+    if (customFold) {
+      const total = totals[0] ?? 0;
+      if (total > 0 && totals.every((weight) => weight === total))
+        results.set(
+          foldMemberValue(
+            channel,
+            (channel.rest as number[]).slice(),
+            averageValues,
+            Math.min(1, total),
+          ),
+        );
+      else
+        for (const { m } of members)
+          if (m.axes > 0) applyMember(m, memberValues[m.at], totals[m.at] as number);
     }
     // Read every member before writing to either possibly overlapping buffer.
     if (taken !== undefined)
