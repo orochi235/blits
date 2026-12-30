@@ -1,0 +1,387 @@
+{
+ "run": 977,
+ "areas": [
+  {
+   "area": "site.src.live.guides.three",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "10e7f8ad4a873078adedde66f480eb84535bb4f1",
+     "defects": [
+      {
+       "id": "D164",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react-stage.tsx"
+       ]
+      },
+      {
+       "id": "D160",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react-stage.tsx"
+       ]
+      },
+      {
+       "id": "D157",
+       "recurrent": true,
+       "files": [
+        "site/src/live/guides/three-render.ts"
+       ]
+      },
+      {
+       "id": "D156",
+       "recurrent": true,
+       "files": [
+        "site/src/live/guides/three.ts"
+       ]
+      },
+      {
+       "id": "D165",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/three.ts"
+       ]
+      },
+      {
+       "id": "D154",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react-stage.tsx"
+       ]
+      },
+      {
+       "id": "D166",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react-stage.tsx"
+       ]
+      },
+      {
+       "id": "D180",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D178",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D155",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react.ts"
+       ]
+      },
+      {
+       "id": "D159",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/react.ts"
+       ]
+      },
+      {
+       "id": "D179",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/patch-library/glow.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D164",
+       "verdict": "fixed",
+       "line": "[D164] Blurred React pointer leave branches playback (scour) | fixed 4e3f3b2c8",
+       "sha": "4e3f3b2c8"
+      },
+      {
+       "id": "D160",
+       "verdict": "fixed",
+       "line": "[D160] React hover reconciliation precedes deferred breathing edits (scour) | fixed 4e3f3b2c8",
+       "sha": "4e3f3b2c8"
+      },
+      {
+       "id": "D157",
+       "verdict": "fixed",
+       "line": "[D157] A moving mesh stays lit under a stationary pointer (scour) | fixed 4e3f3b2c8. Is one shared raycast per drawn frame while the pointer is over the focused canvas acceptable?",
+       "sha": "4e3f3b2c8"
+      },
+      {
+       "id": "D156",
+       "verdict": "fixed",
+       "line": "[D156] Three pointer leave cuts off recorded playback (scour) | fixed 4e3f3b2c8",
+       "sha": "4e3f3b2c8"
+      },
+      {
+       "id": "D165",
+       "verdict": "fixed",
+       "line": "[D165] Refocusing loses stationary mesh hover (scour) | fixed 4e3f3b2c8",
+       "sha": "4e3f3b2c8"
+      },
+      {
+       "id": "D154",
+       "verdict": "fixed",
+       "line": "[D154] Two held breathing presses queue the same action (scour) | fixed eec97366d",
+       "sha": "eec97366d"
+      },
+      {
+       "id": "D166",
+       "verdict": "fixed",
+       "line": "[D166] A rewound breathing edit disappears on replay (scour) | fixed eec97366d",
+       "sha": "eec97366d"
+      },
+      {
+       "id": "D180",
+       "verdict": "fixed",
+       "line": "[D180] Layout shifts leave the lamp glow at stale coordinates (scour) | fixed 8b20dd102",
+       "sha": "8b20dd102"
+      },
+      {
+       "id": "D178",
+       "verdict": "not a defect",
+       "line": "[D178] Held fault edits disappear on seek (scour) | not a defect (no longer applies). The shared recorded-control gate already blocks these edits behind a held tape, including the cited physics and status-light controls.",
+       "sha": null
+      },
+      {
+       "id": "D155",
+       "verdict": "fixed",
+       "line": "[D155] React inputs bypass the demo repaint gate (scour) | fixed 4e3f3b2c8",
+       "sha": "4e3f3b2c8"
+      },
+      {
+       "id": "D159",
+       "verdict": "fixed",
+       "line": "[D159] React counter counts components per commit (scour) | fixed 7f5ada36e",
+       "sha": "7f5ada36e"
+      },
+      {
+       "id": "D179",
+       "verdict": "fixed",
+       "line": "[D179] Reflow changes the glow restored by a seek (scour) | fixed aa72ca292. The cue stores the normalized pointer because live seeks resume reading current host fields.",
+       "sha": "aa72ca292"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour977-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6347725090909091,
+     "minutes": 10.218990909090909
+    }
+   ]
+  },
+  {
+   "area": "site.src.pages",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "10e7f8ad4a873078adedde66f480eb84535bb4f1",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/playground.astro"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/playground.astro",
+        "apps/playground/src/app/Layout.tsx",
+        "apps/playground/src/app/Layout.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "not a defect",
+       "line": "[D11] Astro extracts the loading rule from `noscript` (scour) | not a defect (no longer applies). The built page keeps the rule inside `noscript`, and Chromium showed the loading message with JavaScript enabled and the bundle blocked.",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] Playground fallback instructions are clipped (scour) | fixed 81e7d2734",
+       "sha": "81e7d2734"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour977-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.10579541818181819,
+     "minutes": 1.7031651515151516
+    }
+   ]
+  },
+  {
+   "area": "site.src.snippets.guides.status-lights",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "10e7f8ad4a873078adedde66f480eb84535bb4f1",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/app.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/app.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/lights.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/lights.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/queries.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/queries.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "site/src/pages/guides/status-lights.mdx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/socket.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Teardown erases host inline styles (scour) | fixed e5ca9fe36",
+       "sha": "e5ca9fe36"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Teardown retains detached light elements (scour) | fixed e5ca9fe36",
+       "sha": "e5ca9fe36"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Controllers collide on a shared mix (scour) | fixed 0d166ceda",
+       "sha": "0d166ceda"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Paused socket messages pile up flash voices (scour) | fixed c25e35055",
+       "sha": "c25e35055"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] A remapped query leaves its flash behind (scour) | fixed 28a400615",
+       "sha": "28a400615"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Reassignment stops the new owner’s busy pulse (scour) | fixed 28a400615",
+       "sha": "28a400615"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Idle queries retain unmounted lights (scour) | fixed 28a400615",
+       "sha": "28a400615"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Socket attachment leaves stale connection status (scour) | fixed 8827a25e0",
+       "sha": "8827a25e0"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour977-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 23,
+      "testFiles": {
+       "failed": 0,
+       "passed": 11,
+       "total": 11
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.42318167272727275,
+     "minutes": 6.812660606060606
+    }
+   ]
+  }
+ ],
+ "commit": "10e7f8ad4a873078adedde66f480eb84535bb4f1",
+ "on": "main",
+ "pooled": true,
+ "started": "2026-12-30T06:08:05.648Z"
+}

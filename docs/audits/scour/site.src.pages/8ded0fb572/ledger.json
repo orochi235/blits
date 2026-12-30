@@ -5,7 +5,6 @@
   "site/src/pages/404.astro",
   "site/src/pages/changelog.astro",
   "site/src/pages/guides/index.astro",
-  "site/src/pages/locus.astro",
   "site/src/pages/playground.astro",
   "site/src/pages/reference.astro"
  ],
@@ -96,6 +95,42 @@
    "at": "2026-12-11T17:30:32.254Z",
    "matcher": "claude-opus-5-5",
    "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.24024020000000001,
+   "minutes": 1.3813166666666665,
+   "at": "2026-12-27T10:55:51.408Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.2211047,
+   "minutes": 1.0808833333333334,
+   "at": "2026-12-27T10:57:03.707Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.1580098,
+   "minutes": 0.8493166666666667,
+   "at": "2026-12-27T10:57:58.052Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -112,27 +147,25 @@
    "sightings": [
     1,
     2,
-    3,
-    4,
-    5,
-    7,
-    8
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4,
-     5,
-     7,
-     8
+     3
     ]
    },
    "fix": [
     "site/src/pages/locus.astro",
     "site/src/pages/role.mdx",
     "site/astro.config.mjs"
+   ],
+   "late": [
+    4,
+    5,
+    7,
+    8
    ]
   },
   {
@@ -147,18 +180,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
-     3,
-     4
+     3
     ]
    },
    "fix": [
     "site/src/pages/reference.astro"
+   ],
+   "late": [
+    4
    ]
   },
   {
@@ -174,19 +208,20 @@
    "sightings": [
     1,
     2,
-    3,
-    5
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     5
+     3
     ]
    },
    "fix": [
     "site/src/pages/playground.astro"
+   ],
+   "late": [
+    5
    ]
   },
   {
@@ -315,10 +350,57 @@
      7
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "The Playground's loading instructions can be clipped with no way to scroll to them",
+   "where": "site/src/pages/playground.astro:37 (global page styles)",
+   "severity": "medium",
+   "scenario": "Open the Playground while its JavaScript is still downloading, in a short browser window at high page zoom. At a 160-by-60 CSS-pixel viewport, the loading paragraph wraps to several lines and extends past the bottom. Both the document and body hide overflow, so the reader cannot scroll to the reload instruction. The fallback should remain readable before the full-screen app mounts.",
+   "size": "design",
+   "cause": "application overflow lock also applies to the startup fallback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "site/src/pages/playground.astro",
+    "apps/playground/src/app/Layout.tsx",
+    "apps/playground/src/app/Layout.module.css"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Astro can extract the rule that hides the loading message from its noscript guard, so the rule can apply when JavaScript is enabled",
+   "where": "site/src/pages/playground.astro:20 (Playground page template)",
+   "severity": "medium",
+   "scenario": "Visit with JavaScript enabled and the Playground bundle delayed. The rule intended to hide the loading paragraph only when scripting is disabled is written as a regular Astro style block. Astro processes regular component styles for the page, so the rule can apply even with scripting enabled and leave the loading state blank. The conditional rule should be emitted inside the noscript element.",
+   "size": "line",
+   "cause": "conditional stylesheet lacks Astro's inline directive",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 125,
- "reviewAt": "60db08398f1cccedceee73c25953627c7de2f229",
+ "reviewAt": "e9ffb883d3b92ee1cf1b79dd9bed573b39d38fe4",
  "fixMoves": [
   {
    "run": 185,
@@ -333,6 +415,13 @@
    "from": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
    "to": "60db08398f1cccedceee73c25953627c7de2f229",
    "changed": true
+  },
+  {
+   "run": 356,
+   "after": 8,
+   "from": "60db08398f1cccedceee73c25953627c7de2f229",
+   "to": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -344,6 +433,15 @@
    "from": "00c7c0453ec48f88888a77f52e4fb86e496776bb",
    "to": "0edbc65dcf01d74901cf738582b8d4f8938d87af",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 8,
+   "from": "6e25b667b21e1f5ad050fb2010b7859cd9b1d96b",
+   "to": "e9ffb883d3b92ee1cf1b79dd9bed573b39d38fe4",
+   "kept": 1,
+   "lost": 1
   }
  ]
 }
