@@ -6,6 +6,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+- A voice released from history during a pause no longer stays alive in the leaving monitor.
+
 - A new next-mark cue on a gridded mix can still find its beat after a history store archives it.
 
 - An archive callback can read resident history. A nested read that needs the archive throws and leaves the preparation available.

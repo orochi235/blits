@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { rebuildMark } from '../../../src/engine/fold/step-sends.js';
+import { hasLeavings } from '../../../src/engine/history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { lifeData } from '../../../src/engine/history/paging.js';
 import type { LivesLog } from '../../../src/engine/history/sent-pages.js';
@@ -564,4 +565,26 @@ it('refuses a nested archive restore and keeps the preparation for retry', async
   expect(m.transport.frames.all()).toEqual(frames);
   nested = false;
   expect(m.project(20).timestamp).toBe(20);
+});
+
+it('takes a released voice out of the leaving monitor during a pause', () => {
+  const store = memoryStore();
+  const spec = () => ({
+    patch: sender(),
+    as: { kind: 'sender', data: null },
+  });
+  const m = mix<string, { x: number }>(K, { history: { ms: 30, tape, store, revive: spec } });
+  m.sync(0);
+  const h = m.cue(spec());
+  m.sync(40);
+  m.probe('a');
+  m.drop('a');
+  expect(hasLeavings(m)).toBe(true);
+  m.sync(50);
+  m.rate = 0;
+  m.sync(60);
+  h.fade({ over: 0 });
+  for (let i = 7; i < 100; i++) m.sync(i * 10);
+  expect([...store.held.values()].some((r) => r.stream === 'voice')).toBe(true);
+  expect(hasLeavings(m)).toBe(false);
 });

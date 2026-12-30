@@ -66,6 +66,11 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
   }
 }
 
+/** Stops monitoring a voice when it leaves all live history. */
+export function unwatchLeavings(mix: object, voice: object): void {
+  checks.get(mix)?.delete(voice);
+}
+
 export function hasLeavings(mix: object): boolean {
   return (checks.get(mix)?.size ?? 0) > 0;
 }
