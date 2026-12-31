@@ -17,14 +17,14 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30, night — an idle subject's chain (`chain` D23) is built on `idle-chains`, not merged; `muted` is next
+## 2026-12-30, night — an idle subject's chain (`chain` D23) is fixed in `main`; `muted` is next
 
 **Mike asked** "resume" on 2026-12-30, which carries on his 2026-12-28 request (about 23:15): "yes. work your way down that list". This is
-item 5, the filed to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`; this branch takes one off it.
+item 5, the filed to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`; this took one off it.
 
-**On branch `idle-chains`** (worktree `.worktrees/idle-chains`), off `main` at `9910afb70`. Types, bundles, the suite with lanes on and off, and
-hardening pass at `14b5f0e8f`; only measurements and this file came after. Merging and pushing each need Mike's own go. Once merged, record
-D23 as `fixed` with skulkr; that is not done.
+**In local `main`, not pushed** (Mike agreed to the merge on 2026-12-30, not to a push): the branch `idle-chains`, whose worktree
+`.worktrees/idle-chains` can go. D23 is recorded `fixed` with skulkr. Types, bundles, the suite with lanes on and off, and
+hardening pass at `14b5f0e8f`; only measurements and this file came after.
 
 - **What it does:** each `sync` goes over a share of the chains and takes out voices the mix let go of (`src/engine/voice/records/idle.ts`).
   The to-do said a sweep could not reach object subjects under `lanes: false`; `mix.unnumbered` lists them weakly now, so it can.
@@ -35,7 +35,7 @@ D23 as `fixed` with skulkr; that is not done.
 - **Reviewed by an agent** on the first commit only. Its four findings are fixed, each with a test; the later commits had no second review.
 
 **Next:** `muted` on a voice (`kit` D102), then the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and
-what each placement waits on (`timing`). Branch from `idle-chains` if it is still unmerged.
+what each placement waits on (`timing`).
 
 **Trap:** a test that a `WeakRef` was collected must use the mix after the collection, or the mix itself is collected and the test passes
 on broken code. Two of the new tests did that at first.
