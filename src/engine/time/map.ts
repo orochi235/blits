@@ -1089,9 +1089,11 @@ export function startUnder<I, O>(owner: Voice<I, O>, voice: Voice<I, O>): number
     if (way < 0) return nextTook(owner, start, since);
     const own = ownTimeFor(owner, start);
     if (elapsedAt(owner, since, order) === own) return since;
-    return elapsedAt(owner, since) >= own
-      ? datedOn(owner, own, since, momentAt(owner, own, since, 'short'))
-      : firstSince(owner, own, since);
+    if (elapsedAt(owner, since) >= own)
+      return datedOn(owner, own, since, momentAt(owner, own, since, 'short'));
+    const at = firstSince(owner, own, since);
+    // Where an earlier seek took the clock on just as it got there, it only ever reads up to it.
+    return Number.isFinite(at) ? at : firstSince(owner, shortOf(own), since);
   }
   // A clock that opened running back comes down to it.
   if (headed(owner, opened, openedAfter(owner, voice, opened)) < 0)
@@ -1144,7 +1146,7 @@ function lastSent<I, O>(owner: Voice<I, O>, voice: Voice<I, O>, opened: number):
       const order = orderOf(s);
       if (s.since === since) {
         after ??= openedAfter(owner, voice, opened);
-        const least = best === null ? after : best.order;
+        const least: Before = best === null ? after : best.order;
         if (typeof least !== 'number' || order < least) continue;
         // One that opened the voice counts too, but not one it was cued after.
         if (order === least && (best !== null || voice.joinedPlaying)) continue;

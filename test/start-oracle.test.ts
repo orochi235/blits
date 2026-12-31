@@ -56,7 +56,7 @@ function program(seed: number, back: boolean): Prog {
  * the newest that applies there is in force. NaN where the rules leave the date open.
  */
 function oracle(p: Prog): number | undefined {
-  type C = { from: number; at: number; val: number; rate: number };
+  type C = { from: number; at: number; val: number; rate: number; way?: number };
   const S = p.start;
   const nested = p.depth === 2;
   const tops: C[] = [{ from: -Infinity, at: 0, val: 0, rate: nested ? (p.rates[0] as number) : 1 }];
@@ -67,7 +67,6 @@ function oracle(p: Prog): number | undefined {
   let t = 0;
   let date: number | undefined;
   let either = false;
-  let way = 1;
   const run = (to: number) => {
     const c = top();
     for (let T = val(c, t), end = val(c, to); T < end; ) {
@@ -76,12 +75,10 @@ function oracle(p: Prog): number | undefined {
       const [u, v] = [val(k, T), val(k, next)];
       if (date === undefined && u !== v && ((u <= S && v >= S) || (either && u >= S && v <= S)))
         date = c.at + (T + (S - u) / k.rate - c.val) / c.rate;
-      if (next < end) {
-        const w = val(on(next), next);
-        if (date === undefined && Math.abs(w - v) > 1e-9 && (v - S) * (w - S) <= 0) date = NaN;
-        // Taken over a seek that lands short of it: the rules do not say.
-        if (Math.abs(w - v) > 1e-9 && w <= S) date = NaN;
-      }
+      const w = val(on(next), next);
+      if (date === undefined && Math.abs(w - v) > 1e-9 && (v - S) * (w - S) <= 0) date = NaN;
+      // Taken over a seek that lands short of it: the rules do not say.
+      if (Math.abs(w - v) > 1e-9 && w <= S) date = NaN;
       T = next;
     }
     t = to;
@@ -115,15 +112,16 @@ function oracle(p: Prog): number | undefined {
         });
       } else {
         const k = on(T);
+        const rate = op.kind === 'rate' ? op.to : k.rate;
         const n = {
           from: k.at === T ? k.from : T,
           at: T,
           val: op.kind === 'seek' ? op.to : was,
-          rate: op.kind === 'rate' ? op.to : k.rate,
+          rate,
+          way: Math.sign(rate) || k.way || 1,
         };
         inner.push(n);
         if (op.kind === 'rate') {
-          if (op.to !== 0) way = Math.sign(op.to);
           continue;
         }
         lands.push({
@@ -150,8 +148,7 @@ function oracle(p: Prog): number | undefined {
       }
     }
     const T = val(top(), at);
-    const r = on(T).rate;
-    if (r !== 0) way = Math.sign(r);
+    const way = Math.sign(on(T).rate) || on(T).way || 1;
     for (const { was, now, date: dated } of lands) {
       if ((now - S) * way <= 0) {
         date = now === S ? at : undefined;
@@ -235,5 +232,16 @@ describe('a played start against its owners stepped one write at a time', () => 
   // above ran on before that seek, not the one it landed on. See docs/TODO.md.
   it.fails('dates one passed as an owner above goes back over a seek of the owner below', () => {
     expect(played(nestedJump)).toBeCloseTo(oracle(nestedJump) as number);
+  });
+
+  // The seek of the stopped owner goes nowhere, but the date becomes when the other was made. See docs/TODO.md.
+  it.fails('dates one passed in the frame a stopped owner above is sought to where it is', () => {
+    const ops: Op[] = [
+      { at: 10, who: 0, kind: 'rate', to: 0 },
+      { at: 40, who: 1, kind: 'seek', to: 200 },
+      { at: 40, who: 0, kind: 'seek', to: 20 },
+    ];
+    const p: Prog = { depth: 2, rates: [2, 2], start: 100, ops, end: 440 };
+    expect(played(p)).toBeCloseTo(oracle(p) as number);
   });
 });
