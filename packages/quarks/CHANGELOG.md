@@ -4,6 +4,18 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `quarks-v*` tag with no
 section here.
 
+## Unreleased
+
+### Breaking
+
+- It needs the engine it is released with, for `mix.playedSince`; an older one has no such call.
+
+### Fixed
+
+- `carry: 'float'` emits on the frames a host's own loop does under a mix's `maxDt`. It took each step as a difference of two
+  running totals, which could round to a hair under the capped step and emit a particle a frame late or early. Several syncs
+  between two writes are now added one by one, as that loop's frames would be.
+
 ## 0.20.0
 
 ### Breaking

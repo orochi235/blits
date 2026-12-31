@@ -1571,7 +1571,9 @@ function checkedLength(ms: number): number {
 
 function countPlayed(mix: Member, dt: number): void {
   const cap = mix.opts.maxDt;
-  mix.played += cap !== undefined && dt > cap ? cap : dt;
+  const step = cap !== undefined && dt > cap ? cap : dt;
+  mix.played += step;
+  mix.playedSteps.add(step, mix.played);
 }
 
 /**

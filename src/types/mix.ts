@@ -623,6 +623,13 @@ export interface Mix<I, O, H = unknown> {
    */
   readonly played: number;
   /**
+   * The mix time each sync played since {@link Mix.played | `played`} read `total`, oldest first, for a driver that must add
+   * what each frame of a host's own loop would. Each is the step itself, which a difference of two readings of `played` can
+   * miss by a rounding. A sync that played nothing, or too little to move `played`, has none. The mix keeps the last 256 steps;
+   * what played before those comes as one step ahead of them. Throws for a `total` below 0 or past `played`.
+   */
+  playedSince(total: number): readonly number[];
+  /**
    * The number of the frame being played. `seek({ frame })` and `project({ frame })` take it. Each
    * sync and seek that changes frames begins a frame with a higher one, so two frames at one mix
    * time differ. Seeking to the current numbered frame leaves its number in place.

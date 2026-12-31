@@ -108,6 +108,7 @@ batch.update(Number.isNaN(from) ? 0 : Math.max(0, m.now - from) / 1000);   // yo
   default), or summed in doubles (`'float'`), as a frame loop of your own sums `rate * dt`. Take
   `'float'` to move an emitter you wrote onto `rate` without moving a particle: it emits on the
   frames your loop did, a frame late where rounding leaves the sum a hair under a whole particle.
+  Several syncs between two writes count as that many frames of your loop, up to the last 256.
   It does not emit the same across a `rebase` as straight through, as your loop did not.
 - **`attach(subject, system, { at, rate?, frame? })`** binds a subject to a system and a position:
   `{ x, y, z }`, `[x, y, z]`, or a function returning either, asked each frame the subject emits.

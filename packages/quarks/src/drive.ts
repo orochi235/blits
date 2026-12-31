@@ -43,8 +43,8 @@ export interface DriveOptions<O> {
   /**
    * How `rate` turns into whole particles: exactly (`'exact'`, the default), so a frame owes what
    * the mix played however its syncs split it, or summed in doubles as a host's own loop sums
-   * `rate * dt` (`'float'`), on the frames that loop emits, a hair late where rounding leaves it
-   * under a whole particle. `'float'` lets a host move its own emitter onto `rate` without moving a
+   * `rate * dt` (`'float'`), a step for each sync, on the frames that loop emits, a hair late where
+   * rounding leaves it under a whole particle. `'float'` lets a host move its own emitter onto `rate` without moving a
    * particle; it gives up emitting the same across a `rebase`, as that loop does.
    */
   carry?: 'exact' | 'float';
@@ -116,6 +116,7 @@ export function drive<I, O>(
   const tag = opts.bursts;
   const emitted = new Map<I, number>();
   const live = opts.capture === 'write';
+  const float = opts.carry === 'float';
   const systems = new Map<ParticleSystem, { authored: Authored; users: number }>();
   const matrix = new Matrix4();
   const state: EmissionState = {
@@ -206,7 +207,7 @@ export function drive<I, O>(
         rate,
         world: frame === 'world',
         pose: {} as O,
-        carry: opts.carry === 'float' ? new Sum() : new Carry(),
+        carry: float ? new Sum() : new Carry(),
         extra: 0,
         inbox: [],
       });
@@ -242,6 +243,7 @@ export function drive<I, O>(
         const previous = played;
         const now = mix.played;
         const dt = now > previous ? now - previous : 0;
+        const steps = float ? mix.playedSince(previous) : [];
         played = now;
         let failed = false;
         let first: unknown;
@@ -275,8 +277,17 @@ export function drive<I, O>(
             mix.probe(subject, b.pose);
             const own = typeof b.rate === 'function' ? b.rate() : (b.rate ?? 0);
             const r = ((b.pose as Partial<Emission>).rate ?? 0) + own;
-            if (Number.isFinite(r * dt) && r * dt > 0) b.carry.add(r, previous, now);
-            frame.count += b.carry.take();
+            const owes = Number.isFinite(r * dt) && r * dt > 0;
+            if (b.carry instanceof Carry) {
+              if (owes) b.carry.add(r, previous, now);
+              frame.count += b.carry.take();
+            } else if (owes) {
+              // Taken after each step, as a loop that ran each of these frames would.
+              for (const step of steps) {
+                b.carry.add(r, step);
+                frame.count += b.carry.take();
+              }
+            }
           } catch (error) {
             pending.delete(subject);
             lost ??= [];

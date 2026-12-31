@@ -114,6 +114,7 @@ import type { Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
 import { type GridLine, gridOf, gridRevision, sampleOf } from '../time/grid.js';
 import { joinGrid, nextFrameAt, tickerNext } from '../time/grid-set.js';
+import { PlayedSteps } from '../time/played.js';
 import { Fitting } from '../time/spans.js';
 import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
@@ -221,6 +222,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   looked = false;
   /** As `Mix.played`: what syncs have played, each capped by `maxDt`. */
   played = 0;
+  /** The steps `played` counted last, for `playedSince`. */
+  readonly playedSteps = new PlayedSteps();
   /**
    * Under `history` with `inputs`, the host fields patches read, copied each frame they changed. In
    * a projection reading back, the copy in force then.
@@ -1102,6 +1105,10 @@ export class Mixer<I, O> implements Mix<I, O> {
     // A bare transport seeks anywhere; a mix with no history, dropped from it or not, goes nowhere back.
     const t = this.transport;
     return t.history === undefined ? Number.NaN : t.horizon;
+  }
+
+  playedSince(total: number): readonly number[] {
+    return this.playedSteps.since(total);
   }
 
   prepare(time: number | { readonly frame: number }): Promise<void> {

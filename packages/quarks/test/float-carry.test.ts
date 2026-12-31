@@ -85,6 +85,37 @@ describe("carry: 'float'", () => {
     expect(driven(run)).toEqual(byHand(run));
   });
 
+  it('matches that loop across rates, frame times, clock offsets, and caps', () => {
+    const missed: Run[] = [];
+    for (const rate of [0.1, 1, 2.5, 3, 7, 10, 13.75, 60, 333])
+      for (const dt of [8, 1000 / 144, 1000 / 75, 1000 / 60, 1000 / 59.94, 33.4])
+        for (const offset of [0, 12_345.678, 3_600_000, 1.7e12])
+          for (const maxDt of [undefined, 5, 100 / 7, 1000 / 60, 33.3, 50]) {
+            const run = { rate, dt, frames: 600, offset, maxDt, long: { every: 97, by: 120 } };
+            const [got, want] = [driven(run), byHand(run)];
+            if (got.some((n, f) => n !== want[f])) missed.push(run);
+          }
+    expect(missed).toEqual([]);
+  });
+
+  it('counts several syncs between two writes as that many frames of the loop', () => {
+    const run = { rate: 3, dt: 1000 / 59.94, frames: 3000, maxDt: 1000 / 60, offset: 12_345.678 };
+    const m = mix<Spot, Emission>(K, { maxDt: run.maxDt });
+    m.cue({ patch: hold({ rate: run.rate }), subjects: [a] });
+    const q = drive(m, { kit: K, carry: 'float' });
+    q.attach(a, system(), { at: [0, 0, 0] });
+    const want = byHand(run);
+    const [got, sums]: number[][] = [[], []];
+    for (const [f, t] of stamps(run).entries()) {
+      m.sync(t);
+      if (f === 0 || f % 5 !== 0) continue;
+      q.write();
+      got?.push(q.emitted.get(a) ?? 0);
+      sums?.push(want.slice(f - 5, f).reduce((x, y) => x + y, 0));
+    }
+    expect(got).toEqual(sums);
+  });
+
   it('owes nothing for a hair under a whole particle', () => {
     const run = { rate: 1, dt: 1000 - 5e-7, frames: 1 };
     expect(driven(run)).toEqual([0]);

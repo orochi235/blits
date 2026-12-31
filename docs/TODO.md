@@ -502,12 +502,6 @@ built and what is deliberately not offered.
 
 ## Companions
 
-- **[agent] blits-quarks: `carry: 'float'` can miss the frame a capped host loop emits on** (Mike, 2026-12-27, scour
-  `quarks` D32). `Sum.add` (`packages/quarks/src/carry.ts`) takes a step as the difference of two running totals of
-  `mix.played`, which can round to a hair under the step that was added. Have the engine report the exact capped step
-  each sync played, in a form that covers several syncs between two writes, and have `Sum` add those. Closes when
-  `float-carry.test.ts` matches the hand loop across a sweep of rates, frame times, clock offsets, and `maxDt` caps,
-  and the new reading has its row in `test/lifecycle.test.ts`.
 - **[agent] blits-quarks: move magicsmoke off `drive`'s `carry: 'float'`** (decided 2026-12-08):
   `carry: 'float'` stays, but magicsmoke switches to the exact default, which matched it byte for
   byte over 1,200 frames. Closes when magicsmoke's `drive` call passes no `carry`, and its suite and

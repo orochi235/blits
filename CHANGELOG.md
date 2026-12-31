@@ -13,6 +13,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   reads `setting.weight`. A blend takes `muted` in its spec too, for every member that doesn't set its own.
 - `describe()` gives `muted: true` for such a voice, and `'muted'` as why it is off lanes. A muted blend member's reason was `'role'`.
 
+- **`mix.playedSince(total)`** gives the mix time each sync played since `played` read `total`, oldest first. Each is the exact step,
+  capped by `maxDt`, where a difference of two readings of `played` can be a rounding away from it. It holds the last 256 steps, and
+  gives what played before them as one.
+
 ### Fixed
 
 - **A muted blend member no longer makes a channel less sure.** `assess` on a projection counted its doubt, though it gives the channel

@@ -899,6 +899,9 @@ runs at the precision of its runtime.
   supporting one nested in a behavior's `initialize`. three.quarks keeps the outer emission's scale and rotation in variables
   every system shares, and its normal matrix on the system, so a nested emission corrupts the rest of the outer one even with the
   start values handled. A write from an `at` callback runs before the birth and is still taken on another driver.
+- **`mix.playedSince(total)` gives a driver the steps syncs played** (2026-12-31, the agent's, scour `quarks` D32), over a listener or
+  a reader to register. The driver already holds the `played` it last read, so it needs nothing to close, and a mix nobody asks
+  holds at most 256 steps. Steps older than those come as one, so they still add up; only the split between them is lost.
 
 ## Source layout
 

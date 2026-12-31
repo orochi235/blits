@@ -43,6 +43,7 @@ describe('a mix dropped from its transport', () => {
     timestamp: (m) => m.timestamp,
     seq: (m) => m.seq,
     played: (m) => m.played,
+    playedSince: (m) => m.playedSince(0),
     rate: (m) => m.rate,
     ramping: (m) => m.ramping,
     gain: (m) => m.gain,

@@ -89,8 +89,9 @@ export class Carry {
 export class Sum {
   private owed = 0;
 
-  add(rate: number, previous: number, played: number): void {
-    const owed = this.owed + rate * ((played - previous) / 1000);
+  /** Adds one sync's step, in ms. A difference of two totals can round to a hair less than it. */
+  add(rate: number, step: number): void {
+    const owed = this.owed + rate * (step / 1000);
     if (owed > Number.MAX_SAFE_INTEGER) throw tooMany();
     this.owed = owed;
   }

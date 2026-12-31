@@ -14,9 +14,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const ENGINE = '@msb235/blits';
 const PACKAGES = [
   { dir: 'packages/panel', tag: 'panel-v', lockstep: true },
-  { dir: 'packages/quarks', tag: 'quarks-v' },
+  // A `floor` peer rises with the engine's: the package reads what only that engine has.
+  { dir: 'packages/quarks', tag: 'quarks-v', floor: true },
   { dir: 'packages/tone', tag: 'tone-v' },
-  // Its peer floor rises with the engine's: it reads what only that engine has.
   { dir: 'packages/rapier', tag: 'rapier-v', floor: true },
 ];
 
