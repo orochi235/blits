@@ -2,7 +2,11 @@ import type { MarkName, Query } from '../../types.js';
 import type { Voice } from '../voice/voice.js';
 import { selectedReading } from './origin.js';
 
-export type MarkClock = 'mix' | 'sibling' | 'floor';
+/**
+ * How a mark reads on its asker's owner's clock: a `mix` time, a `sibling`'s by that clock as it runs, with a
+ * `floor` or not, one that `played` by the clock as it ran then, or the reading itself where it is known.
+ */
+export type MarkClock = 'mix' | 'sibling' | 'floor' | 'played' | number;
 
 /** Whether a known next candidate has yet to reach the query's cutoff. */
 export function meetsNext(mark: number, cutoff: number): boolean {
@@ -108,13 +112,7 @@ export class Pick<I = unknown, O = unknown> {
             (p === undefined || t < p || (retained && t === p))
     ) {
       if (this.owner != null) {
-        const local = selectedReading(
-          this.owner,
-          t,
-          this.sampled,
-          clock !== 'mix',
-          this.mark === 'start',
-        );
+        const local = selectedReading(this.owner, t, this.sampled, clock, this.mark === 'start');
         if (!Number.isFinite(local) && !(local === -Infinity && this.early !== undefined)) {
           this.open = true;
           return;

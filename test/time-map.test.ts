@@ -301,7 +301,7 @@ describe('when a clock reads a time', () => {
   });
 
   // It answers 125, as if the owner had always run at 2: docs/TODO.md.
-  it.fails('dates a start from before its owner’s clock was last set', () => {
+  it('dates a start from before its owner’s clock was last set', () => {
     const m = mix<number, Pose>({ x: sum() }, history);
     m.sync(0);
     const owner = m.owns({});

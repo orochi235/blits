@@ -561,6 +561,14 @@ runs at the precision of its runtime.
   played past. For a clock that opened backward, the first forward run fixes the mark's pass and its first crossing fixes
   the date, even if later reversals cross the mark again. Trimming keeps those readings. One still ahead is listed only
   where the controls in force bring the clock forward through it.
+- **A start already played keeps its date** (Mike, 2026-12-31). `marks` dates it by the clocks its owners ran on to it, as `waits` and a
+  mark placed inside a voice go, and projects it by their controls only until it plays. The rest is the agent's call:
+  - A seek of an owner's handle that lands on the start or short of it has it play again, so it is dated anew from there.
+  - Under a clock that opened running back, the start is where that comes down to it, and is ahead until then. One that turns before
+    reaching it has yet to play it.
+  - A voice cued past its start on a clock running forward has its start where that clock would have read it, whatever the owner does next.
+  - A voice that has left has only played marks, so a departure keeps mix times and no longer follows its owner's clock. One no query
+    could pick is let go under a live owner too.
 - **A replacement plot supersedes the placements and placement effects of drops it finds in force.** The plot stays off the tape. A placement or drop already undone by a seek remains available to replay. A reservation beyond the new list keeps its index and starts without a position. The new list claims any indices it covers.
 - **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):

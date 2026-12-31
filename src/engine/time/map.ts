@@ -1048,7 +1048,7 @@ function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): nu
 }
 
 /** Whether a voice's clock, and each above it, has only ever run forward as it does now. */
-function plain<I, O>(voice: Voice<I, O>): boolean {
+export function plain<I, O>(voice: Voice<I, O>): boolean {
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
     if (v.stints !== null || v.ramp !== null || !(v.rate > 0)) return false;
   return true;
@@ -1069,6 +1069,41 @@ export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boo
 /** The mix time the children of `owner` first read `t`, or will by its controls now. */
 export function firstUnder<I, O>(owner: Voice<I, O>, t: number): number {
   return firstRead(owner, ownTimeFor(owner, t), false);
+}
+
+/**
+ * The mix time the clocks `owner` ran on came to the start of `voice`, which has played on them, or will
+ * again where a seek since put them back to it; Infinity where they never do.
+ */
+export function startUnder<I, O>(owner: Voice<I, O>, voice: Voice<I, O>): number {
+  const { start, cuedAt } = voice;
+  const opened = openedAt(voice);
+  if (!Number.isFinite(opened)) return opened;
+  // A clock that opened running back comes down to it.
+  const way = historicalWay(owner, opened) < 0 ? -1 : 1;
+  const sent = lastSent(owner, ownTimeFor(owner, start, way < 0), opened, way);
+  if (way < 0) return nextTook(owner, start, sent);
+  if (sent > opened) return openingFrom(owner, start, sent);
+  // Cued to wait for a clock its owner had taken back, it played the start as that next came by.
+  const at = firstUnder(owner, start);
+  return !voice.joinedPlaying && at < cuedAt && ownerReadingAt(owner, cuedAt) < start
+    ? openingFrom(owner, start, cuedAt)
+    : at;
+}
+
+/** The last mix time after `after` a seek put a voice at `elapsed`, or where a clock running `way` has yet to reach it. */
+function lastSent<I, O>(voice: Voice<I, O>, elapsed: number, after: number, way: 1 | -1): number {
+  let best = after;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const stints = v.stints ?? [];
+    for (let i = stints.length - 1; i >= 0; i--) {
+      const s = stints[i] as Stint;
+      const { since } = s;
+      if (s.soughtBy <= best || since <= best) break;
+      if (soughtThen(s) && (elapsedAt(voice, since, orderOf(s)) - elapsed) * way <= 0) best = since;
+    }
+  }
+  return best;
 }
 
 function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {

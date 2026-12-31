@@ -24,6 +24,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **A start already played keeps its date in `marks`**, and with it the voice's `in`. Both were worked out by the owner's clock as it
+  runs now, so a rate write, ramp or turn on the owner moved them, or took them off the list. A seek of the owner's handle back to the
+  start or before it still dates them ahead, as they play again. The marks of a voice that has left hold still too.
+- An anchor following a mark a sibling has played reads it by the clock their owner ran on then. After a rate change on the owner it
+  could be placed at the wrong time, or never.
 - `color(last())` and `ink(last())` are typed `Omissible`, as `last()` is.
 - A required field typed to take `undefined` takes `last()` and `mean()`.
 

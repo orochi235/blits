@@ -208,14 +208,8 @@ describe('waits', () => {
     m.sync(0);
     const start = () =>
       m.marks(-1e6, 1e6).find((k) => k.voice === x.id && k.mark === 'start')?.timestamp;
-    let settled: number | undefined;
     const check = () => {
-      const { at } = m.waits(x).start ?? {};
-      if (x.state === 'pending') expect(at).toBeCloseTo(start() as number);
-      else {
-        settled ??= start();
-        expect(at).toBeCloseTo(settled as number);
-      }
+      expect(m.waits(x).start?.at).toBeCloseTo(start() as number);
     };
     for (const [t, rate, over] of [
       [20, 0.5, 100],
@@ -232,7 +226,7 @@ describe('waits', () => {
       owner.ramp(rate, over);
       check();
     }
-    expect(settled).toBeCloseTo(286);
+    expect(start()).toBeCloseTo(286);
   });
 
   it('changes nothing it reads', () => {

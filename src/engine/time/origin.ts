@@ -1,6 +1,7 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith } from './clock.js';
+import type { MarkClock } from './pick.js';
 import { type Before, inForce } from './stints.js';
 
 /** Read a selected mark on its owner clock, extending that clock for sibling starts. */
@@ -8,11 +9,13 @@ export function selectedReading<I, O>(
   owner: Voice<I, O>,
   at: number,
   now: number,
-  sibling: boolean,
+  clock: MarkClock,
   start: boolean,
 ): number {
-  const local = !sibling && at < now ? ownerReadingAt(owner, at) : ownerReading(owner, at);
-  return local === -Infinity && sibling && start ? ownerAnchor(owner, at) : local;
+  if (typeof clock === 'number') return clock;
+  const ran = clock === 'mix' || clock === 'played';
+  const local = ran && at < now ? ownerReadingAt(owner, at) : ownerReading(owner, at);
+  return local === -Infinity && !ran && start ? ownerAnchor(owner, at) : local;
 }
 
 /**

@@ -1,10 +1,8 @@
-import type { Mark, MarkName, Query } from '../../../types.js';
+import type { MarkName, Query } from '../../../types.js';
 import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
 import { earliestSample } from '../../time/grid.js';
-import { mixStart, mixTime } from '../../time/map.js';
-import { ownerReading } from '../../time/origin.js';
 
 import { none, type Voice } from '../voice.js';
 import { writesChannel } from '../writes.js';
@@ -24,12 +22,11 @@ export interface Departed extends CueLayer {
   readonly name: string | undefined;
   readonly tags: readonly string[];
   readonly writes: readonly unknown[];
-  /** Its five, and those it placed inside itself: on `clock`'s time, or mix time once that is null. */
+  /** When it played its five, and those it placed inside itself, mix time: its owner's clock moves them no more. */
   readonly marks: Readonly<Partial<Record<MarkName, number>>>;
-  readonly startFloor: number;
-  readonly fixedEnd: number | undefined;
-  readonly fixedOut: number | undefined;
-  /** The owner still playing whose clock its marks read on, so they follow that clock's changes. */
+  /** Its start on its owner's clock. */
+  readonly start: number;
+  /** The owner still playing, beside whose other children a query finds it. */
   clock: Voice<unknown, unknown> | null;
   /** How many places in its bucket hold it. */
   held: number;
@@ -38,8 +35,7 @@ export interface Departed extends CueLayer {
 /**
  * The departures of one match signature (score, owner, name, tags and channels) a query could still
  * pick: the lowest and highest id, for `first` and `last`; for each mark, the earliest and latest,
- * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Live owners keep
- * every departed child because their clocks can seek or pause. Every query's
+ * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Every query's
  * matches are a union of whole buckets.
  */
 interface Bucket extends CueLayer {
@@ -70,16 +66,9 @@ class Marks {
 }
 Object.setPrototypeOf(Marks.prototype, null);
 
-/** Mark `mark` of a departed voice as mix time. */
-export function departedMark(d: Departed, mark: MarkName, sibling = false): number | undefined {
-  const t = Object.hasOwn(d.marks, mark) ? d.marks[mark] : undefined;
-  if (t === undefined || d.clock === null) return t;
-  if (!sibling) {
-    if (mark === 'start') return mixStart(d.clock, t, true, d.startFloor);
-    if (mark === 'end' && d.fixedEnd !== undefined) return d.fixedEnd;
-    if (mark === 'out' && d.fixedOut !== undefined) return d.fixedOut;
-  }
-  return mixTime(d.clock, t);
+/** When a departed voice played `mark`, mix time. */
+export function departedMark(d: Departed, mark: MarkName): number | undefined {
+  return Object.hasOwn(d.marks, mark) ? d.marks[mark] : undefined;
 }
 
 /** The oldest mix time still eligible for a departed voice's next mark. */
@@ -91,7 +80,7 @@ export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
 
 /**
  * The departed voices a query could still pick. It grows with the distinct ways voices that left can
- * be matched, the ones with marks still ahead, and departed children of owners still playing.
+ * be matched, and the ones with marks still ahead.
  */
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
@@ -116,20 +105,8 @@ export class DepartedIndex {
     if (!gone || voice.spec.score !== undefined) {
       const clock = owner === null || gone ? null : owner;
       const marks = new Marks();
-      let fixedEnd: number | undefined;
-      let fixedOut: number | undefined;
-      for (let i = 0; i < voiceMarks.length; i++) {
-        const mark = voiceMarks[i] as Mark;
-        const at = markOf(mix, voice, mark);
-        if (mark === 'end') fixedEnd = at;
-        if (mark === 'out' && voice.out !== null) fixedOut = at;
-        marks[mark] =
-          mark === 'start' && at !== undefined && clock !== null && Number.isFinite(voice.start)
-            ? voice.start
-            : onClock(clock, at);
-      }
-      for (const mark of customMarksOf(voice))
-        marks[mark] = onClock(clock, markOf(mix, voice, mark));
+      for (const mark of voiceMarks) marks[mark] = markOf(mix, voice, mark);
+      for (const mark of customMarksOf(voice)) marks[mark] = markOf(mix, voice, mark);
       const d: Departed = {
         id: voice.id,
         cuedSeq: voice.cuedSeq,
@@ -141,9 +118,7 @@ export class DepartedIndex {
         [cueLayer]: (voice.spec as CueLayer)[cueLayer],
         writes: voice.patch.writes,
         marks,
-        startFloor: voice.startFloor,
-        fixedEnd,
-        fixedOut,
+        start: voice.start,
         clock: clock as Voice<unknown, unknown> | null,
         held: 0,
       };
@@ -154,7 +129,7 @@ export class DepartedIndex {
 
   /**
    * Lets go of the voices an owner that has left held: nothing can be cued beside them again. Those
-   * on a score move, their marks fixed in mix time, to where a query naming the score still finds them.
+   * on a score move, to where a query naming the score still finds them.
    */
   private dropOwner(owner: number, now: number): void {
     for (const [score, owners] of this.scopes) {
@@ -169,7 +144,7 @@ export class DepartedIndex {
           for (const d of membersOf(b)) {
             this.remove(d);
             d.held = 0;
-            if (score !== undefined) moved.push(fixed(d));
+            if (score !== undefined) moved.push({ ...d, clock: null });
           }
         }
       if (moved.length === 0) continue;
@@ -231,10 +206,10 @@ export class DepartedIndex {
       if (max === undefined || t > (max.marks[mark as MarkName] as number))
         b.max.set(mark, max === undefined ? this.swap(null, d) : this.swap(max, d));
     }
-    if (d.clock !== null || lastOf(d) >= now) {
+    if (lastOf(d) >= now) {
       b.ahead.push(d);
       this.hold(d, 1);
-      if (d.clock === null) this.waiting.add(b);
+      this.waiting.add(b);
     }
   }
 
@@ -247,7 +222,7 @@ export class DepartedIndex {
     for (const d of source.all) {
       const clock = d.clock === null ? null : clockOf(d.clock.id);
       if (clock === undefined && d.score === undefined) continue;
-      const copy = clock === undefined ? fixed({ ...d, held: 0 }) : { ...d, clock, held: 0 };
+      const copy = clock === undefined ? { ...d, clock: null, held: 0 } : { ...d, clock, held: 0 };
       const owner = copy.owner >= 0 && copy.clock === null ? shared : copy.owner;
       this.put(this.scopeOf(copy.score, owner), copy, this.nextFrom);
     }
@@ -308,19 +283,6 @@ export class DepartedIndex {
     if (count === 1) this.scores.delete(d.score);
     else this.scores.set(d.score, count - 1);
   }
-}
-
-/** Time `t` on `clock`'s time, as an owner's child keeps it; mix time where there is no clock. */
-function onClock<I, O>(clock: Voice<I, O> | null, t: number | undefined): number | undefined {
-  return clock === null || t === undefined || !Number.isFinite(t) ? t : ownerReading(clock, t);
-}
-
-/** `d` with its marks fixed in mix time, on its owner's clock as it last ran. */
-function fixed(d: Departed): Departed {
-  if (d.clock === null) return d;
-  const marks = new Marks();
-  for (const mark in d.marks) marks[mark] = departedMark(d, mark as MarkName);
-  return { ...d, clock: null, marks };
 }
 
 /** The latest of a departure's marks in mix time, ignoring any it will never reach. */

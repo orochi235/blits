@@ -9,6 +9,7 @@ import { clockAt, ownerReadingAt } from '../time/origin.js';
 import { turnedBack } from '../time/owner.js';
 import { endLengthOf, startOf } from '../time/place.js';
 import { climbedBy } from '../time/stalls.js';
+import { markedStart } from '../time/started.js';
 import { inPass, type Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { type Departed, departedMark } from '../voice/gone/departed.js';
@@ -239,7 +240,7 @@ export function markOf<I, O>(
     }
   }
   // A mark is known only while every clock above it is fixed.
-  let start = Number.isFinite(voice.start) ? startOf(voice, true) : voice.start;
+  let start = Number.isFinite(voice.start) ? markedStart(voice) : voice.start;
   const release = voice.part === 2 ? voice.owner?.released : null;
   if (release?.back && Number.isFinite(voice.start))
     start = nextForward(voice.owner as Voice<I, O>, voice.start, release.at);

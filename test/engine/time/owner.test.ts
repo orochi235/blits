@@ -914,7 +914,7 @@ it('steps a frozen child to its owner’s keep-state seek past the end', () => {
   expect(m.probe(a).x).toBe(100);
 });
 
-it('dates a backwards crossing at the far edge of a remap plateau', () => {
+it('keeps the date a start played at the near edge of a remap plateau as its owner turns back', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
   const owner = m.owns({
@@ -927,8 +927,8 @@ it('dates a backwards crossing at the far edge of a remap plateau', () => {
   const child = m.cue({ owner, patch: ramp, start: 100, freeze: 'both' });
   m.sync(400);
   owner.rate = -1;
-  const mark = m.marks(400, 800).find((mark) => mark.voice === child.id && mark.mark === 'start');
-  expect(mark?.timestamp).toBeCloseTo(500);
+  const mark = m.marks(0, 800).find((mark) => mark.voice === child.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBeCloseTo(100);
 });
 
 it('keeps an owned ramp on both sides of its remembered turn', () => {
@@ -1309,7 +1309,7 @@ it('starts the fixed step grid at a cue on a paused owner', () => {
   expect(m.probe(a).x).toBeCloseTo(0);
 });
 
-it('places a remapped mark at the plateau edge reached under a reversed ancestor', () => {
+it('keeps the date a start played at a plateau’s edge under a reversed ancestor', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
   const outer = m.owns({});
@@ -1317,18 +1317,18 @@ it('places a remapped mark at the plateau edge reached under a reversed ancestor
   const child = m.cue({ owner: inner, patch: ramp, start: 100, freeze: 'both' });
   m.sync(400);
   outer.rate = -1;
-  const mark = m.marks(400, 800).find((mark) => mark.voice === child.id && mark.mark === 'start');
-  expect(mark?.timestamp).toBeCloseTo(500);
+  const mark = m.marks(0, 800).find((mark) => mark.voice === child.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBeCloseTo(100);
 });
 
-it('lists a plain owner mark on the reachable second leg of its ramp', () => {
+it('keeps the date of a start its owner was sought past as a ramp takes it back through', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
   const owner = m.owns({ seek: 200 });
   const child = m.cue({ owner, patch: ramp, start: 150, freeze: 'both' });
   owner.ramp(-1, 200);
-  const mark = m.marks(0, 300).find((mark) => mark.voice === child.id && mark.mark === 'start');
-  expect(mark?.timestamp).toBeCloseTo(250);
+  const mark = m.marks(-100, 300).find((mark) => mark.voice === child.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBeCloseTo(-50);
 });
 
 it('ignores the displaced child clock when recrossing a frozen edge on a branch', () => {
