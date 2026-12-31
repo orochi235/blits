@@ -73,7 +73,10 @@ export type { LaneHost } from './lanehost.js';
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: every member of `Methods` is installed below
 export class Lanes<I, O> implements Watcher<I> {
   /** What the general path calls on a sharing voice, given to a mix by its engine so a lean bundle leaves it out. */
-  static readonly share = share;
+  static get share(): typeof share {
+    // Read late: an entry that reaches the voices first, as `show` does, loads this file before `share` is set.
+    return share;
+  }
   /** What `pull` calls on lanes alone. */
   readonly pulls = { pullRun, writeLater, flush, renumber };
   readonly numbers: Numbers<I>;

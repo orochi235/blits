@@ -19,6 +19,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **`@msb235/blits/show` imports first again.** In 3.2.0 a module that imported it before any other part of blits threw
+  `Cannot access 'share' before initialization`.
+
 - **A muted blend member no longer makes a channel less sure.** `assess` on a projection counted its doubt, though it gives the channel
   nothing.
 
