@@ -4,7 +4,7 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
-## Unreleased
+## 0.9.3
 
 - Forward the frame for numbered history preparations and load physics pushes from the selected world snapshot.
 
