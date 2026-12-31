@@ -17,16 +17,16 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — work down the filed to-dos; `muted` waits on a merge
+## 2026-12-30 — work down the filed to-dos; the exact step for quarks is next
 
 **Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". Items 1 to 4 are done. Item 5 is the
 to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' docs/TODO.md`. Everything built so far is on GitHub's
 `main`. Merging and pushing each need Mike's own go.
 
-**`muted` on a voice (`kit` D102) is built, on branch `muted` in `.worktrees/muted`, and not merged:** `git log main..muted`. The typecheck,
+**`muted` on a voice (`kit` D102) is in local `main`** (merged 2026-12-31 on Mike's go; pushing needs its own). The typecheck,
 the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is within noise of `main`
 (`bench/runs/2026-12-31-muted-ab.txt`). No one but its author has reviewed it. The agent's calls are in `docs/decisions.md`, "What a
-muted voice still does"; Mike hasn't looked them over. The worktree's nested `node_modules` are symlinks to the main checkout's.
+muted voice still does"; Mike hasn't looked them over.
 
 **Next,** in order: the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits
 on (`timing`).
