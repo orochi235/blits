@@ -59,6 +59,21 @@ function unlessRead<I, O>(
   if (held.snaps?.at(-1)?.at === at) held.snaps.pop();
 }
 
+/**
+ * Takes off `copy`, a read ahead's record made from `live`, what a fill first kept on `live` for a subject no
+ * probe has read since. `live` keeps it, as a probe later in the fill's frame reads by it.
+ */
+export function copyRead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  live: Subject<unknown>,
+  copy: Subject<unknown>,
+): void {
+  const read = voice.keeping ? laneBases.get(live) : undefined;
+  if (read !== undefined) unlessRead(mix, voice, subject, copy, read.at);
+}
+
 /** Keeps a successful lane signal read for the general fold that replaces its invalidated fill. */
 export function carryLaneBase(
   held: Subject<unknown>,

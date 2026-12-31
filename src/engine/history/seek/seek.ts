@@ -14,6 +14,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { moveRestored, nextFrame } from '../../mix/move.js';
 import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
+import { listBall } from '../../mix/signals/bound.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
@@ -803,6 +804,7 @@ function back<I, O>(
   // Each motion patch hears of the voices that play it again.
   mix.playing.clear();
   for (const voice of kept) {
+    listBall(mix, voice);
     const motion = voice.motion;
     if (motion === undefined) continue;
     unarchiveRuns(voice);

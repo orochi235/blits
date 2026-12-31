@@ -176,6 +176,8 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       // A blend member after the first takes the read already made, with no setting to fill.
       const read = voice.blend === null ? UNREAD : mix.laneRead(voice, slot);
       if (read !== UNREAD) {
+        // Its patch is still handed a `dt`.
+        if (voice.bound !== null) catchPassed(mix, voice, held, slot);
         arg[Arg.WEIGHT] = read * voice.weight;
         return;
       }

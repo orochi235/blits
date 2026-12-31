@@ -247,6 +247,17 @@ Owner tags:
   record holds only its last two read times, so its first `dt` after the seek depends on which reads were made before it. A signal
   that keeps state is right, as its record is copied. `test/bounded-steps.test.ts` leaves seeks out of those programs. Closes when it
   doesn't.
+- **[agent] A bounded, staggered voice whose clock runs back hands a wrong `dt` as a subject comes back inside** (2026-12-31, by
+  review). With `stagger: i * 30` and a weight that keeps no state: probe #2 and #3 at 0, sync 21 and probe #3, set `h.rate = -1`,
+  probe #3 again, then sync 26 with the ball now over it: `dt` is 0 with lanes on, and should be 5. An owner turned back and then
+  stopped does it too. Run back, a voice shows its first frame before its start, so the unbounded one is read there, and `passedAt`
+  in `src/engine/fold/weigh.ts` takes those reads for waiting. Asking `holdsFirstAt` there is not enough: it judges the earlier read
+  by the rate written after it. About 4% of random programs with a handle's rate; `main` before this was wrong there as well.
+- **[agent] `fade({ at: 'rest' })` on a bounded voice settles a subject outside the bound at once** (2026-12-31, by review), and it
+  stays gone when the ball comes to it, where unbounded it plays until it rests. In the `skip` branch of `contribution`
+  (`src/engine/fold/contribution.ts`). No decision says which is meant.
+- **[agent] A subject dropped and placed again reads 0 on a bounded voice once a seek back is played past the drop** (2026-12-31, by
+  review; not traced). The replayed drop seems to discard the position `put` gave.
 - **[agent] A finder is asked when something first needs it, which differs with lanes on and off** (2026-12-31, found making a ball's
   sampling the same). One whose answer changes between two probes of a frame can show in that frame or the next. `takeBalls` in
   `src/engine/mix/signals/bound.ts` settles this for a ball; asking every finder there would run host code for voices nobody reads.

@@ -31,7 +31,7 @@ import { scoredAdd } from '../marks/scored.js';
 import { handle } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Blend, type BlendMember, ownBlend } from '../mix/signals/blend.js';
-import { checkWithin, confine } from '../mix/signals/bound.js';
+import { checkWithin, confine, listBall } from '../mix/signals/bound.js';
 import { Named } from '../subject/named.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
@@ -754,6 +754,7 @@ function join<I, O>(
   const anchored = anchorsStart(anchor);
   const motion = voice.motion;
   unpark(mix.transport, voice);
+  listBall(mix, voice);
   regain(voice);
   if (owner !== null) adopt(owner, voice);
   if (taking !== undefined) replace(mix, voice, taking);

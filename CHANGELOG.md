@@ -33,7 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A time read through two owners no longer counts a clock of the inner one that was replaced in the frame the outer one was sought.
 - **A bounded weight steps one frame as a subject comes back inside.** With `within` or `around`, a signal's `dt` covered the whole
   time the subject was outside, so a `slew` read only inside jumped. It is now what the same signal is given with no bound, after a
-  seek too.
+  seek too. The patch of a bounded `blend` member is handed the same.
+- A read ahead no longer starts a subject from state its weight first kept in a lane's fill, where nobody had probed that subject.
 - **A ball is taken at a frame's first read, whichever subject that is of.** With lanes off, or a voice off them, it was taken when a
   subject of its own voice was first read, so a ball moved between two probes could show in that frame, where with lanes on it showed
   in the next.

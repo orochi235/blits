@@ -49,6 +49,8 @@ export class Bound<I, O> {
   vets: boolean;
   /** The frame `x`, `y`, `z` and `r` were read from `area` in, a field it leaves out as 0. */
   frame = Number.NaN;
+  /** Whether it is in `Mixer.balls`. */
+  listed = false;
   /** The last frame a read asked what is within. */
   used = Number.NaN;
   x = 0;
@@ -131,10 +133,7 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (area === undefined || (implied && mix.places === null)) return;
   voice.bound = new Bound(mix, voice, area, implied);
   if (implied) voice.bound.checks = false;
-  if (voice.bound.finder === null) {
-    mix.balls.push(voice.bound);
-    mix.ballsAt = Number.NaN;
-  }
+  listBall(mix, voice);
   // Outside, a read writes weight 0 and nothing else only without these.
   if (
     !voice.laned &&
@@ -197,6 +196,15 @@ function room<I, O>(b: Bound<I, O>, n: number): void {
   if (b.found.length < n) b.found = new Int32Array(Math.max(n, 64, b.found.length * 2));
 }
 
+/** Has `takeBalls` take a voice's ball: one just cued, or one a seek brought back. */
+export function listBall<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const b = voice.bound;
+  if (b === null || b.finder !== null || b.listed) return;
+  b.listed = true;
+  mix.balls.push(b);
+  mix.ballsAt = Number.NaN;
+}
+
 /**
  * Takes every bounded voice's ball at a frame's first read, whichever subject that read is of. Taken as each
  * voice was first read, a ball moved between two probes would show this frame or the next by whether a lane's
@@ -208,7 +216,10 @@ export function takeBalls<I, O>(mix: Mixer<I, O>): void {
   let kept = 0;
   for (let i = 0; i < balls.length; i++) {
     const b = balls[i] as Bound<I, O>;
-    if (b.voice.state === 'done' || b.voice.bound !== b) continue;
+    if (b.voice.state === 'done' || b.voice.bound !== b) {
+      b.listed = false;
+      continue;
+    }
     balls[kept++] = b;
     take(b, mix.frame);
   }
