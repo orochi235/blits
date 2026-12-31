@@ -33,7 +33,7 @@ muted voice still does"; Mike hasn't looked them over.
   its author has reviewed it.
 - A fix for a crash in 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported.
 
-**In local `main`, not pushed or released** (2026-12-31; each needs Mike's go): `Kit` refuses a channel with no rest for a field
+**In `main`, not released** (2026-12-31; a release needs Mike's go): `Kit` refuses a channel with no rest for a field
 the pose always holds (`patch` D93). Breaking, types only. Lint, every typecheck, the suite with lanes on and off, `test:gpu` and the
 bundles passed. Hardening passed too, but for `differential.test.ts` hitting its own 30 s limit on a busy node; that limit is now 180 s
 and the file passed alone. No one but its author has reviewed it. Of the consumers, only weasel annotates channels as `Channel<V>` (about 15
@@ -42,16 +42,27 @@ places by grep), which may need `Resting<V>` when it upgrades.
 Mike ruled "ok" to keeping a pose's promise of a rest (2026-12-31). Tests of a replacing color cast its channel to `Resting`, since a
 voice always plays there; the playground's `Mixed` pose is optional throughout instead, as any of its rules may have no rest.
 
-**On branch `waits-on`, not merged** (in `.worktrees/required-rest`, reused; 2026-12-31): `mix.waits` says what each placement waits on,
+**In local `main`, not released** (2026-12-31; pushing and releasing each need Mike's go): `mix.waits` says what each placement waits on,
 and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, every typecheck, the suite with lanes on and off, and hardening
 passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
 reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
 
-**Asked of Mike, unanswered:** `mix.marks` redates a start already played once its owner's clock changes: a voice that started at 286 read
--56 after its owner's rate went to 0.25, 639 once it ran back, then had no start at all. `mix.timing` and `mix.waits` hold 286. Anchors read
-the same dates, so a fix reaches further than the listing.
+**Next: a start already played keeps its date in `mix.marks`.** Mike, 2026-12-31, about 15:45, of the question below: "hand off, merge, and
+then fix 2". The question: "Should `mix.marks` keep the date of a start that has already played? Today it changes when the owner's clock
+does." Not begun; branch `played-marks` in `.worktrees/required-rest` is made for it.
+- **The case:** an owner cued at rate 2, a child starting at 370 on its clock (a plain `start` does it, no anchor needed). Sync and
+  `ramp` the owner at 20 (0.5 over 100), 60 (3 over 30), 90 (1), 400 (0.25), 500 (-1), 600 (1 over 50). The child starts at host 286.
+  `marks` then gives -56 after the ramp at 400, 639 after 500, and lists no start after 600. `timing` and `waits` hold 286.
+- **Where:** `markOf` (`src/engine/marks/marks.ts`) takes the start from `startOf(voice, true)` (`time/place.ts`), which projects through
+  `mixStart` by the clocks as they stand now. `departed.ts` does the same for a voice that has left. `firstUnder` (`time/map.ts`) dates by
+  the clocks the owner ran on, and is what a settled `waits` uses.
+- **What a fix reaches:** anchors resolve against `markOf`, so a placement can move, and `in`, `coast`, `out`, `end` and placed marks are
+  worked out from the same start. Only the start was measured; whether the others drift is unchecked. No recorded decision says the drift
+  is meant, though `docs/decisions.md` was only grepped for it.
+- `test/waits.test.ts`, "agrees with where the mix puts the start, then holds it", has the same script and compares with `marks` only
+  until the start plays; it can compare throughout once this is fixed.
 
-**Next:** the rest of the 2026-12-27 to-dos (`grep '2026-12-27' docs/TODO.md`).
+**After that:** the rest of the 2026-12-27 to-dos (`grep '2026-12-27' docs/TODO.md`).
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
 plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.
