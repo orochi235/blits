@@ -37,37 +37,12 @@ and what each placement waits on (`timing`).
 - skulkr cannot record `apps.playground.blits.expr` D53 as fixed (`fa26a5869`): a repartition dropped the area, so `defect rule` finds no ledger.
 - The idle-chain work had an agent's review on its first commit only.
 
-## Calls made while merging, which no doc holds
-
-The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
-
-- **Idle chains:** a finished voice stays until a frame of reads has gone by since it ended. Taking it out at once cost `swap` 5.6% and
-  `swapkeys` 6.2% (`bench/runs/2026-12-30-idle-chains-early-ab.txt`).
-- **`weight-inputs`:** `assess` says `'held'` for a read back of a weight split into its inputs, as `main` has any weight over a ball since
-  `0444142de`. Each `input()` call gives a signal of its own; the branch's "one signal for one function" is gone. `input()` of a weight
-  that is split already is split too.
-- A motion release or rewind goes by the clock it was made on, not its owner (938 over 945). A seek skips a patch only when another
-  mix on the same clock plays it now.
-- The debugger's detached transport shares the live one's clock (`shareClock`).
-- An enter an arc holds where it has no active stays held through a fade begun in the hold (a fix to 937).
-- `main`'s easing, remap, stretch and path code stands over 940's, which fixed the same defects.
-- 922: `main`'s code stands for every `answers`, `reads`, `mirror` and `met` defect both fixed; only its `core.gpu.side` D67 to D74 came
-  in. After a seek back, a GPU answer standing at that frame wins over a later CPU meeting. 922 dropped the CPU record for any
-  targeted voice on a GPU mix; here it goes only where the GPU holds an answer (`gpuAnswered`).
-- A fade set for the very time an arc ends never begins (`main`, `core.marks.arcs` D95), so 937's test fades just before the end.
-- 916: a host timestamp already past goes by the pace's offset, one to come by the drive's (`hostTime`). `main`'s drive landing and
-  announcement dating stand. A held drive lands each numeric edge once.
-- 916 also ended a voice at once when its owner's clock turned back short of the voice's `out`. It now plays until that clock runs back
-  past its start, as `main` had it and `timing` says. An `out` dated by something the clock did read, as an announcement, keeps
-  916's date.
-- 763: the score refuses a drag that leaves a clip too short to reach the `in` another clip waits on, since blits then gives no `in` and
-  the waiting clip never starts. `apps/playground/test/scorePreview.test.ts` was changed for it; Mike was told and has not objected.
-
 ## Waiting on Mike, or outside this repo
 
-- Cards q80 to q88 on the "Scour rulings to make" artifact (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, answers in its
-  `answers` collection) may still be open, from 2026-12-21.
-- weasel had two stranded fix runs, 2413 and 2414, both `prefs-kernel`. Mike was told; nobody has been asked to land them.
+- Cards q80 to q88 on the "Scour rulings to make" artifact (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd), from 2026-12-21, had no
+  answer in its `answers` collection on 2026-12-31.
+- What the clock bound gives up is in `docs/decisions.md` ("A voice's past clocks are kept whole only so far back", left to the agent);
+  The maintainer hasn't looked it over. The other open questions: `grep -n '\[maintainer\]' docs/TODO.md`.
 - skulkr's `dashboard-socket` worktree and branch can go once he is happy with the dashboard's websocket.
 
 ## Working with the fleet and skulkr
@@ -76,6 +51,7 @@ The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
 - **`onto do` needs** `--task`, `--kind`, `--about` and `--expect`, runs from the worktree it is sent from, and wants
   `--ref $(git rev-parse HEAD)` for unpushed commits. Write a run's log outside the tree while it syncs, or the upload hashes a file
   that is still growing and fails.
+- **`msb-uai` refuses work** 01:00 to 09:00.
 - **Give vitest its file before `--disable-console-intercept`,** which otherwise takes the path as its value and runs the whole suite.
 - **`BLITS_HARDENING=1` runs only `test/hardening`,** so a file named outside it is skipped without a word.
 - **`bench/ab.sh` with `AB_EACH=1` and no rows named** measures nothing and exits 0.
@@ -93,39 +69,12 @@ The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
   another process's `index.lock`. Rerun it; if it left version bumps uncommitted, restore those files first, as it wants a clean tree.
 - **`scripts/release.mjs` reports the companions released early:** it waits for the engine to appear on npm, but not for them.
 
-## The 2026-12-16 batch
+## The 2026-12-16 batch's scripts
 
 Batch logs and
-scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here. Speed against 1.11.0, with
-causes, is in `bench/README.md`, "Regressions since v1.11.0".
-
-**Next:** consumers move to 3.0. weasel's `main` has; on npm its animator's peer is still `^1.11.0`,
-which blocks any repo that installs it from npm. In this repo a root override stands in (`docs/TODO.md`).
-
-**Settled:** `mix.timing` stays (Mike: "ok do that"). Every read the batch changed was judged a
-correction, but three of 4,000 `project` scenes have since turned up that 1.11.0 read right; they are in
-`docs/TODO.md`. `project` missing a child in the frame a seek starts it is not a bug: it shows a frame as
-first read (`B/repros-4/proj.mjs`). The fuzz for the `keep` seek fix is in `B/keep-seek-fuzz/`; each
-file goes in `test/` to run, with `R2OUT` naming its output.
-
-**Fleet rules:** prefix every fleet command with `B/turn.sh`, which holds blits to two slots. Send a
-commit with `onto do --ref <sha> --kind test`, plus the `--task`, `--about`, and `--expect` it asks for; the gate goes as `-- bash -c "$(cat B/gate.sh)"`. `msb-uai` refuses
-work 01:00 to 09:00. A hook refuses `tsc`, suite scripts and more than one test file per command on this
-machine.
-
-Decisions not in the code:
-
-- **The fade rule is settled when a voice opens** (`openWaiting` in `voice/records/held.ts`): was its
-  start still ahead? Two other ways were tried and dropped. Setting it as the start later moves made the
-  answer depend on whether a subject had been read (hardening seed 118), and changed what earlier frames
-  read back. A voice that opens with its start already behind it fades from that start, as before, so a
-  change at the very time it opens can still move its fade.
-- **`dt` is 0** for a subject first read while it holds its first frame (Mike, "ok do that"). It also
-  turns a finite negative into 0 where a later ramp turns the voice forward; its reviewer judged that
-  the same hold.
-
-**For Mike:** what the clock bound gives up is in `docs/decisions.md` (left to the agent); he hasn't
-looked it over. The rest of his questions: `grep -n '\[maintainer\]' docs/TODO.md`.
+scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here. The fuzz for the `keep` seek fix is in
+`B/keep-seek-fuzz/`; each file goes in `test/` to run, with `R2OUT` naming its output. The gate goes to the fleet as
+`-- bash -c "$(cat B/gate.sh)"`, and `B/turn.sh` before a fleet command holds blits to two slots.
 
 ## State
 
@@ -167,9 +116,6 @@ looked it over. The rest of his questions: `grep -n '\[maintainer\]' docs/TODO.m
   base commit's `src` to `zz-base/` at the root, and run it with `PROBE_OUT` naming a file.
 
 - **Never tag a release without the owner saying "release".**
-- **`npx vitest` hung on this laptop** with no output (seen 2026-11-27); one file at a time ran
-  fine on 2026-12-03. A hook refuses more than one file here, so send those to the fleet.
-
 - **`onto test` runs the suite only, not lint**, and release.yml lints before it publishes, so an
   agent's unformatted file stops a release. Run `npx biome check .` on a merge before calling it
   done (a 1.3.0 publish run failed on four bench JSON files, 2026-11-12).

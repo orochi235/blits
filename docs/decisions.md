@@ -19,7 +19,7 @@ restores the enclosing sync’s wake suppression.
 Each call to `input` returns a fresh signal that forwards to the supplied reader.
 Reusing a reader can then declare different dependencies without overwriting an
 earlier input or creating a dependency on itself. Use the returned signal to
-read or report changes.
+read or report changes. `input` of a weight that is split into its inputs already is split too.
 
 ## GPU subject clocks start afresh after a drop
 
@@ -173,11 +173,19 @@ runs at the precision of its runtime.
 - **A seek doesn't move the fade in of a waiting voice that already shows** (2026-12-16): nor does a
   fit. Whatever moves its start, it counts from when the voice first showed, for every subject, so
   one first read later matches the rest.
+- **The fade rule is settled when a voice opens** (`openWaiting` in `voice/records/held.ts`, 2026-12-16): was its
+  start still ahead? Two other ways were tried and dropped. Setting it as the start later moves made the
+  answer depend on whether a subject had been read (hardening seed 118), and changed what earlier frames
+  read back. A voice that opens with its start already behind it fades from that start, as before, so a
+  change at the very time it opens can still move its fade.
+- **`project` misses a child in the frame a seek starts it** (2026-12-16), which is not a bug: it shows a frame as first read.
+- **`mix.timing` stays** (the maintainer, 2026-12-16: "ok do that").
 - **A subject's first `dt` counts from its `since`**, where its delay runs out or its voice starts,
   not from when it was first probed (left to the agent, 2026-11-12): a stateful patch already steps
   from `since`, and a weight signal reading `dt` then sees the same start on both engines. A subject
   first read while it holds its first frame on a voice running back gets 0 (2026-12-16): its `since`
-  is ahead, or never comes, which gave `-Infinity`. A voice running forward as it fades back keeps
+  is ahead, or never comes, which gave `-Infinity` (the maintainer: "ok do that"). It also turns a finite negative into 0 where a later
+  ramp turns the voice forward, judged the same hold. A voice running forward as it fades back keeps
   its negative `dt`.
 - **`landed` counts a met subject not read since as its next read would show it** (Mike, 2026-12-16:
   yes; how, left to the agent, 2026-12-17). One the motion has numbered is judged by the run it
@@ -1758,3 +1766,26 @@ A packed motion stores the authored ordered layers of each endpoint. During trav
 their compact OKLab averages and keeps its tangent in that numeric space. At the start and the
 landed end, or while holding the same layers, it gives the authored stack back. History restores
 the stored endpoints and tangent directly.
+
+## Calls made while merging fix runs
+
+The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
+
+- **Idle chains:** a finished voice stays until a frame of reads has gone by since it ended. Taking it out at once cost `swap` 5.6% and
+  `swapkeys` 6.2% (`bench/runs/2026-12-30-idle-chains-early-ab.txt`).
+- A motion release or rewind goes by the clock it was made on, not its owner (938 over 945). A seek skips a patch only when another
+  mix on the same clock plays it now.
+- The debugger's detached transport shares the live one's clock (`shareClock`).
+- An enter an arc holds where it has no active stays held through a fade begun in the hold (a fix to 937).
+- `main`'s easing, remap, stretch and path code stands over 940's, which fixed the same defects.
+- 922: `main`'s code stands for every `answers`, `reads`, `mirror` and `met` defect both fixed; only its `core.gpu.side` D67 to D74 came
+  in. After a seek back, a GPU answer standing at that frame wins over a later CPU meeting. 922 dropped the CPU record for any
+  targeted voice on a GPU mix; here it goes only where the GPU holds an answer (`gpuAnswered`).
+- A fade set for the very time an arc ends never begins (`main`, `core.marks.arcs` D95), so 937's test fades just before the end.
+- 916: a host timestamp already past goes by the pace's offset, one to come by the drive's (`hostTime`). `main`'s drive landing and
+  announcement dating stand. A held drive lands each numeric edge once.
+- 916 also ended a voice at once when its owner's clock turned back short of the voice's `out`. It now plays until that clock runs back
+  past its start, as `main` had it and `timing` says. An `out` dated by something the clock did read, as an announcement, keeps
+  916's date.
+- 763: the score refuses a drag that leaves a clip too short to reach the `in` another clip waits on, since blits then gives no `in` and
+  the waiting clip never starts. `apps/playground/test/scorePreview.test.ts` was changed for it; the maintainer was told and has not objected.

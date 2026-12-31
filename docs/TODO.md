@@ -74,7 +74,8 @@ Owner tags:
   forward past the wake, and the voice counts the change from wherever the mix next moves. With a
   wake at 3000 and a seek to 3200 it shows 20 where live play showed 40. Scrubbing back and forward
   hits it. Keeping the wake's time with the controls (`dozedAt`, `releaseOnWake` in
-  `history/history.ts`) should close it. Closes when a test in
+  `history/history.ts`) should close it. Retargets, sets, and pushes no longer do it (`984f7437d`, with tests); a handle's
+  `rate`, `seek`, and `release` have none. Closes when a test in
   `test/engine/time/transport/doze.test.ts` seeks to between the change and the wake, and to the
   sleep's own frame, and reads after each what live play showed.
 - **[agent] A subject probed between a seek made asleep and the wake is stepped over the sleep** (2026-12-18,
@@ -84,7 +85,7 @@ Owner tags:
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
   Closes when a test in `test/engine/time/transport/doze.test.ts` cues one with a `fade.in` while
   `inert` and reads it climb from the wake.
-- **[agent] 6 scenes replay differently after a seek back, and 6 read differently under `project`**
+- **[agent] 6 scenes replay differently after a seek back, and 3 read differently under `project`**
   (2026-12-18, measured; 1.11.0 fails every one too), of 4,000 in
   `test/hardening/back.test.ts`, which lists them exactly. Closes when both lists of `KNOWN` there
   are empty and the test passes, a fix taking its seed off. In
@@ -176,13 +177,9 @@ Owner tags:
   transport, and store refusals. Size it as its own session. Closes when `seek: 'replay'` is a
   `HistoryOptions` choice, `test/lifecycle.test.ts` has its row, and `test/hardening/back.test.ts`
   passes under it.
-- **[agent] Move the five timeline libraries onto `@msb235/blits/show`** (2026-11-25), in this order:
-  x-xstitch and x-pcb, then beamos, then blinken, then klieg, which first moves its slot crossfade onto
-  `mix.arc`. `docs/show.md` has each one's schema as a show and what doesn't fit. The subpath shipped in
-  1.5.3. x-xstitch moved 2026-12-03 (`6a43955` there); x-pcb, beamos and blinken 2026-12-09
-  (`198b897`, `91c6440` and `45e5152` there; beamos and blinken keep their own authoring shapes and
-  compile them to shows). klieg is left. Closes
-  when each plays its timeline through `play`.
+- **[agent] Move klieg's timeline onto `@msb235/blits/show`** (2026-11-25), the last of five libraries to move.
+  Its crossfade is on `mix.arc` since klieg `8f4d30b`. `docs/show.md` has its schema as a show and what doesn't
+  fit. Closes when klieg plays its timeline through `play`.
 - **[maintainer] Public renames the 2026-11-09 audit asked about** (decided 2026-12-08: new names
   ship with deprecated aliases in one minor; names still to choose): `timestamp` on mix-clock
   fields (`Setting`, `Sent`, `Projection`); `Mix.played` (a number) beside `Handle.played` (a
@@ -218,7 +215,7 @@ Owner tags:
   unbuilt. Closes when the spec marks each of the four built or dropped, with the suite,
   `test:general`, `test:hardening`, and `bench/same.sh` clean after each.
 - **[agent] What the callback fuzz found and nothing has fixed** (2026-12-16): the `it.fails` tests in
-  `test/callbacks.test.ts` and `test/clock-notices.test.ts`, and the seeds under `OPEN` in
+  `test/clock-notices.test.ts`, and the seeds under `OPEN` in
   `test/hardening/callbacks.test.ts`. Each says what is wrong; closes when all of them pass.
 - **[agent] Split `src/testing.ts`** (agreed with Mike 2026-12-09): move it to `src/testing/index.ts`
   and split it and `src/testing/deep.ts` into `setting.ts`, `check.ts` (`checkPatch` by stage),
@@ -584,6 +581,6 @@ built and what is deliberately not offered.
 - **[waiting] weasel gaps the site and playground work around** (rechecked on 1.18.0,
   2026-11-08): no per-row layout in labkit's `ControlPanel`, no accessible name apart from a leaf's
   label, `.clearable()` takes only a fixed placeholder, `DiagramView` never reports its first
-  layout, no file picker, no editable code pane, no `aria-expanded` on `Button`, the `Transport`
+  layout, no file picker, no editable code pane, a raw button where `Button` took no `aria-expanded` (it does in 2.1.0), the `Transport`
   loop switch drawn as a `⟲` character. Closes when each of these is in the weasel installed here
   and its workaround is gone, one coming off the list as it lands.
