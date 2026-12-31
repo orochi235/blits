@@ -196,7 +196,8 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       } finally {
         if (reading.kept !== kept) {
           laneKept(mix, voice, subject, held);
-          if (based) carryLaneBase(held, mix.frame, mix.sampled, voice.seeks, base, inputs);
+          if (based)
+            carryLaneBase(held, mix.frame, mix.sampled, lanes.probes, voice.seeks, base, inputs);
           remember(mix, voice, subject, held);
         }
       }

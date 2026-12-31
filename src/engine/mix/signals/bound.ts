@@ -216,7 +216,8 @@ export function takeBalls<I, O>(mix: Mixer<I, O>): void {
   let kept = 0;
   for (let i = 0; i < balls.length; i++) {
     const b = balls[i] as Bound<I, O>;
-    if (b.voice.state === 'done' || b.voice.bound !== b) {
+    // One parked is not read, and may never come back: `listBall` lists it again where it does.
+    if (b.voice.state === 'done' || b.voice.parked || b.voice.bound !== b) {
       b.listed = false;
       continue;
     }

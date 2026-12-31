@@ -32,24 +32,36 @@ import type { VoiceSetting } from '../voice/setting.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 
-const laneBases = new WeakMap<
-  Subject<unknown>,
-  { frame: number; at: number; seeks: number; value: number; inputs: number }
->();
+/** A signal read a lane's fill took, which first kept state on the record. */
+interface LaneBase {
+  frame: number;
+  at: number;
+  /** `Lanes.probes` at the fill: a probe numbered after it read what the fill made. */
+  probes: number;
+  seeks: number;
+  value: number;
+  inputs: number;
+}
+
+const laneBases = new WeakMap<Subject<unknown>, LaneBase>();
 
 /**
- * Drops the state a fill at `at` first kept on a record where no probe took that read: the subject has yet
- * to be read with it, and its next read makes it afresh.
+ * Drops the state a fill, `read`, first kept on a record where no probe took that read: the subject has yet
+ * to be read with it, and its next read makes it afresh. Its time does not say so alone, as at rate 0 the
+ * frame before the fill is at the same one.
  */
 function unlessRead<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   held: Subject<unknown>,
-  at: number,
+  { at, probes }: LaneBase,
 ): void {
   const slot = slotOf(mix, subject);
-  if (slot < 0 || mix.lanes?.per[slot * Per.SLOT + Per.LANE_TIME] === at) return;
+  if (slot < 0) return;
+  const per = mix.lanes?.per;
+  const o = slot * Per.SLOT;
+  if (per?.[o + Per.LANE_TIME] === at && (per[o + Per.LANE_PROBE] as number) > probes) return;
   if (voice.followersRebuilt === voice.rebuilds) voice.followersMoving -= held.followersMoving ?? 0;
   held.kept = null;
   held.followersMoving = 0;
@@ -71,7 +83,7 @@ export function copyRead<I, O>(
   copy: Subject<unknown>,
 ): void {
   const read = voice.keeping ? laneBases.get(live) : undefined;
-  if (read !== undefined) unlessRead(mix, voice, subject, copy, read.at);
+  if (read !== undefined) unlessRead(mix, voice, subject, copy, read);
 }
 
 /** Keeps a successful lane signal read for the general fold that replaces its invalidated fill. */
@@ -79,11 +91,12 @@ export function carryLaneBase(
   held: Subject<unknown>,
   frame: number,
   at: number,
+  probes: number,
   seeks: number,
   value: number,
   inputs: number,
 ): void {
-  laneBases.set(held, { frame, at, seeks, value, inputs });
+  laneBases.set(held, { frame, at, probes, seeks, value, inputs });
 }
 
 /**
@@ -202,7 +215,7 @@ export function passOver<I, O>(
   const read = voice.keeping ? laneBases.get(held) : undefined;
   if (read !== undefined && read.frame !== mix.frame) {
     laneBases.delete(held);
-    unlessRead(mix, voice, subject, held, read.at);
+    unlessRead(mix, voice, subject, held, read);
   }
   countRead(mix, voice, held, subject, now);
   held.probed = now;
@@ -535,7 +548,7 @@ export function base<I, O>(
     const read = laneBases.get(held);
     if (read !== undefined) {
       laneBases.delete(held);
-      if (read.frame !== this.frame) unlessRead(this, voice, subject, held, read.at);
+      if (read.frame !== this.frame) unlessRead(this, voice, subject, held, read);
       if (
         read.frame === this.frame &&
         read.seeks === voice.seeks &&

@@ -35,6 +35,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   time the subject was outside, so a `slew` read only inside jumped. It is now what the same signal is given with no bound, after a
   seek too. The patch of a bounded `blend` member is handed the same.
 - A read ahead no longer starts a subject from state its weight first kept in a lane's fill, where nobody had probed that subject.
+- At rate 0, a signal no longer starts a subject from state it first kept in a lane's fill nobody probed that subject after. A probe of
+  an earlier frame at the same mix time was taken for one.
 - **A ball is taken at a frame's first read, whichever subject that is of.** With lanes off, or a voice off them, it was taken when a
   subject of its own voice was first read, so a ball moved between two probes could show in that frame, where with lanes on it showed
   in the next.

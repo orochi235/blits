@@ -253,6 +253,17 @@ Owner tags:
   stopped does it too. Run back, a voice shows its first frame before its start, so the unbounded one is read there, and `passedAt`
   in `src/engine/fold/weigh.ts` takes those reads for waiting. Asking `holdsFirstAt` there is not enough: it judges the earlier read
   by the rate written after it. About 4% of random programs with a handle's rate; `main` before this was wrong there as well.
+- **[agent] In a blend, a selector's state first kept by a lane's fill outlives a frame in which nobody probed the subject** (2026-12-31,
+  by review; `main` before this too). `m.blend([p(0), p(1)], w)`, where `w` is 0 until `near` and then a `slew` rising from 0 over
+  1000 ms: probe every subject at 0 and 100, set `near`, sync 200 and probe only subject 2. Subject 0 should read 0 at 300, live
+  and by `project(300)`, and reads 0.1 with lanes on. `unlessRead` (`src/engine/fold/weigh.ts`) clears the member's record, but the blend
+  keeps the state in `of.reads` for every member (`src/engine/mix/signals/blend.ts`), and `putKeeps` puts it back. A patch calling
+  `setting.keep` itself does the same with no blend. Closes when both read 0, with lanes on and off.
+- **[agent] A handle seek back into a subject's stagger wait hands a bounded voice too long a `dt`** (2026-12-31, by review; `main` before
+  this too, lanes on or off). With `stagger: i * 90`, a weight that keeps no state and subject 1 outside the ball: probe at 0, 100
+  and 200, `h.seek(65)`, sync 222 and probe subject 0, move the ball over subject 1, sync 251 and probe it. Its `dt` should be 51, and is
+  161 with lanes on. The guard on `voice.rebuiltAt` in `passedAt` (`src/engine/fold/weigh.ts`) refuses the read it should count from; what
+  else that guard protects is not known. Closes when it is 51 and `test/bounded-steps.test.ts` has the case.
 - **[agent] `fade({ at: 'rest' })` on a bounded voice settles a subject outside the bound at once** (2026-12-31, by review), and it
   stays gone when the ball comes to it, where unbounded it plays until it rests. In the `skip` branch of `contribution`
   (`src/engine/fold/contribution.ts`). No decision says which is meant.
