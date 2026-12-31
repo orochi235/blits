@@ -115,7 +115,13 @@ function passedAt<I, O>(
   // A seek back leaves a read still ahead, which is no read yet.
   const passed = !(probed <= now)
     ? at > stepped &&
-      !(voice.rebuilds > 0 && held.rebuilt === voice.rebuilds && at <= voice.rebuiltAt)
+      // The first read after a handle seek counts from the start the seek gave; one outside at this
+      // time was that read, and leaves a record with no state counting from the read before it.
+      !(
+        voice.rebuilds > 0 &&
+        at <= voice.rebuiltAt &&
+        (last < now || held.rebuilt === voice.rebuilds)
+      )
     : at > (held.provisional && last !== probed ? stepped : probed);
   // A subject still waiting for its start then was not read.
   return passed && (voice.beginless || voice.freezesBefore || elapsedAt(voice, at) >= delay)
