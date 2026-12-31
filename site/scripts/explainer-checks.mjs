@@ -91,7 +91,8 @@ export async function explainerChecks(browser, base) {
 
     await visit('guides/in-order/');
     const report = page.locator('.in-order');
-    await report.waitFor();
+    // The card goes in empty and its first painted frame fills it, so wait for text, not for the card.
+    await report.locator('.in-order-heading', { hasText: /\S/ }).waitFor();
     const accessible = await report.ariaSnapshot();
     assert.match(accessible, /heading "Quarterly report"/);
     assert.match(accessible, /paragraph: Revenue rose twelve percent on the quarter\./);
