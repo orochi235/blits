@@ -46,3 +46,21 @@ join     729.00 us/frame
 next     505.37 us/frame
 kept     375.77 us/frame
 slewed   2024.98 us/frame
+played   2418.15 us/frame
+listed   13879.49 us/frame
+== round 4/4 .
+lone     342.84 us/frame
+join     725.17 us/frame
+next     513.98 us/frame
+kept     364.81 us/frame
+slewed   2068.31 us/frame
+played   2421.61 us/frame
+listed   13324.61 us/frame
+== round 4/4 ba6138f51
+lone     334.91 us/frame
+join     736.15 us/frame
+next     511.74 us/frame
+kept     354.23 us/frame
+slewed   2002.69 us/frame
+played   2333.72 us/frame
+listed   6240.48 us/frame

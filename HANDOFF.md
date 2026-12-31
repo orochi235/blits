@@ -63,8 +63,8 @@ right on `main` and wrong here. Branch `played-marks` in `.worktrees/required-re
 - Its fuzz found no wrong date from rates, ramps, turns or pauses, and nothing pruned from departures that a query could pick. It did not
   try paging, `project`, or a release running back. Nested owners sought twice still disagree with its oracle, not reduced.
 - Stale once this lands: the comment at `test/time-map.test.ts` "It answers 125", and its entry in `docs/TODO.md`.
-- **Frame cost** against `main` (`bench/waiting.mjs`, which gained the shapes `played` and `listed`; keiei, medians of the rounds in
-  `bench/runs/2026-12-31-played-marks-ab.txt`, copied before the last round ended, onto job 763a32a7): `lone` 1.06×, `join` 1.05×, `next` 1.00×, `kept` 1.04×, `slewed` 1.02×, `played` 1.04×, `listed` 2.21×.
+- **Frame cost** against `main` (`bench/waiting.mjs`, which gained the shapes `played` and `listed`; keiei, medians of four rounds,
+  `bench/runs/2026-12-31-played-marks-ab.txt`): `lone` 1.05×, `join` 1.04×, `next` 1.00×, `kept` 1.03×, `slewed` 1.02×, `played` 1.04×, `listed` 2.20×.
   `listed` reads `marks` each frame over 200 played children of an owner whose rate changes every frame. Each start is searched for
   afresh among the owner's past clocks; a played date changes only with a seek, so it could be kept.
 
