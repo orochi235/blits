@@ -17,14 +17,19 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — work down the filed to-dos; `muted` is next
+## 2026-12-30 — work down the filed to-dos; `muted` waits on a merge
 
 **Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". Items 1 to 4 are done. Item 5 is the
 to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' docs/TODO.md`. Everything built so far is on GitHub's
 `main`. Merging and pushing each need Mike's own go.
 
-**Next,** in order: `muted` on a voice (`kit` D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking),
-and what each placement waits on (`timing`).
+**`muted` on a voice (`kit` D102) is built, on branch `muted` in `.worktrees/muted`, and not merged:** `git log main..muted`. The typecheck,
+the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is within noise of `main`
+(`bench/runs/2026-12-31-muted-ab.txt`). No one but its author has reviewed it. The agent's calls are in `docs/decisions.md`, "What a
+muted voice still does"; Mike hasn't looked them over. The worktree's nested `node_modules` are symlinks to the main checkout's.
+
+**Next,** in order: the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits
+on (`timing`).
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
 plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.
@@ -38,6 +43,7 @@ plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15
   shows first in the panel's run. That run failing leaves the companion tags on the wrong commit: move them, once npm shows none published.
 
 **Known and not looked into:**
+- `test:gpu` passes but logs two WGSL parse warnings, `struct member y not found`; whether `main` before `muted` did is unchecked.
 - A child begun in `ahead` (`src/engine/mix/move.ts`) keeps a `rebuiltAt` set on the stand-in clock; no test shows that going wrong.
 - `callbacks` seed 2988 is **not** fixed, only pinned to `peeks: 8`, which finds it.
 - With lanes on, a mix nobody reads at all holds a finished voice until its next fill.
