@@ -47,23 +47,53 @@ and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, ever
 passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
 reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
 
-**A start already played keeps its date in `mix.marks`: built, waiting on Mike's go to merge.** Mike, 2026-12-31, about 15:45: "hand off,
-merge, and then fix 2". On branch `played-marks` in `.worktrees/required-rest`; merging, pushing and releasing each need his own go.
+**A start already played keeps its date in `mix.marks`: NOT ready to merge.** An agent's review on 2026-12-31 found dates that are
+right on `main` and wrong here. Branch `played-marks` in `.worktrees/required-rest`; merging, pushing and releasing each need Mike's own go.
 - `markedStart` (`src/engine/time/started.ts`) dates it, through `startUnder` (`time/map.ts`). The calls made on the way are in
   `docs/decisions.md`, "A start already played keeps its date"; Mike hasn't looked them over.
-- Tests that asserted the drift were changed to hold the date: in `clock-notices`, `marked`, `owner` and `departed`. Two `it.fails` now pass.
-- Lint, every typecheck, the suite with lanes on and off, and hardening passed. **Not done:** no one but its author has reviewed it,
-  and its frame cost wasn't measured: `marks` and anchors now search an owner's past clocks where that owner has changed rate.
-  `test:gpu` wasn't run; nothing in `src/gpu` changed.
+- **Fix these next.** All are seeks of an owner, pinned as `it.fails` in `test/played-seeks.test.ts`; A to D pass on `main`:
+  - A: `'played'` in `pickedClock` (`time/resolve.ts`) reads a mark on the clock in force before a seek, though its date was worked out on
+    the one after. Also there, `t === markedStart(v)` takes another mark for the start where both fall at one time: pick by mark name.
+    The review gave a case, not run and not pinned: owner at rate 0.5, child from 50 with `marks: { mid: 25 }`, synced every 2.5 to 120,
+    owner sought to 200 at 100; a follower of `mid` starts at owner time 50, not 75.
+  - B: `lastSent` (`time/map.ts`) starts at `opened` and stops on `since <= best`, so it drops a seek in the frame the start played.
+  - C: `startUnder` takes its way from the clock at opening. It should come from the clock each seek landed on.
+  - D: `openedAt` can date a start before it played, where an owner above is sought. The review thinks the fault is older, in `search`.
+  - E: trimming moves the date by under 1 ms; `main` is far worse.
+- Its fuzz found no wrong date from rates, ramps, turns or pauses, and nothing pruned from departures that a query could pick. It did not
+  try paging, `project`, or a release running back. Nested owners sought twice still disagree with its oracle, not reduced.
+- Stale once this lands: the comment at `test/time-map.test.ts` "It answers 125", and its entry in `docs/TODO.md`.
+- **Frame cost** against `main` (`bench/waiting.mjs`, which gained the shapes `played` and `listed`; keiei, medians of the rounds in
+  `bench/runs/2026-12-31-played-marks-ab.txt`, copied before the last round ended, onto job 763a32a7): `lone` 1.06×, `join` 1.05×, `next` 1.00×, `kept` 1.04×, `slewed` 1.02×, `played` 1.04×, `listed` 2.21×.
+  `listed` reads `marks` each frame over 200 played children of an owner whose rate changes every frame. Each start is searched for
+  afresh among the owner's past clocks; a played date changes only with a seek, so it could be kept.
 
-**Dependency alerts: fixed but for `minimatch`, waiting on Mike's go to merge.** Mike, 2026-12-31: "also apparently we have 10 dependency
+**A bounded weight steps one frame as a subject comes back inside: built, unfinished.** The 2026-12-27 to-do, on branch
+`bounded-steps` in `.worktrees/bounded-steps`, off `main`.
+- A read outside the bound now counts as the silent read it stands for: `passOver` and `catchPassed` in `src/engine/fold/weigh.ts`, and
+  `Per.LANE_BEFORE`, a new column, for a subject moved inside after a read in the same frame.
+- Two older lane faults fixed with it: a refill at the same time un-confirmed a read (`stampFill`), so the next `dt` was too long; and
+  the fill that found a weight keeps state started that state for subjects no probe had read (`unlessRead`).
+- `test/bounded-steps.test.ts` compares bounded with unbounded over random programs: 2,500 agree with lanes and without. **With history,
+  seeds 463, 751, 1559 and 1814 still differ** (`SEEDS=2500`; the suite runs 300). 751 also differs from the mix with lanes off
+  unbounded, so part of it is another lane fault. Tracing scripts: `.playwright-mcp/bounded-steps/` in the main checkout.
+- Left out of the random programs: a weight that keeps no state, after a seek. Its record holds only its last two read times, so its
+  first `dt` differs by path, on `main` too. To be filed in `docs/TODO.md`.
+- **Not done:** the changelog, `docs/decisions.md`, retiring the to-do, a review, and an A/B. The A/B matters: every lane read
+  now does one more compare and store (`stampRead`), and `prime` calls out to `countRead`.
+- The suite passes with lanes on and off, and so do lint and every typecheck. **Hardening fails one that `main` passes:**
+  `test/hardening/lanes-ops.test.ts`, ops between probes, seed 772: at t=16, probe 4 reads `b` 1 with lanes on and 1.597 with them off.
+  Making `passOver` do nothing clears it; `catchPassed`, `unlessRead` and `stampFill` are not to blame. `zz-772.test.ts`, with the
+  tracing scripts, prints it and shrinks it with `SHRINK=1`: copy it to `test/`.
+
+**Dependency alerts: fixed but for `minimatch`, waiting on Mike's go to merge.** The only branch that is ready. Mike, 2026-12-31: "also apparently we have 10 dependency
 vulnerabilities to check". Read them with `gh api 'repos/orochi235/blits/dependabot/alerts?state=open'`. None is in a published package.
 - Branch `dep-alerts` in `.worktrees/dep-alerts` clears `ws`, `js-yaml` and `domutils` (8 of the 10). A clean install, the site build,
   every typecheck and the suite passed.
 - The two `minimatch` alerts stay: `typedoc` 0.28.20, the latest, calls `matchOne`, which is private in every 11, and the fixes are
   only in 11. It is a dev tool reading our own patterns. Waits on a `typedoc` release; dismissing them on GitHub is Mike's call.
 
-**After that:** the rest of the 2026-12-27 to-dos (`grep '2026-12-27' docs/TODO.md`).
+**After that:** the `Speed` section of `docs/TODO.md`; the bounded weight was the last 2026-12-27 to-do.
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
 plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.

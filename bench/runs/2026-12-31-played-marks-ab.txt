@@ -1,0 +1,48 @@
+built ba6138f51 (ba6138f514919f921f3ffc0eaf8f493f03f3a89f)
+built the working tree
+== round 1/4 ba6138f51
+lone     327.27 us/frame
+join     695.47 us/frame
+next     502.47 us/frame
+kept     354.54 us/frame
+slewed   1990.99 us/frame
+played   2335.81 us/frame
+listed   6169.08 us/frame
+== round 1/4 .
+lone     337.54 us/frame
+join     705.86 us/frame
+next     499.35 us/frame
+kept     367.73 us/frame
+slewed   1989.53 us/frame
+played   2449.87 us/frame
+listed   13668.78 us/frame
+== round 2/4 .
+lone     357.75 us/frame
+join     730.33 us/frame
+next     514.59 us/frame
+kept     361.26 us/frame
+slewed   2031.76 us/frame
+played   2443.34 us/frame
+listed   13413.49 us/frame
+== round 2/4 ba6138f51
+lone     327.04 us/frame
+join     700.09 us/frame
+next     503.40 us/frame
+kept     354.67 us/frame
+slewed   2006.02 us/frame
+played   2356.35 us/frame
+listed   6092.77 us/frame
+== round 3/4 ba6138f51
+lone     326.59 us/frame
+join     690.33 us/frame
+next     513.11 us/frame
+kept     353.74 us/frame
+slewed   1978.13 us/frame
+played   2387.80 us/frame
+listed   6119.35 us/frame
+== round 3/4 .
+lone     346.85 us/frame
+join     729.00 us/frame
+next     505.37 us/frame
+kept     375.77 us/frame
+slewed   2024.98 us/frame
