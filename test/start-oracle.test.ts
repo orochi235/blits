@@ -63,7 +63,7 @@ function oracle(p: Prog): number | undefined {
   const inner: C[] = [{ from: -Infinity, at: 0, val: 0, rate: p.rates[p.depth - 1] as number }];
   const val = (c: C, t: number) => c.val + c.rate * (t - c.at);
   const top = () => tops.at(-1) as C;
-  const on = (T: number) => inner.findLast((c) => c.from <= T) as C;
+  const on = (T: number) => inner.filter((c) => c.from <= T).at(-1) as C;
   let t = 0;
   let date: number | undefined;
   let either = false;

@@ -47,26 +47,25 @@ and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, ever
 passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
 reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
 
-**A start already played keeps its date in `mix.marks`: NOT ready to merge.** An agent's review on 2026-12-31 found dates that are
-right on `main` and wrong here. Branch `played-marks` in `.worktrees/required-rest`; merging, pushing and releasing each need Mike's own go.
+**A start already played keeps its date in `mix.marks`: waiting on Mike's go to merge.** Branch `played-marks` in
+`.worktrees/required-rest`; merging, pushing and releasing each need his own go. Mike's word this session, 2026-12-31, was only "resume".
 - `markedStart` (`src/engine/time/started.ts`) dates it, through `startUnder` (`time/map.ts`). The calls made on the way are in
   `docs/decisions.md`, "A start already played keeps its date"; Mike hasn't looked them over.
-- **Fix these next.** All are seeks of an owner, pinned as `it.fails` in `test/played-seeks.test.ts`; A to D pass on `main`:
-  - A: `'played'` in `pickedClock` (`time/resolve.ts`) reads a mark on the clock in force before a seek, though its date was worked out on
-    the one after. Also there, `t === markedStart(v)` takes another mark for the start where both fall at one time: pick by mark name.
-    The review gave a case, not run and not pinned: owner at rate 0.5, child from 50 with `marks: { mid: 25 }`, synced every 2.5 to 120,
-    owner sought to 200 at 100; a follower of `mid` starts at owner time 50, not 75.
-  - B: `lastSent` (`time/map.ts`) starts at `opened` and stops on `since <= best`, so it drops a seek in the frame the start played.
-  - C: `startUnder` takes its way from the clock at opening. It should come from the clock each seek landed on.
-  - D: `openedAt` can date a start before it played, where an owner above is sought. The review thinks the fault is older, in `search`.
-  - E: trimming moves the date by under 1 ms; `main` is far worse.
-- Its fuzz found no wrong date from rates, ramps, turns or pauses, and nothing pruned from departures that a query could pick. It did not
-  try paging, `project`, or a release running back. Nested owners sought twice still disagree with its oracle, not reduced.
-- Stale once this lands: the comment at `test/time-map.test.ts` "It answers 125", and its entry in `docs/TODO.md`.
-- **Frame cost** against `main` (`bench/waiting.mjs`, which gained the shapes `played` and `listed`; keiei, medians of four rounds,
-  `bench/runs/2026-12-31-played-marks-ab.txt`): `lone` 1.05×, `join` 1.04×, `next` 1.00×, `kept` 1.03×, `slewed` 1.02×, `played` 1.04×, `listed` 2.20×.
-  `listed` reads `marks` each frame over 200 played children of an owner whose rate changes every frame. Each start is searched for
-  afresh among the owner's past clocks; a played date changes only with a seek, so it could be kept.
+- **The review's faults A to E are fixed**, pinned as plain tests in `test/played-seeks.test.ts`:
+  - `startUnder` sorts seeks by write order, not mix time, and takes the way from the clock each landed on. A voice keeps `cuedAfter`, the
+    last clock write before its cue, for writes made in its cue's frame.
+  - A sibling reads a passed mark on the clock that dates it: `src/engine/marks/readings.ts`. A departure keeps those readings.
+  - `metOn` leaves out owner writes made after the one that replaced its clock. That is in the shared `search`, so it reaches records too.
+  - An `out` or `end` a seek passed over is dated no sooner than the voice opened; it was listed before the start.
+  - Trimming keeps the clocks each played start fell on (`startsOn`, `time/trim.ts`).
+- `test/start-oracle.test.ts` checks starts against a step-by-step simulation; `SEEDS=20000` runs more. Every seed that disagrees there is one of
+  two nested-owner cases, pinned as `it.fails` and filed in `docs/TODO.md`. Both are in `datedOn`, which dates stateful records too, so were
+  left. The oracle has no ramps, paging, `project` or release running back.
+- Nobody but its author has reviewed these fixes.
+- **Frame cost** against `main` (`AB_BENCH=bench/waiting.mjs bash bench/ab.sh ba6138f51 . 4`, teitou, medians of four rounds,
+  `bench/runs/2026-12-31-played-marks-seeks-ab.txt`): `lone` 1.05x, `join` 1.03x, `next` 1.00x, `kept` 1.02x, `slewed` 0.97x, `played` 1.01x,
+  `listed` 2.40x. `listed` reads `marks` each frame over 200 played children of an owner whose rate changes every frame. Each start is
+  searched for afresh; a played date changes only with a seek, so it could be kept.
 
 **A bounded weight steps one frame as a subject comes back inside: built, unfinished.** The 2026-12-27 to-do, on branch
 `bounded-steps` in `.worktrees/bounded-steps`, off `main`.
@@ -86,7 +85,7 @@ right on `main` and wrong here. Branch `played-marks` in `.worktrees/required-re
   Making `passOver` do nothing clears it; `catchPassed`, `unlessRead` and `stampFill` are not to blame. `zz-772.test.ts`, with the
   tracing scripts, prints it and shrinks it with `SHRINK=1`: copy it to `test/`.
 
-**Dependency alerts: fixed but for `minimatch`, waiting on Mike's go to merge.** The only branch that is ready. Mike, 2026-12-31: "also apparently we have 10 dependency
+**Dependency alerts: fixed but for `minimatch`, waiting on Mike's go to merge.** Mike, 2026-12-31: "also apparently we have 10 dependency
 vulnerabilities to check". Read them with `gh api 'repos/orochi235/blits/dependabot/alerts?state=open'`. None is in a published package.
 - Branch `dep-alerts` in `.worktrees/dep-alerts` clears `ws`, `js-yaml` and `domutils` (8 of the 10). A clean install, the site build,
   every typecheck and the suite passed.

@@ -1,0 +1,66 @@
+built ba6138f51 (ba6138f514919f921f3ffc0eaf8f493f03f3a89f)
+built the working tree
+== round 1/4 ba6138f51
+lone     340.53 us/frame
+join     644.46 us/frame
+next     489.44 us/frame
+kept     294.41 us/frame
+slewed   1528.44 us/frame
+played   1701.06 us/frame
+listed   3937.69 us/frame
+== round 1/4 .
+lone     228.92 us/frame
+join     490.24 us/frame
+next     394.25 us/frame
+kept     661.61 us/frame
+slewed   1387.34 us/frame
+played   1570.09 us/frame
+listed   8529.47 us/frame
+== round 2/4 .
+lone     225.50 us/frame
+join     473.58 us/frame
+next     354.24 us/frame
+kept     247.88 us/frame
+slewed   1371.18 us/frame
+played   1614.78 us/frame
+listed   7948.88 us/frame
+== round 2/4 ba6138f51
+lone     209.55 us/frame
+join     454.04 us/frame
+next     343.61 us/frame
+kept     241.11 us/frame
+slewed   1329.53 us/frame
+played   1506.40 us/frame
+listed   3457.64 us/frame
+== round 3/4 ba6138f51
+lone     209.70 us/frame
+join     449.76 us/frame
+next     352.69 us/frame
+kept     229.69 us/frame
+slewed   1439.83 us/frame
+played   1536.78 us/frame
+listed   3528.48 us/frame
+== round 3/4 .
+lone     214.76 us/frame
+join     462.88 us/frame
+next     345.92 us/frame
+kept     229.81 us/frame
+slewed   1308.34 us/frame
+played   1526.98 us/frame
+listed   8972.33 us/frame
+== round 4/4 .
+lone     225.47 us/frame
+join     477.45 us/frame
+next     354.66 us/frame
+kept     236.67 us/frame
+slewed   1367.78 us/frame
+played   1651.96 us/frame
+listed   8308.19 us/frame
+== round 4/4 ba6138f51
+lone     220.98 us/frame
+join     468.55 us/frame
+next     359.00 us/frame
+kept     235.70 us/frame
+slewed   1372.36 us/frame
+played   1615.91 us/frame
+listed   3495.59 us/frame
