@@ -17,7 +17,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — work down the filed to-dos; the exact step for quarks is next
+## 2026-12-30 — work down the filed to-dos; required rests are next
 
 **Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". Items 1 to 4 are done. Item 5 is the
 to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' docs/TODO.md`. Everything built so far is on GitHub's
@@ -28,7 +28,13 @@ the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is 
 (`bench/runs/2026-12-31-muted-ab.txt`). No one but its author has reviewed it. The agent's calls are in `docs/decisions.md`, "What a
 muted voice still does"; Mike hasn't looked them over.
 
-**Next,** in order: the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and what each placement waits
+**On branch `played-steps`, gated and not merged** (2026-12-31; merging needs Mike's go):
+- `mix.playedSince` and quarks' exact step (`quarks` D32). What recording a step costs each sync wasn't measured, and no one but
+  its author has reviewed it.
+- A fix for a crash in the released 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported. Mike has been
+  asked whether to release for it, and hasn't answered.
+
+**Next,** in order: a rest on required channels (`patch` D93, breaking), and what each placement waits
 on (`timing`).
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
