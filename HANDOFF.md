@@ -17,11 +17,20 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — work down the filed to-dos; what each placement waits on is next
+## 2026-12-31 — the first frame after a cue is next
 
-**Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". Items 1 to 4 are done. Item 5 is the
-to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' docs/TODO.md`. Everything built so far is on GitHub's
-`main`. Merging and pushing each need Mike's own go.
+**Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". All five are done. On 2026-12-31,
+asked whether to merge `bounded-steps`, whether to push `main` once it was in, and told the `Speed` section of `docs/TODO.md` came next,
+starting with the first frame, Mike said: "yes to both, then continue". The merge and the push are done; that go doesn't cover the next ones.
+
+**Under way: a voice's cue and first frame against 3.1.1.** Branch `first-frame` in `.worktrees/first-frame`, with `main` merged in.
+**It waits on Mike's go to merge,** and could go in as it stands. The number it moves is the "both" column for `tweens`, `fns` and `named`:
+`LINEAGE_BENCH=start.mjs bench/lineage.sh 9 v3.1.1 <rev> -- '10000 9 tweens fns named'` on the fleet. What was measured, what
+is ruled out and what to try next are in the first entry under Speed in that branch's `docs/TODO.md`.
+- Three small cuts to the cue: `fns` about 7% faster, `named` a little, `tweens` not at all. The suite with lanes on and off and the typechecks passed
+  before `main` was merged in. Nobody but its author has reviewed it, and hardening was not run.
+- `coverageOf` can't be cached by channel: it reads `channel.lerp`, which a host may replace.
+- Run it on `msb-uai` (`--only msb-uai`) while that node is quiet: keiei and studio were too loaded to show a 5% change.
 
 **`muted` on a voice (`kit` D102) is in `main`** (2026-12-31). The typecheck,
 the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is within noise of `main`
@@ -42,13 +51,13 @@ places by grep), which may need `Resting<V>` when it upgrades.
 Mike ruled "ok" to keeping a pose's promise of a rest (2026-12-31). Tests of a replacing color cast its channel to `Resting`, since a
 voice always plays there; the playground's `Mixed` pose is optional throughout instead, as any of its rules may have no rest.
 
-**In local `main`, not released** (2026-12-31; pushing and releasing each need Mike's go): `mix.waits` says what each placement waits on,
+**In `main` and pushed, not released** (2026-12-31; a release needs its own go): `mix.waits` says what each placement waits on,
 and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, every typecheck, the suite with lanes on and off, and hardening
-passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
+passed. `test:gpu` was not run, as nothing in `src/gpu` changed. The tab was right in a browser on the `anchors` preset, playing, paused and stepped back. No one but its author has
 reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
 
-**In local `main`, not pushed or released:** `played-marks` (a start already played keeps its date in `mix.marks`) and `dep-alerts` (8 of
-the 10 dependency alerts). Mike, 2026-12-31: "resume. yes to both merge questions". Pushing and releasing each need his own go. The full
+**Also pushed, not released:** `played-marks` (a start already played keeps its date in `mix.marks`) and `dep-alerts` (8 of
+the 10 dependency alerts). Mike, 2026-12-31: "resume. yes to both merge questions". The full
 check and the site build passed on the merge (`27a220f34`).
 - Nobody but its author has reviewed `played-marks`, and Mike hasn't looked over its calls in `docs/decisions.md`, "A start already
   played keeps its date". Two nested-owner cases are pinned as `it.fails` and filed in `docs/TODO.md`; the start oracle has no ramps,
@@ -57,21 +66,17 @@ check and the site build passed on the merge (`27a220f34`).
   (`bench/runs/2026-12-31-played-marks-seeks-ab.txt`, `listed`): each start is searched for afresh, and could be kept until a seek.
 - The two `minimatch` alerts stay open until `typedoc` takes a fixed version; dismissing them on GitHub is Mike's call.
 
-**A bounded weight steps one frame as a subject comes back inside: waiting on Mike's go to merge.** Branch `bounded-steps` in
-`.worktrees/bounded-steps`. He has not been told to expect more than the 2026-12-27 to-do, so say what else it changes:
+**A bounded weight steps one frame as a subject comes back inside: merged and pushed** (2026-12-31, `ab9a27269`), not released. It also changes:
 - With lanes off, a ball moved between two probes used to show in that frame. It is now taken at the frame's first probe or pull, by
   `takeBalls`, as lanes and the docs of `around` had it. This is what hardening seed 772 was.
 - State a signal first kept on a lane after its handle was sought was thrown away in the same frame (`laneKept`), on `main` too.
 - The agent's calls are in `docs/decisions.md`, "A bound changes what is read, not what a read is given". Mike hasn't looked them over.
-- An agent reviewed it (2026-12-31). Its blend-member, read-ahead and revived-voice findings are fixed and in `test/bounded-reads.test.ts`,
-  and those fixes have had no review of their own. What it found and this leaves is in `docs/TODO.md`, under "by review".
+- Two agent reviews (2026-12-31), the second of the first's fixes. The second's own two fixes, a parked voice's ball let go and a fill at rate
+  0 told from an earlier probe, have tests in `test/bounded-reads.test.ts` and no review. What is left is in `docs/TODO.md`, under "by review".
 - `test/bounded-steps.test.ts` holds bounded and unbounded, lanes on and off, to each other. `SEEDS=1250 FROM=1251` runs a part, so
   parts can run side by side.
-- On `d3665ca5c`, which has `main` merged in, lint, every typecheck, the suite with lanes on and off, hardening, the bundles and 5,000
-  seeds passed. The site build and `test:gpu` were not run; nothing in `src/gpu` changed.
-- Frame cost against `main`, before the review's fixes, is within noise (`bench/runs/2026-12-31-bounded-steps-ab.txt`).
-
-**After that:** the `Speed` section of `docs/TODO.md`; the bounded weight was the last 2026-12-27 to-do.
+- Lint, every typecheck, the suite with lanes on and off, hardening, the bundles and 5,000 seeds passed on `1bdba3785`; frame cost, timed before those two fixes, is within noise
+  of `main` (`bench/runs/2026-12-31-bounded-steps-reviewed-ab.txt`). `test:gpu` was not run; nothing in `src/gpu` changed.
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
 plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.
