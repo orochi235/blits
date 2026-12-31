@@ -47,20 +47,21 @@ and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, ever
 passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
 reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
 
-**Next: a start already played keeps its date in `mix.marks`.** Mike, 2026-12-31, about 15:45, of the question below: "hand off, merge, and
-then fix 2". The question: "Should `mix.marks` keep the date of a start that has already played? Today it changes when the owner's clock
-does." Not begun; branch `played-marks` in `.worktrees/required-rest` is made for it.
-- **The case:** an owner cued at rate 2, a child starting at 370 on its clock (a plain `start` does it, no anchor needed). Sync and
-  `ramp` the owner at 20 (0.5 over 100), 60 (3 over 30), 90 (1), 400 (0.25), 500 (-1), 600 (1 over 50). The child starts at host 286.
-  `marks` then gives -56 after the ramp at 400, 639 after 500, and lists no start after 600. `timing` and `waits` hold 286.
-- **Where:** `markOf` (`src/engine/marks/marks.ts`) takes the start from `startOf(voice, true)` (`time/place.ts`), which projects through
-  `mixStart` by the clocks as they stand now. `departed.ts` does the same for a voice that has left. `firstUnder` (`time/map.ts`) dates by
-  the clocks the owner ran on, and is what a settled `waits` uses.
-- **What a fix reaches:** anchors resolve against `markOf`, so a placement can move, and `in`, `coast`, `out`, `end` and placed marks are
-  worked out from the same start. Only the start was measured; whether the others drift is unchecked. No recorded decision says the drift
-  is meant, though `docs/decisions.md` was only grepped for it.
-- `test/waits.test.ts`, "agrees with where the mix puts the start, then holds it", has the same script and compares with `marks` only
-  until the start plays; it can compare throughout once this is fixed.
+**A start already played keeps its date in `mix.marks`: built, waiting on Mike's go to merge.** Mike, 2026-12-31, about 15:45: "hand off,
+merge, and then fix 2". On branch `played-marks` in `.worktrees/required-rest`; merging, pushing and releasing each need his own go.
+- `markedStart` (`src/engine/time/started.ts`) dates it, through `startUnder` (`time/map.ts`). The calls made on the way are in
+  `docs/decisions.md`, "A start already played keeps its date"; Mike hasn't looked them over.
+- Tests that asserted the drift were changed to hold the date: in `clock-notices`, `marked`, `owner` and `departed`. Two `it.fails` now pass.
+- Lint, every typecheck, the suite with lanes on and off, and hardening passed. **Not done:** no one but its author has reviewed it,
+  and its frame cost wasn't measured: `marks` and anchors now search an owner's past clocks where that owner has changed rate.
+  `test:gpu` wasn't run; nothing in `src/gpu` changed.
+
+**Dependency alerts: fixed but for `minimatch`, waiting on Mike's go to merge.** Mike, 2026-12-31: "also apparently we have 10 dependency
+vulnerabilities to check". Read them with `gh api 'repos/orochi235/blits/dependabot/alerts?state=open'`. None is in a published package.
+- Branch `dep-alerts` in `.worktrees/dep-alerts` clears `ws`, `js-yaml` and `domutils` (8 of the 10). A clean install, the site build,
+  every typecheck and the suite passed.
+- The two `minimatch` alerts stay: `typedoc` 0.28.20, the latest, calls `matchOne`, which is private in every 11, and the fixes are
+  only in 11. It is a dev tool reading our own patterns. Waits on a `typedoc` release; dismissing them on GitHub is Mike's call.
 
 **After that:** the rest of the 2026-12-27 to-dos (`grep '2026-12-27' docs/TODO.md`).
 
