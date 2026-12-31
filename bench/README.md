@@ -45,6 +45,8 @@ the machine being used.
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
 - `bench/waiting.mjs [shape]...` times a frame while 200 anchored voices wait, each asking its anchor again, under `AB_BENCH`.
+  Keeping whose mark each anchor answered with, for `mix.waits`, costs about 4% with history and is within noise without it
+  (2026-12-31, four rounds, `runs/2026-12-31-waits-ab.txt`).
 - `bench/placement.mjs <N> <repeats> <shape>...` times cueing N voices in the shapes that reach the placement cycle
   check, under `LINEAGE_BENCH`. Walking every loop for every cue took 88 ms for 100 cues into a queue beside one
   follower, against 3.1.1's 3.9 (2026-12-29, `runs/2026-12-29-placement-before.txt`). Skipping the walk where nothing

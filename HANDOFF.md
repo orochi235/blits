@@ -42,7 +42,16 @@ places by grep), which may need `Resting<V>` when it upgrades.
 Mike ruled "ok" to keeping a pose's promise of a rest (2026-12-31). Tests of a replacing color cast its channel to `Resting`, since a
 voice always plays there; the playground's `Mixed` pose is optional throughout instead, as any of its rules may have no rest.
 
-**Next, on branch `waits-on`** (in `.worktrees/required-rest`, reused): what each placement waits on (`timing`). Its size, the `lifecycle` rows and what it deletes are in `docs/TODO.md`.
+**On branch `waits-on`, not merged** (in `.worktrees/required-rest`, reused; 2026-12-31): `mix.waits` says what each placement waits on,
+and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, every typecheck, the suite with lanes on and off, and hardening
+passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
+reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
+
+**Asked of Mike, unanswered:** `mix.marks` redates a start already played once its owner's clock changes: a voice that started at 286 read
+-56 after its owner's rate went to 0.25, 639 once it ran back, then had no start at all. `mix.timing` and `mix.waits` hold 286. Anchors read
+the same dates, so a fix reaches further than the listing.
+
+**Next:** the rest of the 2026-12-27 to-dos (`grep '2026-12-27' docs/TODO.md`).
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
 plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.

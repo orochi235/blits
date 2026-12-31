@@ -1,0 +1,50 @@
+built 28077746515f2317807ec1cd03ba40c4ce0930a3 (28077746515f2317807ec1cd03ba40c4ce0930a3)
+built 44260343167f731ca3fad869b377723da641faf9 (44260343167f731ca3fad869b377723da641faf9)
+== round 1/4 28077746515f2317807ec1cd03ba40c4ce0930a3
+lone     215.69 us/frame
+join     446.66 us/frame
+next     347.97 us/frame
+kept     226.92 us/frame
+slewed   1215.50 us/frame
+== round 1/4 44260343167f731ca3fad869b377723da641faf9
+lone     232.17 us/frame
+join     470.30 us/frame
+next     349.63 us/frame
+kept     240.57 us/frame
+slewed   1208.22 us/frame
+== round 2/4 44260343167f731ca3fad869b377723da641faf9
+lone     216.70 us/frame
+join     457.32 us/frame
+next     350.76 us/frame
+kept     236.70 us/frame
+slewed   1273.40 us/frame
+== round 2/4 28077746515f2317807ec1cd03ba40c4ce0930a3
+lone     219.79 us/frame
+join     477.76 us/frame
+next     340.94 us/frame
+kept     231.60 us/frame
+slewed   1158.04 us/frame
+== round 3/4 28077746515f2317807ec1cd03ba40c4ce0930a3
+lone     220.24 us/frame
+join     465.23 us/frame
+next     344.10 us/frame
+kept     226.29 us/frame
+slewed   1151.34 us/frame
+== round 3/4 44260343167f731ca3fad869b377723da641faf9
+lone     214.00 us/frame
+join     456.61 us/frame
+next     354.26 us/frame
+kept     234.66 us/frame
+slewed   1190.14 us/frame
+== round 4/4 44260343167f731ca3fad869b377723da641faf9
+lone     212.19 us/frame
+join     452.15 us/frame
+next     341.52 us/frame
+kept     238.62 us/frame
+slewed   1192.78 us/frame
+== round 4/4 28077746515f2317807ec1cd03ba40c4ce0930a3
+lone     217.40 us/frame
+join     454.94 us/frame
+next     333.16 us/frame
+kept     228.56 us/frame
+slewed   1113.66 us/frame
