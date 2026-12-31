@@ -168,7 +168,7 @@ scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here
 - Consumers on blits: klieg, wod, sherpa (through klieg, one deduped copy), magicsmoke, astv,
   blinken, weasel, portfolio, agnew, each pinning its own version.
 - `.worktrees/.spare-*` are skulkr's reusable worktrees, not clutter; one can show as dirty from
-  skulkr's own `.skulkr/` scratch.
+  skulkr's own `.scour/` scratch.
 
 ## Traps
 

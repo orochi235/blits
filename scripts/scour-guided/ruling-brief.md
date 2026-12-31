@@ -9,7 +9,7 @@ root) lists each defect awaiting a ruling with claim, where, and the fixer's rea
 `ls ~/.local/state/skulkr/blits/scour/ | grep <area>` and grep the ledger/scour.md there for the id.
 
 Before deciding, check whether it is already handled:
-- `docs/audits/scour/rulings.jsonl` (grep the area and id) — an earlier ruling may exist.
+- `docs/audits/ledgers/rulings.jsonl` (grep the area and id) — an earlier ruling may exist.
 - `docs/TODO.md` — the question may already be filed (then propose `filed`, quoting the entry's first words).
 - `git log --oneline -S'<identifier>'` or `git log --grep` — it may already be fixed (propose `fixed` with the sha).
 

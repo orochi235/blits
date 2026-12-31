@@ -6,7 +6,7 @@ Repo: `/Users/mike/src/blits` (read at HEAD of `main`; other sessions commit the
 question you get is an `[maintainer]` entry in `docs/TODO.md` (Engine); find it by its bolded first words.
 Where it names a scour area and defect (`core.x D12`), the full defect text is in
 `~/.local/state/skulkr/blits/scour/<dir>/` (`ls ~/.local/state/skulkr/blits/scour/ | grep <area>`, then
-grep the ledger there for the id), and earlier rulings are in `docs/audits/scour/rulings.jsonl`.
+grep the ledger there for the id), and earlier rulings are in `docs/audits/ledgers/rulings.jsonl`.
 
 For each question:
 1. Check it is still open: `git log --oneline -S'<identifier>'` / `--grep`, and the code it cites. If a
