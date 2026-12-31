@@ -109,6 +109,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   lastWay: { back: 'logged', copy: 'share' },
   skipped: { back: 'logged', copy: 'share' },
   cueBoundary: { back: 'fixed', copy: 'share' },
+  muted: { back: 'fixed', copy: 'share' },
   returnFrom: { back: 'derived', copy: 'blank' },
   returnsAt: { back: 'derived', copy: 'blank' },
   floorSeen: { back: 'logged', copy: 'share' },
