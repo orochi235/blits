@@ -26,12 +26,16 @@ export function coverageOf(channel: Channel<unknown>): Coverage | null {
   const layer = blends.has(channel);
   if (layer || lerpsCoverage(channel) || roundsHue(channel))
     return { axes: 4, colors: [{ at: 0, last: 3, layer }] };
-  const colors: Covered[] = [];
+  const members = membersOf(channel);
+  if (members === undefined) return null;
+  // Asked at every cue of a motion, and nearly always null, so the list waits for a color.
+  let colors: Covered[] | undefined;
   let axes = 0;
-  for (const m of membersOf(channel) ?? []) {
+  for (const m of members) {
     axes = m.at + m.axes;
     const own = coverageOf(m.of);
     if (own === null) continue;
+    colors ??= [];
     if (own.axes === m.axes)
       for (const c of own.colors) colors.push({ ...c, at: m.at + c.at, last: m.at + c.last });
     // Ink stores its held chroma before coverage. A packed ordered motion places its compact
@@ -40,7 +44,7 @@ export function coverageOf(channel: Channel<unknown>): Coverage | null {
     else if (blends.get(m.of)?.kind === 'stack')
       colors.push({ at: m.at, last: m.at + 3, layer: false, stackWidth: m.axes });
   }
-  return colors.length === 0 ? null : { axes, colors };
+  return colors === undefined || colors.length === 0 ? null : { axes, colors };
 }
 
 /**
