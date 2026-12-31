@@ -23,6 +23,11 @@ export class Store<K, V> {
   private oneKey: K | typeof none = none;
   private oneValue: V | undefined = undefined;
 
+  /** How many keys are held by value. */
+  get countById(): number {
+    return this.strong.size + (this.oneKey === none ? 0 : 1);
+  }
+
   /** Enumerates records whose keys are held by value. */
   *valuesById(): IterableIterator<[K, V]> {
     if (this.oneKey !== none) yield [this.oneKey as K, this.oneValue as V];

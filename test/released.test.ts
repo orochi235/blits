@@ -541,6 +541,78 @@ it('sweeps many idle subjects a share at a time, on lanes and off, by object and
     }
 });
 
+/** A mix of one voice kept, and one let go of once `m` is past `over`, which `read` is given to read. */
+function brief(opts: MixOptions, read: (m: M) => void, over = 50) {
+  const m = mix<Dot, Pose>(K, {
+    ...opts,
+    keyOf: (d: unknown) => (d as Dot).id ?? d,
+  }) as unknown as M;
+  m.sync(0);
+  const h = m.cue({ patch: counter() });
+  const ref = new WeakRef<object>(m.cued[0] as object);
+  m.cue({ patch: still(), name: 'kept' });
+  read(m);
+  h.fade({ over });
+  return { m, ref };
+}
+
+it('ends a sweep however fast the host brings new ids', async () => {
+  const id = (s: string) => s as unknown as Dot;
+  const { m, ref } = brief({ lanes: false }, (m) => m.probe(id('idle')), 500);
+  for (let f = 1; f <= 200; f++) {
+    // Voices of its own keep a sweep under way as the first one ends.
+    if (f % 5 === 0) m.cue({ patch: ramp(10) });
+    m.sync(f * 5);
+    for (let i = 0; i < 100; i++) {
+      m.probe(id(`${f}:${i}`));
+      if (f > 10) m.drop(id(`${f - 10}:${i}`));
+    }
+  }
+  await collected([ref]);
+  expect(ref.deref() === undefined).toBe(true);
+  // Read after, so the mix itself was not collected.
+  expect(m.probe(id('idle')).y).toBe(1);
+});
+
+it('ends a sweep within 256 syncs of a crowd dropped, or let go of by the host', async () => {
+  for (const lanes of [true, false]) {
+    const idle = { id: 'idle' };
+    const { m, ref } = brief({ lanes }, (m) => {
+      const crowd = Array.from({ length: 40_000 }, (_, i) => ({ id: `${i}` }));
+      m.probe(idle);
+      for (const d of crowd) m.probe(d);
+      for (const d of crowd) m.drop(d);
+    });
+    const other = { id: 'other' };
+    for (let f = 1; f <= 260; f++) {
+      m.sync(f * 20);
+      m.probe(other);
+    }
+    await collected([ref]);
+    expect(ref.deref() === undefined).toBe(true);
+    expect(m.probe(idle).y).toBe(1);
+  }
+});
+
+it('lets go of a voice at the head of a chain pulled once and since only probed', async () => {
+  for (const lanes of [true, false])
+    for (const history of [undefined, { ms: 100, tape }]) {
+      const dot = { id: 'a' };
+      const { m, ref } = brief({ lanes, ...(history ? { history } : {}) }, (m) => {
+        m.pull([dot], { x: new Float64Array(1) } as never);
+      });
+      for (let t = 20; t <= 1000; t += 20) {
+        m.sync(t);
+        m.probe(dot);
+      }
+      await collected([ref]);
+      expect(ref.deref() === undefined).toBe(true);
+      const y = new Float64Array(1);
+      m.pull([dot], { y } as never);
+      expect(y[0]).toBe(1);
+    }
+});
+
 it('gives a voice back its marks and its place in the queue where the tape cues it after it was let go of', () => {
   const m = mix<Dot, Pose>(K, { history: { ms: 200, tape } }) as unknown as M;
   m.sync(0);
