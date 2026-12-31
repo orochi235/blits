@@ -23,16 +23,16 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' docs/TODO.md`. Everything built so far is on GitHub's
 `main`. Merging and pushing each need Mike's own go.
 
-**`muted` on a voice (`kit` D102) is in local `main`** (merged 2026-12-31 on Mike's go; pushing needs its own). The typecheck,
+**`muted` on a voice (`kit` D102) is in `main`** (2026-12-31). The typecheck,
 the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is within noise of `main`
 (`bench/runs/2026-12-31-muted-ab.txt`). No one but its author has reviewed it. The agent's calls are in `docs/decisions.md`, "What a
 muted voice still does"; Mike hasn't looked them over.
 
-**On branch `played-steps`, gated and not merged** (2026-12-31; merging needs Mike's go):
+**Merged and pushed 2026-12-31 on Mike's go, not released:**
 - `mix.playedSince` and quarks' exact step (`quarks` D32). What recording a step costs each sync wasn't measured, and no one but
   its author has reviewed it.
-- A fix for a crash in the released 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported. Mike has been
-  asked whether to release for it, and hasn't answered.
+- A fix for a crash in the released 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported. 3.3.0 is
+  proposed for it and waits on Mike saying "release"; do it before D93, which is breaking.
 
 **Next,** in order: a rest on required channels (`patch` D93, breaking), and what each placement waits
 on (`timing`).
