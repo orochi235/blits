@@ -92,7 +92,7 @@ describe('a bounded weight that keeps state, sought', () => {
       const out = [r.m.probe(r.dot).x];
       r.dot.near = 1;
       r.ball.r = 10;
-      r.m.rebase?.(1000);
+      r.m.rebase();
       for (let t = 1020; t <= 1100; t += 20) {
         r.m.sync(t);
         out.push(r.m.probe(r.dot).x);
