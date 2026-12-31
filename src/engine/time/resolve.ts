@@ -1,9 +1,10 @@
 import type { MarkName, Query } from '../../types.js';
 import { noteControls } from '../history/history.js';
 import { markOf } from '../marks/marks.js';
+import { playedReading } from '../marks/readings.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import { departedMark, departedMatches } from '../voice/gone/departed.js';
+import { departedMark, departedMatches, departedReading } from '../voice/gone/departed.js';
 import type { Ref } from '../voice/ref.js';
 import { none, type Voice } from '../voice/voice.js';
 import { writesChannel } from '../voice/writes.js';
@@ -14,7 +15,6 @@ import { nowSoFar } from './now.js';
 import { localAt, selectedReading } from './origin.js';
 import { type MarkClock, Pick } from './pick.js';
 import { readsAt, readsThen, startOf } from './place.js';
-import { markedStart } from './started.js';
 import type { Announced } from './transport/announce.js';
 import { heldHost } from './transport/drive-host.js';
 import { markAt } from './transport/pace.js';
@@ -389,17 +389,16 @@ export function nextAnnouncement(previous: PriorNext | undefined): NextAnnouncem
   return previous as NextAnnouncement;
 }
 
-/** How `mark` of a voice reads for `self`, at mix time `t`. */
+/** How `mark` of a voice of `mix` reads for `self`, at mix time `t`. */
 function pickedClock<I, O>(
+  mix: Mixer<I, O>,
   v: Voice<I, O>,
   self: Voice<I, O>,
   mark: MarkName,
   t: number | undefined,
 ): MarkClock {
   if (v.owner === null || v.owner !== self.owner) return 'mix';
-  // A seek can take the clock past a start as it plays, which leaves nothing to read it back from.
-  if (Number.isFinite(v.begunSeq))
-    return t !== undefined && t === markedStart(v) ? v.start : 'played';
+  if (Number.isFinite(v.begunSeq)) return playedReading(mix, v, mark, t);
   return mark === 'start' && Number.isFinite(v.startFloor) ? 'floor' : 'sibling';
 }
 
@@ -456,7 +455,7 @@ function pickMark<I, O>(
       v.id,
       at,
       v.state === 'done',
-      pickedClock(v, self, mark, at),
+      pickedClock(m, v, self, mark, at),
       m.slot,
       false,
       retained,
@@ -478,7 +477,7 @@ function pickMark<I, O>(
           d.id,
           at,
           true,
-          !sibling ? 'mix' : at !== undefined && at === d.marks.start ? d.start : 'played',
+          sibling ? departedReading(d, mark) : 'mix',
           m.slot,
           false,
           retained,
@@ -519,7 +518,7 @@ function pickMark<I, O>(
         if (!matches(v)) continue;
         if (v.owner !== null || v.holding !== null || v.fitting !== null) keeps = false;
         const at = markOf(m, v, mark, uncut);
-        live.take(v.id, at, false, pickedClock(v, self, mark, at));
+        live.take(v.id, at, false, pickedClock(m, v, self, mark, at));
       }
       fold.live = live;
       fold.liveOf = keeps ? m.scored.cuedRevision : -1;
@@ -537,7 +536,7 @@ function pickMark<I, O>(
     for (const { voice: v } of fold.owned)
       if (v !== null) {
         const at = markOf(m, v, mark, uncut);
-        picked.take(v.id, at, true, pickedClock(v, self, mark, at));
+        picked.take(v.id, at, true, pickedClock(m, v, self, mark, at));
       }
   }
   for (const a of mix.announced) {

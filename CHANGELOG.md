@@ -29,6 +29,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   start or before it still dates them ahead, as they play again. The marks of a voice that has left hold still too.
 - An anchor following a mark a sibling has played reads it by the clock their owner ran on then. After a rate change on the owner it
   could be placed at the wrong time, or never.
+- A seek of an owner past a child's `out` or `end` no longer lists it before the child's `start`.
+- A time read through two owners no longer counts a clock of the inner one that was replaced in the frame the outer one was sought.
 - `color(last())` and `ink(last())` are typed `Omissible`, as `last()` is.
 - A required field typed to take `undefined` takes `last()` and `mean()`.
 

@@ -94,6 +94,11 @@ Owner tags:
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
   - `back` 93, 985, 1790, and 3148, and `project` 3165: not traced. Most turn or stop an owner and then seek.
+- **[agent] A start passed over as an outer owner goes back is dated by that owner's earlier clock** (2026-12-31, measured, 1 in about
+  1,600 random programs): the inner owner is sought, then the outer one goes back to where the inner had yet to be, already past a child's
+  start. `datedOn` (`src/engine/time/map.ts`) looks for when the outer clock last ran through that time and finds a run before the seek. It
+  should read the clock the seek landed on. Stateful records are dated through the same search. Closes when the `it.fails` in
+  `test/start-oracle.test.ts` passes.
 - **[agent] `project` steps a child short once its owner runs back past its seek** (2026-12-18, measured, and older
   than the hold ruling): a stateful child sought near its end at 240 plays 400 from 340 on, and `project(360)` reads 300.
   Sought at 260, it plays 364 at 340 and reads 304. Closes when the `it.fails` in

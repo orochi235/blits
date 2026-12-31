@@ -1,8 +1,10 @@
 import type { MarkName, Query } from '../../../types.js';
 import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
+import { playedReading } from '../../marks/readings.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
 import { earliestSample } from '../../time/grid.js';
+import type { MarkClock } from '../../time/pick.js';
 
 import { none, type Voice } from '../voice.js';
 import { writesChannel } from '../writes.js';
@@ -24,8 +26,8 @@ export interface Departed extends CueLayer {
   readonly writes: readonly unknown[];
   /** When it played its five, and those it placed inside itself, mix time: its owner's clock moves them no more. */
   readonly marks: Readonly<Partial<Record<MarkName, number>>>;
-  /** Its start on its owner's clock. */
-  readonly start: number;
+  /** What its owner's clock read at each, by the clock that dates it; null for one its owner has only run on from. */
+  readonly readings: Readonly<Partial<Record<MarkName, number>>> | null;
   /** The owner still playing, beside whose other children a query finds it. */
   clock: Voice<unknown, unknown> | null;
   /** How many places in its bucket hold it. */
@@ -71,6 +73,13 @@ export function departedMark(d: Departed, mark: MarkName): number | undefined {
   return Object.hasOwn(d.marks, mark) ? d.marks[mark] : undefined;
 }
 
+/** How a departed voice's `mark` reads for those its owner still holds. */
+export function departedReading(d: Departed, mark: MarkName): MarkClock {
+  const read =
+    d.readings !== null && Object.hasOwn(d.readings, mark) ? d.readings[mark] : undefined;
+  return read ?? 'played';
+}
+
 /** The oldest mix time still eligible for a departed voice's next mark. */
 export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
   const history = mix.opts.history;
@@ -107,6 +116,14 @@ export class DepartedIndex {
       const marks = new Marks();
       for (const mark of voiceMarks) marks[mark] = markOf(mix, voice, mark);
       for (const mark of customMarksOf(voice)) marks[mark] = markOf(mix, voice, mark);
+      let readings: Marks | null = null;
+      if (clock !== null)
+        for (const mark in marks) {
+          const read = playedReading(mix, voice, mark as MarkName, marks[mark as MarkName]);
+          if (typeof read !== 'number') continue;
+          readings ??= new Marks();
+          readings[mark as MarkName] = read;
+        }
       const d: Departed = {
         id: voice.id,
         cuedSeq: voice.cuedSeq,
@@ -118,7 +135,7 @@ export class DepartedIndex {
         [cueLayer]: (voice.spec as CueLayer)[cueLayer],
         writes: voice.patch.writes,
         marks,
-        start: voice.start,
+        readings,
         clock: clock as Voice<unknown, unknown> | null,
         held: 0,
       };

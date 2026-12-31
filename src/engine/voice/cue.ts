@@ -52,6 +52,7 @@ import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { forgetStart, startedAt } from '../time/started.js';
+import { lastOrder } from '../time/stints.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozes, sleepOf } from '../time/transport/doze.js';
 import { begunOffset, drivePoint, hostTime } from '../time/transport/drive.js';
@@ -776,6 +777,7 @@ function join<I, O>(
       owner !== null && heading(owner, mix.sampled, true) === 0
         ? ownerReading(owner, mix.sampled)
         : undefined;
+    voice.cuedAfter = lastOrder();
     voice.cuedSeq = mix.transport.seq;
     voice.cueSeeks = voice.seeks;
     noteCue(voice, beforeRead(mix));

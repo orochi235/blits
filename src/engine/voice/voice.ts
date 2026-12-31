@@ -496,6 +496,8 @@ export class Voice<I, O> {
   cuedOnDrive: DrivePoint | undefined;
   /** The owner's child clock when this voice was cued. */
   cueOwnerTime: number | undefined;
+  /** The order of the last clock written before it was cued: see `Stint.order`. Absent from an older store. */
+  cuedAfter: number | undefined;
   /** Its start had arrived by the time its cue was placed. */
   joinedPlaying = false;
   /** The frame it was cued in. */
@@ -871,6 +873,7 @@ export class Voice<I, O> {
     this.restedRecords = null;
     this.cuedAt = Number.NEGATIVE_INFINITY;
     this.cueOwnerTime = undefined;
+    this.cuedAfter = undefined;
     this.joinedPlaying = false;
     this.cuedSeq = Number.NEGATIVE_INFINITY;
     this.begunSeq = Number.POSITIVE_INFINITY;
