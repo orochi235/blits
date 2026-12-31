@@ -6,6 +6,12 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## 3.3.0
+
+### Changed
+
+- Built and tested against engine 3.3.0.
+
 ## 3.2.0
 
 - Keep live plot channels and weights tied to the watched visit, including when other watchers move the mix or the host never probes the picked subject.
