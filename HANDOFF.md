@@ -17,6 +17,29 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
+## 2026-12-30, night — an idle subject's chain (`chain` D23) is built on `idle-chains`, not merged; `muted` is next
+
+**Mike asked** "resume" on 2026-12-30, which carries on his 2026-12-28 request (about 23:15): "yes. work your way down that list". This is
+item 5, the filed to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`; this branch takes one off it.
+
+**On branch `idle-chains`** (worktree `.worktrees/idle-chains`), off `main` at `9910afb70`. Types, bundles, the suite with lanes on and off, and
+hardening pass at `14b5f0e8f`; only measurements and this file came after. Merging and pushing each need Mike's own go. Once merged, record
+D23 as `fixed` with skulkr; that is not done.
+
+- **What it does:** each `sync` goes over a share of the chains and takes out voices the mix let go of (`src/engine/voice/records/idle.ts`).
+  The to-do said a sweep could not reach object subjects under `lanes: false`; `mix.unnumbered` lists them weakly now, so it can.
+- **Leaks fixed beside it:** a seek back with lanes off, the last lane folded (`lanes.folding`), and the heads `pull` remembers.
+- **It leaves a voice until a frame of reads has gone by since it ended.** Taking it out at once cost `swap` 5.6% and `swapkeys` 6.2%, both
+  significant (`bench/runs/2026-12-30-idle-chains-early-ab.txt`); waiting, no row differs significantly (`-idle-chains-ab.txt`).
+- **Left as it is:** with lanes on, a mix nobody reads at all holds a finished voice until its next fill.
+- **Reviewed by an agent** on the first commit only. Its four findings are fixed, each with a test; the later commits had no second review.
+
+**Next:** `muted` on a voice (`kit` D102), then the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking), and
+what each placement waits on (`timing`). Branch from `idle-chains` if it is still unmerged.
+
+**Trap:** a test that a `WeakRef` was collected must use the mix after the collection, or the mix itself is collected and the test passes
+on broken code. Two of the new tests did that at first.
+
 ## 2026-12-30 — the hardening failures are fixed in `main`; an idle subject's chain is next
 
 **Mike asked** (2026-12-28, about 23:15), of the 2026-12-28 section's list: "yes. work your way down that list". This is item 5, the filed
