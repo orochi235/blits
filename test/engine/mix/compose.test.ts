@@ -42,7 +42,7 @@ describe('patches written against a kit', () => {
 
   it('match a custom channel only by identity', () => {
     interface Clip {
-      clip: number;
+      clip?: number;
     }
     const custom: Channel<number> = { merge: Math.min, lerp: (a, b, u) => a + (b - a) * u };
     const own = keys<Part, Clip>(100, [{ at: 0, delta: { clip: 1 } }], { kit: { clip: custom } });

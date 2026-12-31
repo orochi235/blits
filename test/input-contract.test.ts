@@ -38,7 +38,7 @@ import {
   wave,
 } from '../src/index.js';
 import { play } from '../src/show.js';
-import type { Anchor, Channel, Kit } from '../src/types.js';
+import type { Anchor, Channel, Kit, Resting } from '../src/types.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { memoryStore } from './store.js';
 
@@ -594,7 +594,7 @@ it('refuses distinct kit channels after stock arithmetic changes', () => {
     ] as const) {
       const authored = patch<Part, P>(0, () => ({}), {
         writes: ['v'],
-        kit: { v: wanted as Channel<Exclude<V, undefined>> },
+        kit: { v: wanted as Resting<Exclude<V, undefined>> },
       });
       const m = mix<Part, P>({ v: here } as Kit<P>);
       expect(() => m.cue({ patch: authored })).toThrow(/written for/);
@@ -798,7 +798,7 @@ it('refuses a replacement on an open arc exit that can play after release', () =
 it('refuses shared mutable data nested in a mutating channel rest', () => {
   const gain = Object.assign(() => {}, { count: 0 });
   const rest = { gain };
-  const channel: Channel<typeof rest> = {
+  const channel: Resting<typeof rest> = {
     rest,
     merge: (_a, b) => b,
     scale: (v) => v,

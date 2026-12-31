@@ -3,7 +3,7 @@ import { kit, last, mul, sum, vec, vouch } from '../../../../src/engine/fold/cha
 import { Probes } from '../../../../src/engine/lanes/pull/probes.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Subject } from '../../../../src/engine/subject/subject.js';
-import type { Channel } from '../../../../src/types.js';
+import type { Channel, Resting } from '../../../../src/types.js';
 import { color, oklab } from '../../../../src/values/color/color.js';
 import { overlay } from '../../../../src/values/color/stack-rules.js';
 import { angle, quat } from '../../../../src/values/geometry/rotation.js';
@@ -269,7 +269,7 @@ it('allows an optional pose field for a rest-less channel', () => {
 });
 
 it('calls a channel copy method with its channel as receiver when making a pose', () => {
-  const field: Channel<number[]> = {
+  const field: Resting<number[]> = {
     ...last<number[]>(),
     rest: [1, 2],
     copy(value) {

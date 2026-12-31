@@ -1,6 +1,6 @@
 import { foldsInto, orderedLayers, vouch } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Resting } from '../../types.js';
 import { warnOnce } from '../../warn.js';
 import { type BlendRule, asColor as freeColor } from './blend-modes.js';
 import { type Arithmetic, arithmeticOf } from './extremes.js';
@@ -242,14 +242,14 @@ export function stacking(
   lerp: Channel<number[]>['lerp'],
   rule: Channel<unknown>,
   round: boolean,
-): Channel<number[]> {
+): Resting<number[]> {
   const tag = STACKED[mode].tag;
   const layers =
     (rule as { [orderedLayers]?: number })[orderedLayers] ?? capacities.get(rule) ?? LAYERS;
   const full: BlendRule = { kind: 'stack', tag, layers, round };
   const lay = (into: number[], v: number[], w: number) => layOn(into, v, w, full);
   const travel: Channel<number[]>['lerp'] = (a, b, u) => lerp(freeColor(a), freeColor(b), u);
-  const channel: Channel<number[]> = {
+  const channel: Resting<number[]> = {
     kind: layers === LAYERS ? kind : `${kind.slice(0, -1)}, ${layers})`,
     rest: empty(tag, layers),
     merge: (a, b) => lay(lay(empty(tag, layers), a, 1), b, 1),

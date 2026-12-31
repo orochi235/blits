@@ -5,7 +5,7 @@ import {
   type Vec,
   vouch,
 } from '../../engine/fold/channels.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Resting } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
 import {
   closedSphere,
@@ -58,11 +58,11 @@ export interface AngleOptions {
  *
  * @category channel
  */
-export function angle(opts?: AngleOptions): Channel<number> {
+export function angle(opts?: AngleOptions): Resting<number> {
   const turn = opts?.turn ?? 360;
   if (!(turn > 0 && Number.isFinite(turn)))
     throw new RangeError('blits: an angle takes a finite positive turn');
-  const channel: Channel<number> = {
+  const channel: Resting<number> = {
     kind: `angle(${turn})`,
     rest: 0,
     merge: (a, b) => a + b,
@@ -138,10 +138,10 @@ const scratch: number[] = doubles(4, 0);
  *
  * @category channel
  */
-export function quat(): Channel<Vec<4>> {
+export function quat(): Resting<Vec<4>> {
   const rest = doubles(4, 0);
   rest[3] = 1;
-  const channel: Channel<Q> = {
+  const channel: Resting<Q> = {
     kind: 'quat',
     rest: rest as Q,
     merge: (a, b) => multiply(doubles(4, 0), a, b) as Q,

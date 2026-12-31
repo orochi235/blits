@@ -1,4 +1,4 @@
-import type { Channel as Ch, Setting } from '@msb235/blits';
+import type { Resting, Setting } from '@msb235/blits';
 import { kit, max, mix, mul, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
 import { label, lamp } from './kit/draw';
@@ -19,7 +19,7 @@ const config = f.schema({
 });
 type Config = ReturnType<typeof config.defaults>;
 
-const channels: Record<string, () => Ch<number>> = { sum, mul, max };
+const channels: Record<string, () => Resting<number>> = { sum, mul, max };
 
 const HOLD = 1000;
 const OVER = 4000;

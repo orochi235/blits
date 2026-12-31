@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, numericOf, sum, vec } from '../../../src/engine/fold/channels.js';
 import { fold } from '../../../src/engine/fold/stack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Patch } from '../../../src/types.js';
+import type { Patch, Resting } from '../../../src/types.js';
 import { multiply } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
 import { overlay } from '../../../src/values/color/stack-rules.js';
@@ -106,7 +106,7 @@ describe('color()', () => {
 
 describe('color(last())', () => {
   it('replaces: the last voice to pass wins, at full coverage', () => {
-    const m = mix<Part, Pose>(kit<Pose>({ tint: color(last()) }));
+    const m = mix<Part, Pose>(kit<Pose>({ tint: color(last()) as Resting<number[]> }));
     m.cue({ patch: holds(oklab(RED)) });
     m.cue({ patch: holds(oklab(BLUE)), weight: 0.6 });
     m.sync(0);
@@ -186,7 +186,7 @@ it.each([false, true])('a replacing color refuses any length but four (lanes=%s)
   const stack = color(overlay()).scale?.(oklab(RED), 1) as number[];
   const layer = color(multiply()).scale?.(oklab(RED), 1) as number[];
   for (const make of [() => color(last()), () => ink(last())]) {
-    const k = kit<Pose>({ tint: make() });
+    const k = kit<Pose>({ tint: make() as Resting<number[]> });
     const one = (tint: number[]) =>
       keys<Part, Pose>(1000, [{ at: 0, delta: { tint } }], { kit: k });
     const fn = (tint: number[]) => patch<Part, Pose>(1000, () => ({ tint }), { writes: ['tint'] });

@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import type { Channel, OutlineVoice } from '../../../src/index.js';
+import type { OutlineVoice, Resting } from '../../../src/index.js';
 import { color, kit, last, level, max, mix, patch, spring, sum, vec } from '../../../src/index.js';
 import { memoryStore } from '../../store.js';
 
@@ -265,11 +265,11 @@ interface LanePose {
   a: number;
   b: number;
   v: [number, number];
-  t: number[];
+  t?: number[];
   odd: number;
 }
 // Not a stock channel, so never laned.
-const odd: Channel<number> = {
+const odd: Resting<number> = {
   rest: 0,
   merge: (x, y) => x + y,
   scale: (x, w) => x * w,

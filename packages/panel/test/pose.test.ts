@@ -1,12 +1,12 @@
 import {
   affine,
-  type Channel,
   color,
   kit,
   matrix,
   mix,
   overlay,
   patch,
+  type Resting,
   sum,
   vec,
   watched,
@@ -123,7 +123,7 @@ it('keys a channel alike pulled, probed and read, an array of one number too', (
     vec: number[];
     x: number;
   }
-  const own = (kind?: string): Channel<number[]> => ({
+  const own = (kind?: string): Resting<number[]> => ({
     rest: [0],
     fold: (acc, v, w) => [(acc[0] as number) + (v[0] as number) * w],
     merge: (a, b) => [(a[0] as number) + (b[0] as number)],

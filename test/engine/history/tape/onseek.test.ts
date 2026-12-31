@@ -793,15 +793,18 @@ describe('call', () => {
     it(`keeps a voice it cues ahead of those cued after it, made again after a seek back${lanes ? '' : ', without lanes'}`, () => {
       const L = kit<{ x?: number }>({ x: last<number>() });
       const val = (v: number) =>
-        patch<object, { x: number }>(10_000, () => ({ x: v }), { writes: ['x'] });
-      const m = mix<object, { x: number }>(L, { lanes, history: { ms: 100_000, every: 50, tape } });
+        patch<object, { x?: number }>(10_000, () => ({ x: v }), { writes: ['x'] });
+      const m = mix<object, { x?: number }>(L, {
+        lanes,
+        history: { ms: 100_000, every: 50, tape },
+      });
       const dot = {};
       const seen = new Map<number, number>();
       for (let t = 0; t <= 400; t += 20) {
         m.sync(t);
         if (t === 100) m.call('driver', () => m.cue({ patch: val(1) }));
         if (t === 200) m.cue({ patch: val(2) });
-        seen.set(t, m.probe(dot).x);
+        seen.set(t, m.probe(dot).x as number);
       }
       expect(seen.get(300)).toBe(2);
       m.seek(60);

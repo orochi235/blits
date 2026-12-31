@@ -155,7 +155,7 @@ it.each([false, true])('owns its output arrays with generated copy %s', (generat
 });
 
 it.each([false, true])('refuses a folded ink pose in ink replacement, lanes %s', (lanes) => {
-  type Poses = { tint: number[] };
+  type Poses = { tint?: number[] };
   const m = mix<Part, Poses>(kit({ tint: ink(last()) }), { lanes });
   const stops = keys<Part, Poses>(100, [
     { at: 0, delta: { tint: [0, 0, 0, 1] } },

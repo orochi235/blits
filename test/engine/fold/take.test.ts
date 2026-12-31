@@ -2,7 +2,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { fold } from '../../../src/engine/fold/stack.js';
 import { kit, last, mean, mix, patch, vec } from '../../../src/index.js';
-import type { Channel, Kit } from '../../../src/types.js';
+import type { Channel, Kit, Resting } from '../../../src/types.js';
 
 /** Folds `deltas` in order, each by a voice of its own. */
 type Folds = <O>(channels: Kit<O>, deltas: readonly Partial<O>[]) => O;
@@ -82,7 +82,7 @@ describe.each(ways)('what %s puts in a pose', (_name, folds) => {
   });
 
   it('never writes into an array the channel froze, merging or clamping', () => {
-    const frozen: Channel<readonly number[]> = {
+    const frozen: Resting<readonly number[]> = {
       rest: [0, 0],
       bounds: [0, 2.5],
       copy: (v) => Object.freeze([...v]),
@@ -135,7 +135,7 @@ it('leaves no object of a patch’s in the output of a probe that threw', () => 
 
 it('compares a bounded rest as the channel’s own copy makes it', () => {
   const Foreign = runInNewContext('Float32Array') as typeof Float32Array;
-  const channel: Channel<Float32Array> = {
+  const channel: Resting<Float32Array> = {
     rest: new Foreign([1]),
     bounds: [0.2, 0.8],
     copy: (v) => new Foreign(v),
@@ -261,7 +261,7 @@ it('recognizes copied native values in a rest', () => {
   ];
   for (const [value, different] of pairs) {
     const rest = { value };
-    const channel: Channel<typeof rest> = {
+    const channel: Resting<typeof rest> = {
       rest,
       scale: (v) => v,
       merge: (_a, b) => b,
@@ -283,7 +283,7 @@ describe.each(ways)('bounded copies in %s', (_name, folds) => {
       if (unit !== undefined) units.set(out, unit);
       return out;
     };
-    const value: Channel<readonly number[]> = {
+    const value: Resting<readonly number[]> = {
       bounds: [0, 2.5],
       rest: tag([0, 3], 'px'),
       copy: (v) => tag(v, units.get(v)),
@@ -309,7 +309,7 @@ describe.each(ways)('bounded copies in %s', (_name, folds) => {
 describe.each(ways)('scratch merge results in %s', (name, folds) => {
   it('keeps the value returned for each field through later merges', () => {
     const scratch = { n: 0 };
-    const channel: Channel<{ n: number }> = {
+    const channel: Resting<{ n: number }> = {
       rest: { n: 0 },
       scale: (v) => v,
       merge: (a, b) => {

@@ -9,7 +9,7 @@ import { taps } from '../../../../src/engine/mix/debug/tap.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
-import type { Channel, Cloned, Mix, Watched, WatchedFrame } from '../../../../src/types.js';
+import type { Cloned, Mix, Resting, Watched, WatchedFrame } from '../../../../src/types.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -502,7 +502,7 @@ it('reads a class instance in a pose with its class, live, projected, by role an
     }
   }
   type Painted = { tint?: Tint; paint: { tint: Tint; n: number } };
-  const paint: Channel<Painted['paint']> = {
+  const paint: Resting<Painted['paint']> = {
     rest: { tint: new Tint(1), n: 0 },
     merge: (_a, b) => b,
     scale: (v) => v,

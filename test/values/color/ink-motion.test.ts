@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel } from '../../../src/types.js';
+import type { Channel, Resting } from '../../../src/types.js';
 import { multiply } from '../../../src/values/color/blend-modes.js';
 import { color, ink, oklab, toHex } from '../../../src/values/color/color.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
@@ -41,7 +41,7 @@ const turning = (c: readonly number[], dh: number): number[] => {
 };
 
 const made = (tint: Channel<number[]>, lanes: boolean) =>
-  mix<Part, Pose>(kit<Pose>({ tint }), { lanes });
+  mix<Part, Pose>(kit<Pose>({ tint: tint as Resting<number[]> }), { lanes });
 
 describe('a tween on ink()', () => {
   it('keeps chroma at its midpoint, as the channel lerp does, on lanes and off', () => {

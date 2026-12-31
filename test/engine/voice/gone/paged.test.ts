@@ -10,7 +10,7 @@ import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
-  tint: number[];
+  tint?: number[];
 }
 const K = kit<Pose>({ x: sum(), tint: color(last()) });
 interface Part {

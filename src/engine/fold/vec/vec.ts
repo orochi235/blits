@@ -1,6 +1,6 @@
 import { shared } from '../../../shared.js';
 import type { StoredWidth } from '../../../types/channel.js';
-import type { Channel, Omissible } from '../../../types.js';
+import type { Channel, Omissible, Resting } from '../../../types.js';
 import { type Arithmetic, arithmeticOf, sameArithmetic } from '../../../values/color/extremes.js';
 import {
   checkArrayWidth,
@@ -203,7 +203,9 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
     readonly [K in keyof A]: [WithoutWidth<A[K]>] extends [never] ? A[K] : never;
   },
 ): (Extract<A[number], Omissible<unknown>> extends never
-  ? Channel<VecOf<A>>
+  ? [A[number]] extends [{ readonly rest: unknown }]
+    ? Resting<VecOf<A>>
+    : Channel<VecOf<A>>
   : Omissible<VecOf<A>>) &
   StoredWidth;
 /**
@@ -213,6 +215,7 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
  * @category channel
  */
 export function vec<N extends number>(n: N, of: Omissible<number>): Omissible<Vec<N>> & StoredWidth;
+export function vec<N extends number>(n: N, of: Resting<number>): Resting<Vec<N>> & StoredWidth;
 export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> & StoredWidth;
 export function vec(
   n: number | readonly (Channel<number> | Channel<number[]>)[],

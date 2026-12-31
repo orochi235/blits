@@ -81,7 +81,7 @@ it('retains every overlapping ordered color voice', () => {
   c.rules = { color: { rule: 'overlay', type: 'color' } };
   const built = compile(c, subjects);
   built.transport.sync(0);
-  expect(built.mix.probe(picked).color[1]).toBe(5);
+  expect(built.mix.probe(picked).color?.[1]).toBe(5);
   close(built);
 });
 

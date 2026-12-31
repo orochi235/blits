@@ -4,13 +4,13 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import { slew } from '../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import type {
-  Channel,
   Columns,
   Easing,
   Handle,
   Keyframe,
   Mix,
   Patch,
+  Resting,
   VoiceSpec,
 } from '../../../src/types.js';
 import { color } from '../../../src/values/color/color.js';
@@ -36,7 +36,7 @@ export interface Part {
 }
 
 // `odd` is a custom (non-stock) channel: never laned, so a voice writing it pins its others off lanes.
-const odd: Channel<number> = {
+const odd: Resting<number> = {
   rest: 0,
   merge: (a, b) => a + b,
   scale: (v, w) => v * w,

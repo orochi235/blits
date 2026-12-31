@@ -17,7 +17,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — work down the filed to-dos; required rests are next
+## 2026-12-30 — work down the filed to-dos; what each placement waits on is next
 
 **Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". Items 1 to 4 are done. Item 5 is the
 to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' docs/TODO.md`. Everything built so far is on GitHub's
@@ -33,8 +33,16 @@ muted voice still does"; Mike hasn't looked them over.
   its author has reviewed it.
 - A fix for a crash in 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported.
 
-**Next,** in order: a rest on required channels (`patch` D93, breaking), and what each placement waits
-on (`timing`).
+**On branch `required-rest`, not merged** (2026-12-31; merging needs Mike's go): `Kit` refuses a channel with no rest for a field
+the pose always holds (`patch` D93). Breaking, types only. Lint, every typecheck, the suite with lanes on and off, `test:gpu` and the
+bundles passed. Hardening passed too, but for `differential.test.ts` hitting its own 30 s limit on a busy node; that limit is now 180 s
+and the file passed alone. No one but its author has reviewed it. Of the consumers, only weasel annotates channels as `Channel<V>` (about 15
+places by grep), which may need `Resting<V>` when it upgrades.
+
+Mike ruled "ok" to keeping a pose's promise of a rest (2026-12-31). Tests of a replacing color cast its channel to `Resting`, since a
+voice always plays there; the playground's `Mixed` pose is optional throughout instead, as any of its rules may have no rest.
+
+**Next:** what each placement waits on (`timing`). Its size, the `lifecycle` rows and what it deletes are in `docs/TODO.md`.
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
 plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.

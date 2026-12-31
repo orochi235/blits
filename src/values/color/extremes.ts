@@ -7,7 +7,7 @@ import {
   times,
 } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Resting } from '../../types.js';
 
 /** What `min`, `norm`, and the number blend modes `screen` and `darken` made, keyed by the channel itself, so another engine can trust its math. */
 export type Extreme =
@@ -53,12 +53,12 @@ export function extremeOf(channel: Channel<unknown>): Extreme | undefined {
  *
  * @category channel
  */
-export function min(opts?: NumberOptions): Channel<number> {
+export function min(opts?: NumberOptions): Resting<number> {
   const bounds = keptBounds('min', opts?.bounds);
   const top = bounds?.[1] ?? 1;
   if (!Number.isFinite(top))
     throw new RangeError(`blits: min rests at its top bound, which has to be finite, not ${top}`);
-  const channel: Channel<number> = {
+  const channel: Resting<number> = {
     kind: kindOf('min', bounds),
     bounds,
     rest: top,
@@ -95,14 +95,14 @@ export interface NormOptions extends NumberOptions {
  *
  * @category channel
  */
-export function norm(opts?: NormOptions): Channel<number> {
+export function norm(opts?: NormOptions): Resting<number> {
   const p = opts?.power ?? 2;
   if (!(p >= 1 && Number.isFinite(p)))
     throw new RangeError(`blits: norm takes a finite power of at least 1, not ${p}`);
   const bounds = keptBounds('norm', opts?.bounds);
   const q = 1 / p;
   const up = (v: number) => Math.sign(v) * Math.abs(v) ** p;
-  const channel: Channel<number> = {
+  const channel: Resting<number> = {
     kind: kindOf(`norm(${p})`, bounds),
     bounds,
     rest: 0,

@@ -1,5 +1,5 @@
 import type { Doubt, Mix, Run } from '@msb235/blits';
-import { type Mixed, type ReadPose, SWINGS, type SwingName } from './kit';
+import { type Mixed, SWINGS, type SwingName } from './kit';
 import { copied } from './playerColumns';
 import type { Subject } from './stage';
 
@@ -9,7 +9,7 @@ const said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** One subject's pose at a past mix time, as `project` reads it from history, with how sure it is. */
 export type ReadBack =
-  | { at: number; pose: ReadPose; doubts: { [K in keyof Mixed]: Doubt } }
+  | { at: number; pose: Mixed; doubts: { [K in keyof Mixed]-?: Doubt } }
   | Failed;
 
 export function readBack(mix: Mix<Subject, Mixed>, subject: Subject, at: number): ReadBack {

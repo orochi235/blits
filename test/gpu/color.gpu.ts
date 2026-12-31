@@ -42,6 +42,7 @@ import {
   tween,
   vividLight,
 } from '../../src/index.js';
+import type { Resting } from '../../src/types.js';
 import { close, readBack, test } from './harness.js';
 
 interface C {
@@ -79,7 +80,7 @@ const discs = (cues: Cue[]) => (m: Mix<C, P>) => {
 
 async function agreeArrays(
   device: GpuDevice,
-  channel: () => Channel<number[]>,
+  channel: () => Resting<number[]>,
   cue: Cue[] | ((m: Mix<C, P>, k: { c: Channel<number[]> }) => void),
   times: number[],
   axes: number,
@@ -173,8 +174,8 @@ const MODES = {
   lighterColor,
 };
 for (const [name, mode] of Object.entries(MODES)) {
-  const make = () => color((mode as () => Channel<number>)());
-  const axes = make().rest?.length ?? 4;
+  const make = () => color((mode as () => Resting<number>)());
+  const axes = make().rest.length;
   test(`color(${name}()): two discs`, (d) =>
     agreeArrays(
       d,

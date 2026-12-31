@@ -6,7 +6,7 @@ import { Explainer } from './kit/Explainer';
 import type { Scene } from './kit/scene';
 
 interface Pose {
-  value: number;
+  value?: number;
 }
 
 const config = f.schema({

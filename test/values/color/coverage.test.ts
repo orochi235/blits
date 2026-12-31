@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, last, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel, Setting } from '../../../src/types.js';
+import type { Channel, Resting, Setting } from '../../../src/types.js';
 import { multiply, screen } from '../../../src/values/color/blend-modes.js';
 import { color, ink, oklab, toHex } from '../../../src/values/color/color.js';
 import { overlay } from '../../../src/values/color/stack-rules.js';
@@ -38,7 +38,7 @@ it.each(
 )(
   'contributes nothing while a tween on $name is short of coverage, lanes $lanes',
   ({ make, lanes }) => {
-    const m = mix<Part, Pose>(kit<Pose>({ tint: make() }), {
+    const m = mix<Part, Pose>(kit<Pose>({ tint: make() as Resting<number[]> }), {
       lanes,
       history: { ms: 5000, tape },
     });
@@ -76,7 +76,7 @@ it.each(
 
 it.each(LANES)('leaves the voice under an undershooting tween alone, lanes %s', (lanes) => {
   for (const make of [() => color(), () => ink()]) {
-    const m = mix<Part, Pose>(kit<Pose>({ tint: make() }), { lanes });
+    const m = mix<Part, Pose>(kit<Pose>({ tint: make() as Resting<number[]> }), { lanes });
     const a = { id: 'a' };
     m.cue({ patch: holds(WHITE), loop: true });
     m.cue({
@@ -104,7 +104,7 @@ it.each(LANES)('shows the backdrop where a spring lands on a blend tag, lanes %s
     () => color(),
     () => color(multiply()),
   ]) {
-    const m = mix<Part, Pose>(kit<Pose>({ tint: make() }), { lanes });
+    const m = mix<Part, Pose>(kit<Pose>({ tint: make() as Resting<number[]> }), { lanes });
     const a = { id: 'a' };
     m.cue({
       patch: spring<Part, Pose, number[]>('tint', {
@@ -150,7 +150,7 @@ it.each(LANES)('keeps a folded layer a motion rests on, lanes %s', (lanes) => {
   const layer = color(multiply()).scale?.(oklab(0x4080c0), 1) as number[];
   const other = color(multiply()).scale?.(oklab(0xc08040), 1) as number[];
   for (const make of [() => color(multiply()), () => color(overlay())]) {
-    const m = mix<Part, Pose>(kit<Pose>({ tint: make() }), { lanes });
+    const m = mix<Part, Pose>(kit<Pose>({ tint: make() as Resting<number[]> }), { lanes });
     const a = { id: 'a' };
     const s = spring<Part, Pose, number[]>('tint', { from: layer, to: layer });
     m.cue({ patch: s });
@@ -192,7 +192,7 @@ it('keeps the incoming tween velocity at the exact end when reading backward', (
     { channel: affine(), from: [1, 0, 0, 1, 0, 0], to: [0, 1, -1, 0, 10, 0] },
   ];
   for (const { channel, from, to } of cases) {
-    const m = mix<Part, Pose>(kit({ tint: channel }));
+    const m = mix<Part, Pose>(kit({ tint: channel as Resting<number[]> }));
     const t = tween<Part, Pose, number[]>('tint', { from, to, ms: 1000, ease: (u) => u });
     m.cue({ patch: t });
     m.sync(0);
@@ -210,7 +210,7 @@ it('keeps the incoming tween velocity at the exact end when reading backward', (
 
 it('covers signed compact samples inside packed ordered members', () => {
   const channel = vec([sum(), color(overlay({ layers: 1 }))]);
-  const m = mix<Part, Pose>(kit({ tint: channel }));
+  const m = mix<Part, Pose>(kit({ tint: channel as Resting<number[]> }));
   const part = { id: 'a' };
   const t = tween<typeof part, { tint: number[] }, number[]>('tint', {
     from: Array(7).fill(0),

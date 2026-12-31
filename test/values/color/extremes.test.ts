@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel } from '../../../src/types.js';
+import type { Resting } from '../../../src/types.js';
 import { darken } from '../../../src/values/color/blend-modes.js';
 import { min, norm } from '../../../src/values/color/extremes.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -12,7 +12,7 @@ interface Pose {
 const part = { id: 'a' };
 
 /** The value `voices`, each a number and a weight, fold to under `v`, cued in order. */
-function folded(v: Channel<number>, voices: [number, number][]): number | undefined {
+function folded(v: Resting<number>, voices: [number, number][]): number | undefined {
   const m = mix<object, Pose>(kit<Pose>({ v }));
   for (const [value, weight] of voices)
     m.cue({ patch: patch<object, Pose>(0, () => ({ v: value }), { writes: ['v'] }), weight });

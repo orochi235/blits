@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { kit, mul, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import type { Channel } from '../src/types.js';
+import type { Resting } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
 interface P {
@@ -18,7 +18,7 @@ interface OPose {
   odd: number;
 }
 // Not a stock channel, so never laned: a voice writing it keeps every channel it writes off lanes.
-const odd: Channel<number> = {
+const odd: Resting<number> = {
   rest: 0,
   merge: (a, b) => a + b,
   scale: (v, w) => v * w,

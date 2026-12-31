@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { level } from '../src/engine/mix/signals/signals.js';
-import type { Channel } from '../src/types.js';
+import type { Resting } from '../src/types.js';
 import { angle } from '../src/values/geometry/rotation.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -167,7 +167,7 @@ it('uses the authored angle slope after a whole-turn change', () => {
 
 it('does not give a nested keeper the outer subject’s borrowed record', () => {
   type Pose = { x: number };
-  const channel: Channel<number> = { ...sum() };
+  const channel: Resting<number> = { ...sum() };
   const m = mix<string, Pose>(kit({ x: channel }), { lanes: true });
   const owner = {};
   let nested = 0;
@@ -194,7 +194,7 @@ it('does not give a nested keeper the outer subject’s borrowed record', () => 
 
 it('keeps what an outer and a nested call each keep on a voice that shared one record', () => {
   type Pose = { x: number };
-  const channel: Channel<number> = { ...sum() };
+  const channel: Resting<number> = { ...sum() };
   const m = mix<string, Pose>(kit({ x: channel }), { lanes: true });
   const key = {};
   let nests = true;
@@ -225,7 +225,7 @@ it('keeps the outer lane decision when copying a pose makes a nested probe', () 
   let m: Mixer<string, Pose>;
   let warms = false;
   let nested = false;
-  const extra: Channel<Pose['extra']> = {
+  const extra: Resting<Pose['extra']> = {
     rest: { id: 0 },
     merge: (_a, b) => b,
     scale: (a) => a,

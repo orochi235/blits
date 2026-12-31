@@ -8,7 +8,7 @@ import {
   times,
   vouch,
 } from '../../engine/fold/channels.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Resting } from '../../types.js';
 import { arithmeticOf, min, noteExtreme, sameArithmetic } from './extremes.js';
 import { heldChroma } from './lch.js';
 import { clippedOf, fromLinear, labOf, linearByte, linearOf } from './oklab.js';
@@ -91,8 +91,8 @@ export function isFreeLayer(pose: ArrayLike<number>, at = 0, tag = pose[at + 3] 
 }
 
 /** A stock number channel under a blend mode's name, vouched for as the stock one is. */
-function renamed(base: Channel<number>, kind: string, op: 'sum' | 'mul' | 'max'): Channel<number> {
-  const channel: Channel<number> = { ...base, kind };
+function renamed(base: Resting<number>, kind: string, op: 'sum' | 'mul' | 'max'): Resting<number> {
+  const channel: Resting<number> = { ...base, kind };
   vouch(channel, { op, axes: 1 });
   return channel;
 }
@@ -105,7 +105,7 @@ const screened = (a: number, b: number): number => (a === 1 || b === 1 ? 1 : a +
  *
  * @category channel
  */
-export function multiply(): Channel<number> {
+export function multiply(): Resting<number> {
   return renamed(mul(), 'multiply', 'mul');
 }
 
@@ -115,8 +115,8 @@ export function multiply(): Channel<number> {
  *
  * @category channel
  */
-export function screen(): Channel<number> {
-  const channel: Channel<number> = {
+export function screen(): Resting<number> {
+  const channel: Resting<number> = {
     kind: 'screen',
     rest: 0,
     merge: screened,
@@ -133,7 +133,7 @@ export function screen(): Channel<number> {
  *
  * @category channel
  */
-export function add(): Channel<number> {
+export function add(): Resting<number> {
   return renamed(sum(), 'add', 'sum');
 }
 
@@ -143,7 +143,7 @@ export function add(): Channel<number> {
  *
  * @category channel
  */
-export function lighten(): Channel<number> {
+export function lighten(): Resting<number> {
   return renamed(max(), 'lighten', 'max');
 }
 
@@ -153,8 +153,8 @@ export function lighten(): Channel<number> {
  *
  * @category channel
  */
-export function darken(): Channel<number> {
-  const channel: Channel<number> = { ...min(), kind: 'darken' };
+export function darken(): Resting<number> {
+  const channel: Resting<number> = { ...min(), kind: 'darken' };
   noteExtreme(channel, { op: 'min', top: 1 });
   return channel;
 }
@@ -309,10 +309,10 @@ export function blending(
   rule: Channel<unknown>,
   /** Whether `lerp` travels round the hue. */
   round: boolean,
-): Channel<number[]> {
+): Resting<number[]> {
   if (ordered(mode)) return stacking(mode, kind, lerp, rule, round);
   const m = MODES[mode];
-  const channel: Channel<number[]> = {
+  const channel: Resting<number[]> = {
     kind,
     rest: doubles(4, 0),
     merge: (a, b) => foldInto(m, foldInto(m, doubles(4, 0), a, 1), b, 1),

@@ -8,7 +8,7 @@ import { memoryStore } from './store.js';
 
 interface Pose {
   x: number;
-  tint: number[];
+  tint?: number[];
 }
 interface Part {
   id: number;

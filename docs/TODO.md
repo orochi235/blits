@@ -249,15 +249,6 @@ Owner tags:
   `history.inputs`, moves one frame's worth. Reading every subject outside would lose what the bound is for (`markBounds`
   in `src/engine/lanes/off.ts` skips them), so work out on the way back in what `dt` the unbounded voice would have
   given. Closes when `near > 0 ? slew(level) : 0` reads the same bounded or not, with lanes on and off, and after a seek.
-- **[agent] Require a rest on every channel of a required pose field** (Mike, 2026-12-27, scour `core.types.patch`
-  D93). `Kit` (`src/types/channel.ts`) asks for a rest only where a channel has the brand `last()` gives, so `mean()`
-  or a custom channel with none is accepted for a required field, and the pose lacks a value its type promises. Add a
-  type for a channel known to have a rest, return it from every stock maker that has one, carry it through `vec` only
-  where every member has it, and have `Kit` ask for it on required fields. Breaking for a host that annotates its own
-  channel `Channel<V>`; name the wrong pose in the changelog. A yes to "Should a pose stop promising rest in every
-  channel?" would change what `Kit` asks, so check that first. Closes when `kit<{ x: number }>` refuses `mean()` and a
-  custom channel with no rest, and the companions typecheck.
-
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
@@ -430,11 +421,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   would carry. Closes when `bench/reorder.mjs` reads `reorder-splice` within 1.5× a list in order,
   and `renumber` carries history, roles, and a bound with a test of each, or a comment there says
   why one stays out.
-- **[maintainer] Should a pose stop promising rest in every channel?** A probe writes the rest of every channel no voice
-  wrote, as `position` and `color` in `named`: `foldWith` is 13–16% of that row
-  (`runs/2026-12-21-named-prof-v2.0.0-vs-37c_b14.txt`). While the pose promises it, nothing cheaper is safe: the host
-  owns the pose and may edit it between probes, and comparing a rest costs what writing it does (2026-12-22). Closes
-  with a ruling in `docs/decisions.md`.
 - **[agent] Work nobody will see**: astv's `typing` shape (2% probed) spends 55% in the general
   path's fold; lanes do nothing for it, since astv's text runs write `last` over row objects. Closes
   when `typing` in `bench/frame.mjs` spends under a quarter of its profile in that fold, or a

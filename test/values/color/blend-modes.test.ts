@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel } from '../../../src/types.js';
+import type { Channel, Resting } from '../../../src/types.js';
 import {
   add,
   blendMode,
@@ -33,7 +33,7 @@ const holds = (value: number[]) =>
 
 /** The pose of `voices`, each a color and a weight, folded by `tint`. */
 function pose(tint: Channel<number[]>, voices: [number, number][]): number[] {
-  const m = mix<Part, Pose>(kit<Pose>({ tint }));
+  const m = mix<Part, Pose>(kit<Pose>({ tint: tint as Resting<number[]> }));
   for (const [rgb, weight] of voices) m.cue({ patch: holds(oklab(rgb)), weight });
   m.sync(0);
   return m.probe(part).tint as number[];
@@ -136,7 +136,7 @@ describe('blend modes on a color channel', () => {
       { at: 1, delta: { tint: oklab(0x0000ff) } },
     ]);
     const at = (tint: Channel<number[]>) => {
-      const m = mix<Part, Pose>(kit<Pose>({ tint }));
+      const m = mix<Part, Pose>(kit<Pose>({ tint: tint as Resting<number[]> }));
       m.cue({ patch: sweep });
       m.sync(500);
       return toHex(m.probe(part).tint as number[], 0xffffff);
@@ -154,7 +154,7 @@ describe('blend modes on a color channel', () => {
 });
 
 describe('blend modes as numeric channels', () => {
-  const fold = (ch: Channel<number>, values: [number, number][]) => {
+  const fold = (ch: Resting<number>, values: [number, number][]) => {
     const m = mix<Part, { v: number }>(kit<{ v: number }>({ v: ch }));
     for (const [v, weight] of values)
       m.cue({ patch: patch<Part, { v: number }>(0, () => ({ v }), { writes: ['v'] }), weight });

@@ -1,6 +1,6 @@
 import type { Mix } from '@msb235/blits';
 import type { Built } from './compile';
-import { COLOR_AXES, colorAxesOf, type Mixed, type ReadPose } from './kit';
+import { COLOR_AXES, colorAxesOf, type Mixed } from './kit';
 import { messageOf } from './spec';
 import type { Subject } from './stage';
 
@@ -49,7 +49,7 @@ class ScratchColumns implements Readonly<Columns> {
 export const scratchFor = (n: number, colorAxes = COLOR_AXES) => new ScratchColumns(n, colorAxes);
 
 /** A probe's pose, copied: probes write into a pose the mix reuses. */
-export const copied = (p: ReadPose): ReadPose => ({
+export const copied = (p: Mixed): Mixed => ({
   ...p,
   ...(p.offset ? { offset: [...p.offset] } : {}),
   ...(p.color ? { color: [...p.color] } : {}),
@@ -101,8 +101,8 @@ export function tryPull(
 }
 
 export interface FrameSample {
-  full?: ReadPose;
-  solos: ReadonlyMap<string, ReadPose>;
+  full?: Mixed;
+  solos: ReadonlyMap<string, Mixed>;
   weights: ReadonlyMap<string, number>;
 }
 
@@ -113,7 +113,7 @@ export function sampleOf(
   report: (id: string | null, error: string) => void,
 ): FrameSample {
   const { mix, solos, handles, groupHandles } = built;
-  const soloPoses = new Map<string, ReadPose>();
+  const soloPoses = new Map<string, Mixed>();
   const weights = new Map<string, number>();
   const blamed = new Set<string>();
   const sample = <T>(id: string | null, read: () => T): T | undefined => {

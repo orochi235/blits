@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import type { Channel, Mix } from '../src/types.js';
+import type { Mix, Resting } from '../src/types.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Pose {
@@ -21,7 +21,7 @@ function twoOnLast(opts: { lanes?: boolean } = {}): { m: Mix<object, Pose>; stop
 }
 
 /** A channel with a rest whose `merge` and `scale` both hand back the contribution they were given. */
-const replace: Channel<number[]> = {
+const replace: Resting<number[]> = {
   rest: [0, 0, 0],
   merge: (_a, b) => b,
   scale: (v) => v,
@@ -170,7 +170,7 @@ it('does not reset patch input shared with a rest-less output field', () => {
 
 describe.each([true, false])('an output array two channels name, lanes %s', (lanes) => {
   type Shared = { point: number[]; payload: number | number[] };
-  const any: Channel<number | number[]> = {
+  const any: Resting<number | number[]> = {
     rest: 0,
     merge: (_a, b) => b,
     scale: (v) => v,

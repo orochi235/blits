@@ -177,7 +177,7 @@ describe('compile', () => {
       exact.mix.probe(late);
       fresh.mix.probe(late);
     }
-    expect(fresh.mix.probe(late).turn).toBeLessThan(exact.mix.probe(late).turn);
+    expect(fresh.mix.probe(late).turn).toBeLessThan(exact.mix.probe(late).turn as number);
   });
 
   it('a spring voice gives the hand-written poses', () => {
@@ -518,8 +518,8 @@ describe('compile', () => {
     back.transport.sync(0);
     const s0 = subjects[0] as never;
     expect(forward.mix.probe(s0).turn).not.toBe(back.mix.probe(s0).turn);
-    expect(toHex(forward.mix.probe(s0).color)).toBe(0x0000ff);
-    expect(toHex(back.mix.probe(s0).color)).toBe(0xff0000);
+    expect(toHex(forward.mix.probe(s0).color as number[])).toBe(0x0000ff);
+    expect(toHex(back.mix.probe(s0).color as number[])).toBe(0xff0000);
   });
 
   it('skips a voice with a bad expression, names the field, and keeps the rest', () => {

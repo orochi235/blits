@@ -24,7 +24,7 @@ describe('a color tween whose ms fails', () => {
     step(p, 10);
     expect(p.built.errors).toEqual([]);
     expect(p.built.faults.get('a')?.count).toBeGreaterThan(0);
-    const color = p.built.mix.probe(subjects[0] as (typeof subjects)[0]).color;
+    const color = p.built.mix.probe(subjects[0] as (typeof subjects)[0]).color as number[];
     for (const [i, x] of to.entries()) expect(color[i]).toBeCloseTo(x, 5);
   });
 });
@@ -56,7 +56,7 @@ describe('a sparse vector', () => {
     expect(p.built.faults.get('a')?.first).toBe('opts.to takes 2 numbers');
     expect(p.built.faults.get('b')?.first).toBe('at offset takes 2 numbers');
     expect(
-      p.built.mix.probe(subjects[0] as (typeof subjects)[0]).offset.every(Number.isFinite),
+      p.built.mix.probe(subjects[0] as (typeof subjects)[0]).offset?.every(Number.isFinite),
     ).toBe(true);
   });
 });

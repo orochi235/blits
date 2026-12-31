@@ -1,11 +1,11 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import {
-  type Channel,
   kit,
   mix,
   mixer,
   mul,
+  type Resting,
   sum,
   type WaveOptions,
   type WaveShape,
@@ -19,7 +19,7 @@ interface C {
 type P = { v: number; m: number };
 const N = 257;
 const cells: C[] = Array.from({ length: N }, (_, i) => ({ x: i / (N - 1) }));
-const channels = (): { v: Channel<number>; m: Channel<number> } => ({ v: sum(), m: mul() });
+const channels = (): { v: Resting<number>; m: Resting<number> } => ({ v: sum(), m: mul() });
 
 type Cue = { opts: Omit<WaveOptions<P>, 'kit'>; weight?: number; loop?: boolean };
 

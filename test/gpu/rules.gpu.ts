@@ -3,7 +3,6 @@ import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import {
   angle,
-  type Channel,
   darken,
   keys,
   kit,
@@ -13,6 +12,7 @@ import {
   mixer,
   mul,
   norm,
+  type Resting,
   screen,
   sum,
   vec,
@@ -39,7 +39,7 @@ type Cue = { k: number; weight?: number; role?: string; fade?: number; loop?: bo
 /** Plays the same voices on the GPU and the CPU and compares every subject at `times`. */
 async function agree(
   device: GpuDevice,
-  channel: () => Channel<number>,
+  channel: () => Resting<number>,
   cues: Cue[],
   times: number[],
 ) {
@@ -76,7 +76,7 @@ async function agree(
   }
 }
 
-const RULES: [string, () => Channel<number>][] = [
+const RULES: [string, () => Resting<number>][] = [
   ['sum', sum],
   ['mul', mul],
   ['max', max],

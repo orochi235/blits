@@ -1793,6 +1793,16 @@ The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
 - 763: the score refuses a drag that leaves a clip too short to reach the `in` another clip waits on, since blits then gives no `in` and
   the waiting clip never starts. `apps/playground/test/scorePreview.test.ts` was changed for it; the maintainer was told and has not objected.
 
+## A pose always holds a field it promises
+
+- **A pose keeps promising the rest of every channel that has one** (Mike, 2026-12-31), over leaving unwritten channels out. A probe
+  spends 13 to 16% of the `named` row writing rests (`runs/2026-12-21-named-prof-v2.0.0-vs-37c_b14.txt`), and saving that would hand
+  every host a missing value to check for.
+- **So `Kit` refuses a channel with no rest for a field the pose always holds** (Mike, 2026-12-27, scour `core.types.patch` D93). It
+  asks for `rest` itself, as `Resting`, over a brand only stock makers could give, so a host's own channel qualifies by having one.
+- **A field typed to take `undefined` takes any channel** (the agent's, 2026-12-31), as reading it already answers `undefined`.
+- **`PatchKit` is left as it was** (the agent's, 2026-12-31): a patch's kit says how its values combine and promises no pose.
+
 ## What a muted voice still does
 
 The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.

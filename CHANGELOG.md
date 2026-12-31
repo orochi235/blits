@@ -4,6 +4,26 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Breaking
+
+- **`kit` refuses a channel with no rest for a field the pose always holds.** `kit<{ x: number }>({ x })` took a channel typed
+  `Channel<number>` that had none, and `color(last())` and `ink(last())`, and a probe with no voice on the field then gave a pose
+  without it: `pose.x` was `undefined` where its type said `number`. Make the field optional, or give the channel a `rest`. A channel of
+  your own that has one is taken as written inline; one annotated `Channel<V>` needs `Resting<V>` instead. Types only: nothing plays
+  differently.
+
+### Added
+
+- **`Resting<V>`**, a `Channel<V>` known to have a rest. Every stock maker with one returns it, as `sum()`, `color()`, and `vec` where
+  every member has one, so `channel.rest` needs no check.
+
+### Fixed
+
+- `color(last())` and `ink(last())` are typed `Omissible`, as `last()` is.
+- A required field typed to take `undefined` takes `last()` and `mean()`.
+
 ## 3.3.0
 
 ### Added

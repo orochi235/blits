@@ -24,6 +24,8 @@ Every stock channel but `last` has a **rest**: the value that changes nothing. I
 
 `mean` has no rest either, but its weights count: the voices writing it average by weight, so two at 0.5 land halfway between their values, and a crossfade from one voice to another travels from one value to the other. One voice alone gives its own value at any weight above 0. With no voice writing it, the field is absent and the host keeps what it had, which suits a goal or a target. `vec(2, mean())` averages a point; `mean({ lerp })` averages anything with a lerp.
 
+So a field on a channel with no rest has to be optional in the pose's type: `kit` refuses `last()` or `mean()` for a field the pose always holds. A channel of your own needs a `rest` there too, and `Resting<V>` is the type that says it has one.
+
 A **kit** names the channels one kind of pose is made of:
 
 ```ts

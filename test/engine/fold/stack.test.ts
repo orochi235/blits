@@ -219,11 +219,11 @@ it.each([1, 2])('keeps nested delta arrays independent with %s contribution(s)',
   const standalone = fold(k, deltas);
   ((standalone.points as number[][])[0] as number[])[0] = -1;
   expect(points).toEqual([[4, 6]]);
-  const m = mix<string, { points: number[][] }>(k, { lanes: false });
+  const m = mix<string, { points?: number[][] }>(k, { lanes: false });
   for (const delta of deltas) m.cue({ patch: patch(0, () => delta, { writes: ['points'] }) });
   m.sync(0);
   const pose = m.probe('a');
-  (pose.points[0] as number[])[0] = -1;
+  ((pose.points as number[][])[0] as number[])[0] = -1;
   expect(points).toEqual([[4, 6]]);
 });
 

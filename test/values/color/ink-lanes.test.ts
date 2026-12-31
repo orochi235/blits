@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { axesOf, kit, last } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel, Mix } from '../../../src/types.js';
+import type { Channel, Mix, Resting } from '../../../src/types.js';
 import { add, darken, lighten, multiply, screen } from '../../../src/values/color/blend-modes.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
 import * as stacked from '../../../src/values/color/stack-rules.js';
@@ -28,7 +28,7 @@ function agree(
   at?: (t: number) => void,
 ): void {
   const runs = [false, true].map((lanes) => {
-    const m = mix<Part, Pose>(kit<Pose>({ tint }), { lanes });
+    const m = mix<Part, Pose>(kit<Pose>({ tint: tint as Resting<number[]> }), { lanes });
     const parts = Array.from({ length: n }, (_, id) => ({ id }));
     scene(m, parts);
     return { m, parts };

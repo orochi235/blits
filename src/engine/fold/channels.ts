@@ -1,6 +1,6 @@
 import { refuse } from '../../refuse.js';
 import { shared } from '../../shared.js';
-import type { Channel, Kit, Replacement } from '../../types.js';
+import type { Channel, Kit, Replacement, Resting } from '../../types.js';
 
 /** The band a mix switches a rest-less channel's contribution across where its options name none. */
 export const STOCK_BAND = { on: Number.MIN_VALUE, off: 0 } as const;
@@ -431,9 +431,9 @@ function numberChannel(
   merge: (a: number, b: number) => number,
   scale: (v: number, w: number) => number,
   opts: NumberOptions | undefined,
-): Channel<number> {
+): Resting<number> {
   const bounds = keptBounds(op, opts?.bounds);
-  const channel: Channel<number> = {
+  const channel: Resting<number> = {
     kind: kindOf(op, bounds),
     bounds,
     rest,
@@ -454,7 +454,7 @@ function numberChannel(
  *
  * @category channel
  */
-export function sum(opts?: NumberOptions): Channel<number> {
+export function sum(opts?: NumberOptions): Resting<number> {
   return numberChannel('sum', 0, add, times, opts);
 }
 
@@ -466,7 +466,7 @@ export function sum(opts?: NumberOptions): Channel<number> {
  *
  * @category channel
  */
-export function mul(opts?: NumberOptions): Channel<number> {
+export function mul(opts?: NumberOptions): Resting<number> {
   return numberChannel('mul', 1, product, toward, opts);
 }
 
@@ -479,7 +479,7 @@ where the strongest should show and two should not add.
  *
  * @category channel
  */
-export function max(opts?: NumberOptions): Channel<number> {
+export function max(opts?: NumberOptions): Resting<number> {
   const lo = opts?.bounds?.[0] ?? 0;
   if (lo === Number.NEGATIVE_INFINITY && (opts?.bounds?.[1] as number) <= 0)
     throw new RangeError(

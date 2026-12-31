@@ -1,5 +1,5 @@
 import { doubles, foldsInto, keepsEnds, type Vec, vouch } from '../../engine/fold/channels.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Resting } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
 import {
   closedParts,
@@ -85,11 +85,11 @@ function copy(out: number[], v: ArrayLike<number>): number[] {
  *
  * @category channel
  */
-export function affine(): Channel<Vec<6>> {
+export function affine(): Resting<Vec<6>> {
   const rest = doubles(6, 0);
   rest[0] = 1;
   rest[3] = 1;
-  const channel: Channel<M> = {
+  const channel: Resting<M> = {
     kind: 'affine',
     rest: rest as M,
     merge: (a, b) => multiply(doubles(6, 0), a, b) as M,

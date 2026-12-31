@@ -280,9 +280,7 @@ it('interpolates across finite stops even when their difference overflows', () =
 it('types vectors of union lengths with a tuple for each possible length', () => {
   const length = 3 as 2 | 3;
   const channel = vec(length, sum());
-  expectTypeOf(channel.rest).toEqualTypeOf<
-    [number, number] | [number, number, number] | undefined
-  >();
+  expectTypeOf(channel.rest).toEqualTypeOf<[number, number] | [number, number, number]>();
   expect(channel.rest).toEqual([0, 0, 0]);
 });
 

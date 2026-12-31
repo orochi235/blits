@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel, Easing, Keyframe } from '../../../src/types.js';
+import type { Channel, Easing, Keyframe, Resting } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
@@ -183,7 +183,7 @@ describe('keys', () => {
     interface Rig {
       a: number;
       p: number[];
-      q: number[];
+      q?: number[];
     }
     const freeze = (stops: Keyframe<Rig>[]): Keyframe<Rig>[] => {
       for (const stop of stops) {
@@ -203,7 +203,7 @@ describe('keys', () => {
       { at: 1, delta: { p: [0, 1, 0] } },
     ]);
     const frozen = JSON.stringify([loop, retarget]);
-    const stock: Channel<number[]> = vec(3, sum());
+    const stock: Resting<number[]> = vec(3, sum());
     // Borrows vec's lerp, but its merge hands the contribution itself to the pose, so a read must not
     // reuse that array.
     const stockLast: Channel<number[]> = { lerp: stock.lerp, merge: (_a, b) => b };
@@ -251,7 +251,7 @@ describe('keys', () => {
 describe('keyed stops interpolate through the channel', () => {
   interface Lit {
     color?: number;
-    angle: number;
+    angle?: number;
   }
   // Takes the short way round: 0.1 and 2π − 0.1 meet at 0, not at π.
   const wrapped: Channel<number> = {
@@ -1305,7 +1305,7 @@ it('curves a custom straight channel into one retarget destination', () => {
       ...opts,
       kit: patchKit,
     });
-    const m = mix<object, { x: number[]; heading: number }>(kit({ x, heading: sum() }));
+    const m = mix<object, { x?: number[]; heading: number }>(kit({ x, heading: sum() }));
     const subject = {};
     m.cue({ patch: keys(100, [{ at: 0, delta: { x: [0, 0] } }]), start: 0 });
     m.sync(50);
@@ -1331,7 +1331,7 @@ it('calls a custom channel lerp with its receiver standalone and on a mix', () =
   expect(keys<null, { x: number }>(100, stops, { kit: { x } }).at(0.5, null, {} as never).x).toBe(
     25,
   );
-  const m = mix<object, { x: number }>(kit({ x }));
+  const m = mix<object, { x?: number }>(kit<{ x?: number }>({ x }));
   m.cue({ patch: keys(100, stops), start: 0 });
   m.sync(50);
   expect(m.probe({}).x).toBe(25);

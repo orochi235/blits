@@ -96,10 +96,10 @@ describe('a blend', () => {
     for (let t = 0; t <= 600; t += FRAME) {
       built.transport.sync(t);
       for (const s of subjects) {
-        const alone = [...built.solos.values()].map((solo) => solo.probe(s).scale);
+        const alone = [...built.solos.values()].map((solo) => solo.probe(s).scale as number);
         const moved = alone.filter((x) => Math.abs(x - 1) > 1e-9);
         expect(moved.length).toBeLessThanOrEqual(2);
-        if (s.x === 0) expect(alone[0]).toBeCloseTo(built.mix.probe(s).scale, 9);
+        if (s.x === 0) expect(alone[0]).toBeCloseTo(built.mix.probe(s).scale as number, 9);
       }
     }
   });

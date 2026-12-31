@@ -1,9 +1,9 @@
 import {
-  type Channel,
   kit,
   type Mix,
   mix,
   patch,
+  type Resting,
   sum,
   type Watched,
   type WatchedFrame,
@@ -17,7 +17,7 @@ interface Pose {
   x: number;
   y: number;
 }
-const K = kit<Pose>({ x: sum() as Channel<number>, y: sum() as Channel<number> });
+const K = kit<Pose>({ x: sum() as Resting<number>, y: sum() as Resting<number> });
 const s = 's';
 
 const closing: (() => void)[] = [];

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { near } from '../src/engine/fold/rest-equality.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
-import type { Channel, Mix } from '../src/types.js';
+import type { Mix, Resting } from '../src/types.js';
 import { angle, quat } from '../src/values/geometry/rotation.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -107,7 +107,7 @@ describe("a channel's rest", () => {
   class Box {
     constructor(public a: number) {}
   }
-  const plain = (): Channel<V> => ({
+  const plain = (): Resting<V> => ({
     rest: { a: 0 },
     merge: (x, y) => ({ a: x.a + y.a }),
     scale: (v, w) => ({ a: v.a * w }),
@@ -117,7 +117,7 @@ describe("a channel's rest", () => {
     },
     lerp: (x, y, u) => ({ a: x.a + (y.a - x.a) * u }),
   });
-  const typed = (): Channel<Float32Array> => ({
+  const typed = (): Resting<Float32Array> => ({
     rest: new Float32Array(2),
     merge: (x, y) => x.map((v, i) => v + (y[i] as number)) as Float32Array,
     scale: (v, w) => v.map((x) => x * w) as Float32Array,
@@ -184,7 +184,7 @@ describe("a channel's rest", () => {
 
   it('copies through the channel when it says how', () => {
     const copies: Box[] = [];
-    const box: Channel<Box> = {
+    const box: Resting<Box> = {
       rest: new Box(0),
       copy: (v) => {
         const b = new Box(v.a);
@@ -211,7 +211,7 @@ describe("a channel's rest", () => {
   });
 
   it('refuses a cue when fold would write into an object it cannot copy', () => {
-    const box: Channel<Box> = {
+    const box: Resting<Box> = {
       rest: new Box(0),
       merge: (x, y) => new Box(x.a + y.a),
       scale: (v, w) => new Box(v.a * w),
@@ -300,7 +300,7 @@ describe.each([true, false])('a rotation at its rest a different way, lanes %s',
 
 it('starts new poses with independent copies of nested channel rests', () => {
   const rest = [[0]];
-  const channel: Channel<number[][]> = {
+  const channel: Resting<number[][]> = {
     rest,
     merge: (a, b) => [[(a[0]?.[0] ?? 0) + (b[0]?.[0] ?? 0)]],
     scale: (v, w) => [[(v[0]?.[0] ?? 0) * w]],
@@ -426,7 +426,7 @@ it('allows a settling voice to return an undeclared diagnostic property', () => 
   expect(m.probe(part).crawl).toBe(0);
 });
 
-const customRest = <T>(rest: T): Channel<T> => ({
+const customRest = <T>(rest: T): Resting<T> => ({
   rest,
   scale: (v) => v,
   merge: (_a, b) => b,
@@ -479,7 +479,7 @@ it('reports the weight of the last probe after a dry rest check', () => {
 
 it('regards a copied Date nested in a rest as equal', () => {
   const rest = { time: new Date(0), offset: 0 };
-  const channel: Channel<typeof rest> = { rest, lerp: (a) => a, merge: (a) => a, scale: (a) => a };
+  const channel: Resting<typeof rest> = { rest, lerp: (a) => a, merge: (a) => a, scale: (a) => a };
   const m = mix<null, { x: typeof rest }>(kit({ x: channel }));
   m.sync(0);
   expect(m.probe(null).x.time).not.toBe(rest.time);
@@ -491,7 +491,7 @@ it('includes enumerable symbol properties in rest equality', () => {
   expect(near({ [amount]: 0 }, { [amount]: 0 })).toBe(true);
   expect(near({ [amount]: 1 }, { [amount]: 0 })).toBe(false);
   const rest = { [amount]: 0 };
-  const channel: Channel<typeof rest> = {
+  const channel: Resting<typeof rest> = {
     rest,
     lerp: (a) => a,
     merge: (_a, b) => b,
@@ -515,7 +515,7 @@ it('does not treat foreign DataViews as empty indexed arrays', () => {
 
 it('clamps foreign Float32 rests to an in-range fractional value', () => {
   const Foreign = runInNewContext('Float32Array') as typeof Float32Array;
-  const channel: Channel<Float32Array> = {
+  const channel: Resting<Float32Array> = {
     rest: new Foreign([1]),
     bounds: [0.2, 0.8],
     copy: (value) => new Foreign(value),
@@ -560,7 +560,7 @@ it('uses the raw additive rest when a bounded voice fades', () => {
 });
 
 it('recognizes whole turns in a vector with a custom arithmetic member', () => {
-  const axis: Channel<number> = {
+  const axis: Resting<number> = {
     rest: 0,
     merge: (a, b) => a + b,
     scale: (a, w) => a * w,
@@ -578,7 +578,7 @@ it('uses custom equality for a copied class-valued rest', () => {
   class Point {
     constructor(readonly x: number) {}
   }
-  const channel: Channel<Point> = {
+  const channel: Resting<Point> = {
     ...customRest(new Point(0)),
     copy: (v) => new Point(v.x),
     equals: (a, b) => a.x === b.x,
@@ -682,7 +682,7 @@ describe.each([true, false])('atRest after an aside, lanes %s', (lanes) => {
 it.each([true, false])('compares nothing with rest in a pull made aside, lanes %s', (lanes) => {
   type P = { x: number; y: number; tag: number };
   let compared = 0;
-  const tag: Channel<number> = {
+  const tag: Resting<number> = {
     ...customRest(0),
     equals: (a, b) => {
       compared++;

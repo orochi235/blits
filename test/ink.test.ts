@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, numericOf, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
+import type { Resting } from '../src/types.js';
 import { color, css, ink, mixHex, oklab, toHex } from '../src/values/color/color.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -192,7 +193,7 @@ describe('ink(last())', () => {
     expect(channel.kind).toBe('ink(last)');
     expect(numericOf(channel)).toEqual({ op: 'last', axes: 4 });
     expect(toHex(channel.lerp(oklab(RED), oklab(CYAN), 0.5))).toBe(mixHex(RED, CYAN, 0.5));
-    const m = mix<Part, Pose>(kit<Pose>({ tint: channel }));
+    const m = mix<Part, Pose>(kit<Pose>({ tint: channel as Resting<number[]> }));
     m.cue({ patch: holds(oklab(RED)) });
     m.cue({ patch: holds(oklab(BLUE)), weight: 0.6 });
     m.sync(0);

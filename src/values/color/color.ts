@@ -11,7 +11,7 @@ import {
   widen,
 } from '../../engine/fold/channels.js';
 import { shared } from '../../shared.js';
-import type { Channel } from '../../types.js';
+import type { Channel, Omissible, Resting } from '../../types.js';
 import { blendCss, blendHex, blending, modeOf, travelColor } from './blend-modes.js';
 import { CANCEL, HUES, heldChroma, lchPair, motionPair, shortWay } from './lch.js';
 import {
@@ -271,6 +271,9 @@ function replacing(
  *
  * @category channel
  */
+export function color(of: Omissible<number> | Omissible<unknown>): Omissible<number[]>;
+export function color(of?: Resting<number> | OrderedRule): Resting<number[]>;
+export function color(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]>;
 export function color(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]> {
   if (averages(of as Channel<unknown> | undefined)) {
     const channel = vec(4, sum());
@@ -309,6 +312,9 @@ const WIDE = doubles(5, 0);
  *
  * @category channel
  */
+export function ink(of: Omissible<number> | Omissible<unknown>): Omissible<number[]>;
+export function ink(of?: Resting<number> | OrderedRule): Resting<number[]>;
+export function ink(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]>;
 export function ink(of?: Channel<number> | Channel<unknown> | OrderedRule): Channel<number[]> {
   if (!averages(of as Channel<unknown> | undefined)) {
     const own = of as Channel<unknown>;

@@ -15,7 +15,7 @@ import { mean } from '../../../src/engine/fold/mean.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel, Handle } from '../../../src/types.js';
+import type { Channel, Handle, Resting } from '../../../src/types.js';
 import { color, ink, oklab } from '../../../src/values/color/color.js';
 import { difference, overlay } from '../../../src/values/color/stack-rules.js';
 import { affine, matrix } from '../../../src/values/geometry/affine.js';
@@ -28,7 +28,7 @@ import { keys, patch } from '../../../src/values/motion/patch.js';
 const TURN = 2 * Math.PI;
 /** A position, a rotation and a heading: six numbers, the middle four a quaternion. */
 const TYPED = vec([sum(), quat(), angle({ turn: TURN })]);
-const V = TYPED as unknown as Channel<number[]>;
+const V = TYPED as unknown as Resting<number[]>;
 const S = sum();
 const Q = quat();
 const A = angle({ turn: TURN });
@@ -51,7 +51,7 @@ const alone = (
     a: Channel<number>,
     part: (v: number[]) => [number, number[], number],
   ) => number[],
-) => f(S, Q as unknown as Channel<number[]>, A, (v) => [v[0] as number, quatOf(v), v[5] as number]);
+) => f(S, Q as unknown as Resting<number[]>, A, (v) => [v[0] as number, quatOf(v), v[5] as number]);
 
 const close = (got: readonly number[], want: readonly number[], digits = 9) => {
   expect(got.length).toBe(want.length);
@@ -102,7 +102,7 @@ describe('vec with a quat member', () => {
   });
 
   it("folds in place on a lane's numbers exactly as its own fold does", () => {
-    const W = vec([sum(), mul(), quat(), angle({ turn: TURN })]) as unknown as Channel<number[]>;
+    const W = vec([sum(), mul(), quat(), angle({ turn: TURN })]) as unknown as Resting<number[]>;
     const foldAt = foldAtOf(W as Channel<unknown>);
     expect(foldAt).toBeDefined();
     const held = [0.4, 1.5, ...about(1, 0.7), 3];
@@ -134,7 +134,7 @@ describe('vec with a quat member', () => {
   });
 
   it('types its value as its members laid out', () => {
-    const c: Channel<[number, number, number, number, number, number]> = TYPED;
+    const c: Resting<[number, number, number, number, number, number]> = TYPED;
     expect(c.rest?.length).toBe(6);
   });
 });
@@ -236,7 +236,7 @@ describe('a motion on a vec with a quat member', () => {
   }
 
   it('keeps both quat and ink in their own motion spaces', () => {
-    const W = vec([ink(), quat()]) as unknown as Channel<number[]>;
+    const W = vec([ink(), quat()]) as unknown as Resting<number[]>;
     expect(spaceOf(W)).toBeDefined();
     const m = mix<Part, Wide>(kit<Wide>({ v: W }));
     const p = { id: 0 };
@@ -497,7 +497,7 @@ it('uses member shapes for axis weighting even when zero-width members balance w
 });
 
 it('uses the channel as the receiver of custom scale methods', () => {
-  const ch: Channel<number> = {
+  const ch: Resting<number> = {
     ...sum(),
     rest: 1,
     scale(value, w) {
@@ -516,10 +516,10 @@ it('uses the channel as the receiver of custom scale methods', () => {
 });
 
 it('preserves the angular and quaternion arithmetic of nested members', () => {
-  const channel = vec([sum(), vec([angle({ turn: 360 }), quat()])]) as unknown as Channel<number[]>;
+  const channel = vec([sum(), vec([angle({ turn: 360 }), quat()])]) as unknown as Resting<number[]>;
   expect(restsAt(channel as Channel<unknown>, [0, 360, 0, 0, 0, -1])).toBe(true);
   expect(rotationsOf(channel as Channel<unknown>)).toEqual([2]);
-  const linear = vec([sum(), vec([angle({ turn: 360 }), sum()])]) as unknown as Channel<number[]>;
+  const linear = vec([sum(), vec([angle({ turn: 360 }), sum()])]) as unknown as Resting<number[]>;
   const m = mix<Part, Wide>(kit({ v: linear }));
   const t = tween<Part, Wide, number[]>('v', {
     from: [0, 350, 0],
@@ -537,7 +537,7 @@ it('preserves the angular and quaternion arithmetic of nested members', () => {
 it.each([true, false])('averages mixed and wide role headings circularly (lanes=%s)', (lanes) => {
   for (const wide of [false, true]) {
     const heading = angle({ turn: 360 });
-    const channel = (wide ? vec([heading, quat()]) : vec([heading, mul()])) as unknown as Channel<
+    const channel = (wide ? vec([heading, quat()]) : vec([heading, mul()])) as unknown as Resting<
       number[]
     >;
     const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
@@ -562,7 +562,7 @@ it.each([true, false])(
   'preserves packed ink through vector folding and roles (lanes=%s)',
   (lanes) => {
     const paint = ink();
-    const channel = vec([sum(), paint]) as unknown as Channel<number[]>;
+    const channel = vec([sum(), paint]) as unknown as Resting<number[]>;
     const red = oklab(0xff0000);
     const contribution = [2, ...(paint.scale?.(red, 1) ?? [])];
     const expected = [2, ...(paint.fold?.(paint.rest?.slice() ?? [], red, 1) ?? [])];
@@ -584,8 +584,8 @@ it.each([true, false])(
 );
 
 it('keeps the operands of a wide vector callback intact across reentry', () => {
-  let outer: Channel<[number, number, number]>;
-  const channel: Channel<[number, number]> = {
+  let outer: Resting<[number, number, number]>;
+  const channel: Resting<[number, number]> = {
     ...vec(2, sum()),
     lerp(a, b, u) {
       outer.merge([20, 40, 0], [30, 50, 0]);
@@ -601,7 +601,7 @@ it.each([false, true])(
   (nested) => {
     const channel = (nested
       ? vec([sum(), vec([quat(), sum()])])
-      : vec([sum(), quat(), sum()])) as unknown as Channel<number[]>;
+      : vec([sum(), quat(), sum()])) as unknown as Resting<number[]>;
     const m = mix<Part, Wide>(kit({ v: channel }));
     const s = spring<Part, Wide, number[]>('v', {
       from: [0.08, 0, 0, 0, 1, 0.08],
@@ -622,7 +622,7 @@ it.each([false, true])('resolves a heading with a replacement member (wide=%s)',
   const heading = angle();
   const channel = (wide
     ? vec([heading, quat(), last<number>()])
-    : vec([heading, last<number>()])) as unknown as Channel<number[]>;
+    : vec([heading, last<number>()])) as unknown as Resting<number[]>;
   const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
   for (const [head, last] of [
     [350, 1],
@@ -638,7 +638,7 @@ it.each([false, true])('resolves a heading with a replacement member (wide=%s)',
 });
 
 it('uses the circular mean on an angle held inside a vector member', () => {
-  const channel = vec([vec(1, angle()), sum()]) as unknown as Channel<number[]>;
+  const channel = vec([vec(1, angle()), sum()]) as unknown as Resting<number[]>;
   const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
   for (const direction of [120, 240, 0]) {
     m.cue({ patch: patch(100, () => ({ v: [direction, 0] }), { writes: ['v'] }), role: 'bearing' });
@@ -654,7 +654,7 @@ it.each([
 ])(
   'refuses a compact ink member that would borrow the next axis (lanes=%s, weighted=%s)',
   (lanes, weighted) => {
-    const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
+    const channel = vec([ink(), sum()]) as unknown as Resting<number[]>;
     const v = [...oklab(0xff0000), 2];
     const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
     m.cue({
@@ -670,7 +670,7 @@ it('keeps straight axis settling stable around a quaternion', () => {
   const results = [true, false].map((between) => {
     const channel = (between
       ? vec([sum(), quat(), sum()])
-      : vec([sum(), sum(), quat()])) as unknown as Channel<number[]>;
+      : vec([sum(), sum(), quat()])) as unknown as Resting<number[]>;
     const m = mix<Part, Wide>(kit({ v: channel }));
     const q = about(0, 0);
     const v = (a: number, b: number) => (between ? [a, ...q, b] : [a, b, ...q]);
@@ -685,7 +685,7 @@ it('keeps straight axis settling stable around a quaternion', () => {
 });
 
 it('settles using the joint length of the straight and angular solve coordinates', () => {
-  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+  const channel = vec([sum(), quat()]) as unknown as Resting<number[]>;
   const m = mix<Part, Wide>(kit({ v: channel }));
   const from = [0.08, ...about(0, 0.08)];
   const to = [0, ...about(0, 0)];
@@ -726,7 +726,7 @@ it('requires a stored width for an array replacement member at the type boundary
 
 it('uses the current scale of a repeated vector member in both folds', () => {
   const axis = sum();
-  const channel = vec(2, axis) as unknown as Channel<number[]>;
+  const channel = vec(2, axis) as unknown as Resting<number[]>;
   axis.scale = (v, w) => v * w * w;
   for (const axes of [undefined, { v: [1, 1] }]) {
     const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
@@ -759,7 +759,7 @@ it.each(['plain', 'lanes', 'axes', 'role'] as const)(
       out[1] += v[1];
       return out;
     };
-    const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+    const channel = vec([member, sum()]) as unknown as Resting<number[]>;
     if (path === 'role') {
       const out = new Float64Array(3);
       role(channel)([3, 4, 5], [1, 1, 1], 1, out, 0);
@@ -781,7 +781,7 @@ it.each([false, true])('lets packed members define their own rest (lanes=%s)', (
   loose.equals = (v, rest) => Math.abs(v - rest) < 0.01;
   const strict = vec(2, sum());
   strict.equals = (v, rest) => v[0] === rest[0] && v[1] === rest[1];
-  const channel = vec([angle(), vec([loose, strict])]) as unknown as Channel<number[]>;
+  const channel = vec([angle(), vec([loose, strict])]) as unknown as Resting<number[]>;
   expect(restsAt(channel as Channel<unknown>, [360, 0.005, 0, 0])).toBe(true);
   expect(restsAt(channel as Channel<unknown>, [0, 0, 1e-10, 0])).toBe(false);
   const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
@@ -793,7 +793,7 @@ it.each([false, true])('lets packed members define their own rest (lanes=%s)', (
 });
 
 it('settles a drift by the joint speed of its straight and rotation axes', () => {
-  const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+  const channel = vec([sum(), quat()]) as unknown as Resting<number[]>;
   const launch = (speed: number, settleBy?: 'length') => {
     const m = mix<Part, Wide>(kit({ v: channel }));
     const identity = [0, ...about(0, 0)];
@@ -826,7 +826,7 @@ it.each([
   const member = (hue ? ink : color)(overlay({ layers: 2 })) as unknown as Required<
     Channel<number[]>
   >;
-  const channel = vec([sum(), member, quat()]) as unknown as Channel<number[]>;
+  const channel = vec([sum(), member, quat()]) as unknown as Resting<number[]>;
   const red = member.scale(oklab(0xff0000), 1);
   const blue = member.merge(member.scale(oklab(0x0000ff), 0.5), member.scale(oklab(0x0000ff), 0.5));
   const rotation = about(0, 0);
@@ -846,7 +846,7 @@ it.each([
 
 it('keeps a packed ordered ink spring continuous through a retarget and seek', () => {
   const member = ink(overlay({ layers: 2 })) as unknown as Required<Channel<number[]>>;
-  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const channel = vec([member, sum()]) as unknown as Resting<number[]>;
   const red = [...member.scale(oklab(0xff0000), 1), 0];
   const blue = [...member.scale(oklab(0x0000ff), 1), 2];
   const green = [...member.scale(oklab(0x00ff00), 1), 3];
@@ -888,8 +888,8 @@ it('keeps packed ordered color velocity when set to the channel rest', () => {
 
 it('shares a motion between vecs built apart over stacks of one width and way, and no others', () => {
   const packed = (hue: boolean, layers: number) =>
-    vec([sum(), (hue ? ink : color)(overlay({ layers }))]) as unknown as Channel<number[]>;
-  const onto = (first: Channel<number[]>, second: Channel<number[]>) => {
+    vec([sum(), (hue ? ink : color)(overlay({ layers }))]) as unknown as Resting<number[]>;
+  const onto = (first: Resting<number[]>, second: Resting<number[]>) => {
     const zeros = (first.rest as number[]).slice();
     const motion = spring<Part, Wide, number[]>('v', { from: zeros, to: [1, ...zeros.slice(1)] });
     const p = { id: 0 };
@@ -922,7 +922,7 @@ it.each([
   (distance, rotation, transform) => {
     const channel = (transform
       ? vec([sum(), affine()])
-      : vec([sum(), quat()])) as unknown as Channel<number[]>;
+      : vec([sum(), quat()])) as unknown as Resting<number[]>;
     const m = mix<Part, Wide>(kit({ v: channel }));
     const value = (x: number, rotate: number) => [
       x,
@@ -941,7 +941,7 @@ it.each([
 );
 
 it.each([false, true])('settles affine drift in solve coordinates (packed=%s)', (packed) => {
-  const channel = (packed ? vec([affine(), quat()]) : affine()) as unknown as Channel<number[]>;
+  const channel = (packed ? vec([affine(), quat()]) : affine()) as unknown as Resting<number[]>;
   for (const settleBy of [undefined, 'length'] as const) {
     for (const [scale, speed] of [
       [0.25, 0.2],
@@ -979,7 +979,7 @@ it.each([
 ] as const)(
   'estimates joint packed spring landing (damping=%s, settleBy=%s)',
   (damping, settleBy) => {
-    const channel = vec([sum(), quat()]) as unknown as Channel<number[]>;
+    const channel = vec([sum(), quat()]) as unknown as Resting<number[]>;
     const m = mix<Part, Wide>(kit({ v: channel }));
     const p = { id: 0 };
     const h = m.cue({
@@ -1011,7 +1011,7 @@ it.each([
 
 it('keeps a packed role accumulator separate from a borrowed lerp result', () => {
   const buffer = [0, 0];
-  const pair: Channel<number[]> = {
+  const pair: Resting<number[]> = {
     rest: [0, 0],
     merge: (a, b) => a.map((x, i) => x + (b[i] as number)),
     scale: (a, w) => a.map((x) => x * w),
@@ -1021,7 +1021,7 @@ it('keeps a packed role accumulator separate from a borrowed lerp result', () =>
       return buffer;
     },
   };
-  const channel = vec([angle(), pair]) as unknown as Channel<number[]>;
+  const channel = vec([angle(), pair]) as unknown as Resting<number[]>;
   const m = mix<Part, Wide>(kit({ v: channel }), { lanes: false });
   for (const x of [3, 6, 9])
     m.cue({
@@ -1036,7 +1036,7 @@ it('keeps a packed role accumulator separate from a borrowed lerp result', () =>
 });
 
 it('keeps a packed ink sample when its easing reads another tween', () => {
-  const channel = vec([ink(), sum()]) as unknown as Channel<number[]>;
+  const channel = vec([ink(), sum()]) as unknown as Resting<number[]>;
   const paint = ink();
   const stop = (color: number, x: number) => [...(paint.scale?.(oklab(color), 1) ?? []), x];
   const p = { id: 0 };
@@ -1159,7 +1159,7 @@ it.each([
   (channel, discrete, straight) => {
     const subject = { id: 0 };
     type Pose = { v?: number[] };
-    const m = mix<Part, Pose>(kit({ v: channel as unknown as Channel<number[]> }));
+    const m = mix<Part, Pose>(kit({ v: channel as unknown as Resting<number[]> }));
     const stop = (n: number) => {
       const v = new Array<number>(discrete === 0 ? 2 : 3).fill(0);
       v[discrete] = v[straight] = n;
@@ -1186,7 +1186,7 @@ it.each([
 );
 
 it('keeps an overshot affine form until all packed members settle', () => {
-  const channel = vec([sum(), affine()]) as unknown as Channel<number[]>;
+  const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
   const subject = { id: 0 };
   const from = [0, ...matrix({ scale: 0.01 })];
   const to = [10, ...matrix({ scale: 0.001 })];
@@ -1215,7 +1215,7 @@ it('keeps an overshot affine form until all packed members settle', () => {
 
 it.each([color, ink])('keeps authored packed layers at rest and at both endpoints', (make) => {
   const member = make(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
-  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const channel = vec([member, sum()]) as unknown as Resting<number[]>;
   const stack = (a: number, b: number) =>
     member.merge(member.scale(oklab(a), 1), member.scale(oklab(b), 1));
   const start = stack(0x000000, 0xffffff);
@@ -1244,7 +1244,7 @@ it.each([color, ink])('keeps authored packed layers at rest and at both endpoint
 
 it('holds packed layers while a spring sibling moves and when a glide is retargeted', () => {
   const member = color(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
-  const channel = vec([member, sum()]) as unknown as Channel<number[]>;
+  const channel = vec([member, sum()]) as unknown as Resting<number[]>;
   const white = member.scale(oklab(0xffffff), 1);
   const stack = member.merge(white, white);
   const subject = { id: 0 };

@@ -54,7 +54,7 @@ it('freeze handover: fades the gold continuously toward the stage color', () => 
   const subject = subjects[0] as Subject;
   const colorAt = (at: number) => {
     p.seek(at);
-    return toHex(p.built.mix.probe(subject).color, 0x223344);
+    return toHex(p.built.mix.probe(subject).color as number[], 0x223344);
   };
   const full = colorAt(1900);
   expect(full).toBe(0xffd36b);
@@ -159,7 +159,8 @@ it('bounded glow: shimmer is already staggered at the loop seam and the spot tin
     expect(Math.abs(value - (seam[i] as number))).toBeLessThan(0.01);
   expect(p.columns.opacity[1]).toBeLessThan(1);
   p.point(0, 0);
-  const tint = (col: number) => toHex(p.built.mix.probe(subjects[col] as Subject).color, 0x223344);
+  const tint = (col: number) =>
+    toHex(p.built.mix.probe(subjects[col] as Subject).color as number[], 0x223344);
   expect(tint(0)).toBe(0xffe08a);
   expect(tint(5)).not.toBe(tint(0));
   expect(tint(5)).not.toBe(tint(8));
@@ -232,7 +233,7 @@ describe('logo', () => {
     const { p, subjects } = play(0);
     const dot = subjects.find(({ row, col }) => col === 10 && row === 5);
     if (!dot) throw new Error('no pointer dot');
-    const color = () => toHex(p.built.mix.probe(dot).color);
+    const color = () => toHex(p.built.mix.probe(dot).color as number[]);
     const weight = () => p.built.handles.get('rainbow')?.weightOf(dot);
     const off = color();
     p.setLevel('hover', 1);
@@ -335,8 +336,8 @@ it('owner fade: the last letter bobs and the tint blends before the fade finishe
   const last = subjects[subjects.length - 1] as Subject;
   p.seek(650);
   const pose = p.built.mix.probe(last);
-  expect(pose.offset[1]).toBeLessThan(0);
-  const partial = toHex(pose.color, 0x223344);
+  expect(pose.offset?.[1]).toBeLessThan(0);
+  const partial = toHex(pose.color as number[], 0x223344);
   expect(partial).not.toBe(0x223344);
   expect(partial).not.toBe(0xff9a3c);
 });
@@ -355,8 +356,8 @@ it('pointer glow: pointer movement raises a gradual halo and tint at the default
   const pose = p.built.mix.probe(subject);
   expect(pose.glow).toBeGreaterThan(0);
   expect(pose.glow).toBeLessThan(1.5);
-  expect(toHex(pose.color, 0x223344)).not.toBe(0xffe08a);
-  expect(toHex(pose.color, 0x223344)).not.toBe(0x223344);
+  expect(toHex(pose.color as number[], 0x223344)).not.toBe(0xffe08a);
+  expect(toHex(pose.color as number[], 0x223344)).not.toBe(0x223344);
 });
 
 it('span fit starts the growth pulse at normal dot size', () => {
@@ -441,16 +442,16 @@ it('fades the blend tint in over the stage color', () => {
   const subject = subjects[0] as Subject;
   const sample = (at: number) => {
     p.seek(at);
-    return toHex(p.built.mix.probe(subject).color, 0x223344);
+    return toHex(p.built.mix.probe(subject).color as number[], 0x223344);
   };
   expect(sample(0)).toBe(0x223344);
   expect(sample(150)).not.toBe(0x223344);
   expect(sample(150)).not.toBe(0xff8f3f);
   expect(sample(300)).toBe(0xff8f3f);
   const between = subjects[1] as Subject;
-  const mixed = p.built.mix.probe(between).color;
+  const mixed = p.built.mix.probe(between).color as number[];
   expect(toHex(mixed, 0x223344)).toBe(toHex(mixed, 0xffeeee));
   p.seek(comp.length);
   p.lap(comp.length);
-  expect(toHex(p.built.mix.probe(subject).color, 0x223344)).toBe(0x223344);
+  expect(toHex(p.built.mix.probe(subject).color as number[], 0x223344)).toBe(0x223344);
 });

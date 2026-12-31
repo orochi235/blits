@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel } from '../../../src/types.js';
+import type { Channel, Resting } from '../../../src/types.js';
 import {
   add,
   blendMode,
@@ -53,7 +53,7 @@ const holds = (value: number[]) =>
 
 /** The pose of `voices`, each a color and a weight, folded by `tint`, cued in order. */
 function pose(tint: Channel<number[]>, voices: [number, number][]): number[] {
-  const m = mix<Part, Pose>(kit<Pose>({ tint }));
+  const m = mix<Part, Pose>(kit<Pose>({ tint: tint as Resting<number[]> }));
   for (const [rgb, weight] of voices) m.cue({ patch: holds(oklab(rgb)), weight });
   m.sync(0);
   return m.probe(part).tint as number[];
@@ -572,7 +572,7 @@ it.each([color, ink])('gives back a key as it stands where a travel lands on it'
 it('keeps every layer of a first stop that keys run back to', () => {
   const tint = color(difference());
   const both = tint.merge(oklab(0xffffff), oklab(0xffffff));
-  const m = mix<Part, Pose>(kit<Pose>({ tint }));
+  const m = mix<Part, Pose>(kit<Pose>({ tint: tint as Resting<number[]> }));
   const v = m.cue({
     patch: keys<Part, Pose>(100, [
       { at: 0, delta: { tint: both } },

@@ -52,10 +52,10 @@ export interface Pose {
 }
 
 /** What the mix folds: color as OKLab with coverage, which `compile` turns each authored color into. */
-export type Mixed = Omit<Pose, 'color'> & { color: number[] };
+export type Folded = Omit<Pose, 'color'> & { color: number[] };
 
-/** A probe omits rest-less channels when nothing writes them. */
-export type ReadPose = Partial<Mixed>;
+/** What a probe reads: a channel ruled `last`, `mean` or `replace` has no rest, so nothing writing it leaves it out. */
+export type Mixed = Partial<Folded>;
 
 export type ChannelName = keyof Pose;
 
@@ -69,7 +69,7 @@ export const CHANNELS: readonly ChannelName[] = [
 ];
 
 /** The channels the mix folds as one number, which a wave can swing. */
-export type SwingName = { [K in keyof Mixed]: Mixed[K] extends number ? K : never }[keyof Mixed];
+export type SwingName = { [K in keyof Folded]: Folded[K] extends number ? K : never }[keyof Folded];
 
 export const SWINGS: readonly SwingName[] = ['turn', 'scale', 'opacity', 'glow'];
 

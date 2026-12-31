@@ -124,6 +124,7 @@ export type {
   Registry,
   RegistryChange,
   Remap,
+  Resting,
   RiseOptions,
   Run,
   SeekOptions,

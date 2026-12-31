@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   type ArcSpec,
+  affine,
   bind,
   type Channel,
   type Columns,
@@ -21,6 +22,8 @@ import {
   overlay,
   type Patch,
   patch,
+  quat,
+  type Resting,
   sum,
   vec,
 } from '../src/index.js';
@@ -54,7 +57,7 @@ describe('a kit', () => {
     expectTypeOf(color).toBeCallableWith(overlay());
     expectTypeOf(ink).toBeCallableWith(overlay({ layers: 2 }));
     // The five that fold numbers are channels of them.
-    expectTypeOf(multiply()).toEqualTypeOf<Channel<number>>();
+    expectTypeOf(multiply()).toEqualTypeOf<Resting<number>>();
     expect(kit<Pose>({ x: multiply() }).x.kind).toBe('multiply');
   });
 
@@ -74,6 +77,31 @@ describe('a kit', () => {
     kit<{ v?: string }>({ v: last() });
     kit<{ v: 'a' | 'b' | undefined }>({ v: last<'a' | 'b'>() as Channel<'a' | 'b'> });
     expectTypeOf(any.merge).toBeFunction();
+  });
+
+  it('refuses a channel with no rest where the pose always holds the field', () => {
+    const bare: Channel<number> = { merge: (_a, b) => b, lerp: (_a, b) => b };
+    const rested: Resting<number> = { ...bare, rest: 0, scale: (v, w) => v * w };
+    unmade(() => {
+      // @ts-expect-error: a channel typed with no rest may leave the field out.
+      kit<{ v: number }>({ v: bare });
+      // @ts-expect-error: so may one written inline.
+      kit<{ v: number }>({ v: { merge: (_a, b) => b, lerp: (_a, b) => b } });
+      // @ts-expect-error: a replacing color has no rest.
+      kit<{ v: number[] }>({ v: color(last()) });
+      // @ts-expect-error: nor has a replacing ink.
+      kit<{ v: number[] }>({ v: ink(last()) });
+      // @ts-expect-error: a vec has a rest only where every member has one.
+      kit<{ v: number[] }>({ v: vec([sum(), bare]) });
+      // @ts-expect-error: and only where the one it repeats has.
+      kit<{ v: number[] }>({ v: vec(2, bare) });
+    });
+    kit<{ v: number }>({ v: rested });
+    kit<{ v: number[]; w: number[] }>({ v: vec([sum(), rested]), w: vec(2, rested) });
+    kit<{ v: number[]; w: number[] }>({ v: color(), w: ink(overlay()) });
+    kit<{ v: number[]; w: number[] }>({ v: vec([sum(), quat()]), w: affine() });
+    kit<{ v?: number; w: number | undefined }>({ v: bare, w: last() });
+    kit<{ v?: number[] }>({ v: color(last()) });
   });
 
   it('takes a vector of a set width for a pose of number[]', () => {

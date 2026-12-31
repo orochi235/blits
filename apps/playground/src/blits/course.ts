@@ -4,7 +4,7 @@ import { hexOf, packedColor } from './color';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
-import type { ReadPose } from './kit';
+import type { Mixed } from './kit';
 import { Player } from './player';
 import { scratchFor, tryPull } from './playerColumns';
 import type { Subject } from './stage';
@@ -13,7 +13,7 @@ import { Staging } from './staging';
 import { drawnWeight } from './weight';
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
-const NUMBERS: readonly [string, (p: ReadPose) => number | undefined][] = [
+const NUMBERS: readonly [string, (p: Mixed) => number | undefined][] = [
   ['offset x', (p) => p.offset?.[0]],
   ['offset y', (p) => p.offset?.[1]],
   ['turn', (p) => p.turn],
@@ -185,7 +185,7 @@ export function* tracing(
     // Laid over the accent under every rule, as the stage paints it.
     const colorOf = (color: number[] | undefined) =>
       color === undefined || Number.isNaN(color[0]) ? CLEAR : hexOf(toHex(color, base));
-    const poses = new Map<string, ReadPose>();
+    const poses = new Map<string, Mixed>();
     const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
       c,
@@ -233,8 +233,11 @@ export function* tracing(
 
 type Rotation = { wrapped: number; unwrapped: number };
 
-function advanceTurn(previous: Rotation | undefined, turn: number): Rotation | undefined {
-  if (!Number.isFinite(turn)) return undefined;
+function advanceTurn(
+  previous: Rotation | undefined,
+  turn: number | undefined,
+): Rotation | undefined {
+  if (turn === undefined || !Number.isFinite(turn)) return undefined;
   if (previous === undefined) return { wrapped: turn, unwrapped: turn };
   const change = turn - previous.wrapped;
   const step = change > 180 ? change - 360 : change < -180 ? change + 360 : change;

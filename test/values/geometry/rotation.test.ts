@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, lerpInto, sum, type Vec, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import type { Channel } from '../../../src/types.js';
+import type { Channel, Resting } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -270,10 +270,10 @@ describe.each([true, false])(
   (lanes) => {
     it('calls the lerp once per read of the first segment', () => {
       type P = { at: number[] };
-      const base = vec(2, sum()) as Channel<number[]>;
+      const base = vec(2, sum()) as Resting<number[]>;
       const by = base.lerp as NonNullable<Channel<number[]>['lerp']>;
       let calls = 0;
-      const channel: Channel<number[]> = {
+      const channel: Resting<number[]> = {
         ...base,
         lerp: (a, b, u) => {
           calls++;

@@ -366,13 +366,13 @@ describe('an arc sought by its handle', () => {
   for (const lanes of [true, false])
     it(`shows the part its seek reached in that frame, as a read back of it does${lanes ? '' : ', without lanes'}`, () => {
       const KK = kit<{ x: number; k?: number }>({ x: sum(), k: last() });
-      const m = mix<string, { x: number; k: number }>(KK, {
+      const m = mix<string, { x: number; k?: number }>(KK, {
         lanes,
         history: { ms: 1e6, every: 50, tape },
         stepMs: 4,
       });
       let h: ArcHandle<string> | undefined;
-      const shown: { seq: number; k: number }[] = [];
+      const shown: { seq: number; k: number | undefined }[] = [];
       for (let i = 0; i < 8; i++) {
         m.sync(i * 16);
         if (i === 3)

@@ -1,12 +1,12 @@
 import { ChannelPlot, ColorStrip, colorsOf, type Series } from '@msb235/blits-panel';
 import type { Composition } from '@pg/blits/composition';
 import { ancestorsOf } from '@pg/blits/groups';
-import { CHANNELS, type ChannelName, type ReadPose } from '@pg/blits/kit';
+import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import { useSyncExternalStore } from 'react';
 import s from './App.module.css';
 
-const plotted = (pose: ReadPose | undefined, ch: Exclude<ChannelName, 'color'>) =>
+const plotted = (pose: Mixed | undefined, ch: Exclude<ChannelName, 'color'>) =>
   (ch === 'offset' ? pose?.offset?.[1] : pose?.[ch]) ?? Number.NaN;
 
 export interface InspectorProps {

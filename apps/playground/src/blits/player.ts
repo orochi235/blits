@@ -255,7 +255,7 @@ export class Player {
   }
 
   /** The picked subject's pose, per channel, as sure as blits' `assess` says; null with none picked. */
-  doubts(): { [K in keyof Mixed]: Doubt } | null {
+  doubts(): { [K in keyof Mixed]-?: Doubt } | null {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return null;
     const { mix } = this.built;

@@ -5,7 +5,7 @@ import { BASE_COLOR, hexOf, packedColor } from './color';
 import type { Composition } from './composition';
 import { itemOf } from './flow';
 import { rowsOf } from './groups';
-import type { ChannelName, ReadPose } from './kit';
+import type { ChannelName, Mixed } from './kit';
 import { paramLine } from './params';
 
 /** A strip's one line: its kind, then its parameters. */
@@ -76,7 +76,7 @@ const fixed = (v: number | undefined, places: number) =>
 /** How the desk prints a channel's folded value; a color also gets its swatch. */
 export function readoutOf(
   ch: ChannelName,
-  pose: ReadPose,
+  pose: Mixed,
   under = packedColor(BASE_COLOR),
 ): Pick<DeskBus, 'value' | 'swatch'> {
   if (ch === 'offset')
@@ -102,7 +102,7 @@ export function readoutOf(
  */
 export function litDesk(
   desk: Desk,
-  sample: { full?: ReadPose; weights: ReadonlyMap<string, number> } | undefined,
+  sample: { full?: Mixed; weights: ReadonlyMap<string, number> } | undefined,
   accent = BASE_COLOR,
 ): Desk {
   if (sample?.full === undefined) return desk;

@@ -66,6 +66,15 @@ declare const storedWidth: unique symbol;
 export type StoredWidth = { readonly [storedWidth]: true };
 
 /**
+ * A channel known to have a rest, so a pose always holds its value: what {@link Kit} asks of every field the pose promises.
+ * `sum`, `mul`, `color()` and the other stock makers with a rest return one. Annotate a channel of your own with it, or leave
+ * the annotation off; `Channel<V>` says nothing about whether it has a rest.
+ *
+ * @category channel
+ */
+export type Resting<V> = Channel<V> & { readonly rest: V };
+
+/**
  * A channel that can omit its field when no voice writes it.
  *
  * @category channel
@@ -94,7 +103,9 @@ export type Merges<V> = [V] extends [readonly unknown[]]
 /**
  * Every channel a mix's subjects have, by name: the shape of a pose, with each value's arithmetic.
  * Make one with `kit`. Each channel has to take every value the pose can hold: `sum()` is refused
- * for a `number | string`.
+ * for a `number | string`. A field the pose always holds takes only a channel with a rest, a
+ * {@link Resting}; one with none, as `last()` or `mean()`, needs its field optional, or typed to
+ * take `undefined`.
  *
  * @category channel
  */
@@ -103,9 +114,9 @@ export type Kit<O> = {
     ? never
     : Record<never, never> extends Pick<O, K>
       ? Channel<Exclude<O[K], undefined>> & Merges<Exclude<O[K], undefined>>
-      : Channel<Exclude<O[K], undefined>> &
-          Merges<Exclude<O[K], undefined>> &
-          ({ readonly [omissible]?: never } | { readonly rest: Exclude<O[K], undefined> });
+      : undefined extends O[K]
+        ? Channel<Exclude<O[K], undefined>> & Merges<Exclude<O[K], undefined>>
+        : Resting<O[K]> & Merges<O[K]>;
 };
 
 /**

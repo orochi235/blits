@@ -74,9 +74,9 @@ In depth: [Blending](../blending/#blend-between-alternatives), [Role](../role/#b
 A channel is one field of a [pose](#pose), together with its arithmetic: how two voices writing it [`merge`](#merge), and its [rest](#rest), the value that changes nothing. Because the channel owns the arithmetic, two voices can write the same field without knowing about each other. blits ships `sum`, `mul` (multiply), `max`, `min`, `norm`, `last` (the later value wins), `vec` for a list of numbers, `angle`, `quat` and `affine` for rotations and transforms, and `color` and `ink` for colors. A channel of your own needs `merge` and `lerp`, and [`scale`](Channel.scale) too when it has a `rest`.
 
 ```ts
-import type { Channel } from '@msb235/blits';
+import type { Resting } from '@msb235/blits';
 
-const brightest: Channel<number> = {
+const brightest: Resting<number> = {
   rest: 0,
   merge: (a, b) => Math.max(a, b),
   scale: (v, w) => v * w,
@@ -84,7 +84,7 @@ const brightest: Channel<number> = {
 };
 ```
 
-This one keeps the brightest value written to it, as `max` does.
+This one keeps the brightest value written to it, as `max` does. `Resting` is a `Channel` known to have a rest, which a kit asks of every field its pose always holds.
 
 In depth: [Channel and kit](../channel/). Reference: [`Channel`](../channel/#api-Channel), [`sum`](../channel/#api-sum), [`mul`](../channel/#api-mul), [`color`](../channel/#api-color).
 
