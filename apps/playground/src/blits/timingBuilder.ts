@@ -19,8 +19,9 @@ export const itemOf = (node: string) =>
     : undefined;
 export const ms = (n: number) => `${n} ms`;
 
+/** `at` to a tenth: read back through the transport's clock, a time comes a rounding error off. */
 export const announcementDetail = (a: Announced, at = a.at) =>
-  `announced at ${ms(at)}${a.score === undefined ? '' : ` on ${a.score}`}`;
+  `announced at ${ms(Math.round(at * 10) / 10)}${a.score === undefined ? '' : ` on ${a.score}`}`;
 
 const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
 

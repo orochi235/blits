@@ -5,6 +5,7 @@ import { placedAnnouncements } from '@pg/blits/placed';
 import { Player } from '@pg/blits/player';
 import { subjectsOf } from '@pg/blits/stage';
 import { timingOf } from '@pg/blits/timing';
+import { announcementDetail } from '@pg/blits/timingBuilder';
 import { lit, liveOf } from '@pg/blits/timingLive';
 import { describe, expect, it } from 'vitest';
 import { comp, voice } from './helpers';
@@ -102,4 +103,10 @@ it('projects the authored host announcement at the live playback rate', () => {
     'announced at 2000 ms on intro',
   );
   built.mix.close();
+});
+
+it('says when a mark was announced to a tenth, whatever rounding the clock left', () => {
+  const beat = { name: 'beat', at: 2000 };
+  expect(announcementDetail(beat, 1999.9951171875005)).toBe('announced at 2000 ms');
+  expect(announcementDetail(beat, 1234.56)).toBe('announced at 1234.6 ms');
 });
