@@ -26,8 +26,16 @@ to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' 
 **Next,** in order: `muted` on a voice (`kit` D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking),
 and what each placement waits on (`timing`).
 
-**The next release is 3.2.0,** a minor that holds breaking changes, as 3.1.0 was (Mike, 2026-12-31). The plain-cue slowdown that
-held it is fixed.
+**3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
+plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.
+
+**Left by that release:**
+- `keys` now copies the plain objects a stop holds, so weasel's animator hands an `interpolate` callback copies of its key values.
+  The playground compared them with `===` and drew curves straight (fixed, `f35a2ca10`). Nobody has searched weasel for the same check.
+- A shader fix can land without ever running on a GPU, as CI has none: the steep Bézier test failed from the day it was added
+  (`3c4776281`) until the release ran it. Run `test:gpu` on the fleet before landing anything in `src/gpu`.
+- The release bumps the lockfile to the new engine only after the engine is out, so whatever weasel's packages do differently on it
+  shows first in the panel's run. That run failing leaves the companion tags on the wrong commit: move them, once npm shows none published.
 
 **Known and not looked into:**
 - A child begun in `ahead` (`src/engine/mix/move.ts`) keeps a `rebuiltAt` set on the stand-in clock; no test shows that going wrong.
@@ -78,8 +86,8 @@ scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-24: engine and blits-panel
-  3.1.1, blits-quarks 0.19.2, blits-tone 0.14.2, blits-rapier 0.9.2.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-31: engine and blits-panel
+  3.2.0, blits-quarks 0.20.0, blits-tone 0.14.3, blits-rapier 0.9.3.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no
