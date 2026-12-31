@@ -1,4 +1,4 @@
-// skulkr's config for blits: README.md in the skulkr checkout says what each setting does.
+// scour's config for blits: README.md in the scour checkout says what each setting does.
 const NVM = 'export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"; . "$NVM_DIR/nvm.sh" >/dev/null; nvm use >/dev/null';
 
 export default {
@@ -41,7 +41,7 @@ export default {
       lint: String.raw`\bnpm run lint\b`,
       final: String.raw`\bnpm run typecheck\b`,
     },
-    // skulkr runs this itself over each fixer's changed files, rather than taking the fixer's word for it.
+    // scour runs this itself over each fixer's changed files, rather than taking the fixer's word for it.
     verify: { command: 'npx vitest related --run --maxWorkers=4 {files}' },
   },
 
