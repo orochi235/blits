@@ -266,12 +266,16 @@ Owner tags:
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
-- **[agent] A voice's cue and first frame together cost more than in 3.1.1** (2026-12-31, studio,
-  `bench/runs/2026-12-31-cue-setting.txt`): for 10,000 one-subject voices, `tweens` 97 ms against 87, `fns` 49 against 45,
-  `named` 58 against 50, over four noisy rounds. The cue alone is even or faster (`fns` 16 against 19), so it is in the first
-  frame, which was not profiled. A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs
-  against 2, which is the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s
-  three rows are within 5% of 3.1.1, or a README bullet says why not.
+- **[agent] A voice's cue and first frame together cost more than in 3.1.1** (2026-12-31, msb-uai, nine rounds,
+  `bench/runs/2026-12-31-first-frame-since-3.1.1.txt`): for 10,000 one-subject voices, `tweens` 67 ms against 54, `fns` 34
+  against 29, `named` 39 against 36. Three cuts to the cue took `fns` from 36 and left `tweens` where it was. The cue jumped twice, at
+  `eafab2a6a` (likely the setting's accessors, dealt with in `1056652e4`) and by `390f43c6d` (walking each channel's rest at every cue, now
+  only where it holds more than primitives). No one function leads what is left: collection is about 3 ms a round more in a
+  profile, over 12% more allocated. Moving the setting's accessors to its prototype, as a ceiling, saved nothing on a loaded node.
+  Not tried: giving a voice whose patch and weight call no host code no setting at all, the largest single engine function
+  in the profile. A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs against 2, which is
+  the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s three rows are within
+  5% of 3.1.1, or a README bullet says why not.
 - **[agent] The `spans` row costs 13.5 ms a frame at 1,000 subjects** (studio, 2026-12-22, `FRAMES` 100, 300 and
   1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
   60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or
