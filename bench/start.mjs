@@ -1,7 +1,8 @@
 // What starting many voices at once costs: cueing N voices of one subject each, the first frame
 // that meets them (sync and a read of every subject), and the second, in a fresh mix each round.
 //   node bench/start.mjs [N] [rounds] [forms...]   forms: tweens springs fns keyses named
-// PROF=<dir> CPU-profiles the first frame alone, one .cpuprofile per form and round. ALLOC=1
+// PROF=<dir> CPU-profiles the first frame alone, one .cpuprofile per form and round, and with
+// PROF_CUE=1 the cues before it too. ALLOC=1
 // samples what the first frame allocates, garbage included, and prints it by function.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
@@ -71,9 +72,10 @@ for (const [i, form] of forms.entries()) {
     const m = mix(K);
     const subjects = Array.from({ length: N }, (_, j) => ({ seed: j * 0.37 }));
     const out = {};
+    if (profDir !== undefined && process.env.PROF_CUE) await session.post('Profiler.start');
     const t0 = performance.now();
     for (const s of subjects) m.cue({ patch: make[form](s), subjects: [s], loop: true });
-    if (profDir !== undefined) await session.post('Profiler.start');
+    if (profDir !== undefined && !process.env.PROF_CUE) await session.post('Profiler.start');
     if (alloc)
       await session.post('HeapProfiler.startSampling', {
         samplingInterval: 512,

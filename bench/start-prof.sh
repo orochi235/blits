@@ -4,7 +4,7 @@
 #   bench/start-prof.sh <form> <runs> <rev>...
 # A revision of `.` is the working tree. Each is built from `git archive` into a temporary directory,
 # removed on exit with its profiles, and runs this tree's start.mjs. N defaults to 10000, ROUNDS to
-# 7 and TOP to 40. INCL=1 counts callees too, as profsum.mjs reads it.
+# 7 and TOP to 40. PROF_CUE=1 profiles the cues too. INCL=1 counts callees too, as profsum.mjs reads it.
 set -euo pipefail
 form="$1"; runs="$2"; shift 2
 root="$(git rev-parse --show-toplevel)"
