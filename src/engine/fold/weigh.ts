@@ -123,8 +123,11 @@ function passedAt<I, O>(
         (last < now || held.rebuilt === voice.rebuilds)
       )
     : at > (held.provisional && last !== probed ? stepped : probed);
-  // A subject still waiting for its start then was not read.
-  return passed && (voice.beginless || voice.freezesBefore || elapsedAt(voice, at) >= delay)
+  // A subject still waiting for its start then was not read, by the clock from before a seek made after it.
+  return passed &&
+    (voice.beginless ||
+      voice.freezesBefore ||
+      elapsedAt(voice, at, at === voice.rebuiltAt) >= delay)
     ? at
     : Number.NaN;
 }
