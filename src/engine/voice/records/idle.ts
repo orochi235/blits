@@ -57,7 +57,8 @@ export function sweepIdle<I, O>(mix: Mixer<I, O>): void {
     const n = --sweep.pulled;
     const head = heads[n];
     // One detached from its chain by a relink, which no chain leads to.
-    if (head !== undefined && head.version !== mix.version && letGo(head)) heads[n] = undefined;
+    if (head !== undefined && head.version !== mix.version && letGo(mix, head))
+      heads[n] = undefined;
   }
   for (; sweep.left > 0 && budget > 0; budget--) {
     const next = sweep.values?.next();
@@ -70,9 +71,19 @@ export function sweepIdle<I, O>(mix: Mixer<I, O>): void {
   sweep.share = 0;
 }
 
-/** Whether the mix has let go of the voice a record is of. */
-function letGo(held: Subject<unknown>): boolean {
-  return held.voice !== null && (held.voice as Voice<unknown, unknown>).ref.voice === null;
+/**
+ * Whether the mix has let go of the voice a record is of, and a frame's reads have gone by since the
+ * voice ended. A subject read each frame is linked without the voice by then: taking its chain apart
+ * just before that read cost `swap` 5% (2026-12-30). One that ended too lately asks for another sweep.
+ */
+function letGo<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): boolean {
+  const voice = held.voice as Voice<I, O> | null;
+  if (voice === null || voice.ref.voice !== null) return false;
+  // Infinity where a seek undid its end.
+  const { doneSeq } = voice;
+  if (doneSeq === Number.POSITIVE_INFINITY || doneSeq < mix.transport.seq - 1) return true;
+  mix.idleSweep.again = true;
+  return false;
 }
 
 /** Begins a sweep afresh at the next sync, as a seek does: the chains it keeps hold voices from before it. */
@@ -119,7 +130,7 @@ function letGoIn<I, O>(mix: Mixer<I, O>, subject: I): void {
   let last: Subject<unknown> | null = null;
   for (let at: Subject<unknown> | null = was; at !== null; ) {
     const next: Subject<unknown> | null = at.next;
-    if (sought || letGo(at)) {
+    if (sought || letGo(mix, at)) {
       // Cleared, as `pull` may still remember the head.
       at.voice = null;
       at.next = null;

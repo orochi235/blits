@@ -28,6 +28,7 @@ const stub = (reached: number[]) => {
     parters: new Set(),
     departed: { add() {} },
     markIx: { drop() {} },
+    idleSweep: { again: false },
     transport: { forgotTo: Number.NEGATIVE_INFINITY, frames: new Frames() },
     scored: { gone: null },
   };

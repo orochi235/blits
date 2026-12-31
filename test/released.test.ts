@@ -529,6 +529,8 @@ it('sweeps many idle subjects a share at a time, on lanes and off, by object and
       const holding = () => dots.filter(holds).length;
       expect(holding()).toBe(1000);
       m.sync(100);
+      m.sync(101);
+      m.sync(102);
       const left = holding();
       expect(left).toBeGreaterThan(0);
       expect(left).toBeLessThan(1000);

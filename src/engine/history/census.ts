@@ -360,8 +360,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // Weak keys remain available for a seek that restores their records.
   unnumbered: { back: 'host', copy: 'blank' },
   chained: { back: 'derived', copy: 'blank' },
-  // A seek asks for a sweep of its own, for the chains it keeps only for their numbers.
-  idleSweep: { back: 'derived', copy: 'blank' },
+  // How far a sweep has got. A seek asks for one, for the chains it keeps only for their numbers.
+  idleSweep: { back: 'scratch', copy: 'blank' },
   linking: { back: 'scratch', copy: 'blank' },
   linkHeld: { back: 'scratch', copy: 'blank' },
   linkVoices: { back: 'scratch', copy: 'blank' },
