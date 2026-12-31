@@ -58,6 +58,12 @@ export const isDisplayKey = (easing: KeyEasing | undefined): boolean =>
 export const stopOfKey = (easing: KeyEasing | undefined): Stop | undefined =>
   typeof easing === 'function' ? sources.get(easing)?.stop : undefined;
 
+/** Whether `given` is a key's own value or the copy `keys` keeps of it, which weasel's sampler passes on. */
+function sameValue(own: unknown, given: unknown): boolean {
+  if (!Array.isArray(own) || !Array.isArray(given)) return Object.is(own, given);
+  return own.length === given.length && own.every((v, i) => Object.is(v, given[i]));
+}
+
 /** A keys patch's stops as the timeline's tracks, one per channel, in ms. */
 export function tracksOf(
   stops: readonly Stop[],
@@ -136,8 +142,8 @@ export function tracksOf(
             if (
               Array.isArray(left) &&
               Array.isArray(right) &&
-              authoredValues[segment - 1] === a &&
-              authoredValues[segment] === b
+              sameValue(authoredValues[segment - 1], a) &&
+              sameValue(authoredValues[segment], b)
             ) {
               const value = alongSpan(path, segment, left, right, u);
               return ch === 'color' ? toHex(value) : value;
