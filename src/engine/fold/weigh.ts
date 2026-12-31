@@ -18,10 +18,12 @@ import {
   takeTaps,
   tapping,
 } from '../mix/signals/taps.js';
+import { absent } from '../subject/numbers.js';
 import type { InputEntry, Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { leastRead } from '../time/history-range.js';
 import { nowFor } from '../time/now.js';
+import { elapsedAt } from '../time/origin.js';
 import { ownersWeight, ownWeight } from '../time/owner.js';
 import { slotOf } from '../voice/records/chain.js';
 import { heldBack, meet } from '../voice/records/held.js';
@@ -30,20 +32,71 @@ import type { VoiceSetting } from '../voice/setting.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 
-const laneBases = new WeakMap<
-  Subject<unknown>,
-  { frame: number; seeks: number; value: number; inputs: number }
->();
+/** A signal read a lane's fill took, which first kept state on the record. */
+interface LaneBase {
+  frame: number;
+  at: number;
+  /** `Lanes.probes` at the fill: a probe numbered after it read what the fill made. */
+  probes: number;
+  seeks: number;
+  value: number;
+  inputs: number;
+}
+
+const laneBases = new WeakMap<Subject<unknown>, LaneBase>();
+
+/**
+ * Drops the state a fill, `read`, first kept on a record where no probe took that read: the subject has yet
+ * to be read with it, and its next read makes it afresh. Its time does not say so alone, as at rate 0 the
+ * frame before the fill is at the same one.
+ */
+function unlessRead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  { at, probes }: LaneBase,
+): void {
+  const slot = slotOf(mix, subject);
+  if (slot < 0) return;
+  const per = mix.lanes?.per;
+  const o = slot * Per.SLOT;
+  if (per?.[o + Per.LANE_TIME] === at && (per[o + Per.LANE_PROBE] as number) > probes) return;
+  if (voice.followersRebuilt === voice.rebuilds) voice.followersMoving -= held.followersMoving ?? 0;
+  held.kept = null;
+  held.followersMoving = 0;
+  held.unkept = undefined;
+  held.keepSpans = undefined;
+  held.unkeptSpans = undefined;
+  if (held.snaps?.at(-1)?.at === at) held.snaps.pop();
+}
+
+/**
+ * Takes off `copy`, a read ahead's record made from `live`, what a fill first kept on `live` for a subject no
+ * probe has read since. `live` keeps it, as a probe later in the fill's frame reads by it.
+ */
+export function copyRead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  live: Subject<unknown>,
+  copy: Subject<unknown>,
+): void {
+  const read = voice.keeping ? laneBases.get(live) : undefined;
+  if (read !== undefined) unlessRead(mix, voice, subject, copy, read);
+}
 
 /** Keeps a successful lane signal read for the general fold that replaces its invalidated fill. */
 export function carryLaneBase(
   held: Subject<unknown>,
   frame: number,
+  at: number,
+  probes: number,
   seeks: number,
   value: number,
   inputs: number,
 ): void {
-  laneBases.set(held, { frame, seeks, value, inputs });
+  laneBases.set(held, { frame, at, probes, seeks, value, inputs });
 }
 
 /**
@@ -64,6 +117,135 @@ function countHeld<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number
   if (heldBack(voice, held.stepped, now)) held.stepped = now;
 }
 
+/** What `readTime` asks of a record, or of the stamps standing in for one. */
+type ReadClock = Pick<Subject<unknown>, 'probed' | 'stepped' | 'provisional' | 'delay' | 'rebuilt'>;
+
+/**
+ * When the lanes last read the subject at `slot` before `now` with `voice`'s bound leaving it out, so nothing
+ * visited its record: the read the voice would have had without its bound. NaN where the record's own is as
+ * late, or where a seek has rebuilt the record since.
+ */
+function passedAt<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: ReadClock,
+  slot: number,
+  now: number,
+): number {
+  const { lanes } = mix;
+  if (lanes === null || slot < 0 || voice.patch.step !== undefined) return Number.NaN;
+  const o = slot * Per.SLOT;
+  const last = lanes.per[o + Per.LANE_TIME] as number;
+  // Read outside already at this time, and moved inside since, it counts from the read before.
+  const at = last < now ? last : (lanes.per[o + Per.LANE_BEFORE] as number);
+  if (!(at < now)) return Number.NaN;
+  const { probed, stepped, delay } = held;
+  // A seek back leaves a read still ahead, which is no read yet.
+  const passed = !(probed <= now)
+    ? at > stepped &&
+      // The first read after a handle seek counts from the start the seek gave; one outside at this
+      // time was that read, and leaves a record with no state counting from the read before it.
+      !(
+        voice.rebuilds > 0 &&
+        at <= voice.rebuiltAt &&
+        (last < now || held.rebuilt === voice.rebuilds)
+      )
+    : at > (held.provisional && last !== probed ? stepped : probed);
+  // A subject still waiting for its start then was not read, by the clock from before a seek made after it.
+  return passed &&
+    (voice.beginless ||
+      voice.freezesBefore ||
+      elapsedAt(voice, at, at === voice.rebuiltAt) >= delay)
+    ? at
+    : Number.NaN;
+}
+
+/** Leaves a bounded voice's record as last read when its subject was, though its bound left it out then. */
+export function catchPassed<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  slot: number,
+  now = mix.sampled,
+): void {
+  const at = passedAt(mix, voice, held, slot, now);
+  if (Number.isNaN(at)) return;
+  held.probed = at;
+  held.provisional = false;
+  held.delta = null;
+}
+
+/**
+ * Before a seek back lets the lanes go, counts on each bounded voice's records the reads its bound left them
+ * out of, so what is put back stands where the same voice's would unbounded.
+ */
+export function settlePassed<I, O>(mix: Mixer<I, O>, voices: readonly Voice<I, O>[]): void {
+  const { lanes } = mix;
+  if (lanes === null) return;
+  for (const voice of voices) {
+    if (voice.bound === null || voice.patch.step !== undefined) continue;
+    const size = Math.min(lanes.numbers.size, lanes.cap);
+    for (let slot = 0; slot < size; slot++) {
+      const last = lanes.per[slot * Per.SLOT + Per.LANE_TIME] as number;
+      // Unread since the last seek, its record may not have been put back from that one yet.
+      if (Number.isNaN(last) || last > voice.doneAt) continue;
+      const subject = lanes.numbers.subject(slot);
+      if (subject === absent) continue;
+      const held = voice.subjects.get(subject);
+      // One with copies kept is put back from those.
+      if (held === undefined || !held.reaches || held.snaps !== undefined) continue;
+      if (Number.isNaN(passedAt(mix, voice, held, slot, Number.POSITIVE_INFINITY))) continue;
+      countRead(mix, voice, held, subject, last);
+      held.probed = last;
+      held.provisional = false;
+      held.delta = null;
+    }
+  }
+}
+
+/** Counts a subject its voice's bound leaves out as read at `now`, as a silent read would leave it. */
+export function passOver<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  now: number,
+): void {
+  if (held.probed === now) return;
+  const read = voice.keeping ? laneBases.get(held) : undefined;
+  if (read !== undefined && read.frame !== mix.frame) {
+    laneBases.delete(held);
+    unlessRead(mix, voice, subject, held, read);
+  }
+  countRead(mix, voice, held, subject, now);
+  held.probed = now;
+  held.provisional = false;
+  held.delta = null;
+  held.seeks = voice.seeks;
+  if (mix.opts.history !== undefined) remember(mix, voice, subject, held);
+}
+
+/** Moves the time a read at `now` counts from up to the read before it. */
+function countRead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  subject: I,
+  now: number,
+): void {
+  if (voice.bound !== null && held.probed !== now)
+    catchPassed(mix, voice, held, slotOf(mix, subject), now);
+  // With no step to move it, `stepped` follows the call before this frame's.
+  if (voice.patch.step === undefined) {
+    if (held.probed < now)
+      held.stepped = held.provisional ? readTime(mix, voice, held, subject, now) : held.probed;
+    else if (held.stepped > now) countHeld(voice, held, now);
+  } else if (held.probed !== now && held.stepped !== now) {
+    if (held.stepped > now) countHeld(voice, held, now);
+    held.steppedFrom = held.stepped;
+  }
+}
+
 /** Fills a voice's setting for a call to its patch, the weight aside, from `primed`. */
 export function prime<I, O>(
   this: Mixer<I, O>,
@@ -71,16 +253,7 @@ export function prime<I, O>(
   held: Subject<unknown>,
   subject: I,
 ): void {
-  const now = this.primed[Primed.NOW] as number;
-  // With no step to move it, `stepped` follows the call before this frame's.
-  if (voice.patch.step === undefined) {
-    if (held.probed < now)
-      held.stepped = held.provisional ? readTime(this, held, subject) : held.probed;
-    else if (held.stepped > now) countHeld(voice, held, now);
-  } else if (held.probed !== now && held.stepped !== now) {
-    if (held.stepped > now) countHeld(voice, held, now);
-    held.steppedFrom = held.stepped;
-  }
+  countRead(this, voice, held, subject, this.primed[Primed.NOW] as number);
   placeSetting(this, voice, held, subject);
 }
 
@@ -125,8 +298,18 @@ export function primeLaned<I, O>(
   setting.callFor(held);
 }
 
-/** The last sampled time that a probe actually read. */
-export function readTime<I, O>(mix: Mixer<I, O>, held: Subject<unknown>, subject: I): number {
+/** The last sampled time a probe actually read the subject, or one before `before` where `voice`'s bound left it out. */
+export function readTime<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: ReadClock,
+  subject: I,
+  before: number,
+): number {
+  if (voice.bound !== null) {
+    const at = passedAt(mix, voice, held, slotOf(mix, subject), before);
+    if (!Number.isNaN(at)) return at;
+  }
   if (!held.provisional) return held.probed;
   return confirmedAt(mix, slotOf(mix, subject), held.probed, held.stepped);
 }
@@ -176,7 +359,10 @@ function probeFrom<I, O>(
     meet(mix, voice, clock, now);
     return clock.stepped;
   }
-  if (voice.patch.step === undefined && held.probed < now) return readTime(mix, held, subject);
+  if (voice.patch.step === undefined && held.probed !== now) {
+    const at = readTime(mix, voice, held, subject, now);
+    if (at < now) return at;
+  }
   if (held.probed === now || held.stepped === now) return now - frameGap(held, now);
   return held.stepped > now && heldBack(voice, held.stepped, now) ? now : held.stepped;
 }
@@ -362,6 +548,7 @@ export function base<I, O>(
     const read = laneBases.get(held);
     if (read !== undefined) {
       laneBases.delete(held);
+      if (read.frame !== this.frame) unlessRead(this, voice, subject, held, read);
       if (
         read.frame === this.frame &&
         read.seeks === voice.seeks &&
@@ -502,7 +689,7 @@ function readUnread<I, O>(
     setting.dt = from.dt;
     return voice.blend === null
       ? (setting as Setting)
-      : selectorAside(mix, voice.blend.of, subject, setting);
+      : selectorAside(mix, voice, subject, setting);
   });
 }
 

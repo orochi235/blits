@@ -243,13 +243,36 @@ Owner tags:
   passes of a loop and a curve that turns back past its start read, and record it in `docs/decisions.md`. Closes when tests
   retarget through a late window, a backward one, and a curve not starting at 0, and the first frame reads what the
   subject showed, played, sought back, and on the GPU.
-- **[agent] A bounded weight that keeps state takes too long a step as a subject comes back inside** (2026-12-27, found
-  building `history.inputs` for `around`). Outside its bound a voice is not read, so the record's `stepped` stands still
-  (`contribution` in `src/engine/fold/contribution.ts`), and the first read back inside gives the signal a `dt` that covers the
-  whole time away. A `slew` read only inside then jumps, where the same weight with no `within`, or with
-  `history.inputs`, moves one frame's worth. Reading every subject outside would lose what the bound is for (`markBounds`
-  in `src/engine/lanes/off.ts` skips them), so work out on the way back in what `dt` the unbounded voice would have
-  given. Closes when `near > 0 ? slew(level) : 0` reads the same bounded or not, with lanes on and off, and after a seek.
+- **[agent] After a seek, a bounded weight that keeps no state can be handed another `dt` than an unbounded one** (2026-12-31). Its
+  record holds only its last two read times, so its first `dt` after the seek depends on which reads were made before it. A signal
+  that keeps state is right, as its record is copied. `test/bounded-steps.test.ts` leaves seeks out of those programs. Closes when it
+  doesn't.
+- **[agent] A bounded, staggered voice whose clock runs back hands a wrong `dt` as a subject comes back inside** (2026-12-31, by
+  review). With `stagger: i * 30` and a weight that keeps no state: probe #2 and #3 at 0, sync 21 and probe #3, set `h.rate = -1`,
+  probe #3 again, then sync 26 with the ball now over it: `dt` is 0 with lanes on, and should be 5. An owner turned back and then
+  stopped does it too. Run back, a voice shows its first frame before its start, so the unbounded one is read there, and `passedAt`
+  in `src/engine/fold/weigh.ts` takes those reads for waiting. Asking `holdsFirstAt` there is not enough: it judges the earlier read
+  by the rate written after it. About 4% of random programs with a handle's rate; `main` before this was wrong there as well.
+- **[agent] In a blend, a selector's state first kept by a lane's fill outlives a frame in which nobody probed the subject** (2026-12-31,
+  by review; `main` before this too). `m.blend([p(0), p(1)], w)`, where `w` is 0 until `near` and then a `slew` rising from 0 over
+  1000 ms: probe every subject at 0 and 100, set `near`, sync 200 and probe only subject 2. Subject 0 should read 0 at 300, live
+  and by `project(300)`, and reads 0.1 with lanes on. `unlessRead` (`src/engine/fold/weigh.ts`) clears the member's record, but the blend
+  keeps the state in `of.reads` for every member (`src/engine/mix/signals/blend.ts`), and `putKeeps` puts it back. A patch calling
+  `setting.keep` itself does the same with no blend. Closes when both read 0, with lanes on and off.
+- **[agent] A handle seek back into a subject's stagger wait hands a bounded voice too long a `dt`** (2026-12-31, by review; `main` before
+  this too, lanes on or off). With `stagger: i * 90`, a weight that keeps no state and subject 1 outside the ball: probe at 0, 100
+  and 200, `h.seek(65)`, sync 222 and probe subject 0, move the ball over subject 1, sync 251 and probe it. Its `dt` should be 51, and is
+  161 with lanes on. The guard on `voice.rebuiltAt` in `passedAt` (`src/engine/fold/weigh.ts`) refuses the read it should count from; what
+  else that guard protects is not known. Closes when it is 51 and `test/bounded-steps.test.ts` has the case.
+- **[agent] `fade({ at: 'rest' })` on a bounded voice settles a subject outside the bound at once** (2026-12-31, by review), and it
+  stays gone when the ball comes to it, where unbounded it plays until it rests. In the `skip` branch of `contribution`
+  (`src/engine/fold/contribution.ts`). No decision says which is meant.
+- **[agent] A subject dropped and placed again reads 0 on a bounded voice once a seek back is played past the drop** (2026-12-31, by
+  review; not traced). The replayed drop seems to discard the position `put` gave.
+- **[agent] A finder is asked when something first needs it, which differs with lanes on and off** (2026-12-31, found making a ball's
+  sampling the same). One whose answer changes between two probes of a frame can show in that frame or the next. `takeBalls` in
+  `src/engine/mix/signals/bound.ts` settles this for a ball; asking every finder there would run host code for voices nobody reads.
+
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.

@@ -278,8 +278,12 @@ export class Lanes<I, O> implements Watcher<I> {
     this.grow(size);
     const per = this.per;
     for (let slot = 0; slot < size; slot++) {
-      per[slot * Per.SLOT + Per.FILLED] = Number.NaN;
-      per[slot * Per.SLOT + Per.SEEN] = -1;
+      const o = slot * Per.SLOT;
+      per[o + Per.FILLED] = Number.NaN;
+      per[o + Per.SEEN] = -1;
+      // Its records are put back with the reads they had (`settlePassed`).
+      per[o + Per.LANE_TIME] = Number.NaN;
+      per[o + Per.LANE_BEFORE] = Number.NaN;
     }
   }
 

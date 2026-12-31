@@ -49,6 +49,10 @@ export class Bound<I, O> {
   vets: boolean;
   /** The frame `x`, `y`, `z` and `r` were read from `area` in, a field it leaves out as 0. */
   frame = Number.NaN;
+  /** Whether it is in `Mixer.balls`. */
+  listed = false;
+  /** The last frame a read asked what is within. */
+  used = Number.NaN;
   x = 0;
   y = 0;
   z = 0;
@@ -129,6 +133,7 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (area === undefined || (implied && mix.places === null)) return;
   voice.bound = new Bound(mix, voice, area, implied);
   if (implied) voice.bound.checks = false;
+  listBall(mix, voice);
   // Outside, a read writes weight 0 and nothing else only without these.
   if (
     !voice.laned &&
@@ -191,22 +196,58 @@ function room<I, O>(b: Bound<I, O>, n: number): void {
   if (b.found.length < n) b.found = new Int32Array(Math.max(n, 64, b.found.length * 2));
 }
 
-function snap<I, O>(b: Bound<I, O>, mix: Mixer<I, O>): void {
-  if (b.frame === mix.frame) return;
-  b.frame = mix.frame;
-  if (b.checks) b.frames++;
-  if (b.finder === null) {
-    const a = b.area as Ball;
-    b.x = a.x;
-    b.y = a.y ?? 0;
-    b.z = a.z ?? 0;
-    if (b.r !== a.r) b.r2 = squaredRadius(a.r);
-    b.r = a.r;
-    if (b.checks && b.frames % checkEvery === 0) {
-      const places = mix.places as Places<I>;
-      const count = places.ring(b.x, b.y, b.z, b.r);
-      check(b, places.found, count);
+/** Has `takeBalls` take a voice's ball: one just cued, or one a seek brought back. */
+export function listBall<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  const b = voice.bound;
+  if (b === null || b.finder !== null || b.listed) return;
+  b.listed = true;
+  mix.balls.push(b);
+  mix.ballsAt = Number.NaN;
+}
+
+/**
+ * Takes every bounded voice's ball at a frame's first read, whichever subject that read is of. Taken as each
+ * voice was first read, a ball moved between two probes would show this frame or the next by whether a lane's
+ * fill had read the voice already.
+ */
+export function takeBalls<I, O>(mix: Mixer<I, O>): void {
+  mix.ballsAt = mix.frame;
+  const { balls } = mix;
+  let kept = 0;
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i] as Bound<I, O>;
+    // One parked is not read, and may never come back: `listBall` lists it again where it does.
+    if (b.voice.state === 'done' || b.voice.parked || b.voice.bound !== b) {
+      b.listed = false;
+      continue;
     }
+    balls[kept++] = b;
+    take(b, mix.frame);
+  }
+  balls.length = kept;
+}
+
+function take<I, O>(b: Bound<I, O>, frame: number): void {
+  if (b.frame === frame) return;
+  b.frame = frame;
+  const a = b.area as Ball;
+  b.x = a.x;
+  b.y = a.y ?? 0;
+  b.z = a.z ?? 0;
+  if (b.r !== a.r) b.r2 = squaredRadius(a.r);
+  b.r = a.r;
+}
+
+function snap<I, O>(b: Bound<I, O>, mix: Mixer<I, O>): void {
+  if (b.used === mix.frame) return;
+  b.used = mix.frame;
+  if (b.checks) b.frames++;
+  if (b.finder !== null) return;
+  take(b, mix.frame);
+  if (b.checks && b.frames % checkEvery === 0) {
+    const places = mix.places as Places<I>;
+    const count = places.ring(b.x, b.y, b.z, b.r);
+    check(b, places.found, count);
   }
 }
 

@@ -64,5 +64,5 @@ export interface LaneHost<I, O> {
   /** After a patch call, keeps history of a record that grew kept state. */
   after(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void;
   /** A patch call left kept state on a record: the voice is stateful from now on. */
-  kept(voice: Voice<I, O>, subject: I): void;
+  kept(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void;
 }

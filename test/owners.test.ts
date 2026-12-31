@@ -188,6 +188,7 @@ const tables: Record<string, string[]> = {
     'engine/voice/gone/gone.ts: of',
   ],
   'the next move, sync or read': [
+    'engine/mix/mixer.ts: balls',
     'engine/mix/mixer.ts: leapt',
     'engine/mix/mixer.ts: pins',
     'engine/mix/mixer.ts: retired',

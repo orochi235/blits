@@ -1837,3 +1837,14 @@ The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.
   called by the CPU's fold, which a channel folded on the GPU never runs.
 - It is fixed at `cue`. A host that turns a voice up and down writes its `weight`, as `show`'s `muted` cue does.
 - A history store keeps it with the voice, so one `revive` builds without `muted` comes back muted.
+
+## A bound changes what is read, not what a read is given
+
+The agent's calls, 2026-12-31, building the bounded weight's step.
+
+- **A read outside the bound counts as a read.** The signal is not called, but its next `dt` counts from it, as it would unbounded.
+  The other choice, `dt` since the signal was last called, is what made a `slew` jump.
+- **The unbounded voice with lanes off is the reference.** `test/bounded-steps.test.ts` holds the bounded voice, and the unbounded one
+  on lanes, to its poses and to every `timestamp` and `dt` it hands the signal.
+- **A ball is taken at the first probe or pull of a frame, of any subject.** `around` already promised that a ball moved between two
+  probes reaches subjects outside it only in the next frame; lanes kept that and the general path did not.

@@ -47,50 +47,29 @@ and the playground's Timing tab reads it, with `timingClock.ts` gone. Lint, ever
 passed. `test:gpu` was not run, as nothing in `src/gpu` changed, and nobody has opened the tab in a browser. No one but its author has
 reviewed it. The agent's calls are in `docs/decisions.md`, "What a placement waits on".
 
-**A start already played keeps its date in `mix.marks`: waiting on Mike's go to merge.** Branch `played-marks` in
-`.worktrees/required-rest`; merging, pushing and releasing each need his own go. Mike's word this session, 2026-12-31, was only "resume".
-- `markedStart` (`src/engine/time/started.ts`) dates it, through `startUnder` (`time/map.ts`). The calls made on the way are in
-  `docs/decisions.md`, "A start already played keeps its date"; Mike hasn't looked them over.
-- **The review's faults A to E are fixed**, pinned as plain tests in `test/played-seeks.test.ts`:
-  - `startUnder` sorts seeks by write order, not mix time, and takes the way from the clock each landed on. A voice keeps `cuedAfter`, the
-    last clock write before its cue, for writes made in its cue's frame.
-  - A sibling reads a passed mark on the clock that dates it: `src/engine/marks/readings.ts`. A departure keeps those readings.
-  - `metOn` leaves out owner writes made after the one that replaced its clock. That is in the shared `search`, so it reaches records too.
-  - An `out` or `end` a seek passed over is dated no sooner than the voice opened; it was listed before the start.
-  - Trimming keeps the clocks each played start fell on (`startsOn`, `time/trim.ts`).
-- `test/start-oracle.test.ts` checks starts against a step-by-step simulation; `SEEDS=20000` runs more. Every seed that disagrees there is one of
-  two nested-owner cases, pinned as `it.fails` and filed in `docs/TODO.md`. Both are in `datedOn`, which dates stateful records too, so were
-  left. The oracle has no ramps, paging, `project` or release running back.
-- Nobody but its author has reviewed these fixes.
-- **Frame cost** against `main` (`AB_BENCH=bench/waiting.mjs bash bench/ab.sh ba6138f51 . 4`, teitou, medians of four rounds,
-  `bench/runs/2026-12-31-played-marks-seeks-ab.txt`): `lone` 1.05x, `join` 1.03x, `next` 1.00x, `kept` 1.02x, `slewed` 0.97x, `played` 1.01x,
-  `listed` 2.40x. `listed` reads `marks` each frame over 200 played children of an owner whose rate changes every frame. Each start is
-  searched for afresh; a played date changes only with a seek, so it could be kept.
+**In local `main`, not pushed or released:** `played-marks` (a start already played keeps its date in `mix.marks`) and `dep-alerts` (8 of
+the 10 dependency alerts). Mike, 2026-12-31: "resume. yes to both merge questions". Pushing and releasing each need his own go. The full
+check and the site build passed on the merge (`27a220f34`).
+- Nobody but its author has reviewed `played-marks`, and Mike hasn't looked over its calls in `docs/decisions.md`, "A start already
+  played keeps its date". Two nested-owner cases are pinned as `it.fails` and filed in `docs/TODO.md`; the start oracle has no ramps,
+  paging, `project` or release running back.
+- Reading `marks` each frame over 200 played children of an owner whose rate changes every frame costs 2.4x
+  (`bench/runs/2026-12-31-played-marks-seeks-ab.txt`, `listed`): each start is searched for afresh, and could be kept until a seek.
+- The two `minimatch` alerts stay open until `typedoc` takes a fixed version; dismissing them on GitHub is Mike's call.
 
-**A bounded weight steps one frame as a subject comes back inside: built, unfinished.** The 2026-12-27 to-do, on branch
-`bounded-steps` in `.worktrees/bounded-steps`, off `main`.
-- A read outside the bound now counts as the silent read it stands for: `passOver` and `catchPassed` in `src/engine/fold/weigh.ts`, and
-  `Per.LANE_BEFORE`, a new column, for a subject moved inside after a read in the same frame.
-- Two older lane faults fixed with it: a refill at the same time un-confirmed a read (`stampFill`), so the next `dt` was too long; and
-  the fill that found a weight keeps state started that state for subjects no probe had read (`unlessRead`).
-- `test/bounded-steps.test.ts` compares bounded with unbounded over random programs: 2,500 agree with lanes and without. **With history,
-  seeds 463, 751, 1559 and 1814 still differ** (`SEEDS=2500`; the suite runs 300). 751 also differs from the mix with lanes off
-  unbounded, so part of it is another lane fault. Tracing scripts: `.playwright-mcp/bounded-steps/` in the main checkout.
-- Left out of the random programs: a weight that keeps no state, after a seek. Its record holds only its last two read times, so its
-  first `dt` differs by path, on `main` too. To be filed in `docs/TODO.md`.
-- **Not done:** the changelog, `docs/decisions.md`, retiring the to-do, a review, and an A/B. The A/B matters: every lane read
-  now does one more compare and store (`stampRead`), and `prime` calls out to `countRead`.
-- The suite passes with lanes on and off, and so do lint and every typecheck. **Hardening fails one that `main` passes:**
-  `test/hardening/lanes-ops.test.ts`, ops between probes, seed 772: at t=16, probe 4 reads `b` 1 with lanes on and 1.597 with them off.
-  Making `passOver` do nothing clears it; `catchPassed`, `unlessRead` and `stampFill` are not to blame. `zz-772.test.ts`, with the
-  tracing scripts, prints it and shrinks it with `SHRINK=1`: copy it to `test/`.
-
-**Dependency alerts: fixed but for `minimatch`, waiting on Mike's go to merge.** Mike, 2026-12-31: "also apparently we have 10 dependency
-vulnerabilities to check". Read them with `gh api 'repos/orochi235/blits/dependabot/alerts?state=open'`. None is in a published package.
-- Branch `dep-alerts` in `.worktrees/dep-alerts` clears `ws`, `js-yaml` and `domutils` (8 of the 10). A clean install, the site build,
-  every typecheck and the suite passed.
-- The two `minimatch` alerts stay: `typedoc` 0.28.20, the latest, calls `matchOne`, which is private in every 11, and the fixes are
-  only in 11. It is a dev tool reading our own patterns. Waits on a `typedoc` release; dismissing them on GitHub is Mike's call.
+**A bounded weight steps one frame as a subject comes back inside: waiting on Mike's go to merge.** Branch `bounded-steps` in
+`.worktrees/bounded-steps`. He has not been told to expect more than the 2026-12-27 to-do, so say what else it changes:
+- With lanes off, a ball moved between two probes used to show in that frame. It is now taken at the frame's first probe or pull, by
+  `takeBalls`, as lanes and the docs of `around` had it. This is what hardening seed 772 was.
+- State a signal first kept on a lane after its handle was sought was thrown away in the same frame (`laneKept`), on `main` too.
+- The agent's calls are in `docs/decisions.md`, "A bound changes what is read, not what a read is given". Mike hasn't looked them over.
+- An agent reviewed it (2026-12-31). Its blend-member, read-ahead and revived-voice findings are fixed and in `test/bounded-reads.test.ts`,
+  and those fixes have had no review of their own. What it found and this leaves is in `docs/TODO.md`, under "by review".
+- `test/bounded-steps.test.ts` holds bounded and unbounded, lanes on and off, to each other. `SEEDS=1250 FROM=1251` runs a part, so
+  parts can run side by side.
+- On `d3665ca5c`, which has `main` merged in, lint, every typecheck, the suite with lanes on and off, hardening, the bundles and 5,000
+  seeds passed. The site build and `test:gpu` were not run; nothing in `src/gpu` changed.
+- Frame cost against `main`, before the review's fixes, is within noise (`bench/runs/2026-12-31-bounded-steps-ab.txt`).
 
 **After that:** the `Speed` section of `docs/TODO.md`; the bounded weight was the last 2026-12-27 to-do.
 

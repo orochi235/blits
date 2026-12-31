@@ -36,7 +36,15 @@ import {
 } from './step-batches.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
-import { outsideBound, Primed, placeSetting, readTime, recordOutside } from './weigh.js';
+import {
+  catchPassed,
+  outsideBound,
+  Primed,
+  passOver,
+  placeSetting,
+  readTime,
+  recordOutside,
+} from './weigh.js';
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -107,7 +115,8 @@ export function contribution<I, O>(
     return null;
   }
   // Outside its bound the signal reads 0 unread. What a read at weight 0 still does is done there:
-  // a patch that steps steps, a `from: 'current'` voice takes its base, and an input is recorded.
+  // a patch that steps steps, a `from: 'current'` voice takes its base, an input is recorded, and the
+  // next read counts its `dt` from this one.
   // A read back of recorded inputs reads them, not the bound as it stands now.
   const outside = outsideBound(this, voice, subject, held);
   if (outside && voice.bound?.finding) {
@@ -123,10 +132,6 @@ export function contribution<I, O>(
   }
   const skip =
     outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current';
-  if (skip && voice.spec.role === undefined && !voice.out?.rest) {
-    this.w = 0;
-    return null;
-  }
   let afresh = false;
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
@@ -134,6 +139,8 @@ export function contribution<I, O>(
     held.rebuilt !== voice.rebuilds ||
     (held.seeks !== voice.seeks && sentBack(this, voice, held))
   ) {
+    // A record with nothing to rebuild keeps the reads made before the seek.
+    if (voice.bound !== null) catchPassed(this, voice, held, slotOf(this, subject));
     rebuild(this, voice, subject, now, held);
     waits(this, voice, subject, held, now);
     afresh = true;
@@ -150,6 +157,7 @@ export function contribution<I, O>(
     return null;
   }
   if (skip) {
+    passOver(this, voice, subject, held, now);
     if (voice.out?.rest && !this.stop) return settleAtRest(this, voice, held, now, this.seq);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
@@ -167,7 +175,7 @@ export function contribution<I, O>(
     !(sample.probed > now) &&
     (Number.isNaN(held.stepped) ||
       sampledAt(sample.stepped, sample.probed) >
-        sampledAt(held.stepped, readTime(this, held, subject)))
+        sampledAt(held.stepped, readTime(this, voice, held, subject, now)))
   ) {
     held.stepped = sample.stepped;
     held.probed = sample.probed;

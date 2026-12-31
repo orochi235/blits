@@ -31,6 +31,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   could be placed at the wrong time, or never.
 - A seek of an owner past a child's `out` or `end` no longer lists it before the child's `start`.
 - A time read through two owners no longer counts a clock of the inner one that was replaced in the frame the outer one was sought.
+- **A bounded weight steps one frame as a subject comes back inside.** With `within` or `around`, a signal's `dt` covered the whole
+  time the subject was outside, so a `slew` read only inside jumped. It is now what the same signal is given with no bound, after a
+  seek too. The patch of a bounded `blend` member is handed the same.
+- A read ahead no longer starts a subject from state its weight first kept in a lane's fill, where nobody had probed that subject.
+- At rate 0, a signal no longer starts a subject from state it first kept in a lane's fill nobody probed that subject after. A probe of
+  an earlier frame at the same mix time was taken for one.
+- **A ball is taken at a frame's first read, whichever subject that is of.** With lanes off, or a voice off them, it was taken when a
+  subject of its own voice was first read, so a ball moved between two probes could show in that frame, where with lanes on it showed
+  in the next.
+- A signal that first kept state on a lane after its handle was sought lost that state in the same frame, so a `slew` started over at
+  its next read.
 - `color(last())` and `ink(last())` are typed `Omissible`, as `last()` is.
 - A required field typed to take `undefined` takes `last()` and `mean()`.
 

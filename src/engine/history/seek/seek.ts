@@ -4,6 +4,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { batchesOf, cutBatches } from '../../fold/step-batches.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
+import { settlePassed } from '../../fold/weigh.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
@@ -13,6 +14,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { moveRestored, nextFrame } from '../../mix/move.js';
 import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
+import { listBall } from '../../mix/signals/bound.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
@@ -723,6 +725,7 @@ function back<I, O>(
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
+  settlePassed(mix, all);
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];
   // Every motion patch takes back the changes made after `t`, which the tape makes again.
@@ -801,6 +804,7 @@ function back<I, O>(
   // Each motion patch hears of the voices that play it again.
   mix.playing.clear();
   for (const voice of kept) {
+    listBall(mix, voice);
     const motion = voice.motion;
     if (motion === undefined) continue;
     unarchiveRuns(voice);

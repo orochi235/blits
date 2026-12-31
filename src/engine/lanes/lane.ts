@@ -168,7 +168,7 @@ export const enum Arg {
 /** Where each of a subject's `SLOT` numbers in `Lanes.per` sits. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package
 export const enum Per {
-  SLOT = 7,
+  SLOT = 8,
   FILLED = 0,
   /**
    * The latest epoch a probe has checked the subject against; or, as `-1 - e`, that a voice naming
@@ -179,7 +179,17 @@ export const enum Per {
   LANE_PROBE = 3,
   GENERAL_PROBE = 4,
   LANE_FILL = 5,
+  /** The mix time a probe last read the subject from the lanes, and the last such time before that one. */
   LANE_TIME = 6,
+  LANE_BEFORE = 7,
+}
+
+/** Stamps the subject whose numbers start at `o` as read from the lanes at `now`. */
+export function stampRead(per: Float64Array, o: number, now: number): void {
+  const was = per[o + Per.LANE_TIME] as number;
+  if (was === now) return;
+  per[o + Per.LANE_BEFORE] = was;
+  per[o + Per.LANE_TIME] = now;
 }
 
 /** Where a lane widens a contribution, read at once and never kept. */
