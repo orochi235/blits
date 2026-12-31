@@ -28,11 +28,10 @@ the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is 
 (`bench/runs/2026-12-31-muted-ab.txt`). No one but its author has reviewed it. The agent's calls are in `docs/decisions.md`, "What a
 muted voice still does"; Mike hasn't looked them over.
 
-**Merged and pushed 2026-12-31 on Mike's go, not released:**
+**Released in 3.3.0 (2026-12-31):**
 - `mix.playedSince` and quarks' exact step (`quarks` D32). What recording a step costs each sync wasn't measured, and no one but
   its author has reviewed it.
-- A fix for a crash in the released 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported. 3.3.0 is
-  proposed for it and waits on Mike saying "release"; do it before D93, which is breaking.
+- A fix for a crash in 3.2.0: `@msb235/blits/show` throws when it is the first part of blits imported.
 
 **Next,** in order: a rest on required channels (`patch` D93, breaking), and what each placement waits
 on (`timing`).
@@ -99,7 +98,7 @@ scripts are in `.playwright-mcp/batch-2026-12-16/` (gitignored), called `B` here
 ## State
 
 - `main` at `git@github.com:orochi235/blits.git`, public. Released 2026-12-31: engine and blits-panel
-  3.2.0, blits-quarks 0.20.0, blits-tone 0.14.3, blits-rapier 0.9.3.
+  3.3.0, blits-quarks 0.21.0, blits-tone 0.14.4, blits-rapier 0.9.4.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. Before tagging the engine it runs `test:gpu` on a fleet node onto picks (CI has no
