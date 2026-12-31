@@ -4,6 +4,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { batchesOf, cutBatches } from '../../fold/step-batches.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
+import { settlePassed } from '../../fold/weigh.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
@@ -723,6 +724,7 @@ function back<I, O>(
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
+  settlePassed(mix, all);
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];
   // Every motion patch takes back the changes made after `t`, which the tape makes again.

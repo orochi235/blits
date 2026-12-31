@@ -155,7 +155,13 @@ export function clockOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) 
   const stepped = stamps[at + Stamp.STEPPED] as number;
   const provisional = stamps[at + Stamp.PROVISIONAL] === 1;
   return {
-    probed: readTime(mix, voice, { probed, stepped, provisional, delay: 0 }, subject, mix.sampled),
+    probed: readTime(
+      mix,
+      voice,
+      { probed, stepped, provisional, delay: 0, rebuilt: -1 },
+      subject,
+      mix.sampled,
+    ),
     stepped,
     reaches: true,
   };

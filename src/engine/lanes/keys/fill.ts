@@ -574,7 +574,7 @@ export function call<I, O>(
     delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
     if (voice.unchecked) checkWrites(voice, delta);
   } finally {
-    if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
+    if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject, rec);
   }
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.
   rec.delta = delta;

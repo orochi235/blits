@@ -193,7 +193,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
         arg[Arg.WEIGHT] = base * voice.weight;
       } finally {
         if (reading.kept !== kept) {
-          stateful(mix, voice, subject);
+          laneKept(mix, voice, subject, held);
           if (based) carryLaneBase(held, mix.frame, mix.sampled, voice.seeks, base, inputs);
           remember(mix, voice, subject, held);
         }
@@ -204,7 +204,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     },
     keeps: mix.opts.history !== undefined,
     after: (voice, subject, held) => remember(mix, voice, subject, held),
-    kept: (voice, subject) => stateful(mix, voice, subject),
+    kept: (voice, subject, held) => laneKept(mix, voice, subject, held),
   };
 }
 
@@ -299,6 +299,20 @@ export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I)
   // later look for a seek back would take the difference for one, and start its state again.
   const held = voice.sharing ? undefined : voice.subjects.get(subject);
   if (held?.reaches) held.since = mix.sinceOf(voice, held.delay);
+}
+
+/**
+ * `stateful` for a call a lane made. A handle seek leaves a record with no state on its lane as it is, so
+ * what it first keeps is newer than the seek, and the general path must not rebuild it away.
+ */
+function laneKept<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+): void {
+  stateful(mix, voice, subject);
+  held.rebuilt = voice.rebuilds;
 }
 
 function keeps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {

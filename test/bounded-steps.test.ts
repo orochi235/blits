@@ -182,10 +182,15 @@ const played = (seed: number, opts: MixOptions, bounded: boolean, laned: boolean
 describe.each(kinds)('a bounded weight reads as the same one unbounded, %s', (_, opts) => {
   it.each([false, true])('over random programs, beside a voice on lanes: %s', (laned) => {
     const wrong: number[] = [];
-    for (let seed = 1; seed <= Number(process.env.SEEDS ?? 300); seed++) {
+    const from = Number(process.env.FROM ?? 1);
+    const seeds = Array.from({ length: Number(process.env.SEEDS ?? 300) }, (_, i) => from + i);
+    // Each found a fault the first 300 do not.
+    for (const seed of new Set([...seeds, 463, 751, 1559, 1814])) {
       const free = played(seed, opts, false, laned);
       const held = played(seed, opts, true, laned);
-      if (JSON.stringify(held) !== JSON.stringify(free)) wrong.push(seed);
+      const off = played(seed, { ...opts, lanes: false } as MixOptions, false, laned);
+      const want = JSON.stringify(off);
+      if (JSON.stringify(held) !== want || JSON.stringify(free) !== want) wrong.push(seed);
     }
     expect(wrong.join()).toEqual('');
   });

@@ -18,6 +18,7 @@ import {
   takeTaps,
   tapping,
 } from '../mix/signals/taps.js';
+import { absent } from '../subject/numbers.js';
 import type { InputEntry, Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { leastRead } from '../time/history-range.js';
@@ -88,15 +89,18 @@ function countHeld<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number
   if (heldBack(voice, held.stepped, now)) held.stepped = now;
 }
 
+/** What `readTime` asks of a record, or of the stamps standing in for one. */
+type ReadClock = Pick<Subject<unknown>, 'probed' | 'stepped' | 'provisional' | 'delay' | 'rebuilt'>;
+
 /**
  * When the lanes last read the subject at `slot` before `now` with `voice`'s bound leaving it out, so nothing
  * visited its record: the read the voice would have had without its bound. NaN where the record's own is as
- * late, or where a seek has rebuilt the voice since.
+ * late, or where a seek has rebuilt the record since.
  */
 function passedAt<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
-  held: Pick<Subject<unknown>, 'probed' | 'stepped' | 'provisional' | 'delay'>,
+  held: ReadClock,
   slot: number,
   now: number,
 ): number {
@@ -110,7 +114,8 @@ function passedAt<I, O>(
   const { probed, stepped, delay } = held;
   // A seek back leaves a read still ahead, which is no read yet.
   const passed = !(probed <= now)
-    ? at > stepped && !(voice.rebuilds > 0 && at <= voice.rebuiltAt)
+    ? at > stepped &&
+      !(voice.rebuilds > 0 && held.rebuilt === voice.rebuilds && at <= voice.rebuiltAt)
     : at > (held.provisional && last !== probed ? stepped : probed);
   // A subject still waiting for its start then was not read.
   return passed && (voice.beginless || voice.freezesBefore || elapsedAt(voice, at) >= delay)
@@ -124,12 +129,41 @@ export function catchPassed<I, O>(
   voice: Voice<I, O>,
   held: Subject<unknown>,
   slot: number,
+  now = mix.sampled,
 ): void {
-  const at = passedAt(mix, voice, held, slot, mix.sampled);
+  const at = passedAt(mix, voice, held, slot, now);
   if (Number.isNaN(at)) return;
   held.probed = at;
   held.provisional = false;
   held.delta = null;
+}
+
+/**
+ * Before a seek back lets the lanes go, counts on each bounded voice's records the reads its bound left them
+ * out of, so what is put back stands where the same voice's would unbounded.
+ */
+export function settlePassed<I, O>(mix: Mixer<I, O>, voices: readonly Voice<I, O>[]): void {
+  const { lanes } = mix;
+  if (lanes === null) return;
+  for (const voice of voices) {
+    if (voice.bound === null || voice.patch.step !== undefined) continue;
+    const size = Math.min(lanes.numbers.size, lanes.cap);
+    for (let slot = 0; slot < size; slot++) {
+      const last = lanes.per[slot * Per.SLOT + Per.LANE_TIME] as number;
+      // Unread since the last seek, its record may not have been put back from that one yet.
+      if (Number.isNaN(last) || last > voice.doneAt) continue;
+      const subject = lanes.numbers.subject(slot);
+      if (subject === absent) continue;
+      const held = voice.subjects.get(subject);
+      // One with copies kept is put back from those.
+      if (held === undefined || !held.reaches || held.snaps !== undefined) continue;
+      if (Number.isNaN(passedAt(mix, voice, held, slot, Number.POSITIVE_INFINITY))) continue;
+      countRead(mix, voice, held, subject, last);
+      held.probed = last;
+      held.provisional = false;
+      held.delta = null;
+    }
+  }
 }
 
 /** Counts a subject its voice's bound leaves out as read at `now`, as a silent read would leave it. */
@@ -163,7 +197,7 @@ function countRead<I, O>(
   now: number,
 ): void {
   if (voice.bound !== null && held.probed !== now)
-    catchPassed(mix, voice, held, slotOf(mix, subject));
+    catchPassed(mix, voice, held, slotOf(mix, subject), now);
   // With no step to move it, `stepped` follows the call before this frame's.
   if (voice.patch.step === undefined) {
     if (held.probed < now)
@@ -231,7 +265,7 @@ export function primeLaned<I, O>(
 export function readTime<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
-  held: Pick<Subject<unknown>, 'probed' | 'stepped' | 'provisional' | 'delay'>,
+  held: ReadClock,
   subject: I,
   before: number,
 ): number {
