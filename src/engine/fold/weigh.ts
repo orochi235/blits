@@ -99,7 +99,7 @@ export function placeSetting<I, O>(
   setting.weight = 0;
   setting.state = held.state;
   setting.mark = 0;
-  voice.keepOn = held;
+  setting.callFor(held);
   if (mix.hostFor !== null) setting.host = mix.hostFor(subject);
 }
 
@@ -122,7 +122,7 @@ export function primeLaned<I, O>(
   setting.dt = this.capped(now - held.stepped);
   setting.weight = 0;
   setting.state = held.state;
-  voice.keepOn = held;
+  setting.callFor(held);
 }
 
 /** The last sampled time that a probe actually read. */

@@ -1,0 +1,138 @@
+# studio, alone on the node. 24f5d090d is main; . is this change on it.
+# LINEAGE_BENCH=placement.mjs bench/lineage.sh 7 v3.1.1 24f5d090d . -- '100 15 free' '100 2000 free'
+# then LINEAGE_BENCH=start.mjs bench/lineage.sh 4 v3.1.1 24f5d090d . -- '10000 5 tweens fns named'
+== round 1/7 v3.1.1
+free     N=100  all 0.377 ms  last 2.8 us
+== round 1/7 v3.1.1
+free     N=100  all 0.083 ms  last 0.8 us
+== round 1/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.495 ms  last 3.9 us
+== round 1/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.194 ms  last 1.9 us
+== round 1/7 .
+free     N=100  all 0.320 ms  last 2.6 us
+== round 1/7 .
+free     N=100  all 0.063 ms  last 0.6 us
+== round 2/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.462 ms  last 3.9 us
+== round 2/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.196 ms  last 1.9 us
+== round 2/7 .
+free     N=100  all 0.336 ms  last 3.1 us
+== round 2/7 .
+free     N=100  all 0.064 ms  last 0.6 us
+== round 2/7 v3.1.1
+free     N=100  all 0.399 ms  last 3.3 us
+== round 2/7 v3.1.1
+free     N=100  all 0.085 ms  last 0.8 us
+== round 3/7 .
+free     N=100  all 0.365 ms  last 2.7 us
+== round 3/7 .
+free     N=100  all 0.064 ms  last 0.6 us
+== round 3/7 v3.1.1
+free     N=100  all 0.382 ms  last 2.8 us
+== round 3/7 v3.1.1
+free     N=100  all 0.087 ms  last 0.8 us
+== round 3/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.493 ms  last 4.0 us
+== round 3/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.206 ms  last 2.0 us
+== round 4/7 v3.1.1
+free     N=100  all 0.557 ms  last 3.3 us
+== round 4/7 v3.1.1
+free     N=100  all 0.086 ms  last 0.8 us
+== round 4/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.402 ms  last 4.2 us
+== round 4/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.205 ms  last 2.0 us
+== round 4/7 .
+free     N=100  all 0.381 ms  last 4.4 us
+== round 4/7 .
+free     N=100  all 0.064 ms  last 0.6 us
+== round 5/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.500 ms  last 3.5 us
+== round 5/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.199 ms  last 2.0 us
+== round 5/7 .
+free     N=100  all 0.306 ms  last 2.7 us
+== round 5/7 .
+free     N=100  all 0.065 ms  last 0.6 us
+== round 5/7 v3.1.1
+free     N=100  all 0.424 ms  last 3.2 us
+== round 5/7 v3.1.1
+free     N=100  all 0.085 ms  last 0.8 us
+== round 6/7 .
+free     N=100  all 0.299 ms  last 2.5 us
+== round 6/7 .
+free     N=100  all 0.063 ms  last 0.6 us
+== round 6/7 v3.1.1
+free     N=100  all 0.444 ms  last 3.0 us
+== round 6/7 v3.1.1
+free     N=100  all 0.087 ms  last 0.9 us
+== round 6/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.507 ms  last 4.2 us
+== round 6/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.201 ms  last 2.0 us
+== round 7/7 v3.1.1
+free     N=100  all 0.391 ms  last 2.3 us
+== round 7/7 v3.1.1
+free     N=100  all 0.086 ms  last 0.9 us
+== round 7/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.433 ms  last 3.8 us
+== round 7/7 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+free     N=100  all 0.196 ms  last 1.9 us
+== round 7/7 .
+free     N=100  all 0.372 ms  last 2.9 us
+== round 7/7 .
+free     N=100  all 0.061 ms  last 0.6 us
+built v3.1.1
+built 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+built .
+== round 1/4 v3.1.1
+1/3  tweens   N=10000  cue    32.9 ms  first frame    56.7 ms  second     7.9 ms  (medians of 5)
+2/3  fns      N=10000  cue    12.6 ms  first frame    25.3 ms  second     3.3 ms  (medians of 5)
+3/3  named    N=10000  cue    18.4 ms  first frame    29.2 ms  second     5.1 ms  (medians of 5)
+== round 1/4 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+1/3  tweens   N=10000  cue    58.4 ms  first frame    50.3 ms  second     8.4 ms  (medians of 5)
+2/3  fns      N=10000  cue    29.3 ms  first frame    25.0 ms  second     4.2 ms  (medians of 5)
+3/3  named    N=10000  cue    29.6 ms  first frame    38.9 ms  second     6.6 ms  (medians of 5)
+== round 1/4 .
+1/3  tweens   N=10000  cue    35.8 ms  first frame    53.6 ms  second     8.1 ms  (medians of 5)
+2/3  fns      N=10000  cue    15.8 ms  first frame    33.5 ms  second     3.9 ms  (medians of 5)
+3/3  named    N=10000  cue    12.9 ms  first frame    37.5 ms  second     5.2 ms  (medians of 5)
+== round 2/4 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+1/3  tweens   N=10000  cue    49.5 ms  first frame    53.2 ms  second     8.7 ms  (medians of 5)
+2/3  fns      N=10000  cue    28.6 ms  first frame    26.7 ms  second     4.2 ms  (medians of 5)
+3/3  named    N=10000  cue    28.6 ms  first frame    36.5 ms  second     6.6 ms  (medians of 5)
+== round 2/4 .
+1/3  tweens   N=10000  cue    36.6 ms  first frame    62.0 ms  second    10.0 ms  (medians of 5)
+2/3  fns      N=10000  cue    20.6 ms  first frame    34.3 ms  second     3.6 ms  (medians of 5)
+3/3  named    N=10000  cue    15.9 ms  first frame    41.7 ms  second     6.4 ms  (medians of 5)
+== round 2/4 v3.1.1
+1/3  tweens   N=10000  cue    30.8 ms  first frame    44.9 ms  second     7.1 ms  (medians of 5)
+2/3  fns      N=10000  cue    19.1 ms  first frame    25.9 ms  second     3.9 ms  (medians of 5)
+3/3  named    N=10000  cue    15.7 ms  first frame    34.3 ms  second     6.4 ms  (medians of 5)
+== round 3/4 .
+1/3  tweens   N=10000  cue    35.8 ms  first frame    55.4 ms  second     7.2 ms  (medians of 5)
+2/3  fns      N=10000  cue    16.0 ms  first frame    29.0 ms  second     3.9 ms  (medians of 5)
+3/3  named    N=10000  cue    14.2 ms  first frame    34.4 ms  second     4.8 ms  (medians of 5)
+== round 3/4 v3.1.1
+1/3  tweens   N=10000  cue    33.1 ms  first frame    46.7 ms  second     7.4 ms  (medians of 5)
+2/3  fns      N=10000  cue    20.3 ms  first frame    25.4 ms  second     4.1 ms  (medians of 5)
+3/3  named    N=10000  cue    16.3 ms  first frame    31.9 ms  second     5.5 ms  (medians of 5)
+== round 3/4 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+1/3  tweens   N=10000  cue    59.8 ms  first frame    51.5 ms  second     9.7 ms  (medians of 5)
+2/3  fns      N=10000  cue    29.0 ms  first frame    26.3 ms  second     4.1 ms  (medians of 5)
+3/3  named    N=10000  cue    31.9 ms  first frame    37.1 ms  second     6.6 ms  (medians of 5)
+== round 4/4 v3.1.1
+1/3  tweens   N=10000  cue    29.0 ms  first frame    58.3 ms  second     8.2 ms  (medians of 5)
+2/3  fns      N=10000  cue    12.5 ms  first frame    26.0 ms  second     3.3 ms  (medians of 5)
+3/3  named    N=10000  cue    19.8 ms  first frame    33.5 ms  second     6.3 ms  (medians of 5)
+== round 4/4 24f5d090df0c9e8bbd54e45ea46fc0580c38929f
+1/3  tweens   N=10000  cue    49.3 ms  first frame    52.2 ms  second    10.2 ms  (medians of 5)
+2/3  fns      N=10000  cue    32.2 ms  first frame    29.4 ms  second     3.8 ms  (medians of 5)
+3/3  named    N=10000  cue    30.2 ms  first frame    33.1 ms  second     6.3 ms  (medians of 5)
+== round 4/4 .
+1/3  tweens   N=10000  cue    35.0 ms  first frame    62.2 ms  second     9.2 ms  (medians of 5)
+2/3  fns      N=10000  cue    15.7 ms  first frame    28.3 ms  second     4.8 ms  (medians of 5)
+3/3  named    N=10000  cue    17.0 ms  first frame    40.6 ms  second     5.9 ms  (medians of 5)

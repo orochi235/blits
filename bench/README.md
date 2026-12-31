@@ -49,6 +49,11 @@ the machine being used.
   follower, against 3.1.1's 3.9 (2026-12-29, `runs/2026-12-29-placement-before.txt`). Skipping the walk where nothing
   leads back to the cue takes 4.5 against 3.2, and a chain of anchored starts 11.2 against 17.9
   (`runs/2026-12-29-placement-shortcut.txt`).
+  Its `free` row had gone to 2.3× of 3.1.1 warm: `VoiceSetting` defined four own accessors where it had two, at about 0.2 µs
+  each, and `readSpec` looked up 33 fields by name on every spec. Making `keep` and `lag` plain fields, the setting on its first
+  read, and the search only for a spec a spread would not copy whole reads 0.74× of 3.1.1 warm and 0.84× cold, with six
+  `frame.mjs` rows at a geometric mean of 1.000 (2026-12-31, `runs/2026-12-31-cue-setting*.txt`). Making the setting late alone
+  only moves its cost to the first frame, so read `start.mjs`'s `cue` and `first frame` as one sum.
 - `bench/owned.mjs [form...]` times stepped voices under two owners, where a frame looks up when a
   clock reached a start or an end (`meet`, `ends`, `turns`, `written`, and `still` for comparison). Run it with
   `AB_BENCH=bench/owned.mjs bench/ab.sh`. Moving every inverse of a clock into `time/map.ts` (2026-12-17,

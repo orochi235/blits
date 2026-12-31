@@ -262,12 +262,12 @@ Owner tags:
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
-- **[agent] A plain cue costs about 1.6× what it did in 3.1.1** (2026-12-29, msb-uai,
-  `bench/runs/2026-12-29-placement-shortcut.txt`): 100 cues at numbers, no owner and no anchor, take 0.82 ms against
-  0.52, about 3 µs more each. They never reach the placement check, so something else on the way through `cue` does it.
-  Never profiled or bisected. A child cued under an owner still to be placed (`waiting`) costs 10 µs against 2, which
-  is the check itself: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/placement.mjs`'s `free` is
-  within 5% of 3.1.1, or a README bullet says why not. Measure it before a release.
+- **[agent] A voice's cue and first frame together cost more than in 3.1.1** (2026-12-31, studio,
+  `bench/runs/2026-12-31-cue-setting.txt`): for 10,000 one-subject voices, `tweens` 97 ms against 87, `fns` 49 against 45,
+  `named` 58 against 50, over four noisy rounds. The cue alone is even or faster (`fns` 16 against 19), so it is in the first
+  frame, which was not profiled. A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs
+  against 2, which is the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s
+  three rows are within 5% of 3.1.1, or a README bullet says why not.
 - **[agent] The `spans` row costs 13.5 ms a frame at 1,000 subjects** (studio, 2026-12-22, `FRAMES` 100, 300 and
   1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
   60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or

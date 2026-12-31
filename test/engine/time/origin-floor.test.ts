@@ -406,3 +406,33 @@ it('goes out on the way back past its start where its owner turned just short of
   expect(voiceOf(m, 'kid').outAt).toBe(180);
   expect(voiceOf(m, 'kid').state).toBe('live');
 });
+
+describe('a spec with no anchor', () => {
+  it('keeps what a class gives by a getter', () => {
+    class Spec {
+      patch = counted();
+      get rate() {
+        return 2;
+      }
+    }
+    const m: M = mix(K);
+    m.sync(0);
+    expect(m.cue(new Spec()).rate).toBe(2);
+  });
+
+  it('keeps a field that is not enumerable', () => {
+    const m: M = mix(K);
+    m.sync(0);
+    const spec = Object.defineProperty({ patch: counted() }, 'rate', { value: 2 });
+    expect(m.cue(spec).rate).toBe(2);
+  });
+
+  it('is copied, so the host can use its object again', () => {
+    const m: M = mix(K);
+    m.sync(0);
+    const spec = { patch: counted(), name: 'first' };
+    m.cue(spec);
+    spec.name = 'second';
+    expect(voiceOf(m, 'first')).toBeDefined();
+  });
+});

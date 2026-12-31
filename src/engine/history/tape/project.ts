@@ -476,7 +476,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       }
       if (!begunEarly(v)) noteBegun(copy, false);
       if (copy.reopen(cut.seq - (cut.strict ? 1 : 0))) unplayed.add(copy.id);
-      if (then !== undefined) copy.setting.host = then;
+      if (then !== undefined) copy.takeHost(then);
       // Its own, which a fade the copy plays out writes to, as they stood at the cut.
       fadesThen(copy, v.left?.after(cut) ?? [], cut);
       if (copy.parted !== null)

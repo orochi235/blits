@@ -152,6 +152,17 @@ const VOICE_FIELDS = [
 ] as const satisfies readonly (keyof VoiceSpec<unknown, unknown>)[];
 
 /**
+ * Whether a spread of `given` copies every field it has: a plain object's, each enumerable. A field
+ * `Object.prototype` itself holds is read through the copy as it was through `given`.
+ */
+function spreads(given: object): boolean {
+  return (
+    Object.getPrototypeOf(given) === Object.prototype &&
+    Object.getOwnPropertyNames(given).length === Object.keys(given).length
+  );
+}
+
+/**
  * Reads what a spec's host gave it: the anchors of its placement and its `earliest`, refusing two
  * starts, two ends, and two ways of naming its subjects. Every spec a voice is made from comes
  * through here, whether cued, blended, or revived by a history store.
@@ -160,6 +171,8 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
   const { anchor, earliest } = given;
   if (given.subjects !== undefined && given.target !== undefined)
     throw new Error('blits: a voice takes target or subjects, not both');
+  const whole = spreads(given);
+  if (whole && anchor === undefined && earliest === undefined) return { ...given } as Cued<I, O>;
   let placed: Placed | undefined;
   if (anchor !== undefined) {
     if (anchor.start !== undefined && anchor.in !== undefined)
@@ -181,6 +194,7 @@ export function readSpec<I, O>(given: VoiceSpec<I, O>): Cued<I, O> {
     anchor: placed,
     earliest: earliest === undefined ? undefined : readTime(earliest, 'earliest'),
   };
+  if (whole) return spec;
   for (const key of VOICE_FIELDS) {
     if (Object.hasOwn(spec, key)) continue;
     const value = given[key];

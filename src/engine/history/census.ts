@@ -156,7 +156,9 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   leaps: { back: 'logged', copy: 'blank' },
   stints: { back: 'logged', copy: 'own' },
   stint: { back: 'logged', copy: 'share' },
-  setting: { back: 'fixed', copy: 'own' },
+  settingMade: { back: 'scratch', copy: 'own' },
+  settingHost: { back: 'fixed', copy: 'share' },
+  settingSend: { back: 'fixed', copy: 'own' },
   seen: { back: 'derived', copy: 'share' },
   // Compared only between a read ahead's copies; a parked voice starts over.
   made: { back: 'count', copy: 'share' },

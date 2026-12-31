@@ -6,6 +6,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+A minor that holds breaking changes, against the rule above (2026-12-31): read **Breaking** before upgrading.
+
+- **Cueing a plain voice is faster than in 3.1.1 again.** 100 cues at numbers take 0.34 ms against 0.40, or 0.064 against 0.086 once
+  warm; before this release was cut they had slowed to 0.49 and 0.20 (`bench/runs/2026-12-31-cue-setting.txt`). A voice makes its
+  `setting` on its first read, and a plain spec is no longer searched for fields a copy already has.
+
 - **A child waits while its own owner waits.** Where an owner's start was the very time its own owner read as it ran back from there,
   the owner was `'pending'`, yet a child cued under it went `'live'`. It now stays `'pending'` until that owner begins.
 

@@ -26,8 +26,8 @@ to-dos triage filed on 2026-12-27; the number it moves is `grep -c '2026-12-27' 
 **Next,** in order: `muted` on a voice (`kit` D102), the exact step for quarks (D32), a rest on required channels (`patch` D93, breaking),
 and what each placement waits on (`timing`).
 
-**Before a release:** a plain cue costs about 1.6x what it did in 3.1.1 (`docs/TODO.md`, Speed). The fling changes in
-`## Unreleased` behave differently, so the next release is at least a minor.
+**The next release is 3.2.0,** a minor that holds breaking changes, as 3.1.0 was (Mike, 2026-12-31). The plain-cue slowdown that
+held it is fixed.
 
 **Known and not looked into:**
 - A child begun in `ahead` (`src/engine/mix/move.ts`) keeps a `rebuiltAt` set on the stand-in clock; no test shows that going wrong.

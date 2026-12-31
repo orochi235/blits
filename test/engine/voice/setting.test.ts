@@ -3,7 +3,7 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
-import { patch } from '../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
 
 it('restores nested keeps to the owners that entered their initializers', () => {
   const outer = {};
@@ -87,5 +87,21 @@ it('samples each fixed step on the clock that ran at its timestamp', () => {
     [50, 50, 1],
     [75, 100, 2],
   ]);
+  m.close();
+});
+
+it('is made by the first read, not by the cue', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }));
+  m.sync(0);
+  const stops = [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 1 } },
+  ];
+  const h = m.cue({ patch: keys<string, { x: number }>(100, stops) });
+  m.sync(50);
+  const voice = VoiceHandle.voiceOf(h as VoiceHandle<string, { x: number }>);
+  expect(voice?.settingMade).toBeNull();
+  expect(m.probe('part').x).toBe(0.5);
+  expect(voice?.settingMade).not.toBeNull();
   m.close();
 });

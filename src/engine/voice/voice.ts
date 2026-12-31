@@ -450,8 +450,12 @@ export class Voice<I, O> {
   stints: Stint[] | null = null;
   /** Which of them it runs on, by its `n`. */
   stint = 0;
-  /** Reused for every call this voice makes, so it is valid only during the call. */
-  readonly setting: VoiceSetting<I, O>;
+  /** Its `setting` once a read calls for it; null from the cue until then. */
+  settingMade: VoiceSetting<I, O> | null = null;
+  /** The `host` its setting gives. */
+  settingHost: unknown;
+  /** What its setting's `send` calls. */
+  settingSend: (event: unknown) => void;
   /** Every subject this voice has been asked about, so a handover knows when it is finished. */
   seen = 0;
   /** How many records it has made, which unlike `seen` no record let go of takes back. */
@@ -857,6 +861,7 @@ export class Voice<I, O> {
     this.folds = null;
     this.keepOn = null;
     this.ownKept = null;
+    this.settingMade = null;
     this.unreached = null;
     this.unreachedBits = null;
     this.sharing = false;
@@ -933,7 +938,8 @@ export class Voice<I, O> {
           ? owner.freezesBefore
           : freezes === 'before' || freezes === 'both';
     this.freezesAfter = inherits ? owner.freezesAfter : freezes === 'after' || freezes === 'both';
-    this.setting = new VoiceSetting(host, send, this);
+    this.settingHost = host;
+    this.settingSend = send;
     this.rate = spec.rate ?? 1;
     this.weight = typeof spec.weight === 'number' ? spec.weight : 1;
     this.anchorNow = start;
@@ -941,6 +947,21 @@ export class Voice<I, O> {
     this.pendingSeek = spec.seek !== undefined;
     this.poseOpening(true);
     if (now >= start) this.state = 'live';
+  }
+
+  /**
+   * Reused for every call this voice makes, so it is valid only during the call. Made on first
+   * read, so a cue, or a copy for a projection, that nothing probes never pays for its accessors.
+   */
+  get setting(): VoiceSetting<I, O> {
+    this.settingMade ??= new VoiceSetting(this.settingHost, this.settingSend, this);
+    return this.settingMade;
+  }
+
+  /** Has its setting give another host, as a read back does with the host it kept. */
+  takeHost(host: unknown): void {
+    this.settingHost = host;
+    if (this.settingMade !== null) this.settingMade.host = host;
   }
 
   /**
@@ -1254,9 +1275,9 @@ export class Voice<I, O> {
     const v = { __proto__: Voice.prototype, ...this } as unknown as Voice<I, O>;
     const w = v as unknown as Record<string, unknown>;
     w.subjects = typeof fill === 'function' ? new Filled<I, Subject<unknown>>(fill) : fill;
-    const setting = new VoiceSetting(this.setting.host, noSend, v);
-    setting.copyFrom(this.setting);
-    w.setting = setting;
+    v.settingSend = noSend;
+    v.settingMade = null;
+    if (this.settingMade !== null) v.setting.copyFrom(this.settingMade);
     w.ref = new Ref(v);
     v.keepOn = null;
     v.dueEntries = 0;

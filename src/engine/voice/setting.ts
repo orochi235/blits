@@ -2,6 +2,7 @@ import type { Setting } from '../../types.js';
 import { sourceOf } from '../../values/motion/easing/remap.js';
 import { scopedKeep } from '../mix/signals/blend.js';
 import { reading } from '../mix/signals/reading.js';
+import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf } from '../time/clock.js';
 import { elapsedAt } from '../time/origin.js';
 import type { Voice } from './voice.js';
@@ -84,10 +85,9 @@ export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
 }
 
 /**
- * A voice's setting. `keep` is made on first read: most patches keep no state, and a closure and
- * its context per voice cost a one-subject tween voice about 100 bytes.
- *
- * `elapsed` and `pass` are own accessors, so a host's `{ ...setting }` still copies their values.
+ * A voice's setting. A host's `{ ...setting }` copies every field its type gives, so each is the
+ * setting's own: `keep` and `lag` as plain values, since each own accessor costs a voice about
+ * 0.2 µs to define, and `elapsed` and `pass` as accessors.
  * A step defers them (`defer`) and they are worked out on first read: most steps read neither, and
  * working them out every step cost `back` 1000×3 700 kB and 30% of a frame.
  */
@@ -100,7 +100,9 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
   state: unknown = undefined;
   /** The `Arg.MARK` a lane last filled `timestamp`, `elapsed` and `pass` under; 0 once anything else writes them. */
   mark = 0;
-  #kept: Setting['keep'] | null = null;
+  /** The stagger of the subject whose patch or signal is being read. */
+  lag = 0;
+  readonly keep: Setting['keep'];
   #selectorKeep: Setting['keep'] | undefined;
   #elapsed = 0;
   #pass = 0;
@@ -113,17 +115,14 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
     readonly send: (event: unknown) => void,
     private readonly voice: Voice<I, O>,
   ) {
-    Object.defineProperties(this, FIELDS);
+    this.keep = keeping(voice);
+    Object.defineProperties(this, TIMES);
   }
 
-  /** The stagger of the subject whose patch or signal is being read. */
-  get lag(): number {
-    return this.voice.keepOn?.delay ?? 0;
-  }
-
-  get keep(): Setting['keep'] {
-    if (this.#kept === null) this.#kept = keeping(this.voice);
-    return this.#kept;
+  /** Has it called for `held`'s subject: `keep` keeps on that record, and `lag` is its stagger. */
+  callFor(held: Subject<unknown>): void {
+    this.voice.keepOn = held;
+    this.lag = held.delay;
   }
 
   get selectorKeep(): Setting['keep'] | undefined {
@@ -168,7 +167,7 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
 
   /** Saves the current call, including timing that may still be deferred. */
   save(): () => void {
-    const { timestamp, dt, weight, state, host, mark } = this;
+    const { timestamp, dt, weight, state, host, mark, lag } = this;
     const { keepOn } = this.voice;
     const elapsed = this.#elapsed;
     const pass = this.#pass;
@@ -181,6 +180,7 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
       this.state = state;
       this.host = host;
       this.mark = mark;
+      this.lag = lag;
       this.#elapsed = elapsed;
       this.#pass = pass;
       this.#at = at;
@@ -216,9 +216,7 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
 }
 
 /** One descriptor for every setting, so they share a map. */
-const FIELDS: PropertyDescriptorMap = {
-  keep: { ...Object.getOwnPropertyDescriptor(VoiceSetting.prototype, 'keep'), enumerable: true },
-  lag: { ...Object.getOwnPropertyDescriptor(VoiceSetting.prototype, 'lag'), enumerable: true },
+const TIMES: PropertyDescriptorMap = {
   elapsed: {
     get(this: VoiceSetting<unknown, unknown>) {
       return VoiceSetting.elapsedOf(this);
