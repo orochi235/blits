@@ -227,14 +227,21 @@ export function signalled<I, O>(
   return true;
 }
 
+/** Stamps a record a fill read: for a probe to confirm, unless one has already read it at this time. */
+function stampFill<I, O>(lanes: Lanes<I, O>, rec: Subject<unknown>): void {
+  if (rec.probed !== lanes.now) {
+    rec.probed = lanes.now;
+    rec.provisional = !lanes.meeting;
+  } else if (lanes.meeting) rec.provisional = false;
+}
+
 /** A signal read with no delta of its own, stamped after a keys read succeeds. */
 export function stampSignal<I, O>(
   lanes: Lanes<I, O>,
   rec: Subject<unknown>,
   voice: Voice<I, O>,
 ): void {
-  rec.probed = lanes.now;
-  rec.provisional = !lanes.meeting;
+  stampFill(lanes, rec);
   rec.seeks = voice.seeks;
   rec.delta = null;
 }
@@ -551,8 +558,7 @@ export function call<I, O>(
     // As `contribution` leaves a silent read, so the next one is handed the same `dt`.
     rec.delta = null;
     if (!rec.provisional && rec.probed < this.now) rec.stepped = rec.probed;
-    rec.probed = this.now;
-    rec.provisional = !this.meeting;
+    stampFill(this, rec);
     rec.seeks = voice.seeks;
     // A role member is one at weight 0 too, unasked, and holds its role's place as on the general path.
     return voice.spec.role !== undefined;
@@ -573,8 +579,7 @@ export function call<I, O>(
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.
   rec.delta = delta;
   rec.deltaWeight = w;
-  rec.probed = this.now;
-  rec.provisional = !this.meeting;
+  stampFill(this, rec);
   rec.seeks = voice.seeks;
   if (this.keeps) host.after(voice, subject, rec);
   if (w > 0) {

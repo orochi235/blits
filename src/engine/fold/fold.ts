@@ -2,7 +2,7 @@ import type { Channel } from '../../types.js';
 import { checkReplacement } from '../../values/color/color.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
-import { Per } from '../lanes/lane.js';
+import { Per, stampRead } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
@@ -373,7 +373,7 @@ export function foldWith<I, O>(
     l.copy(head.slot, pose);
     if (l.owes(head.slot)) owed = head.slot;
     else if (l.alone(head.slot)) {
-      l.per[head.slot * Per.SLOT + Per.LANE_TIME] = l.now;
+      stampRead(l.per, head.slot * Per.SLOT, l.now);
       if (l.pulling !== 0) l.readBy[head.slot] = 0;
       return pose as O;
     }
@@ -414,7 +414,7 @@ export function foldWith<I, O>(
 export function lanedRead<I, O>(mix: Mixer<I, O>, slot: number, threw: Voice<I, O> | null): void {
   const lanes = mix.lanes as Lanes<I, O>;
   if (threw === null) {
-    lanes.per[slot * Per.SLOT + Per.LANE_TIME] = lanes.now;
+    stampRead(lanes.per, slot * Per.SLOT, lanes.now);
     if (lanes.pulling !== 0) lanes.readBy[slot] = 0;
   } else if (lanes.pulling !== 0) lanes.early.broke(slot, threw.id);
 }

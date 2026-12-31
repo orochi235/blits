@@ -1,4 +1,4 @@
-import { Begin, Per } from '../lane.js';
+import { Begin, Per, stampRead } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { markBounds } from '../off.js';
 import { type Column, clampRun } from './layout.js';
@@ -86,7 +86,7 @@ export function pullRun<I, O>(
       lanes.distinct++;
     per[o + Per.LANE_PROBE] = ++lanes.probes;
     per[o + Per.LANE_FILL] = fills;
-    per[o + Per.LANE_TIME] = now;
+    stampRead(per, o, now);
     if (holds) subjects[slot] = subject;
     readSubjects?.push(subject);
     if (slot !== first + (n - start)) {

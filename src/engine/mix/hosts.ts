@@ -2,7 +2,7 @@ import type { Booker, BookOptions, Channel, Doubt, Handle, OffLane } from '../..
 import { remapped } from '../../values/motion/easing/remap.js';
 import { readOf } from '../../values/motion/easing/velocity.js';
 import { numericOf } from '../fold/channels.js';
-import { carryLaneBase } from '../fold/weigh.js';
+import { carryLaneBase, catchPassed } from '../fold/weigh.js';
 import { noteControls, noted, recordBands, remember } from '../history/history.js';
 import { leap } from '../history/seek/leaps.js';
 import { fixedSteps } from '../history/tape/doubt.js';
@@ -180,6 +180,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
         return;
       }
       confirmSample(lanes, held, slot);
+      if (voice.bound !== null) catchPassed(mix, voice, held, slot);
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
       const inputs = reading.inputs;
@@ -193,7 +194,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       } finally {
         if (reading.kept !== kept) {
           stateful(mix, voice, subject);
-          if (based) carryLaneBase(held, mix.frame, voice.seeks, base, inputs);
+          if (based) carryLaneBase(held, mix.frame, mix.sampled, voice.seeks, base, inputs);
           remember(mix, voice, subject, held);
         }
       }

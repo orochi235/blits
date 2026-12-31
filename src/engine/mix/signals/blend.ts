@@ -282,6 +282,8 @@ export function blended<I, O>(
   if (cell !== undefined && (cell.frame === frame || !Number.isNaN(confirmed))) {
     capping = cell.frame === frame ? cell.capping : true;
     gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - confirmed);
+    // Its members' bounds can have kept it from the selector while the subject was read.
+    if (voice.bound !== null && cell.frame !== frame) gap = Math.min(gap, from.dt);
   }
   // As `capped`, written out: called each read, that was not inlined here and boxed what it
   // returned, `blend` 10,000×3 157 kB a frame.
@@ -382,16 +384,17 @@ export function blendedAhead<I, O>(
   const cell = of.reads.get(subject);
   if (cell !== undefined && fresh(cell.frame, cell.heard, mix.frame, revision(of)))
     return shareOf(cell.value, i, of.stops);
-  return shareOf(of.by(subject, selectorAside(mix, of, subject, setting)), i, of.stops);
+  return shareOf(of.by(subject, selectorAside(mix, voice, subject, setting)), i, of.stops);
 }
 
 /** The setting a blend's selector is called with aside, from a member's. */
 export function selectorAside<I, O>(
   mix: Mixer<I, O>,
-  of: Blend<I, O>,
+  voice: Voice<I, O>,
   subject: I,
   setting: Setting<unknown>,
 ): SelectorSetting {
+  const { of } = voice.blend as { of: Blend<I, O> };
   const cell = of.reads.get(subject);
   const { timestamp } = setting;
   const confirmed = cell === undefined ? Number.NaN : confirmedRead(mix, cell, subject, -1);
@@ -402,7 +405,14 @@ export function selectorAside<I, O>(
         ? cell.capping
           ? mix.capped(cell.gap)
           : cell.gap
-        : mix.capped(Math.max(0, timestamp - confirmed));
+        : mix.capped(
+            Math.max(
+              0,
+              voice.bound === null
+                ? timestamp - confirmed
+                : Math.min(timestamp - confirmed, setting.dt),
+            ),
+          );
   const keeps = cell?.keeps;
   let keep = setting.keep;
   if (keeps !== undefined) {

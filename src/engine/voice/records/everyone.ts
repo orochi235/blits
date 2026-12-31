@@ -1,7 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { numericOf } from '../../fold/channels.js';
 import { detour } from '../../fold/roles/roster.js';
-import { confirmedAt, readTime } from '../../fold/weigh.js';
+import { readTime } from '../../fold/weigh.js';
 import { clearBit, hasBit, setBit } from '../../lanes/subjects/bits.js';
 import { grown } from '../../lanes/subjects/grow.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -138,8 +138,12 @@ const enum Stamp {
 export function clockOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) {
   const rec = voice.subjects.get(subject);
   if (rec !== undefined) {
-    if (!rec.provisional) return rec;
-    return { probed: readTime(mix, rec, subject), stepped: rec.stepped, reaches: rec.reaches };
+    if (!rec.provisional && voice.bound === null) return rec;
+    return {
+      probed: readTime(mix, voice, rec, subject, mix.sampled),
+      stepped: rec.stepped,
+      reaches: rec.reaches,
+    };
   }
   const stamps = voice.stamps;
   if (stamps === null) return undefined;
@@ -149,8 +153,9 @@ export function clockOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) 
   const probed = stamps[at + Stamp.PROBED] as number;
   if (Number.isNaN(probed)) return undefined;
   const stepped = stamps[at + Stamp.STEPPED] as number;
+  const provisional = stamps[at + Stamp.PROVISIONAL] === 1;
   return {
-    probed: stamps[at + Stamp.PROVISIONAL] === 1 ? confirmedAt(mix, slot, probed, stepped) : probed,
+    probed: readTime(mix, voice, { probed, stepped, provisional, delay: 0 }, subject, mix.sampled),
     stepped,
     reaches: true,
   };
