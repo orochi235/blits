@@ -1789,3 +1789,14 @@ The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
   916's date.
 - 763: the score refuses a drag that leaves a clip too short to reach the `in` another clip waits on, since blits then gives no `in` and
   the waiting clip never starts. `apps/playground/test/scorePreview.test.ts` was changed for it; the maintainer was told and has not objected.
+
+## What a muted voice still does
+
+The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.
+
+- It lends its velocity to `replaces` and `mix.velocity`. No weight or fade scales that velocity, so a voice silenced by weight lent it
+  already, and a solo's voice then starts at the speed it has in the full mix.
+- It closes no channel to lanes, since it adds nothing to one. On the GPU it does keep the channels it writes on the CPU: a patch there is
+  called by the CPU's fold, which a channel folded on the GPU never runs.
+- It is fixed at `cue`. A host that turns a voice up and down writes its `weight`, as `show`'s `muted` cue does.
+- A history store keeps it with the voice, so one `revive` builds without `muted` comes back muted.

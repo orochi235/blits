@@ -76,6 +76,7 @@ function outlineOf<I, O>(
     blend: voice.blend?.of.id,
     weight:
       voice.blend !== null ? 'blend' : typeof spec.weight === 'function' ? 'signal' : voice.weight,
+    ...(voice.muted ? { muted: true as const } : {}),
     stagger: spec.stagger !== undefined,
     target: spec.target !== undefined || spec.subjects !== undefined,
     score: spec.score,

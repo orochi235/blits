@@ -64,6 +64,8 @@ export interface OutlineVoice {
    * weight is its share of that blend's signal.
    */
   readonly weight: number | 'signal' | 'blend';
+  /** Set where {@link VoiceSpec.muted | `muted`} leaves its output out of the pose. */
+  readonly muted?: true;
   /** Whether a `stagger` delays it per subject. */
   readonly stagger: boolean;
   /** Whether a `target` or `subjects` limits which subjects it reaches. */
@@ -120,8 +122,9 @@ export type OutlineLane = { readonly on: true } | { readonly on: false; readonly
  * - `'path'`: a `keys` patch with a track that travels a path, by stop handles or a pace.
  * - `'last'`: it writes a `last` channel while playing a motion, in a role (a blend's members
  *   among them), or naming one subject.
- * - `'role'`: it plays a motion in a role, it is a muted member of a blend, or another member of
- *   its role is off lanes, which takes every member with it.
+ * - `'role'`: it plays a motion in a role, or another member of its role is off lanes, which takes
+ *   every member with it.
+ * - `'muted'`: it is `muted`, so it has no output for a lane to fold.
  * - `'calls'`: a voice whose patch a lane would call, writing only channels with array rests
  *   that do not fold by `last`. A lane fill walks the subjects again, so the voice stays off
  *   lanes unless one of its channels also has a qualifying voice of another kind or is shared
@@ -149,6 +152,7 @@ export type OffLane =
   | 'path'
   | 'last'
   | 'role'
+  | 'muted'
   | 'calls'
   | 'kind'
   | 'shared'

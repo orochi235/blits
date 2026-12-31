@@ -4,6 +4,20 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Added
+
+- **`muted` on a voice** runs it at its real weight and leaves its output out of the pose, as a blend member's `muted` did. It sends, marks,
+  rests and ends as it would aloud, where a voice cued at `weight: 0` to silence it could rest at another time, or never, if its patch
+  reads `setting.weight`. A blend takes `muted` in its spec too, for every member that doesn't set its own.
+- `describe()` gives `muted: true` for such a voice, and `'muted'` as why it is off lanes. A muted blend member's reason was `'role'`.
+
+### Fixed
+
+- **A muted blend member no longer makes a channel less sure.** `assess` on a projection counted its doubt, though it gives the channel
+  nothing.
+
 ## 3.2.0
 
 A minor that holds breaking changes, against the rule above (2026-12-31): read **Breaking** before upgrading.

@@ -312,3 +312,32 @@ it('keeps cyclic groups and their child on the score and reports why they cannot
   expect(built.errors.map((e) => e.voice).sort()).toEqual(['a', 'b', 'child']);
   expect(built.errors.find((e) => e.voice === 'a')?.error).toContain('cycle');
 });
+
+it('ends a sibling that reads its weight when the full mix does, which weight 0 never would', () => {
+  const settling: PatchSource = {
+    kind: 'fn',
+    period: 0,
+    writes: ['scale'],
+    at: '(p, s, setting) => ({ scale: setting.weight > 0 && setting.elapsed >= 300 ? 1 : 2 })',
+  };
+  const b = play(
+    comp([voice({ id: 'sib', patch: settling }), voice({ id: 'lead', patch: blip })]),
+    0,
+  );
+  expect(b.errors).toEqual([]);
+  const solo = b.solos.get('lead') as Mix<Subject, Mixed>;
+  const subject = subjects[0] as Subject;
+  const full = b.handles.get('sib');
+  const muted = b.soloVoices.get('lead')?.handles.get('sib');
+  for (const h of [full, muted]) h?.fade({ at: 'rest' });
+  const seen: (string | undefined)[] = [];
+  for (let now = 0; now <= 400; now += 20) {
+    b.transport.sync(now);
+    b.mix.probe(subject);
+    expect(solo.probe(subject).scale).toBe(1);
+    expect([now, muted?.state]).toEqual([now, full?.state]);
+    seen.push(full?.state);
+  }
+  expect(seen).toContain('fading');
+  expect(seen.at(-1)).toBe('done');
+});

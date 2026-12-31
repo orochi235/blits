@@ -75,7 +75,7 @@ export function doubts<I, O>(
   // A voice still waiting on an anchor nothing has answered may yet play, or stop, by now.
   for (const voice of mix.cued) {
     const anchor = voice.spec.anchor;
-    if (anchor === undefined || voice.state === 'done') continue;
+    if (anchor === undefined || voice.state === 'done' || voice.muted) continue;
     const waiting =
       (voice.state === 'pending' && !Number.isFinite(voice.start)) ||
       (voice.state !== 'pending' &&
@@ -87,7 +87,8 @@ export function doubts<I, O>(
   }
   if (skipped)
     for (const voice of mix.cued) {
-      if (voice.out?.rest !== true || voice.state === 'done' || !mix.aims(voice, subject)) continue;
+      if (voice.out?.rest !== true || voice.state === 'done' || voice.muted) continue;
+      if (!mix.aims(voice, subject)) continue;
       const held = voice.everyone ?? voice.subjects.get(subject);
       if (held !== undefined && isRested(held)) continue;
       if (voice.parted?.has(subject)) continue;
@@ -95,7 +96,7 @@ export function doubts<I, O>(
     }
   const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
-    if (voice.state === 'done' || held.weight <= 0) return;
+    if (voice.state === 'done' || voice.muted || held.weight <= 0) return;
     const d = doubtOf(mix, voice, subject, held);
     const delta = held.delta;
     const role = roleKey(voice);

@@ -119,7 +119,12 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
   const off = (v: Voice<I, O>, i: number): OffLane =>
     whys[i] ?? (!fits[i] ? 'calls' : v.slots.some((s) => !numeric[s]) ? 'kind' : 'shared');
   const candidates = () =>
-    present.map((v, i) => ({ id: v.id, fits: fits[i] as boolean, slots: v.slots }));
+    present.map((v, i) => ({
+      id: v.id,
+      fits: fits[i] as boolean,
+      // A muted voice adds nothing to a channel, so it closes none.
+      slots: v.muted ? [] : v.slots,
+    }));
   let { channels, voices } = qualify(numeric, candidates());
   // A role folds its members together, so they run on lanes all together or not at all.
   for (let split = true; split; ) {
@@ -282,7 +287,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
 
 /** Why a voice cannot run on a lane, its channels aside; undefined where it can. */
 function whyOff<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): OffLane | undefined {
-  if (v.blend?.muted) return 'role';
+  if (v.muted) return 'muted';
   // A voice writing nothing has no lane to fill, so it stays where its calls are made.
   if (v.slots.length === 0) return 'none';
   return lanes.host.unfit(v);
@@ -429,7 +434,7 @@ function retouch<I, O>(lanes: Lanes<I, O>, touched: Voice<I, O>[]): boolean {
     }
     // A role's members are on lanes together or not at all, so one joining may move the others.
     if (v.spec.role !== undefined) return false;
-    const laned = v.slots.some((slot) => lanes.bySlot[slot] !== undefined);
+    const laned = !v.muted && v.slots.some((slot) => lanes.bySlot[slot] !== undefined);
     const why = whyOff(lanes, v);
     const fits = why === undefined;
     let unsupported = false;

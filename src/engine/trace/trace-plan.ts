@@ -48,7 +48,7 @@ export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: num
     writers: new Map(),
   };
   for (const voice of mix.cued) {
-    if (voice.state === 'done') continue;
+    if (voice.state === 'done' || voice.muted) continue;
     const reaches = voice.subjects.get(subject)?.reaches ?? mix.aims(voice, subject);
     if (!reaches) continue;
     if (shapeOf(mix, voice, subject, from, to, plan)) continue;

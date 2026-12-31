@@ -1408,3 +1408,125 @@ describe('when a mix on a grid next samples a new time', () => {
     expect(next()).toBeCloseTo(at, 6);
   });
 });
+
+describe('a muted voice', () => {
+  /** Each state a voice can be in, by what puts it there. It is cued at 100 for 1000 ms. */
+  const states: Record<
+    string,
+    (s: { t: Any; m: Any; h: Any; o: Any; go: (to: number) => void }) => void
+  > = {
+    'not yet started': ({ go }) => go(50),
+    live: ({ go }) => go(500),
+    'run backward': ({ h, go }) => {
+      go(500);
+      h.rate = -1;
+      go(700);
+    },
+    'sought back': ({ t, go }) => {
+      go(800);
+      t.seek(400);
+    },
+    'sought back, then forward': ({ t, go }) => {
+      go(800);
+      t.seek(300);
+      t.seek(700);
+    },
+    'sought back, then replayed': ({ t, go }) => {
+      go(800);
+      t.seek(300);
+      go(600);
+    },
+    'sought by its handle': ({ h, go }) => {
+      go(300);
+      h.seek(700);
+      go(340);
+    },
+    paused: ({ t, go }) => {
+      go(400);
+      t.rate = 0;
+      go(600);
+      t.sync(600);
+    },
+    'at rate 0, then sought back': ({ t, h, go }) => {
+      go(400);
+      h.rate = 0;
+      go(600);
+      t.seek(300);
+    },
+    fading: ({ h, go }) => {
+      go(400);
+      h.fade({ over: 400 });
+      go(600);
+    },
+    finished: ({ go }) => go(1400),
+    'finished, then sought back': ({ t, go }) => {
+      go(1400);
+      t.seek(800);
+    },
+    'parked, by a seek before its cue, then replayed': ({ t, go }) => {
+      go(800);
+      t.seek(0);
+      go(500);
+    },
+    'under an owner that stops, turns back, and speeds up': ({ o, go }) => {
+      go(500);
+      o.rate = 0;
+      go(600);
+      o.rate = -1;
+      go(700);
+      o.rate = 3;
+      go(800);
+    },
+    'under an owner turned back, then sought': ({ t, o, go }) => {
+      go(500);
+      o.rate = -1;
+      go(700);
+      t.seek(600);
+    },
+    'in a dropped mix': ({ t, m, go }) => {
+      go(500);
+      t.drop(m);
+    },
+  };
+
+  const run = (state: string, voice: 'aloud' | 'muted' | 'absent') => {
+    const t: Any = transport({ history: { ms: 100_000, tape } });
+    const m: Any = mix<Part, Pose>(KIT, { transport: t });
+    t.sync(0);
+    m.cue({ patch: line(), loop: true, weight: 0.5 });
+    const o = m.owns({ weight: 0.5 });
+    const cue = { patch: line(), start: 100, owner: o };
+    const h = voice === 'absent' ? null : m.cue({ ...cue, muted: voice === 'muted' });
+    let at = 0;
+    const go = (to: number) => {
+      // A seek moved the clock back, and frames go on from there.
+      at = Math.min(at, m.now);
+      for (; at <= to; at += 20) {
+        t.sync(at);
+        m.probe(part);
+      }
+      at = to;
+    };
+    const stub = { rate: 1, seek: () => {}, fade: () => {} };
+    states[state]?.({ t, m, h: h ?? stub, o, go });
+    const now = m.now;
+    // A dropped mix is read at the time it stopped, and no other.
+    const by = state === 'in a dropped mix' ? 0 : 60;
+    return {
+      pose: m.probe(part).x,
+      ahead: m.project(now + by).probe(part).x,
+      back: m.project(Math.max(0, now - by)).probe(part).x,
+      state: h?.state,
+      weight: h?.weightOf(part),
+      marks: m.marks(-1e6, 1e6).map((k: Any) => [k.mark, k.timestamp]),
+    };
+  };
+
+  it.each(Object.keys(states))('%s: gives the pose nothing, and stands as it would aloud', (s) => {
+    const [aloud, muted, absent] = [run(s, 'aloud'), run(s, 'muted'), run(s, 'absent')];
+    for (const read of ['pose', 'ahead', 'back'] as const)
+      expect([read, muted[read]]).toEqual([read, absent[read]]);
+    for (const read of ['state', 'weight', 'marks'] as const)
+      expect([read, muted[read]]).toEqual([read, aloud[read]]);
+  });
+});

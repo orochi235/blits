@@ -287,7 +287,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     try {
       if ('patch' in r.spec) {
         const solo = cx.only === null || cx.only === x.id;
-        out.handles.set(x.id, m.cue(solo ? r.spec : { ...r.spec, weight: 0 }));
+        out.handles.set(x.id, m.cue(solo ? r.spec : { ...r.spec, muted: true }));
         out.patches.set(x.id, r.spec.patch);
       } else {
         const span = 'kind' in x && x.kind === 'span';

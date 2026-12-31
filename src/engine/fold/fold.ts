@@ -394,7 +394,7 @@ export function foldWith<I, O>(
       const delta = this.read(voice, subject, now, dry, held);
       if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
       if (!(this.w > 0) && !voice.bound?.finding && unband(held)) recordBands(this, subject, held);
-      if (delta === null || this.w <= 0) continue;
+      if (delta === null || this.w <= 0 || voice.muted) continue;
       this.apply(pose, voice, held, delta, this.w, subject);
     }
     if (laned) lanedRead(this, head.slot, null);
@@ -467,7 +467,7 @@ export function foldDetour<I, O>(
           if (owed >= 0 && voice.laned)
             (lanes as Lanes<I, O>).paid(voice.id, owed, borrowed.weight);
           this.shared(voice, head.slot, borrowed, q);
-          if (delta !== null && this.w > 0)
+          if (delta !== null && this.w > 0 && !voice.muted)
             this.apply(pose, voice, borrowed, delta, this.w, subject);
         } finally {
           share.giveBack(voice, rec, borrowed);
@@ -478,7 +478,8 @@ export function foldDetour<I, O>(
         if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
         if (!(this.w > 0) && !voice.bound?.finding && unband(record))
           recordBands(this, subject, record);
-        if (delta !== null && this.w > 0) this.apply(pose, voice, record, delta, this.w, subject);
+        if (delta !== null && this.w > 0 && !voice.muted)
+          this.apply(pose, voice, record, delta, this.w, subject);
       }
       if (version !== this.version) {
         head = this.chain(subject);

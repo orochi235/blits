@@ -1012,6 +1012,7 @@ export class Mixer<I, O> implements Mix<I, O> {
         if (member.tags !== undefined) own.tags = member.tags;
         if (member.hits !== undefined) own.hits = member.hits;
         if (member.track !== undefined) own.track = member.track;
+        if (member.muted !== undefined) own.muted = member.muted;
       }
       return own;
     });
@@ -1034,11 +1035,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     const named = checked.map((own, i) => asMember(i, own.name, () => namedOf(this, own)));
     // Its first member's id, read once no callback of theirs is left to cue another voice before it.
     const of = blendOf<I, O>(this.nextId, by, members.length - 1);
-    const blends = members.map((member, i) => ({
-      of,
-      i,
-      ...('patch' in member && member.muted && { muted: true as const }),
-    }));
+    const blends = members.map((_, i) => ({ of, i }));
     return cueBlend(this, checked, named, blends);
   }
 

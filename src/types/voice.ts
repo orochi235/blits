@@ -208,6 +208,14 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   /** Steady weight, or a signal read per subject per frame. Default 1. */
   weight?: number | Signal<I, H>;
   /**
+   * Runs the voice and leaves its output out of the pose. Its patch is called and stepped at its real
+   * weight, and it sends, books, answers anchors, rests and ends as it would aloud, which a voice at
+   * weight 0 may not where its patch reads `setting.weight`. In a role it takes no share. It still
+   * lends its velocity to `replaces` and {@link Mix.velocity | `mix.velocity`}, which no weight
+   * scales. Fixed at `cue`; such a voice runs off lanes and the GPU. Default: false.
+   */
+  muted?: boolean;
+  /**
    * A weight for each axis of a `vec` channel the patch writes, from 0 to 1, multiplied into
    * `weight` axis by axis: `{ pos: [0, 1, 0] }` moves only a position's y. An axis at 0 takes
    * nothing from this voice, and in a role it is left to the members that weigh it, as a channel a
@@ -375,7 +383,7 @@ export interface BlendMember<I, O, H = unknown> {
   hits?: readonly Hit[];
   /** The track this member plays on, as a voice's `track`. Default: the spec's. */
   track?: string;
-  /** Runs the patch and its timing while omitting its output from the blend. */
+  /** Leaves this member's output out of the blend, as a voice's `muted` does. Default: the spec's. */
   muted?: boolean;
 }
 

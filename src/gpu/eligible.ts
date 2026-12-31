@@ -140,7 +140,7 @@ function why<I, O>(
   answers: Answers<I>,
   refused?: WeakMap<object, string>,
 ): string | null {
-  if (voice.blend?.muted) return 'its blend member is muted';
+  if (voice.muted) return 'it is muted';
   const cannot = unstageable(mix, voice, codes, refused);
   if (cannot !== null) return cannot;
   const readsPass = gpuDescriptor(voice.patch)?.runner.authored?.readsPass === true;

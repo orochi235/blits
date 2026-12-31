@@ -130,6 +130,7 @@ const VOICE_FIELDS = [
   'stagger',
   'freeze',
   'weight',
+  'muted',
   'axes',
   'within',
   'fade',

@@ -553,7 +553,7 @@ export class Voice<I, O> {
   /** What `setting.keep` holds when called before any record is. */
   ownKept: Map<object, unknown> | null = null;
   /** The blend it is a member of, and which. */
-  blend: { of: Blend<I, O>; i: number; muted?: true } | null = null;
+  blend: { of: Blend<I, O>; i: number } | null = null;
   /**
    * Copies the latest seek back cut from its records' lists that no other list holds, for the
    * copies its probes keep next to be written over; null until a seek cuts one.
@@ -874,6 +874,8 @@ export class Voice<I, O> {
   }
 
   readonly cueBoundary: boolean;
+  /** Whether the folds leave out what it gives, though its patch runs. */
+  readonly muted: boolean;
 
   constructor(
     readonly id: number,
@@ -893,6 +895,7 @@ export class Voice<I, O> {
   ) {
     this.named = named;
     this.cueBoundary = boundsCue(this);
+    this.muted = spec.muted === true;
     this.holding = patch === ownerPatch ? new Holding() : null;
     const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;

@@ -479,6 +479,8 @@ interface VoiceSpec&lt;I, O, H = unknown&gt; extends SpanHints {
      channel's `lerp` before anything else sees them. A crossfade between two behaviors, not what
      klieg's phases are: those layer. */</span>
   role?: string;
+  <span class="cm">/** Runs the voice at its real weight and leaves its output out of the pose. */</span>
+  muted?: boolean;
 
   <span class="cm">// blend</span>
   <span class="cm">/** A `keys` patch whose first stop reads "wherever this subject is now", lerped over the pass. Read from
@@ -512,6 +514,7 @@ interface BlendMember&lt;I, O, H = unknown&gt; {
   tags?: readonly string[];
   hits?: readonly Hit[];
   track?: string;
+  muted?: boolean;
 }
 
 interface Handle&lt;I = unknown&gt; {

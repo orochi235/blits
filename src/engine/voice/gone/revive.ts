@@ -65,6 +65,8 @@ interface PackedVoice {
   laneDecision?: true | OffLane;
   ramp: Stint['ramp'];
   weight: number;
+  /** Absent for one aloud, and from a store written before a voice kept it. */
+  muted?: true;
   out: Ramp | null;
   back: Rise | null;
   /** Absent from a store written before a voice kept them. */
@@ -336,6 +338,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     laneDecision: voice.laneDecision,
     ramp: voice.ramp,
     weight: voice.weight,
+    ...(voice.muted ? { muted: true as const } : {}),
     out: voice.out,
     back: voice.back,
     stalls: pairsOf(voice.stalls),
@@ -427,6 +430,7 @@ export function reviveVoice<I, O>(
     supplied !== undefined &&
     (claimed.has(supplied as Motions<unknown>) ||
       (supplied.pagedBy !== null && (supplied.pagedBy !== mix.owner || supplied.ownerId !== id)));
+  if (d.muted === true) spec = { ...spec, muted: true };
   if (supplied !== undefined && !shared) claimed.add(supplied as Motions<unknown>);
   if (shared) spec = { ...spec, patch: historyPatch(spec.patch, supplied.copyForHistory(false)) };
   playable(mix, spec);
