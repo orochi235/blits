@@ -130,7 +130,7 @@ try {
     await page.goto(origin, { waitUntil: 'networkidle' });
     await pickPreset(page, name);
     await page.waitForTimeout(1000);
-    const stage = await page.locator('canvas[aria-label=stage]').evaluate((c) => {
+    const stage = await page.locator('section[aria-label=stage] canvas').evaluate((c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       for (let k = 3; k < d.length; k += 4) if (d[k] > 0) return true;
       return false;

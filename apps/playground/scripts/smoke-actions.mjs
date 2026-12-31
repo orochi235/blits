@@ -135,7 +135,7 @@ async function labHolds(page) {
   await undo.click();
   if ((await presetMenu(page).textContent()) !== was)
     errors.push("the lab's Undo did not take the preset back");
-  await page.locator('canvas[aria-label=stage]').click();
+  await page.locator('section[aria-label=stage] canvas').click();
   await page.keyboard.press('ControlOrMeta+Shift+z');
   if ((await presetMenu(page).textContent()) !== 'crossfade')
     errors.push('Shift+Mod+Z did not redo the preset');
@@ -162,7 +162,7 @@ async function labHolds(page) {
 }
 
 const stageHash = (page) =>
-  page.locator('canvas[aria-label=stage]').evaluate((c) => {
+  page.locator('section[aria-label=stage] canvas').evaluate((c) => {
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let h = 0;
     for (let k = 0; k < d.length; k += 97) h = (h * 31 + d[k]) | 0;
