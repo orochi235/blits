@@ -807,8 +807,9 @@ export interface Mix<I, O, H = unknown> {
    * it zero share. In other uses, the signal weighs by its source mix’s positions without
    * supplying a bound. A
    * subject with no position reads 0. The signal reads the ball at every read, but the bound
-   * takes it once a frame: a ball moved between two probes of one frame changes the weight of
-   * subjects inside the ball as the frame found it, and reaches others the next frame.
+   * takes it once a frame, at the frame's first probe or pull of any subject: a ball moved
+   * between two probes of one frame changes the weight of subjects inside the ball as the
+   * frame found it, and reaches others the next frame.
    */
   around(ball: Ball, opts?: { ease?: Easing }): Signal<I, H>;
   /**

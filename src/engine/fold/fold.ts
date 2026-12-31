@@ -5,6 +5,7 @@ import { recordBands } from '../history/history.js';
 import { Per, stampRead } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
 import type { Mixer } from '../mix/mixer.js';
+import { takeBalls } from '../mix/signals/bound.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
@@ -310,6 +311,7 @@ export function folded<I, O>(
  * voices on them; a subject numbered since the frame's fill folds every voice, laned ones included.
  */
 export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | null {
+  if (this.balls.length > 0 && this.ballsAt !== this.frame) takeBalls(this);
   const head = Number.isNaN(this.sampled) ? null : this.chain(subject);
   const lanes = this.lanes;
   // What `prepare` answers once this frame's qualify left nothing laned, without calling it.

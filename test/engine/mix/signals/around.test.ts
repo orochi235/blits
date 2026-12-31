@@ -241,6 +241,34 @@ describe('a ball moved between two probes of one frame', () => {
           expect(read(true)).toEqual(read(false));
         });
 
+  // Taken as its own voice was read, the ball showed at once with lanes off and a frame late with them on.
+  it.each([true, false])(
+    'is taken at the frame’s first read, of any subject: lanes %s',
+    (lanes) => {
+      const m = plain<{ id: number }, { x: number }>(kit({ x: sum() }), { lanes });
+      const [a, b] = [{ id: 0 }, { id: 1 }];
+      m.plot([a, b], new Float64Array([0, 0, 40, 0]));
+      const ball = { x: 40, y: 0, r: 3 };
+      m.cue({
+        patch: keys<{ id: number }, { x: number }>(1000, [{ at: 0, delta: { x: 1 } }]),
+        weight: m.around(ball),
+        subjects: [b],
+        loop: true,
+      });
+      m.sync(0);
+      expect([m.probe(a).x, m.probe(b).x]).toEqual([0, 1]);
+      ball.x = 500;
+      m.sync(16);
+      expect([m.probe(a).x, m.probe(b).x]).toEqual([0, 0]);
+      m.sync(32);
+      m.probe(a);
+      ball.x = 40;
+      expect(m.probe(b).x).toBe(0);
+      m.sync(48);
+      expect(m.probe(b).x).toBe(1);
+    },
+  );
+
   // A voice cued onto lanes that already run is laned without a full qualify.
   for (const named of [false, true])
     it(`reads the same lanes on or off for a voice cued onto running lanes (named ${named})`, () => {

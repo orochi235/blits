@@ -166,6 +166,7 @@ import { refuseInAnyRead, refuseInRead } from './refuse.js';
 import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
+import type { Bound } from './signals/bound.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
 import { wokenAt } from './signals/signals.js';
 import { stopWaiting } from './signals/sleepers.js';
@@ -269,6 +270,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   frame = nextFrame();
   /** Pending voices whose start the host gave, by its host time, kept where the rate puts it. */
   pins: Map<Voice<I, O>, number> | null = null;
+  /** The bounds of voices within a ball, and the frame `takeBalls` last read them in. */
+  readonly balls: Bound<I, O>[] = [];
+  ballsAt = Number.NaN;
   wantsPose = false;
   /** `opts.retargets`, read once: a probe into the host's object keeps its pose in `probes`. */
   readonly retargets: boolean;

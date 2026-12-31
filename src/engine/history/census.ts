@@ -282,6 +282,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // Counts what played, forward or again.
   played: { back: 'host', copy: 'blank' },
   playedSteps: { back: 'host', copy: 'blank' },
+  balls: { back: 'derived', copy: 'blank' },
+  ballsAt: { back: 'derived', copy: 'blank' },
   hostLog: { back: 'logged', copy: 'blank' },
   // A seek has the host's fields read again.
   hostRead: { back: 'derived', copy: 'blank' },

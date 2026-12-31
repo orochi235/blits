@@ -7,6 +7,7 @@ import { enter, leave, saveRead } from './aside.js';
 import { readEarly } from './debug/early-reads.js';
 import { copyHeld, HeldPoses } from './held-poses.js';
 import type { Mixer } from './mixer.js';
+import { takeBalls } from './signals/bound.js';
 import { reading, readLive, roleCopy } from './signals/reading.js';
 import { stampRest } from './signals/rests.js';
 import { outdate } from './touch.js';
@@ -151,6 +152,7 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
+  if (this.balls.length > 0 && this.ballsAt !== this.frame) takeBalls(this);
   try {
     pullAll(this, subjects, into, restore === undefined && outer === null, read);
   } finally {
