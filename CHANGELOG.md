@@ -16,6 +16,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- **`mix.waits(handle)`** says what a voice's placement waits on: for each anchored side, whose mark it follows and the host time it
+  answers, join by join, and for a span's child, which one the fit laid it after and when that one lets it go. A side keeps what placed it
+  once it is settled, whatever its query would pick since. Typed `Waits`, `Wait` and `Turn`.
 - **`Resting<V>`**, a `Channel<V>` known to have a rest. Every stock maker with one returns it, as `sum()`, `color()`, and `vec` where
   every member has one, so `channel.rest` needs no check.
 

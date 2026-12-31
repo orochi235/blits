@@ -124,14 +124,11 @@ it('draws instant spill as a conditional turn and leaves a bypassed turn dark', 
   );
   const timing = timingOf(c);
   expect(timing.edges[0]?.label).toContain('may spill');
-  const live = {
-    host: 1000,
-    at: (id: string, mark: string) => (id === 'a' && mark === 'out' ? 1000 : 0),
-    phaseOf: () => 'live' as const,
-    heardAt: () => undefined,
-    idOf: () => undefined,
-  };
-  expect(lit(timing, live).edges[0]?.met).toBe(false);
+  const built = compile(c, subjects);
+  built.transport.sync(0);
+  built.transport.sync(1000);
+  expect(built.handles.get('b')?.state).not.toBe('pending');
+  expect(lit(timing, liveOf(built, 1000)).edges[0]?.met).toBe(false);
 });
 
 it('only labels instant spill on forward leaf voices', () => {

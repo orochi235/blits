@@ -16,7 +16,7 @@ const metAt = (c: Composition, ms: number, from: string, to: string) => {
   const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
   p.seek(ms);
   const t = timingOf(c);
-  return lit(t, liveOf(p.built, p.built.transport.timestamp, t)).edges.find(
+  return lit(t, liveOf(p.built, p.built.transport.timestamp)).edges.find(
     (e) => e.from === from && e.to === to,
   )?.met;
 };
@@ -57,7 +57,7 @@ describe('lit on queries', () => {
 });
 
 describe('lit on a next query', () => {
-  it('meets it only for an occurrence at or after the asker asked', () => {
+  it('meets it on the first occurrence after the asker asked, which it keeps while it waits', () => {
     const c: Composition = {
       ...comp([
         voice({ id: 'gate', patch: keys, loop: false, anchor: { start: 1500 } }),
@@ -75,9 +75,11 @@ describe('lit on a next query', () => {
         { name: 'three', at: 1800, tags: ['beat'] },
       ],
     };
-    expect(metAt(c, 500, 'query:x:start.0', 'join:x:start')).toBe(false);
-    expect(metAt(c, 1600, 'query:x:start.0', 'join:x:start')).toBe(false);
-    expect(metAt(c, 1900, 'query:x:start.0', 'join:x:start')).toBe(true);
+    expect(metAt(c, 50, 'query:x:start.0', 'join:x:start')).toBe(false);
+    expect(metAt(c, 500, 'query:x:start.0', 'join:x:start')).toBe(true);
+    // So the voice starts with the gate, not on the beat after it.
+    expect(metAt(c, 1400, 'join:x:start', 'voice:x')).toBe(false);
+    expect(metAt(c, 1600, 'join:x:start', 'voice:x')).toBe(true);
   });
 });
 
@@ -128,7 +130,7 @@ it('takes the latest known end even if another candidate never starts', () => {
   expect(metAt(c, 600, 'query:follower:start.0', 'join:follower:start')).toBe(true);
 });
 
-it('asks from the current frame for a running out query', () => {
+it('keeps the beat a running out query picked, while its join waits on another', () => {
   const c = {
     ...comp([
       voice({
@@ -139,7 +141,9 @@ it('asks from the current frame for a running out query', () => {
     ]),
     announced: [{ name: 'beat', at: 500, tags: ['beat'] }],
   };
-  expect(metAt(c, 800, 'query:x:out.0', 'join:x:out')).toBe(false);
+  expect(metAt(c, 400, 'query:x:out.0', 'join:x:out')).toBe(false);
+  expect(metAt(c, 800, 'query:x:out.0', 'join:x:out')).toBe(true);
+  expect(metAt(c, 800, 'join:x:out', 'voice:x')).toBe(false);
 });
 
 it('leaves the edge for an unresolved end anchor dark after the natural end', () => {
@@ -179,7 +183,7 @@ it('measures offsets on the owner clock and reads farther ahead at a slow transp
   b.transport.rate = 0.5;
   b.transport.sync(800);
   const timing = timingOf(c);
-  const edge = lit(timing, liveOf(b, 800, timing)).edges.find((e) => e.to === 'join:preview:start');
+  const edge = lit(timing, liveOf(b, 800)).edges.find((e) => e.to === 'join:preview:start');
   expect(edge?.met).toBe(true);
 });
 
@@ -247,11 +251,11 @@ it('integrates a live owner ramp before lighting a join member', () => {
   p.liveRate('g', 3, 1000);
   const t = timingOf(c);
   const met = () =>
-    lit(t, liveOf(p.built, p.built.transport.timestamp, t)).edges.find(
+    lit(t, liveOf(p.built, p.built.transport.timestamp)).edges.find(
       (edge) => edge.from === 'voice:cue' && edge.to === 'join:x:start',
     )?.met;
   p.built.transport.sync(680);
-  expect(liveOf(p.built, 680, t).shift?.('x', 500, 400)).toBeCloseTo(683.2159566);
+  expect(liveOf(p.built, 680).waits('x')?.start?.at).toBeCloseTo(683.2159566);
   expect(met()).toBe(false);
   p.built.transport.sync(700);
   expect(met()).toBe(true);
@@ -290,10 +294,16 @@ it('does not light a pre-opening scored end on an owned voice', () => {
 });
 
 it('starts a waiting owner’s live ramp at its cue', () => {
-  const c = comp([voice({ id: 'x', patch: keys, owner: 'g' })], [group({ id: 'g', start: 200 })]);
+  const c = comp(
+    [
+      voice({ id: 'lead', patch: keys, owner: 'g' }),
+      voice({ id: 'x', patch: keys, owner: 'g', anchor: { start: { with: 'lead', by: 150 } } }),
+    ],
+    [group({ id: 'g', start: 200 })],
+  );
   const subs = subjectsOf(c.stage);
   const p = new Player(() => compile(c, subs), subs);
   p.liveRate('g', 2, 100);
-  expect(liveOf(p.built, 0).shift?.('x', 200, 150)).toBeCloseTo(300);
+  expect(liveOf(p.built, 0).waits('x')?.start?.at).toBeCloseTo(300);
   p.list(false);
 });

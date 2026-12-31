@@ -394,17 +394,8 @@ it('keeps join edges for different marks with the same display label', () => {
     }),
   ]);
   const leaves = timingOf(c).edges.filter((e) => e.to === 'join:follower:start');
-  expect(leaves.map((e) => [e.mark, e.by])).toEqual([
-    ['peak +100 ms', undefined],
-    ['peak', 100],
+  expect(leaves.map((e) => [e.mark, e.wait?.members])).toEqual([
+    ['peak +100 ms', [0]],
+    ['peak', [1]],
   ]);
-});
-
-it('computes the lead with more edges than fit in a call argument list', () => {
-  const leads = Array.from({ length: 63 }, (_, i) =>
-    voice({ id: `lead${i}`, patch: keys, tags: ['lead'] }),
-  );
-  const all = Array.from({ length: 2300 }, (_, i) => ({ with: { tag: 'lead' }, by: -i }));
-  const c = comp([...leads, voice({ id: 'follower', patch: keys, anchor: { start: { all } } })]);
-  expect(timingOf(c).lead).toBe(2299);
 });

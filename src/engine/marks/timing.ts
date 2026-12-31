@@ -41,7 +41,7 @@ export function timingOf<I, O>(
   handle: Handle<I>,
   opts: TimingOptions<I> = {},
 ): Timing<I> {
-  const voice = voiceIn(mix, handle);
+  const voice = voiceIn(mix, handle, 'timing');
   const loop = opts.loop;
   if (loop !== undefined && typeof loop !== 'boolean' && !(Number.isInteger(loop) && loop >= 1))
     refuse('timing', 'loop', 'a boolean or a whole number of passes', loop);
@@ -53,15 +53,16 @@ export function timingOf<I, O>(
   }
 }
 
-function voiceIn<I, O>(mix: Mixer<I, O>, handle: Handle<I>): Voice<I, O> {
+/** The voice behind a handle of `mix`'s; throws, naming the read `what`, for another's or one paged out. */
+export function voiceIn<I, O>(mix: Mixer<I, O>, handle: Handle<I>, what: string): Voice<I, O> {
   const voice =
     handle instanceof VoiceHandle
       ? (VoiceHandle.voiceOf(handle as VoiceHandle<I, O>) as Voice<I, O> | null)
       : undefined;
   if (voice === null)
-    throw new Error('blits: timing cannot answer for a voice that left and was paged out');
+    throw new Error(`blits: ${what} cannot answer for a voice that left and was paged out`);
   if (voice === undefined || VoiceHandle.hostOf(handle as VoiceHandle<I, O>) !== mix.handles)
-    throw new Error('blits: timing takes a handle this mix returned');
+    throw new Error(`blits: ${what} takes a handle this mix returned`);
   return voice;
 }
 

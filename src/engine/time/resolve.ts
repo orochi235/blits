@@ -68,6 +68,29 @@ export interface Answer {
   lower?: number;
   /** Set where it is the mark of a sibling whose start their owner's clock turned short of. */
   unmet?: boolean;
+  /** The id of the voice, or the order of the announcement, whose mark it is; absent for a join or none. */
+  source?: number;
+  heard?: boolean;
+}
+
+/** What an announcement is known by once its mix has let it go. */
+export interface Heard {
+  readonly name: string;
+  readonly score: string | undefined;
+  readonly tags: readonly string[];
+}
+
+/**
+ * What an anchor, or a member of a join, last answered as it placed its voice, and whose mark gave it.
+ * Its slot settled, this is what placed the voice, whatever a query would pick since.
+ */
+export interface Source {
+  /** On the asker's owner's clock, offset included. */
+  readonly time: number;
+  readonly floor?: number;
+  /** The voice's id; absent for a join or an announcement. */
+  readonly voice?: number;
+  readonly announced?: Heard;
 }
 
 /**
@@ -84,6 +107,59 @@ export function resolve<I, O>(
   before?: number,
   path = 'start',
   keep = true,
+): Answer {
+  const answer = answered(mix, a, self, before, path, keep);
+  if (keep && typeof a !== 'number') noteSource(mix, self, path, answer);
+  return answer;
+}
+
+/**
+ * Keeps whose mark `answer` is. One with no time yet has placed nothing, and one with nothing left to
+ * follow leaves its voice where the source before put it.
+ */
+function noteSource<I, O>(mix: Mixer<I, O>, self: Voice<I, O>, path: string, answer: Answer): void {
+  const { time, floor, source, heard } = answer;
+  if (time === null) return;
+  const was = self.sources?.get(path);
+  if (time === undefined) {
+    if (was === undefined) return;
+    self.sources?.delete(path);
+  } else {
+    // An announcement's name is its own for good, so one still known by the same order needs no look.
+    const of = heard === true ? mix.announced.find((a) => a.order === source) : undefined;
+    const voice = heard === true ? undefined : source;
+    if (
+      was !== undefined &&
+      Object.is(was.time, time) &&
+      was.floor === floor &&
+      was.voice === voice &&
+      (of === undefined || was.announced?.tags === of.tags) &&
+      (was.announced === undefined) === (heard !== true)
+    )
+      return;
+    const announced = of === undefined ? was?.announced : of;
+    self.sources ??= new Map();
+    self.sources.set(path, {
+      time,
+      ...(floor === undefined ? {} : { floor }),
+      ...(voice === undefined ? {} : { voice }),
+      ...(heard !== true || announced === undefined
+        ? {}
+        : {
+            announced: { name: announced.name, score: announced.score, tags: announced.tags },
+          }),
+    });
+  }
+  noteControls(mix, self);
+}
+
+function answered<I, O>(
+  mix: Mixer<I, O>,
+  a: number | Target,
+  self: Voice<I, O>,
+  before: number | undefined,
+  path: string,
+  keep: boolean,
 ): Answer {
   const o = self.owner;
   if (typeof a === 'number') {
@@ -116,7 +192,8 @@ export function resolve<I, O>(
     if (known?.at === undefined || (all ? unknown : known.at > lower))
       return { time: undefined, lower };
     // Its latest member bounds an `all`, whichever one was kept: an `any` around it reads this.
-    return all ? { ...known, lower } : known;
+    // A join has no mark of its own: its members say whose theirs are.
+    return { ...known, source: undefined, heard: undefined, ...(all && { lower }) };
   }
   const { query, mark, shift: by } = a;
   // A span's fit reads `earliest`, so it asks for no mark that fit decides.
@@ -129,6 +206,8 @@ export function resolve<I, O>(
     : now;
   const picked = pickMark(mix, query, mark, self, uncut, cutoff, previous, now, before);
   const t = picked.answer();
+  const source = picked.any ? picked.source : undefined;
+  const heard = picked.heard;
   if (keep && next && nextOpen(self, path)) {
     const old = typeof previous === 'object' && 'from' in previous ? previous : undefined;
     const time = t != null && Number.isFinite(t) ? t : Infinity;
@@ -163,12 +242,13 @@ export function resolve<I, O>(
         : by === 0 || now === -Infinity
           ? now
           : mixTime(o, localNow(mix, self) + by);
-    return { time: t, at: t === Infinity ? t : undefined, lower };
+    return { time: t, at: t === Infinity ? t : undefined, lower, source, heard };
   }
-  if (o === null) return { time: t + by, at: t + by };
+  if (o === null) return { time: t + by, at: t + by, source, heard };
   const local = picked.local ?? selectedReading(o, t, now, picked.sibling, mark === 'start');
-  if (local === -Infinity) return { time: before, at: before === undefined ? undefined : t };
-  if (!Number.isFinite(local)) return { time: undefined };
+  if (local === -Infinity)
+    return { time: before, at: before === undefined ? undefined : t, source, heard };
+  if (!Number.isFinite(local)) return { time: undefined, source, heard };
   const time = local + by;
   const projected = mixTime(o, time);
   const at =
@@ -181,16 +261,16 @@ export function resolve<I, O>(
   if (picked.sibling && t <= mix.sampled) {
     const sibling = o.holding?.children.find((v) => v.id === picked.source);
     if (sibling?.state === 'pending' && !readsThen(mix, o, sibling.start, startOf(sibling)))
-      return { time, at, floor, unmet: true };
+      return { time, at, floor, unmet: true, source, heard };
   }
-  return { time, at, floor };
+  return { time, at, floor, source, heard };
 }
 
 /**
  * What one member of a join answers, or the time it last gave once nothing it could follow is left,
  * as a lone anchor keeps its voice where its target last put it. With `keep`, it keeps what it gave.
  */
-function member<I, O>(
+export function member<I, O>(
   mix: Mixer<I, O>,
   a: Target,
   self: Voice<I, O>,
@@ -218,7 +298,12 @@ function member<I, O>(
   const at = typeof previous === 'object' && 'at' in previous ? previous.at : undefined;
   if (keep && (!Object.is(time, t) || floor !== result.floor || at !== result.at)) {
     self.answers ??= new Map();
-    self.answers.set(path, result as ResolvedTime);
+    self.answers.set(path, {
+      time: t,
+      ...(result.at === undefined ? {} : { at: result.at }),
+      ...(result.floor === undefined ? {} : { floor: result.floor }),
+      ...(result.unmet === true ? { unmet: true } : {}),
+    });
     noteControls(mix, self);
   }
   return result;

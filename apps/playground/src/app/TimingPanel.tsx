@@ -29,7 +29,7 @@ export function TimingPanel({
   onVoice,
 }: TimingPanelProps) {
   const timing = useMemo(() => timingOf(comp, faulted), [comp, faulted]);
-  const now = lit(timing, liveOf(player.built, player.built.transport.timestamp, timing));
+  const now = lit(timing, liveOf(player.built, player.built.transport.timestamp));
   const kept = useRef({ key: flowKey(now), flow: now });
   const key = flowKey(now);
   if (kept.current.key !== key) kept.current = { key, flow: now };

@@ -12,4 +12,5 @@ export type * from './types/timing.js';
 export type * from './types/trace.js';
 export type * from './types/transport.js';
 export type * from './types/voice.js';
+export type * from './types/waits.js';
 export type * from './types/watch.js';

@@ -353,9 +353,10 @@ holds, boxes nesting as the groups do; a span's children are chained by a dashed
 
 `timingOf` in `src/blits/timing.ts` builds it from the composition alone. `lit` then reads the
 player's full mix each frame: a voice or group still `pending` has a dashed outline, one playing a
-heavy one, one `done` a faint one, and an edge is dim until what it waits on has happened. An edge
-that sets a mark is met when its own voice has passed that mark. One into a join or a query is met
-when the awaited mark, adjusted by the anchor's `by`, has been reached.
+heavy one, one `done` a faint one, and an edge is dim until what it waits on has happened. What each
+anchor and each span's child waits on, and when that answers, is `mix.waits`' to say. An edge that
+sets a mark is met when its anchor has answered and its own voice has passed that mark, one into a
+join when its member has answered, and one into a query when the mark it could pick has passed.
 
 ## Both
 

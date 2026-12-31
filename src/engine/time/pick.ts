@@ -23,6 +23,8 @@ export class Pick<I = unknown, O = unknown> {
   lastLeft = false;
   private firstClock: MarkClock = 'mix';
   private lastClock: MarkClock = 'mix';
+  private firstAnnounced = false;
+  private lastAnnounced = false;
   private pickedClock: MarkClock = 'mix';
   /** Whether a time it met is still to be known. */
   open = false;
@@ -54,12 +56,14 @@ export class Pick<I = unknown, O = unknown> {
       this.first = t;
       this.firstLeft = left;
       this.firstClock = clock;
+      this.firstAnnounced = announced;
     }
     if (order > this.lastOrder) {
       this.lastOrder = order;
       this.last = t;
       this.lastLeft = left;
       this.lastClock = clock;
+      this.lastAnnounced = announced;
     }
     if (t !== undefined) this.consider(t, clock, order, slot, announced, retained);
     else if (!left) this.open = true;
@@ -73,12 +77,14 @@ export class Pick<I = unknown, O = unknown> {
       this.first = o.first;
       this.firstLeft = o.firstLeft;
       this.firstClock = o.firstClock;
+      this.firstAnnounced = o.firstAnnounced;
     }
     if (o.lastOrder > this.lastOrder) {
       this.lastOrder = o.lastOrder;
       this.last = o.last;
       this.lastLeft = o.lastLeft;
       this.lastClock = o.lastClock;
+      this.lastAnnounced = o.lastAnnounced;
     }
     if (o.open) this.open = true;
     if (o.pick !== undefined) this.consider(o.pick, o.pickedClock, o.order, o.slot, o.announced);
@@ -133,6 +139,12 @@ export class Pick<I = unknown, O = unknown> {
     if (this.resolver === 'first') return this.firstOrder;
     if (this.resolver === 'last') return this.lastOrder;
     return this.order;
+  }
+  /** Whether `source` is an announcement's order. */
+  get heard(): boolean {
+    if (this.resolver === 'first') return this.firstAnnounced;
+    if (this.resolver === 'last') return this.lastAnnounced;
+    return this.announced;
   }
   get sibling(): boolean {
     return this.clock !== 'mix';

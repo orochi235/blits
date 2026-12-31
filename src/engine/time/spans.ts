@@ -7,10 +7,18 @@ import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { release } from '../voice/fade.js';
 import { begin, reorigin } from '../voice/records/held.js';
-import { anchoredEarliest, type Voice } from '../voice/voice.js';
+import { anchoredEarliest, type Laid, type Voice } from '../voice/voice.js';
 import type { Cued } from './anchor.js';
 import { passesOf, retime, spanOf } from './clock.js';
-import { type Claim, defaultFit, type Fit, layout, plannedLength, type SpanClaim } from './fit.js';
+import {
+  type After,
+  type Claim,
+  defaultFit,
+  type Fit,
+  laidOut,
+  plannedLength,
+  type SpanClaim,
+} from './fit.js';
 import { descendants, type Holding, ownerReading, plays, starts } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
@@ -164,7 +172,9 @@ function fit<I, O>(
     c.floorSeen = floor;
     c.floorSeenAt = at;
   }
-  const { at } = layout(claim, claims, plan);
+  const afters: (After | undefined)[] = [];
+  const { at } = laidOut(claim, claims, plan, afters);
+  const relaid = new Set<Voice<I, O>>();
   let length = 0;
   kids.forEach((c, i) => {
     const playing = begun(c, by);
@@ -181,6 +191,19 @@ function fit<I, O>(
     c.skipped = skipped;
     let moved = false;
     if (!playing) {
+      const after = afters[i];
+      if (
+        layAfter(
+          c,
+          after && {
+            after: (kids[after.i] as Voice<I, O>).id,
+            at: local + after.at,
+            jumped: after.jumped,
+          },
+          local,
+        )
+      )
+        relaid.add(c);
       const start = local + time;
       const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
       placedBy(mix, c);
@@ -226,7 +249,15 @@ function fit<I, O>(
     if (c.state === 'pending' && starts(c, t, mix.sampled)) begin(mix, c, mix.sampled);
     else if (c.state !== 'pending' && !starts(c, t, mix.sampled)) unbegin(mix, c);
   });
+  const chained = claim.order !== 'together';
+  let before = chained ? lastInOrder(kids, afters) : undefined;
   for (const c of waiting) {
+    if (
+      layAfter(c, before && { after: before.id, at: Number.NaN, jumped: false }, local) &&
+      c.start === Number.POSITIVE_INFINITY
+    )
+      relaid.add(c);
+    if (chained) before = c;
     if (cuedInFit(c) && c.state !== 'pending') unbegin(mix, c);
     if (c.start === Number.POSITIVE_INFINITY && c.startFloor === -Infinity) continue;
     c.startFloor = -Infinity;
@@ -238,6 +269,7 @@ function fit<I, O>(
     outdate(c);
     replaced(mix, c);
   }
+  for (const c of relaid) noteControls(mix, c);
   for (const c of kids) noteFloor(mix, c);
   for (const c of waiting) noteFloor(mix, c);
   if (kids.length > 0) mix.lanes?.refill();
@@ -266,6 +298,33 @@ function fit<I, O>(
     report.fell !== was.fell
   )
     noted(mix, span);
+}
+
+/** The last child laid out in the span's order, not jumped past it. */
+function lastInOrder<T>(kids: readonly T[], afters: readonly (After | undefined)[]): T | undefined {
+  for (let i = kids.length - 1; i >= 0; i--) if (afters[i]?.jumped !== true) return kids[i];
+  return undefined;
+}
+
+/**
+ * Keeps what a fit laid a child still to start after; whether that changed. Once the one before it has
+ * left, a fit no longer counts that one, and its child goes on from where it was let go.
+ */
+function layAfter<I, O>(c: Voice<I, O>, next: Laid | undefined, local: number): boolean {
+  const was = c.laid;
+  const laid =
+    next ?? (was === null ? null : was.at <= local ? was : { ...was, at: local, jumped: false });
+  if (
+    laid === was ||
+    (laid !== null &&
+      was !== null &&
+      laid.after === was.after &&
+      Object.is(laid.at, was.at) &&
+      laid.jumped === was.jumped)
+  )
+    return false;
+  c.laid = laid;
+  return true;
 }
 
 /**

@@ -31,6 +31,7 @@ import type {
   Value,
   VelocityQuery,
   VoiceSpec,
+  Waits,
 } from '../../types.js';
 import { type Coverage, coverageOf } from '../../values/color/coverage.js';
 import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
@@ -109,6 +110,7 @@ import { MarkIndex } from '../marks/marked.js';
 import { hostOf } from '../marks/marks.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { timingOf } from '../marks/timing.js';
+import { waitsOf } from '../marks/waits.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
 import type { Cued } from '../time/anchor.js';
@@ -1174,6 +1176,10 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I> {
     return timingOf(this, voice, opts);
+  }
+
+  waits(voice: Handle<I>): Waits {
+    return waitsOf(this, voice);
   }
 
   rebase(): void {

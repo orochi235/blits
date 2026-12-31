@@ -475,16 +475,6 @@ built and what is deliberately not offered.
   the engine answer a voice's continuous angle, then delete the guess; a finer grid only raises the speed it fails at.
   Until then, say in the playground's README that a trace cannot tell a turn that fast. Closes when a `keys` patch
   turning 270° a frame traces forward.
-- **[agent] Have the engine say what each placement waits on** (2026-12-27, scour `apps.playground.blits.timing`
-  D75-D80, D82-D87, D89, D92, D93, D95-D98): the Timing tab models anchor resolution, owner clocks, and span layout a
-  second time, and each patch misses the next case. Add a public read that changes nothing, built on `resolve` with
-  `keep` false and on the span's last fit. For each anchored slot of a handle it gives every join member and query:
-  the voice or announcement picked, and the host time it answers after its offset, or that it is still unknown. For a
-  span's child it gives which child the fit laid it after, when that one let it go, and whether a spill jumped it past
-  the order. It must answer after a seek either way, on a new tape branch, with an owner pending, reversed, ramping,
-  or at rate 0, and for marks announced live. Closes when `lit` (`timingLive.ts`) reads it, `noteClock`, `rampShift`,
-  and the `controls` journal are gone from `timingClock.ts`, `Player.liveRate` only ramps, the read has its row in
-  `test/lifecycle.test.ts`, and each scenario in these defects has a passing test.
 
 ## Companions
 

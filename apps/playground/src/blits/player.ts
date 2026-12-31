@@ -19,7 +19,6 @@ import { type Act, coalesceHold, cutBranch, type Op, prefixThrough } from './pla
 import { namesAround } from './pointer';
 import type { Subject } from './stage';
 import { Staging } from './staging';
-import { noteClock } from './timingClock';
 
 export { type Columns, copied, tryPull } from './playerColumns';
 
@@ -360,23 +359,9 @@ export class Player {
     this.emit();
   }
 
-  /** Changes a live rate, retaining the ramp's clock for Timing offsets. */
+  /** Changes a live rate, over `over` ms. */
   liveRate(id: string, to: number, over = 0): void {
-    this.live(id, (handle, _, _heard, full) => {
-      const from = handle.rate;
-      const { mix, transport } = this.built;
-      const start =
-        handle.state === 'pending'
-          ? () => {
-              const mark = mix
-                .marks(-Infinity, Infinity)
-                .find((m) => m.voice === handle.id && m.mark === 'start');
-              return mark === undefined ? Number.NaN : transport.time(mark.timestamp);
-            }
-          : (handle.owner?.elapsed ?? transport.now);
-      handle.ramp(to, over);
-      if (full) noteClock(handle, start, from, to, over);
-    });
+    this.live(id, (handle) => handle.ramp(to, over));
   }
 
   /** Acts on the full mix and every solo mix as they run; lasts as long as `live`'s changes. */

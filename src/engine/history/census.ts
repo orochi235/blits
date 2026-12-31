@@ -209,6 +209,8 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   dozedRebuilds: { back: 'logged', copy: 'share' },
   placing: { back: 'clock', copy: 'share' },
   answers: { back: 'logged', copy: 'own' },
+  sources: { back: 'logged', copy: 'own' },
+  laid: { back: 'logged', copy: 'share' },
   // Each holds the `gone` list it read, which a seek replaces.
   folds: { back: 'derived', copy: 'share', stale: true },
   keepOn: { back: 'scratch', copy: 'blank' },

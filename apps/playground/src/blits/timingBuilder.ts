@@ -12,6 +12,11 @@ export type Item = Voice | Group;
 type Leaf = Exclude<Anchor, { all: unknown } | { any: unknown }>;
 const isVoice = (x: Item): x is Voice => 'patch' in x;
 export const nodeOf = (x: Item) => `${isVoice(x) ? 'voice' : 'group'}:${x.id}`;
+/** The id of the voice or group a node stands for; undefined for a mark, a query or a join. */
+export const itemOf = (node: string) =>
+  node.startsWith('voice:') || node.startsWith('group:')
+    ? node.slice(node.indexOf(':') + 1)
+    : undefined;
 export const ms = (n: number) => `${n} ms`;
 
 export const announcementDetail = (a: Announced, at = a.at) =>
@@ -43,7 +48,6 @@ export class Builder {
   readonly edges = new Map<string, TimingEdge>();
   readonly picks: Record<string, QueryPick> = {};
   readonly announced = new Map<string, Announced>();
-  readonly ranks: Record<string, number> = {};
   /** What blits can find: every voice and group but those that failed to compile. */
   private readonly items: readonly Item[];
   constructor(
@@ -59,7 +63,7 @@ export class Builder {
   }
 
   edge(e: Omit<TimingEdge, 'id'>) {
-    const id = JSON.stringify([e.from, e.to, e.mark, e.sets, e.by, e.label ?? '']);
+    const id = JSON.stringify([e.from, e.to, e.mark, e.sets, e.label ?? '', e.wait]);
     if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
   }
 
@@ -70,14 +74,10 @@ export class Builder {
 
   /** The node of the `k`th announcement of `name` on `score`, or of one the host makes as it plays. */
   mark(score: string | undefined, name: string, k = 0): string {
-    const all = this.said(score, name);
-    const said = all[k];
+    const said = this.said(score, name)[k];
     const on = score === undefined ? '' : ` on ${score}`;
     const id = markId(score, name, k);
     if (said !== undefined) this.announced.set(id, said);
-    this.ranks[id] = said
-      ? all.filter((a, i) => a.at < said.at || (a.at === said.at && i < k)).length
-      : 0;
     return this.node({
       id,
       kind: 'mark',
@@ -87,13 +87,7 @@ export class Builder {
   }
 
   /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over them. */
-  source(
-    q: string | Query,
-    asker: Item,
-    mark: MarkName,
-    path: string,
-    slot: Slot | undefined,
-  ): string {
+  source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
     const query: Query = typeof q === 'string' ? { name: q } : q;
     const score = query.score;
     const hears = hearsHost(asker, query);
@@ -133,50 +127,36 @@ export class Builder {
           ? from.slice(-1)
           : from.filter((f) => !lacking.has(f));
     for (const f of candidates) this.edge({ from: f, to: id, mark, dashed: true });
-    this.picks[id] = {
-      resolver,
-      from: candidates,
-      lacking: candidates.filter((f) => lacking.has(f)),
-      asker: nodeOf(asker),
-      slot,
-    };
+    this.picks[id] = { from: candidates };
     return id;
   }
 
-  /** Draws anchor `a` into `to`; `sets` is the mark of `to` it places, unset into a join. */
-  anchor(a: Anchor, asker: Item, to: string, path: string, sets?: Slot, slot = sets) {
+  /**
+   * Draws the anchor on `slot` of `asker`, or the member of its joins at `members`, into `to`. An
+   * anchor of its own places that mark of `to`; a member only answers its join.
+   */
+  anchor(a: Anchor, asker: Item, to: string, slot: Slot, members: readonly number[] = []) {
+    const path = [`${asker.id}:${slot}`, ...members].join('.');
+    const sets = members.length === 0 ? slot : undefined;
+    const wait = { id: asker.id, slot, members };
     const said = (text: string) => (sets ? `${sets} ${text}` : text);
     const join = a.all !== undefined ? 'all' : a.any !== undefined ? 'any' : null;
     if (join) {
       const id = this.node({ id: `join:${path}`, kind: 'join', label: join });
-      const list = a[join] ?? [];
-      for (const [i, x] of list.entries())
-        this.anchor(x, asker, id, `${path}.${i}`, undefined, slot);
-      this.edge({
-        from: id,
-        to,
-        mark: 'start',
-        asker: nodeOf(asker),
-        ...(sets ? { sets, label: sets } : {}),
-      });
+      for (const [i, x] of (a[join] ?? []).entries())
+        this.anchor(x, asker, id, slot, [...members, i]);
+      this.edge({ from: id, to, mark: 'start', wait, ...(sets ? { sets, label: sets } : {}) });
       return;
     }
     const one = a as Leaf;
     const leaf = leafOf(one);
-    const from = this.source(leaf.q, asker, leaf.mark, path, slot);
-    const by = one.before !== undefined ? -(one.by ?? 0) : (one.by ?? 0);
-    // Only an implicit-score start can be read on an owner's clock before it opens.
-    const scored = typeof leaf.q !== 'string' && leaf.q.score !== undefined;
-    const opening = leaf.mark === 'start' && !scored ? undefined : asker.owner;
     this.edge({
-      from,
+      from: this.source(leaf.q, asker, leaf.mark, path),
       to,
       mark: leaf.mark,
-      asker: nodeOf(asker),
+      wait,
       label: said(leaf.text),
-      ...(opening === undefined ? {} : { opening }),
       ...(sets ? { sets } : {}),
-      ...(by ? { by } : {}),
     });
   }
 }

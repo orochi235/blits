@@ -67,6 +67,7 @@ describe('a mix dropped from its transport', () => {
     describe: (m) => m.describe(),
     marks: (m) => m.marks(-1e6, 1e6),
     timing: (m, h) => m.timing(h),
+    waits: (m, h) => m.waits(h),
     drain: (m) => m.drain(),
   };
   /** Calls that would change it. All of them throw, naming the drop. */

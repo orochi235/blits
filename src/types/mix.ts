@@ -23,6 +23,7 @@ import type {
   SpanSpec,
   VoiceSpec,
 } from './voice.js';
+import type { Waits } from './waits.js';
 
 /**
  * How a mix is built. It names the engine, reduced motion, the host, and the mix's limits.
@@ -839,6 +840,16 @@ export interface Mix<I, O, H = unknown> {
    * a history store paged out.
    */
   timing(voice: Handle<I>, opts?: TimingOptions<I>): Timing<I>;
+  /**
+   * What a voice's placement waits on: for each side of it that has an anchor, whose mark that follows
+   * and the host time it answers, and for a span's child, which one it was laid out after. While a side
+   * can still move, it answers as the next sync will place it. Once the voice has started, its start
+   * keeps what placed it, whatever its query would pick now, and so does its end once it fades out. A
+   * seek back puts back what each followed then. Nothing in the mix moves. Empty for a voice with no
+   * anchors, or one a seek took back to before its cue. Throws for a handle another mix returned, or for
+   * a voice that left and a history store paged out.
+   */
+  waits(voice: Handle<I>): Waits;
   /**
    * Every event patches have sent since the last drain, earliest first. Where two share a
    * timestamp, they come in the order they were sent. A subject's events are made while it catches

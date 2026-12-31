@@ -142,6 +142,23 @@ export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
  * @category score
  */
 export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): Layout {
+  return laidOut(span, kids, plan);
+}
+
+/** What `laidOut` laid a child after: which child, and when that one lets it go, span ms from now. */
+export interface After {
+  readonly i: number;
+  readonly at: number;
+  readonly jumped: boolean;
+}
+
+/** As `layout`, putting into `afters` what each child was laid after, undefined for none. */
+export function laidOut(
+  span: SpanClaim,
+  kids: readonly Claim[],
+  plan: FitPlan,
+  afters?: (After | undefined)[],
+): Layout {
   const base = shareOf(span.order, span.share);
   const at: number[] = [];
   let length = 0;
@@ -149,6 +166,7 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
   let prevLen = 0;
   let prevPlayed = 0;
   let placed = false;
+  let prev = -1;
   kids.forEach((k, i) => {
     const len = plannedLength(k, plan, i);
     const share = k.overlap ? Math.min(plan.share, base) : base;
@@ -164,8 +182,14 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
               k.floor ?? 0,
             );
     at.push(t);
+    afters?.push(
+      placed && span.order !== 'together'
+        ? { i: prev, at: after, jumped: jump !== undefined }
+        : undefined,
+    );
     length = Math.max(length, t + len);
     if (jump === undefined) {
+      prev = i;
       prevAt = t;
       prevLen = len;
       prevPlayed = (k.played ?? 0) / (k.pinned ? 1 : (plan.rate[i] as number));

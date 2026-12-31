@@ -5,7 +5,7 @@ import type { Built } from './compile';
 import type { Composition } from './composition';
 import { rowsOf } from './groups';
 import { timingOf } from './timing';
-import { itemOf } from './timingClock';
+import { itemOf } from './timingBuilder';
 
 const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start' : 'end');
 /** The mark a link meets in place of an edge: any but the voice's start and end. */

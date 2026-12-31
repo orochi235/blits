@@ -1803,6 +1803,18 @@ The agent's, 2026-12-28 to 12-30. The numbers are skulkr fix runs.
 - **A field typed to take `undefined` takes any channel** (the agent's, 2026-12-31), as reading it already answers `undefined`.
 - **`PatchKit` is left as it was** (the agent's, 2026-12-31): a patch's kit says how its values combine and promises no pose.
 
+## What a placement waits on
+
+`mix.waits` (Mike, 2026-12-31).
+
+- **A settled side keeps what placed it** (Mike), over asking its query again: a voice cued since can match it, and would be named as
+  the cause of a start it had nothing to do with. Each anchor keeps its source with the voice's controls, so a seek puts it back.
+- **It names a voice by `id`, as `mix.marks` does, not by handle** (the agent's), so it still answers for one that has left memory.
+- **A member with no answer by the time its join settled says `never`** (the agent's), even if its mark comes later.
+- **A child whose predecessor has left keeps the turn it was given** (the agent's), though later fits no longer count that one.
+- **`next` keeps the beat it picked while its join waits.** The playground's Timing tab drew it asked again each frame, and left an edge
+  dark under a voice already playing.
+
 ## What a muted voice still does
 
 The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.

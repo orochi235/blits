@@ -52,7 +52,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import type { ReducedSwitches } from '../time/reduced.js';
-import type { NextAnnouncement, NextReading, ResolvedTime } from '../time/resolve.js';
+import type { NextAnnouncement, NextReading, ResolvedTime, Source } from '../time/resolve.js';
 import type { Bounds } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
@@ -132,8 +132,22 @@ export interface Controls extends Clock {
   fitted?: { end: number; report: FitResult; left?: number } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
   answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement | NextReading> | null;
+  /** Whose marks its anchors answered with, by their paths. Absent for none, and from a store written before a voice kept them. */
+  sources?: ReadonlyMap<string, Source>;
+  /** Absent for a voice no span has laid after another, and from a store written before a voice kept it. */
+  laid?: Laid;
   /** Shows in its own frame: made by a sync, or before anything read the mix that frame. */
   sync: boolean;
+}
+
+/** What a span's fit laid a child after, as it last placed the child still to start. */
+export interface Laid {
+  /** The id of the child before it in the fit's order. */
+  readonly after: number;
+  /** When that one lets it go, ms on the span's clock; NaN while the child waits unplaced. */
+  readonly at: number;
+  /** Whether the fit jumped it past that order. */
+  readonly jumped: boolean;
 }
 
 const noSend = (): void => {};
@@ -546,6 +560,10 @@ export class Voice<I, O> {
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */
   answers: Map<string, number | ResolvedTime | NextAnnouncement | NextReading> | null = null;
+  /** Whose mark each of its anchors last answered with, by path: once a slot settles, what placed it. */
+  sources: Map<string, Source> | null = null;
+  /** What its span's fit last laid it after; null for none. */
+  laid: Laid | null = null;
   /** What each of its anchors' queries has read of each mix's gone voices (`place.ts`'s `Fold`). */
   folds: Map<unknown, WeakMap<object, unknown>> | null = null;
   /** The record `setting.keep` writes to: the one its patch or signal is being called for. */
@@ -772,6 +790,8 @@ export class Voice<I, O> {
     this.outSet = c.outSet;
     this.outOnDrive = c.outOnDrive;
     this.answers = c.answers == null ? null : new Map(c.answers);
+    this.sources = c.sources === undefined ? null : new Map(c.sources);
+    this.laid = c.laid ?? null;
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
@@ -858,6 +878,8 @@ export class Voice<I, O> {
     this.doneSeq = Number.POSITIVE_INFINITY;
     this.placing = false;
     this.answers = null;
+    this.sources = null;
+    this.laid = null;
     this.folds = null;
     this.keepOn = null;
     this.ownKept = null;
@@ -1238,6 +1260,8 @@ export class Voice<I, O> {
       outSet: this.outSet,
       ...(this.outOnDrive === undefined ? {} : { outOnDrive: this.outOnDrive }),
       ...(this.answers !== null ? { answers: new Map(this.answers) } : {}),
+      ...(this.sources !== null ? { sources: new Map(this.sources) } : {}),
+      ...(this.laid !== null ? { laid: this.laid } : {}),
       rebuilds: this.rebuilds,
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
@@ -1310,7 +1334,10 @@ export class Voice<I, O> {
     // A span's fit writes its own, which a read ahead's must not write through to the live span.
     if (this.fitting !== null) v.fitting = { ...this.fitting };
     if (controls) v.take(controls, this.log);
-    else if (v.answers !== null) v.answers = new Map(v.answers);
+    else {
+      if (v.answers !== null) v.answers = new Map(v.answers);
+      if (v.sources !== null) v.sources = new Map(v.sources);
+    }
     if (v.stints === this.stints && v.stints !== null) v.stints = v.stints.slice();
     v.returnFrom = Infinity;
     v.returnsAt = Infinity;

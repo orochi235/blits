@@ -1,10 +1,9 @@
-import type { MarkName, Query } from '@msb235/blits';
+import type { MarkName } from '@msb235/blits';
 import type { Flow, FlowBox, FlowEdge } from '@pg/widgets/FlowDiagram/types';
 import { placesStart } from './anchor';
 import type { Announced, Composition, Group } from './composition';
-import { ancestorsOf, rowsOf, treeFault } from './groups';
+import { rowsOf, treeFault } from './groups';
 import { Builder, type Item, ms, nodeOf } from './timingBuilder';
-import { hostLead } from './timingClock';
 
 export type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
@@ -15,38 +14,20 @@ export interface TimingEdge extends FlowEdge {
   mark: MarkName;
   /** What of `to` it sets: one of its marks, or its turn in a span. Unset into a join or a query. */
   sets?: Slot | 'turn';
-  /** How far past the mark it waits on the anchor answers, ms; negative for one before it. */
-  by?: number;
-  /** The voice or group whose owner clock measures the offset. */
-  asker?: string;
-  /** An owner that must already be open for this leaf to answer. */
-  opening?: string;
+  /** The anchor it stands for: whose, on which side, and which member of its joins, outermost first. */
+  wait?: { id: string; slot: Slot; members: readonly number[] };
 }
-/** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
+/** The nodes a query node picks among, announcements first. */
 export interface QueryPick {
-  resolver: NonNullable<Query['resolver']>;
   from: string[];
-  /** Those of `from` that have no mark of the name it asks for, so never give it a time. */
-  lacking: string[];
-  /** The voice or group whose anchor asks: a `next` picks what falls once it asks. */
-  asker: string;
-  slot: Slot | undefined;
 }
 export interface Timing extends Flow {
   edges: TimingEdge[];
   boxes: FlowBox[];
   /** By query node id. */
   picks: Record<string, QueryPick>;
-  /**
-   * By mark node id: which of the announcements of its name on its score it is, counting from 0 in
-   * time order, as the mix lists them.
-   */
+  /** By mark node id: the announcement it stands for. */
   announced?: ReadonlyMap<string, Announced>;
-  ranks: Record<string, number>;
-  /** How far before the mark it waits on any anchor answers, ms: the `ahead` its `Live` reads. */
-  lead: number;
-  /** Each anchor asker's owner rate at the authored cue. */
-  clocks: ReadonlyMap<string, number>;
 }
 
 /** A fixed time on each mark a placement gives as a number. */
@@ -136,8 +117,7 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
   for (const x of [...groups.values(), ...c.voices]) {
     for (const slot of SLOTS) {
       const a = x.anchor?.[slot];
-      if (a !== undefined && typeof a !== 'number')
-        b.anchor(a, x, nodeOf(x), `${x.id}:${slot}`, slot);
+      if (a !== undefined && typeof a !== 'number') b.anchor(a, x, nodeOf(x), slot);
     }
   }
 
@@ -184,21 +164,11 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       });
     }
   }
-  const all = [...b.edges.values()];
-  const clocks = new Map<string, number>();
-  for (const [node, item] of byNode)
-    clocks.set(
-      node,
-      ancestorsOf(c, item.id).reduce((rate, owner) => rate * owner.rate, 1),
-    );
   return {
     nodes: [...b.nodes.values()],
-    edges: all,
+    edges: [...b.edges.values()],
     boxes,
     picks: b.picks,
     announced: b.announced,
-    ranks: b.ranks,
-    clocks,
-    lead: hostLead(all, (asker) => clocks.get(asker) ?? 1),
   };
 }
