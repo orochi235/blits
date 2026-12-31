@@ -665,6 +665,11 @@ function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
     }
   }
   lane.voice.laned = false;
+  // Only read by the fold it was set for, but the lane would stay held until another fold sets it.
+  if (lanes.folding === lane) {
+    lanes.folding = null;
+    lanes.rec = null;
+  }
 }
 
 /**

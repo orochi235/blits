@@ -30,6 +30,7 @@ import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { listEarly, meet, origin, rememberKey } from '../../voice/records/held.js';
+import { resweep, unchain } from '../../voice/records/idle.js';
 import { isRested } from '../../voice/records/record.js';
 import { writesStaggers } from '../../voice/stagger/ledger.js';
 import type { Controls, Voice } from '../../voice/voice.js';
@@ -779,10 +780,8 @@ function back<I, O>(
   const oldLanes = mix.lanes;
   if (oldLanes !== null && mix.lanesOf !== null)
     mix.lanes = new mix.lanesOf<I, O>(laneHost(mix), oldLanes);
-  else {
-    mix.chains = new Store();
-    mix.chained = 0;
-  }
+  else unchain(mix);
+  resweep(mix);
   recount(mix);
   mix.parters.clear();
   for (const voice of [...kept, ...gone])

@@ -145,6 +145,7 @@ import type { HandleHost, VoiceHandle } from '../voice/handle.js';
 import { aims, chain, linkable, relink } from '../voice/records/chain.js';
 import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
+import { IdleSweep } from '../voice/records/idle.js';
 import { Steps } from '../voice/records/relink.js';
 import type { Staggers } from '../voice/stagger/staggers.js';
 import { StraySubjects } from '../voice/stagger/stray-subjects.js';
@@ -481,6 +482,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.unnumbered ??= new StraySubjects();
     if (!this.unnumbered.has(subject)) this.unnumbered.add(subject);
   }
+  /** Where it is in taking voices let go of out of the chains of subjects no longer read. */
+  readonly idleSweep = new IdleSweep<I>();
   /** How many subjects `chains` holds a chain for. */
   chained = 0;
   /** The heads `relink` is linking now, innermost last, so a callback probing one gets it as it stands. */

@@ -252,13 +252,6 @@ Owner tags:
   `history.inputs`, moves one frame's worth. Reading every subject outside would lose what the bound is for (`markBounds`
   in `src/engine/lanes/off.ts` skips them), so work out on the way back in what `dt` the unbounded voice would have
   given. Closes when `near > 0 ? slew(level) : 0` reads the same bounded or not, with lanes on and off, and after a seek.
-- **[agent] An idle subject's chain holds retired voices** (2026-12-27, scour `core.voice.records.chain` D23). A
-  subject kept but not read again holds each voice its chain last linked (`changed` and `relink` in
-  `voice/records/chain.ts`), after `gone/release.ts` let the voice go. No pose is wrong. Two ways, neither chosen:
-  sweep chains older than the oldest step `Steps` holds, which cannot reach object subjects under `lanes: false`; or
-  have records hold the voice's `ref`, which covers every mode but adds a load per record in the fold. Closes when a
-  `--expose-gc` test in `test/released.test.ts` reads a subject once, never reads or drops it again, and finds the
-  voices that retired since collected, with lanes on and off, and `swap` and `churn^` read within 5% on `bench/ab.sh`.
 - **[agent] Require a rest on every channel of a required pose field** (Mike, 2026-12-27, scour `core.types.patch`
   D93). `Kit` (`src/types/channel.ts`) asks for a rest only where a channel has the brand `last()` gives, so `mean()`
   or a custom channel with none is accepted for a required field, and the pose lacks a value its type promises. Add a

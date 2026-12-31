@@ -363,6 +363,184 @@ describe('what a mix lets go of, nothing in the engine holds', () => {
     });
 });
 
+/** Plays `play` over subjects read once, at 50, and kept by the host but never read or dropped again. */
+function readOnce(play: Play, opts: MixOptions, key: (id: string) => Dot, seek = false) {
+  const m = mix<Dot, Pose>(K, {
+    ...opts,
+    keyOf: (d: unknown) => (d as Dot).id ?? d,
+  }) as unknown as M;
+  m.cue({ patch: still(), name: 'kept' });
+  const dots = ['a', 'b', 'c'].map(key);
+  const other = key('other');
+  const made = new Map<number, WeakRef<object>>();
+  m.sync(0);
+  let later = play(m, dots);
+  for (let t = 20; t <= 2000; t += 20) {
+    m.sync(t);
+    for (const v of [...m.cued, ...m.gone])
+      if (v.spec.name !== 'kept' && !made.has(v.id)) made.set(v.id, new WeakRef(v));
+    if (t === 60) for (const d of dots) m.probe(d);
+    if (t === 100) {
+      later?.();
+      later = undefined;
+    }
+    if (seek && t === 140) {
+      m.seek(110);
+      // A call behind the tape's end starts a branch, so nothing seeks ahead again.
+      m.cue({ patch: ramp(20) });
+    }
+    m.probe(other);
+  }
+  return { m, dots, voices: [...made.values()] };
+}
+
+describe('a subject read once and kept holds no voice let go of since', () => {
+  const keys: Record<string, (id: string) => Dot> = {
+    'an object': (id) => ({ id }),
+    'a string': (id) => id as unknown as Dot,
+  };
+  for (const [kept, history] of Object.entries(histories).filter(([kept]) => kept !== 'a store'))
+    for (const [name, play] of Object.entries(plays))
+      it(`${name}, under ${kept}`, async () => {
+        const runs = [true, false].flatMap((lanes) =>
+          Object.entries(keys).map(([as, key]) => {
+            const h = history();
+            const r = readOnce(play, { lanes, ...(h ? { history: h } : {}) }, key);
+            expect(r.voices.length).toBeGreaterThan(0);
+            return { ...r, said: `lanes ${lanes}, ${as}` };
+          }),
+        );
+        await collected(runs.flatMap((r) => r.voices));
+        const held = runs.flatMap((r) =>
+          r.voices.flatMap((ref) => {
+            const o = ref.deref();
+            if (o === undefined) return [];
+            // A WeakMap's entries are out of `wayTo`'s sight, so it starts at each chain too.
+            const chains = r.dots.map((d) => wayTo(r.m.chains.get(d) ?? {}, o));
+            return [`${r.said}: ${wayTo(r.m, o)}; chains ${chains}`];
+          }),
+        );
+        expect(held).toEqual([]);
+      });
+});
+
+describe('a subject read once and not again after a seek back holds no voice let go of', () => {
+  for (const [name, play] of Object.entries(plays))
+    it(name, async () => {
+      const runs = [true, false].map((lanes) => {
+        const history = { ms: 100, every: 40, inputs: true, tape };
+        const r = readOnce(play, { lanes, history }, (id) => ({ id }), true);
+        return { ...r, said: `lanes ${lanes}` };
+      });
+      await collected(runs.flatMap((r) => r.voices));
+      const held = runs.flatMap((r) =>
+        r.voices.flatMap((ref) => {
+          const o = ref.deref();
+          if (o === undefined) return [];
+          const chains = r.dots.map((d) => wayTo(r.m.chains.get(d) ?? {}, o));
+          return [`${r.said}: ${wayTo(r.m, o)}; chains ${chains}`];
+        }),
+      );
+      expect(held).toEqual([]);
+    });
+});
+
+describe('sweeping idle chains changes no pose', () => {
+  /** What subjects left idle for a while read, then on: back through 0, held, and sought back. */
+  const poses = (play: Play, opts: MixOptions, swept: boolean) => {
+    const m = mix<Dot, Pose>(K, { ...opts, keyOf: (d: unknown) => (d as Dot).id }) as unknown as M;
+    if (!swept)
+      Object.defineProperty(m.idleSweep, 'again', { get: () => false, set: () => undefined });
+    const dots = ['a', 'b', 'c'].map((id) => ({ id }));
+    const said: unknown[] = [];
+    const read = () => said.push(dots.map((d) => ({ ...m.probe(d) })));
+    m.cue({ patch: counter(), name: 'first' });
+    m.sync(0);
+    let later = play(m, dots);
+    m.cue({ patch: ramp(3000), role: 'r', weight: 0.5, name: 'last' });
+    let host = 0;
+    const on = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        host += 20;
+        m.sync(host);
+      }
+    };
+    on(3);
+    read();
+    on(2);
+    later?.();
+    later = undefined;
+    for (let i = 0; i < 12; i++) {
+      // Voices of its own coming and going, so the steps since an idle chain was linked add up.
+      m.cue({ patch: ramp(30) });
+      on(4);
+    }
+    read();
+    on(1);
+    read();
+    if (opts.history?.tape !== undefined) {
+      m.seek(m.now - 60);
+      on(10);
+      read();
+      m.rate = -1;
+      on(2);
+      read();
+      on(10);
+    }
+    m.rate = 0;
+    on(5);
+    read();
+    m.rate = 1;
+    on(20);
+    read();
+    return said;
+  };
+  for (const [kept, history] of Object.entries(histories).filter(([kept]) => kept !== 'a store'))
+    for (const [name, play] of Object.entries(plays))
+      it(`${name}, under ${kept}`, () => {
+        for (const lanes of [true, false]) {
+          const opts = () => {
+            const h = history();
+            return { lanes, ...(h ? { history: h } : {}) };
+          };
+          expect(poses(play, opts(), true)).toEqual(poses(play, opts(), false));
+        }
+      });
+});
+
+it('sweeps many idle subjects a share at a time, on lanes and off, by object and by id', async () => {
+  for (const lanes of [true, false])
+    for (const key of [(i: number) => ({ id: `${i}` }), (i: number) => `${i}` as unknown as Dot]) {
+      const m = mix<Dot, Pose>(K, { lanes }) as unknown as M;
+      m.cue({ patch: still(), name: 'kept' });
+      const dots = Array.from({ length: 1000 }, (_, i) => key(i));
+      m.sync(0);
+      const refs = (() => {
+        m.cue({ patch: counter() }).fade({ over: 50 });
+        for (const d of dots) m.probe(d);
+        return m.cued.filter((v) => v.spec.name !== 'kept').map((v) => new WeakRef<object>(v));
+      })();
+      const holds = (d: Dot) => {
+        for (let r = m.chains.get(d) ?? null; r !== null; r = r.next)
+          if (r.voice !== null && (r.voice as { spec: { name?: string } }).spec.name !== 'kept')
+            return true;
+        return false;
+      };
+      const holding = () => dots.filter(holds).length;
+      expect(holding()).toBe(1000);
+      m.sync(100);
+      const left = holding();
+      expect(left).toBeGreaterThan(0);
+      expect(left).toBeLessThan(1000);
+      for (let t = 120; t <= 600; t += 20) m.sync(t);
+      expect(holding()).toBe(0);
+      // Lanes let go of a finished voice as they next fill.
+      expect(m.probe(dots[7] as Dot).y).toBe(1);
+      await collected(refs);
+      expect(refs.map((r) => r.deref() === undefined)).toEqual([true]);
+    }
+});
+
 it('gives a voice back its marks and its place in the queue where the tape cues it after it was let go of', () => {
   const m = mix<Dot, Pose>(K, { history: { ms: 200, tape } }) as unknown as M;
   m.sync(0);

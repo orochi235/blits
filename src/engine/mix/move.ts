@@ -41,6 +41,7 @@ import { releaseLeft } from '../voice/gone/release.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
 import { begin, openWaiting, reorigin, trimMeetings, unearly } from '../voice/records/held.js';
+import { sweepIdle } from '../voice/records/idle.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import { forgetEarly } from './debug/early-reads.js';
@@ -213,10 +214,11 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   sweepFiled(mix);
 }
 
-/** Continues incremental removal of dead subject groups, even when the pose holds. */
+/** Continues incremental removal of dead subject groups and of voices let go of, even when the pose holds. */
 export function sweepFiled<I, O>(mix: Mixer<I, O>): void {
   mix.named.sweep();
   mix.goneIx.named.sweep();
+  sweepIdle(mix);
 }
 
 /** Takes the span children waiting their turn, then lets go of spans and arcs that are over. */

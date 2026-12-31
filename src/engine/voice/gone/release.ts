@@ -23,6 +23,7 @@ function release<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   }
   mix.departed.add(mix, voice);
   mix.markIx.drop(mix, voice);
+  mix.idleSweep.again = true;
   // Last, since the departed index and the mark index read the voice as they take it off.
   voice.ref.voice = null;
 }

@@ -7,6 +7,11 @@ export class StraySubjects<I> {
   private iterating = 0;
   size = 0;
 
+  /** The numbers its subjects are held by, until it is next iterated, which can number them afresh. */
+  get numbering(): Numbers<I> {
+    return this.numbers;
+  }
+
   forget(): void {
     this.size--;
   }

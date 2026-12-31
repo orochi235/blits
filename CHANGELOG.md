@@ -18,6 +18,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - **`timing` counts a pass a quiet child comes back for, whichever way its clock runs.** Under history an owner stays for such a child, and
   `timing` said it never showed.
 
+- **A subject kept but no longer read lets go of the voices that ended.** Its chain held each voice it was last read with, its patch and
+  spec too, until the subject was read again or dropped. Each `sync` now takes such voices out of a share of the chains. A seek back
+  with `lanes: false`, and the last voice folded on lanes, held voices the same way.
+
 - A frozen voice can let its mix go inert as soon as its fade-in easing reaches its final plateau.
 
 - A voice fade dated before a recovery starts without that recovery’s attenuation.

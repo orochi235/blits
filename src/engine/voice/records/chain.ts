@@ -11,7 +11,7 @@ import { wholeRecord } from './record.js';
 import { unreached } from './unreached.js';
 
 /** The first record of a subject no live voice reaches, so a probe of it still makes one lookup. */
-function stub(): Subject<unknown> {
+export function stub(): Subject<unknown> {
   return wholeRecord(null, false, undefined);
 }
 
