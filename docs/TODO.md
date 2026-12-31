@@ -243,13 +243,14 @@ Owner tags:
   passes of a loop and a curve that turns back past its start read, and record it in `docs/decisions.md`. Closes when tests
   retarget through a late window, a backward one, and a curve not starting at 0, and the first frame reads what the
   subject showed, played, sought back, and on the GPU.
-- **[agent] A bounded weight that keeps state takes too long a step as a subject comes back inside** (2026-12-27, found
-  building `history.inputs` for `around`). Outside its bound a voice is not read, so the record's `stepped` stands still
-  (`contribution` in `src/engine/fold/contribution.ts`), and the first read back inside gives the signal a `dt` that covers the
-  whole time away. A `slew` read only inside then jumps, where the same weight with no `within`, or with
-  `history.inputs`, moves one frame's worth. Reading every subject outside would lose what the bound is for (`markBounds`
-  in `src/engine/lanes/off.ts` skips them), so work out on the way back in what `dt` the unbounded voice would have
-  given. Closes when `near > 0 ? slew(level) : 0` reads the same bounded or not, with lanes on and off, and after a seek.
+- **[agent] After a seek, a bounded weight that keeps no state can be handed another `dt` than an unbounded one** (2026-12-31). Its
+  record holds only its last two read times, so its first `dt` after the seek depends on which reads were made before it. A signal
+  that keeps state is right, as its record is copied. `test/bounded-steps.test.ts` leaves seeks out of those programs. Closes when it
+  doesn't.
+- **[agent] A finder is asked when something first needs it, which differs with lanes on and off** (2026-12-31, found making a ball's
+  sampling the same). One whose answer changes between two probes of a frame can show in that frame or the next. `takeBalls` in
+  `src/engine/mix/signals/bound.ts` settles this for a ball; asking every finder there would run host code for voices nobody reads.
+
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
