@@ -93,6 +93,8 @@
   ],
   "overrides": {
     "@msb235/blits": "3.3.0",
-    "css-what": "^8.1.0"
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0"
   }
 }

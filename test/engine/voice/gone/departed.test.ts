@@ -205,7 +205,7 @@ describe('an anchor to voices that have left without history', () => {
   });
 });
 
-it('keeps all departures under a live owner, including during a pause', () => {
+it('lets go of a departure under a live owner that no query can pick, including during a pause', () => {
   const m = mix<Row, Pose>(K);
   m.sync(0);
   const owner = m.owns({});
@@ -221,7 +221,7 @@ it('keeps all departures under a live owner, including during a pause', () => {
     [...(m as unknown as { departed: { all: Set<{ name?: string }> } }).departed.all].filter(
       (d) => d.name === 'child',
     ),
-  ).toHaveLength(3);
+  ).toHaveLength(2);
   owner.fade({ over: 0 });
   run(m, 210, 240);
   expect(

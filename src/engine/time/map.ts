@@ -495,7 +495,11 @@ function metOn<I, O>(
     }
     // Written since, and it covers this time, so it took this one's place then.
     if (next.since <= from) return got;
-    if (next.since < to) to = next.since;
+    if (next.since < to) {
+      to = next.since;
+      // An owner written after it in that frame ran only what took this one's place.
+      if (voice.owner !== null && !plain(voice.owner)) by = { ...by, before: orderOf(next) - 1 };
+    }
     break;
   }
   return met(voice, at, up, from, to, by, got, leaves);
@@ -730,13 +734,13 @@ const AFTER: Moment = { made: false, fresh: Number.POSITIVE_INFINITY };
  * Which writes made at mix time `by`, of a voice's and its owners' and less what `cap` leaves out, a
  * clock past `elapsed` by then is dated by: those up to the first seek to take it past, or with
  * `restarts`, the first since one that rebuilt its records or landed short of it. State kept over a later
- * seek made then is state from that one.
+ * seek made then is state from that one. `'short'` starts over only from those that landed short.
  */
 function momentAt<I, O>(
   voice: Voice<I, O>,
   elapsed: number,
   by: number,
-  restarts: boolean,
+  restarts: boolean | 'short',
   cap: Before = false,
 ): Moment {
   let least = Number.POSITIVE_INFINITY;
@@ -760,7 +764,7 @@ function momentAt<I, O>(
   let fresh = Number.POSITIVE_INFINITY;
   for (const { order, rebuilt } of seeks) {
     const past = elapsedAt(voice, by, order) >= elapsed;
-    if (restarts && (rebuilt || !past)) {
+    if (restarts && ((rebuilt && restarts !== 'short') || !past)) {
       fresh = order;
       on = null;
     }
@@ -1048,7 +1052,7 @@ function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): nu
 }
 
 /** Whether a voice's clock, and each above it, has only ever run forward as it does now. */
-function plain<I, O>(voice: Voice<I, O>): boolean {
+export function plain<I, O>(voice: Voice<I, O>): boolean {
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
     if (v.stints !== null || v.ramp !== null || !(v.rate > 0)) return false;
   return true;
@@ -1069,6 +1073,189 @@ export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boo
 /** The mix time the children of `owner` first read `t`, or will by its controls now. */
 export function firstUnder<I, O>(owner: Voice<I, O>, t: number): number {
   return firstRead(owner, ownTimeFor(owner, t), false);
+}
+
+/**
+ * The mix time the clocks `owner` ran on came to the start of `voice`, which has played on them, or will
+ * again where a seek since put them back to it; Infinity where they never do.
+ */
+export function startUnder<I, O>(owner: Voice<I, O>, voice: Voice<I, O>): number {
+  const { start, cuedAt } = voice;
+  const opened = atWrite(owner, openedAt(voice));
+  if (!Number.isFinite(opened)) return opened;
+  const sent = lastSent(owner, voice, opened);
+  if (sent !== null) {
+    const { since, order, way } = sent;
+    if (way < 0) return nextTook(owner, start, since);
+    const own = ownTimeFor(owner, start);
+    if (elapsedAt(owner, since, order) === own) return since;
+    if (elapsedAt(owner, since) >= own)
+      return datedOn(owner, own, since, momentAt(owner, own, since, 'short'));
+    const at = firstSince(owner, own, since);
+    // Where an earlier seek took the clock on just as it got there, it only ever reads up to it.
+    return Number.isFinite(at) ? at : firstSince(owner, shortOf(own), since);
+  }
+  // A clock that opened running back comes down to it.
+  if (headed(owner, opened, openedAfter(owner, voice, opened)) < 0)
+    return nextTook(owner, start, opened);
+  // Cued to wait for a clock its owner had taken back, it played the start as that next came by.
+  const at = firstUnder(owner, start);
+  return !voice.joinedPlaying && at < cuedAt && ownerReadingAt(owner, cuedAt) < start
+    ? openingFrom(owner, start, cuedAt)
+    : at;
+}
+
+/** `at`, or the mix time a clock of `voice` or of one above it was written, where a search for that rounded to `at`. */
+export function atWrite<I, O>(voice: Voice<I, O>, at: number): number {
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    if (v.stints === null) continue;
+    const s = v.stints[writtenBy(v.stints, past(at)) - 1];
+    if (s !== undefined && s.since >= shortOf(at)) return s.since;
+  }
+  return at;
+}
+
+/** Which of its owners' writes made at `opened` came before a voice opened then: see `Before`. */
+function openedAfter<I, O>(owner: Voice<I, O>, voice: Voice<I, O>, opened: number): Before {
+  if (voice.joinedPlaying && opened === voice.cuedAt && voice.cuedAfter !== undefined)
+    return voice.cuedAfter;
+  return momentAt(owner, ownTimeFor(owner, voice.start), opened, false).made;
+}
+
+/** A seek, by when it was made, and the way the clock ran from where it landed. */
+interface Sent {
+  readonly since: number;
+  readonly order: number;
+  readonly way: 1 | -1;
+}
+
+/**
+ * The last seek since a voice opened at `opened` that put `owner` at the voice's start, or where it has yet to
+ * reach it, the way it ran from there; null for none.
+ */
+function lastSent<I, O>(owner: Voice<I, O>, voice: Voice<I, O>, opened: number): Sent | null {
+  let best: Sent | null = null;
+  let since = opened;
+  let after: Before | undefined;
+  for (let v: Voice<I, O> | null = owner; v !== null; v = v.owner) {
+    const stints = v.stints ?? [];
+    for (let i = stints.length - 1; i >= 0; i--) {
+      const s = stints[i] as Stint;
+      if (s.soughtBy < since || s.since < since) break;
+      if (!soughtThen(s)) continue;
+      const order = orderOf(s);
+      if (s.since === since) {
+        after ??= openedAfter(owner, voice, opened);
+        const least: Before = best === null ? after : best.order;
+        if (typeof least !== 'number' || order < least) continue;
+        // One that opened the voice counts too, but not one it was cued after.
+        if (order === least && (best !== null || voice.joinedPlaying)) continue;
+      }
+      // By all the writes of its frame, whichever came first.
+      const way = headed(owner, s.since, false);
+      const to = ownTimeFor(owner, voice.start, way < 0);
+      if ((elapsedAt(owner, s.since, order) - to) * way > 0) continue;
+      best = { since: s.since, order, way };
+      since = s.since;
+      break;
+    }
+  }
+  return best;
+}
+
+/** A seek, by when it was made and its place among all writes. */
+export interface Jump {
+  readonly since: number;
+  readonly order: number;
+}
+
+/** The last seek from mix time `from` to `to`, of a voice or of one above it, that took it over `elapsed`, going `way`. */
+export function jumpOver<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  from: number,
+  to: number,
+  way: 1 | -1,
+): Jump | undefined {
+  let best: Jump | undefined;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const stints = v.stints ?? [];
+    for (let i = writtenBy(stints, to) - 1; i >= 0; i--) {
+      const s = stints[i] as Stint;
+      const { since } = s;
+      const least = best?.since ?? from;
+      if (s.soughtBy < least || since < least) break;
+      if (!soughtThen(s)) continue;
+      const order = orderOf(s);
+      if (best !== undefined && since === best.since && order < best.order) continue;
+      const left = elapsedAt(voice, since, order - 1);
+      if (!jumpsThrough(left, elapsedAt(voice, since, order), elapsed, way)) continue;
+      best = { since, order };
+      break;
+    }
+  }
+  return best;
+}
+
+/** The last seek after mix time `from` and before `to`, of a voice or of one above it. */
+export function lastSeek<I, O>(voice: Voice<I, O>, from: number, to: number): Jump | undefined {
+  let best: Jump | undefined;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const stints = v.stints ?? [];
+    for (let i = writtenBy(stints, to, true) - 1; i >= 0; i--) {
+      const s = stints[i] as Stint;
+      if (s.since <= from) break;
+      if (!soughtThen(s)) continue;
+      const order = orderOf(s);
+      if (
+        best === undefined ||
+        s.since > best.since ||
+        (s.since === best.since && order > best.order)
+      )
+        best = { since: s.since, order };
+      break;
+    }
+  }
+  return best;
+}
+
+/** What an owner's clock read at mix time `at`, before any seek made then took it elsewhere. */
+export function readingBefore<I, O>(owner: Voice<I, O>, at: number): number {
+  let first = Number.POSITIVE_INFINITY;
+  for (let v: Voice<I, O> | null = owner; v !== null; v = v.owner) {
+    const stints = v.stints ?? [];
+    for (let i = writtenBy(stints, at) - 1; i >= 0 && stints[i]?.since === at; i--)
+      if (soughtThen(stints[i] as Stint)) first = Math.min(first, orderOf(stints[i] as Stint));
+  }
+  return ownerReadingAt(owner, at, first < Number.POSITIVE_INFINITY ? first - 1 : false);
+}
+
+/** The clock a seek left a voice on, the seek its own or one of an owner's. */
+function clockOnto<I, O>(voice: Voice<I, O>, { since, order }: Jump): Clock {
+  const t = voice.owner === null ? since : ownerReadingAt(voice.owner, since, order);
+  return clockAt(voice, t, since, order);
+}
+
+/** The local time a voice reads `elapsed` by the clock a seek left it on. */
+export function localOnto<I, O>(voice: Voice<I, O>, elapsed: number, jump: Jump): number {
+  const clock = clockOnto(voice, jump);
+  return backsWith(clock) ? backWith(clock, elapsed) : timeWith(clock, elapsed);
+}
+
+/** What an owner's clock reads at mix time `at` had it always run as a seek left it. */
+export function readingOnto<I, O>(owner: Voice<I, O>, at: number, jump: Jump): number {
+  const t = owner.owner === null ? at : readingOnto(owner.owner, at, jump);
+  return childTimeFor(owner, elapsedWith(clockOnto(owner, jump), t));
+}
+
+/** The way what `owner` holds is taken at mix time `at`, a clock standing still by the way it last ran or is to. */
+export function headed<I, O>(owner: Voice<I, O>, at: number, before: Before): 1 | -1 {
+  const above = owner.owner;
+  const t = above === null ? at : ownerReadingAt(above, at, before);
+  const clock = clockAt(owner, t, at, before);
+  const { ramp, lastWay } = clock;
+  const own = rateWith(clock, t) || ramp?.to || ramp?.from || lastWay || 1;
+  return own < 0 === (above !== null && headed(above, at, before) < 0) ? 1 : -1;
 }
 
 function firstRead<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {

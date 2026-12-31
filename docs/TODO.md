@@ -94,11 +94,12 @@ Owner tags:
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
   - `back` 93, 985, 1790, and 3148, and `project` 3165: not traced. Most turn or stop an owner and then seek.
-- **[agent] A child's start mark moves when its owner's rate changes** (2026-12-17, measured): a child that
-  started at 50 reports `start` at 125 once its owner goes to rate 2 at 200, as if the owner had
-  always run at 2. `startOf` (`src/engine/time/place.ts`) asks `mixTime`, which knows only the
-  owner's clock now; a `rate` on the child itself keeps 50. `startedAt` has the right time. Closes
-  when the `it.fails` in `test/time-map.test.ts` that shows it passes.
+- **[agent] A start passed over as an outer owner goes back is dated by that owner's earlier clock** (2026-12-31, measured, 3 in
+  20,000 random programs): the inner owner is sought, then the outer one goes back to where the inner had yet to be, already past a child's
+  start. `datedOn` (`src/engine/time/map.ts`) looks for when the outer clock last ran through that time and finds a run before the seek. It
+  should read the clock the seek landed on. Stateful records are dated through the same search. A second case, older than played starts
+  (`originOf` had it before them): the inner owner is sought past the start and a stopped outer one is sought to where it already is, in one
+  frame, and the date becomes that frame's. Closes when both `it.fails` in `test/start-oracle.test.ts` pass.
 - **[agent] `project` steps a child short once its owner runs back past its seek** (2026-12-18, measured, and older
   than the hold ruling): a stateful child sought near its end at 240 plays 400 from 340 on, and `project(360)` reads 300.
   Sought at 260, it plays 364 at 340 and reads 304. Closes when the `it.fails` in

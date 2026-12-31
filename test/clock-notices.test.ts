@@ -334,9 +334,9 @@ describe('the mark index follows an owner’s clock', () => {
     const { owner } = left(m, 100);
     expect(m.inert).toBe(true);
     owner.rate = 2;
-    expect(deep(m)).toContain('start 50');
+    expect(deep(m)).toContain('start 0');
     m.sync(150);
-    expect(deep(m)).toContain('start 100');
+    expect(deep(m)).toContain('start 0');
   });
 
   it('for a voice that has left, when its owner runs back to before a rate write', () => {
@@ -349,9 +349,9 @@ describe('the mark index follows an owner’s clock', () => {
     owner.rate = -1;
     // Back at 100 on the owner's clock at 200, where the write is undone.
     m.sync(190);
-    expect(deep(m)).toContain('start 400');
+    expect(deep(m)).toContain('start 0');
     m.sync(210);
-    expect(deep(m)).toContain('start 300');
+    expect(deep(m)).toContain('start 0');
   });
 
   it('for a voice that has left, once a ramp through 0 turns its owner around', () => {
@@ -372,11 +372,10 @@ describe('the mark index follows an owner’s clock', () => {
     m.sync(198);
     deep(m);
     m.sync(298);
-    expect(deep(m)).toContain('start 231');
+    expect(deep(m)).toContain('start 0');
   });
 
-  // In `src/engine/marks`: each fails today. One that starts to pass is fixed: make it an `it`.
-  it.fails('for a voice that ended since the last sync', () => {
+  it('for a voice that ended since the last sync', () => {
     const m = mix<Part, Pose>(K());
     const owner = m.owns({});
     m.sync(0);
@@ -391,6 +390,7 @@ describe('the mark index follows an owner’s clock', () => {
     deep(m);
   });
 
+  // In `src/engine/marks`: it fails today. Once it starts to pass it is fixed: make it an `it`.
   it.fails('for a coast whose crossing a later frame finds elsewhere', () => {
     const m = mix<Part, Pose>(K());
     m.sync(0);

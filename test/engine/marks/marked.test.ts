@@ -281,7 +281,7 @@ it('refreshes a pending owner’s child as soon as the owner’s anchor resolves
   expect(start()).toBe(300);
 });
 
-it('refreshes gone child marks when an owner that still plays is retimed', () => {
+it('keeps a gone child’s played marks when an owner that still plays is retimed', () => {
   const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
   m.sync(0);
   const owner = m.owns({});
@@ -294,7 +294,7 @@ it('refreshes gone child marks when an owner that still plays is retimed', () =>
     m.marks(0, 1000).find((k) => k.voice === child.id && k.mark === 'start')?.timestamp;
   expect(start()).toBe(10);
   owner.rate = 2;
-  expect(start()).toBe(105);
+  expect(start()).toBe(10);
 });
 
 describe('a window that is a timestamp `marks` gave, after a rebase', () => {

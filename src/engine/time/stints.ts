@@ -63,6 +63,11 @@ export type Before = boolean | number;
 /** The order of the last stint written, of any voice. */
 let written = 0;
 
+/** The order of the last stint written so far, of any voice's. */
+export function lastOrder(): number {
+  return written;
+}
+
 /** Where a stint was written among all voices'. One kept without it stands in its own list, before any since. */
 export function orderOf(stint: Stint): number {
   return stint.order ?? stint.n - Number.MAX_SAFE_INTEGER / 2;

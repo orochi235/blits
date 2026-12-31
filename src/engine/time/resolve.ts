@@ -1,9 +1,10 @@
 import type { MarkName, Query } from '../../types.js';
 import { noteControls } from '../history/history.js';
 import { markOf } from '../marks/marks.js';
+import { playedReading } from '../marks/readings.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import { departedMark, departedMatches } from '../voice/gone/departed.js';
+import { departedMark, departedMatches, departedReading } from '../voice/gone/departed.js';
 import type { Ref } from '../voice/ref.js';
 import { none, type Voice } from '../voice/voice.js';
 import { writesChannel } from '../voice/writes.js';
@@ -245,7 +246,7 @@ function answered<I, O>(
     return { time: t, at: t === Infinity ? t : undefined, lower, source, heard };
   }
   if (o === null) return { time: t + by, at: t + by, source, heard };
-  const local = picked.local ?? selectedReading(o, t, now, picked.sibling, mark === 'start');
+  const local = picked.local ?? selectedReading(o, t, now, picked.clock, mark === 'start');
   if (local === -Infinity)
     return { time: before, at: before === undefined ? undefined : t, source, heard };
   if (!Number.isFinite(local)) return { time: undefined, source, heard };
@@ -388,8 +389,16 @@ export function nextAnnouncement(previous: PriorNext | undefined): NextAnnouncem
   return previous as NextAnnouncement;
 }
 
-function pickedClock<I, O>(v: Voice<I, O>, self: Voice<I, O>, mark: MarkName): MarkClock {
+/** How `mark` of a voice of `mix` reads for `self`, at mix time `t`. */
+function pickedClock<I, O>(
+  mix: Mixer<I, O>,
+  v: Voice<I, O>,
+  self: Voice<I, O>,
+  mark: MarkName,
+  t: number | undefined,
+): MarkClock {
   if (v.owner === null || v.owner !== self.owner) return 'mix';
+  if (Number.isFinite(v.begunSeq)) return playedReading(mix, v, mark, t);
   return mark === 'start' && Number.isFinite(v.startFloor) ? 'floor' : 'sibling';
 }
 
@@ -441,11 +450,12 @@ function pickMark<I, O>(
     if (!matches(v)) return;
     const retained = nextSource(previous, v.id, m.slot, false);
     if (retained) present = true;
+    const at = markOf(m, v, mark, uncut);
     picked.take(
       v.id,
-      markOf(m, v, mark, uncut),
+      at,
       v.state === 'done',
-      pickedClock(v, self, mark),
+      pickedClock(m, v, self, mark, at),
       m.slot,
       false,
       retained,
@@ -459,8 +469,7 @@ function pickMark<I, O>(
     for (const d of m.departed.all) {
       if (!departedMatches(d, q, score, anywhere, owner)) continue;
       const sibling = d.clock !== null && d.clock === self.owner;
-      const floor = sibling && mark === 'start' && Number.isFinite(d.startFloor);
-      const at = departedMark(d, mark, sibling && !floor);
+      const at = departedMark(d, mark);
       const retained = nextSource(previous, d.id, m.slot, false);
       if (retained) present = true;
       if (retained || resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
@@ -468,7 +477,7 @@ function pickMark<I, O>(
           d.id,
           at,
           true,
-          floor ? 'floor' : sibling ? 'sibling' : 'mix',
+          sibling ? departedReading(d, mark) : 'mix',
           m.slot,
           false,
           retained,
@@ -508,7 +517,8 @@ function pickMark<I, O>(
       for (const v of cued) {
         if (!matches(v)) continue;
         if (v.owner !== null || v.holding !== null || v.fitting !== null) keeps = false;
-        live.take(v.id, markOf(m, v, mark, uncut), false, pickedClock(v, self, mark));
+        const at = markOf(m, v, mark, uncut);
+        live.take(v.id, at, false, pickedClock(m, v, self, mark, at));
       }
       fold.live = live;
       fold.liveOf = keeps ? m.scored.cuedRevision : -1;
@@ -524,8 +534,10 @@ function pickMark<I, O>(
     }
     picked.merge(fold.pick);
     for (const { voice: v } of fold.owned)
-      if (v !== null)
-        picked.take(v.id, markOf(m, v, mark, uncut), true, pickedClock(v, self, mark));
+      if (v !== null) {
+        const at = markOf(m, v, mark, uncut);
+        picked.take(v.id, at, true, pickedClock(m, v, self, mark, at));
+      }
   }
   for (const a of mix.announced) {
     const retained = nextSource(previous, a.order, a.slot, true);

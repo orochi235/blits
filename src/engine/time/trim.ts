@@ -15,7 +15,9 @@ import {
   startsBetween,
 } from './map.js';
 import { heldAt, ownerReadingAt } from './origin.js';
+import { descendants } from './owner.js';
 import { startOf } from './place.js';
+import { markedStart } from './started.js';
 import { type Before, nextBelow, orderOf, type Stint, soughtThen, stintCount } from './stints.js';
 
 /** A stretch of elapsed time, its ends included. */
@@ -138,6 +140,7 @@ export function trimmed<I, O>(
     }
     if (lowest !== undefined) ending.add(lowest.on);
   }
+  if (voice.holding !== null) startsOn(voice, legs, ending);
   const needed = new Array<boolean>(stints.length).fill(false);
   needed[0] = true;
   for (const { on } of answers) needed[on] = true;
@@ -161,6 +164,16 @@ export function trimmed<I, O>(
     out = out.filter((_, i) => keeps[i]);
   }
   return out.map(({ stint }) => stint);
+}
+
+/** Adds to `pinned` the stints a voice ran on as what it holds, at any depth, played its start. */
+function startsOn<I, O>(voice: Voice<I, O>, legs: readonly Leg[], pinned: Set<number>): void {
+  descendants(voice, (child) => {
+    if (!Number.isFinite(child.begunSeq)) return;
+    const at = markedStart(child);
+    // Within rounding of the end of one, a search can find it on either.
+    for (const leg of legs) if (leg.at <= past(at) && leg.to >= shortOf(at)) pinned.add(leg.on);
+  });
 }
 
 /** The local time a voice stood at; -Infinity where its owner had yet to start, or had run back out of its start. */

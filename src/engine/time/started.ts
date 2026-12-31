@@ -1,5 +1,6 @@
 import type { Voice } from '../voice/voice.js';
-import { firstUnder, openingFrom } from './map.js';
+import { firstUnder, openingFrom, plain, startUnder } from './map.js';
+import { startOf } from './place.js';
 
 interface Start {
   local: number;
@@ -35,6 +36,22 @@ export function holdStart(owner: object, at: number | undefined): void {
 export function placedAt<I, O>(voice: Voice<I, O>): number {
   const { owner, start } = voice;
   return owner === null ? start : Math.max(placedAt(owner), firstUnder(owner, start));
+}
+
+/**
+ * A voice's start as `marks` lists it, mix time: until it plays, where its owners' clocks come to it by
+ * their controls now, and from then on where the clocks they ran on came to it, whatever they do since.
+ */
+export function markedStart<I, O>(voice: Voice<I, O>): number {
+  const { owner, start } = voice;
+  if (owner === null) return start;
+  if (!Number.isFinite(voice.begunSeq) || !Number.isFinite(start) || plain(owner))
+    return startOf(voice, true);
+  let at = startUnder(owner, voice);
+  // One the clocks turned short of has yet to play.
+  if (!Number.isFinite(at)) return startOf(voice, true);
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) at = Math.max(at, v.startFloor);
+  return at;
 }
 
 /**
