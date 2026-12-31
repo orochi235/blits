@@ -12,6 +12,9 @@ A minor that holds breaking changes, against the rule above (2026-12-31): read *
   warm; before this release was cut they had slowed to 0.49 and 0.20 (`bench/runs/2026-12-31-cue-setting.txt`). A voice makes its
   `setting` on its first read, and a plain spec is no longer searched for fields a copy already has.
 
+- **A tween with a steep Bézier easing keeps its clock's low part on the GPU.** The shader compiler regrouped the subtraction that carried
+  it, so a tween from -64 to 64 read 0 where the CPU read 0.0001.
+
 - **A child waits while its own owner waits.** Where an owner's start was the very time its own owner read as it ran back from there,
   the owner was `'pending'`, yet a child cued under it went `'live'`. It now stays `'pending'` until that owner begins.
 

@@ -3,7 +3,7 @@ import { CURVES } from '../../values/motion/easing/easing.js';
 /** Each kind of curve at `u`, its pack at `values[at]`. */
 const KINDS: Record<keyof typeof CURVES, string> = {
   straight: 'u',
-  bezier: 'blits_bezier(at, u, 0.0)',
+  bezier: 'blits_bezier(at, u, 0.0, 0u)',
   steps: 'blits_ease_steps(at, u)',
   points: 'blits_ease_points(at, u)',
 };
@@ -15,7 +15,9 @@ const KINDS: Record<keyof typeof CURVES, string> = {
  * (parameter error of 1e-7, at most 24 bisection steps) suit f32.
  */
 export const EASING_WGSL = /* wgsl */ `
-fn blits_bezier(at: u32, u: f32, u_low: f32) -> f32 {
+// u_low is what u rounded off. A fast-math compiler regroups c - u - u_low as c - (u + u_low), which
+// rounds it off again, so c - u goes behind the clock's flags, as blits_keep puts it.
+fn blits_bezier(at: u32, u: f32, u_low: f32, flags: u32) -> f32 {
   if (u < 0.0 || (u == 0.0 && u_low <= 0.0)) { return 0.0; }
   if (u > 1.0 || (u == 1.0 && u_low >= 0.0)) { return 1.0; }
   let x1 = values[at + 1u];
@@ -35,15 +37,15 @@ fn blits_bezier(at: u32, u: f32, u_low: f32) -> f32 {
   if (ax > 0.0) { c = round(2.0 * clamp((2.0 * x1 - x2) / ax, 0.0, 1.0)) * 0.5; }
   let far1 = 1.0 - x1;
   let far2 = 1.0 - x2;
-  var c0 = -u - u_low;
+  let away = bitcast<f32>(bitcast<u32>(c - u) ^ (flags & 0x80000000u)) - u_low;
+  var c0 = bitcast<f32>(bitcast<u32>(away) ^ (flags & 0x80000000u));
   var c1 = cx;
   var c2 = bx;
   if (c == 0.5) {
-    c0 = ((0.5 - u) - u_low) - 0.375 * (far1 - x2);
+    c0 = c0 - 0.375 * (far1 - x2);
     c1 = 0.75 * (far1 + x2);
     c2 = 1.5 * (far1 - x2);
   } else if (c == 1.0) {
-    c0 = (1.0 - u) - u_low;
     c1 = 3.0 * far2;
     c2 = 3.0 * (2.0 * far2 - far1);
   }
@@ -162,7 +164,7 @@ fn blits_motion_ease(at: u32, u: f32, elapsed: vec2f, ms: vec2f, flags: u32) -> 
   // Recover the quotient remainder before the division can erase the clock's low part.
   let remainder = fma(-u, ms.x, elapsed.x) + blits_keep(elapsed.y - u * ms.y, flags);
   let u_low = remainder / ms.x;
-  if (kind == ${CURVES.bezier}u) { return blits_bezier(at, u, u_low); }
+  if (kind == ${CURVES.bezier}u) { return blits_bezier(at, u, u_low, flags); }
   return u + u_low;
 }
 `;
