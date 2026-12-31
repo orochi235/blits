@@ -9,8 +9,13 @@ import { parseArgs } from 'node:util';
 const script = fileURLToPath(import.meta.url);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const config = fileURLToPath(new URL('./skulkr-delve.config.mjs', import.meta.url));
-const bin = process.env.SKULKR_BIN ?? join(root, '../skulkr/bin/skulkr.mjs');
-const runs = join(homedir(), '.local/state/skulkr/blits/delve-batches');
+const first = (...paths) => paths.find((path) => existsSync(path)) ?? paths.at(-1);
+const bin =
+  process.env.SCOUR_BIN ??
+  process.env.SKULKR_BIN ??
+  first(join(root, '../scour/bin/scour.mjs'), join(root, '../skulkr/bin/skulkr.mjs'));
+const state = join(homedir(), '.local/state');
+const runs = join(first(join(state, 'scour/blits'), join(state, 'skulkr/blits')), 'delve-batches');
 const [command, id, ...args] = process.argv.slice(2);
 const usage =
   'Usage: node scripts/skulkr-delve.mjs start [--parallel N] [--passes N] | status <batch-id> | stop <batch-id>';
