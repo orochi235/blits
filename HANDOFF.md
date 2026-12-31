@@ -17,16 +17,16 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-30 — the hardening failures are fixed on `trace-hardening`, which waits on Mike to merge
+## 2026-12-30 — the hardening failures are fixed in `main`; an idle subject's chain is next
 
 **Mike asked** (2026-12-28, about 23:15), of the 2026-12-28 section's list: "yes. work your way down that list". This is item 5, the filed
 to-dos. The number it moves is `grep -c '2026-12-27' docs/TODO.md`. On 2026-12-30 he asked to "tidy and merge hardening-fixes and
 anything else that's ready", then "continue", which went to the six hardening failures.
 
-**In local `main`, not pushed:** `weight-inputs` and `hardening-fixes`. `apps.playground.blits.expr` D53 is fixed by `fa26a5869`, but skulkr cannot
+**In local `main`, not pushed:** `weight-inputs`, `hardening-fixes` and `trace-hardening`. `apps.playground.blits.expr` D53 is fixed by `fa26a5869`, but skulkr cannot
 record that: a repartition dropped the area, so `defect rule` finds no ledger. Merging and pushing each need Mike's own go.
 
-**`trace-hardening`** (worktree `.worktrees/trace-hardening`) fixes all six. Lint, types, bundles, the suite with lanes on and off, and hardening
+**`trace-hardening`** (`ca105630e`) deals with all six. Lint, types, bundles, the suite with lanes on and off, and hardening
 pass on it; the `differential` seek sweep timed out once on a busy node and passed run alone. What each was, since the tests do not say:
 - `originOf`, both rows: the fuzzer logged readings of voices that never began. Behind it was a real bug, a child going live under an owner
   still waiting at its very start (`ownerBegun` in `src/engine/time/owner.ts`).
@@ -41,7 +41,7 @@ pass on it; the `differential` seek sweep timed out once on a busy node and pass
 - `main`'s `input()` stands: each call gives a signal of its own. The branch's "one signal for one function" is gone.
 - `input()` of a weight that is split already is split too; it would have been recorded whole.
 
-**Next:** ask Mike to merge `trace-hardening`. **Then** an idle subject's chain (`chain` D23), and on in the order the 2026-12-27 "building the
+**Next:** an idle subject's chain (`chain` D23), and on in the order the 2026-12-27 "building the
 to-dos" section gives.
 
 **Traps:** `onto do` needs `--task`, `--kind`, `--about`, and `--expect`, runs from the worktree it is sent from, and wants `--ref $(git rev-parse HEAD)`
