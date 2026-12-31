@@ -835,6 +835,47 @@ it('refuses shared mutable data nested in a mutating channel rest', () => {
   ).not.toThrow();
 });
 
+describe('a mutating rest is refused wherever in it the shared value is', () => {
+  class Held {
+    count = 0;
+  }
+  const checked = (rest: unknown) => () =>
+    fold(
+      kit<{ value: unknown }>({
+        value: { rest, merge: (_a, b) => b, scale: (v) => v, lerp: (_a, b) => b, fold: (v) => v },
+      }),
+      [],
+    );
+  const at = Symbol('at');
+  it.each<[string, unknown]>([
+    ['after primitives in an object', { a: 1, b: 'x', held: new Held() }],
+    ['after primitives in an array', [0, 0, new Held()]],
+    ['on a field added to an array', Object.assign([0, 0], { held: new Held() })],
+    ['under a symbol on an object', { a: 1, [at]: new Held() }],
+    ['under a symbol on an array', Object.assign([0, 0], { [at]: new Held() })],
+    ['in a list two deep', { a: 1, list: [0, { held: new Held() }] }],
+    [
+      'behind a getter',
+      Object.defineProperty({ a: 1 }, 'held', { get: () => new Held(), enumerable: true }),
+    ],
+  ])('refuses one %s', (_, rest) => {
+    expect(checked(rest)).toThrow(/give the channel a copy/);
+  });
+  it.each<[string, unknown]>([
+    ['numbers in an array', [0, 0, 0]],
+    ['primitives in an object', { a: 1, b: 'x', c: null }],
+    ['a primitive under a symbol', { a: 1, [at]: 2 }],
+    ['a list two deep', { a: 1, list: [0, { b: 2 }] }],
+    ['a typed array', new Float32Array(3)],
+    [
+      'a field only a non-enumerable key holds',
+      Object.defineProperty({ a: 1 }, 'held', { value: new Held() }),
+    ],
+  ])('takes %s', (_, rest) => {
+    expect(checked(rest)).not.toThrow();
+  });
+});
+
 it('refuses an own hidden handle without a value in a replacement stop list', () => {
   type Pose = { x: number[]; y: number[] };
   const delta = { x: [0, 0] };

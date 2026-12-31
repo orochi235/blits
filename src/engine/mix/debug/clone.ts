@@ -493,8 +493,28 @@ export function copyable(v: object): boolean {
 
 /** Whether a mutating fold would share mutable rest data through the default copier. */
 export function sharesRestData(value: unknown): boolean {
-  if (typeof value === 'object' && value !== null && !copyable(value)) return true;
+  if (typeof value === 'object' && value !== null) {
+    if (!copyable(value)) return true;
+    if (!ArrayBuffer.isView(value) && holdsPrimitives(value)) return false;
+  }
   return sharesCopiedData(value);
+}
+
+/**
+ * Whether every field of `v` is a primitive, so nothing in it can be shared. Asked first since a cue
+ * checks the rest of each channel it writes, nearly always a few numbers, and `sharesCopiedData` lists
+ * the keys and makes a set: 10,000 tween cues spent 3.7 ms there. False where it cannot say cheaply.
+ */
+function holdsPrimitives(v: object): boolean {
+  try {
+    for (const key in v) {
+      const item = (v as Record<string, unknown>)[key];
+      if ((typeof item === 'object' && item !== null) || typeof item === 'function') return false;
+    }
+  } catch {
+    return false;
+  }
+  return Object.getOwnPropertySymbols(v).length === 0;
 }
 
 function sharesCopiedData(value: unknown, seen = new Set<object>()): boolean {
