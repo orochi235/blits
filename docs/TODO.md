@@ -541,6 +541,9 @@ built and what is deliberately not offered.
   `astro`, `svgo` and `css-select` 6, where it reads our own SVGs. No published package has a dependency. The patched
   4.1.0 needs `css-select` 7, and `svgo` 4.1.0 asks for `^6`. Overriding both by hand gave a lockfile with no
   `css-select` in it. Closes when an `svgo` that takes `css-select` 7 is installed through `astro` and the alerts clear.
+- **[agent] GitHub's two moderate `minimatch` alerts** (2026-12-30): `package-lock.json` has 10.2.6, which only `typedoc`
+  0.28.20 brings in, for the playground and the site; no published package has it. Both are patched by 11.0.8. Closes when a
+  `typedoc` that takes it is installed, or an override passes the site and playground builds, and the alerts clear.
 - **[agent] Check `/examples/blend-modes/` under `?panel`** (2026-12-09): headless Chrome lost the
   demo's GPU context, so it needs a real browser. Closes when someone picks two modes there, holds
   the clock, scrubs back past the second pick, and sees the large preview switch back.
