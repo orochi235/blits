@@ -128,3 +128,85 @@ describe.each(modes.slice(2))('a finished voice a seek brings back, %s', (_, opt
     expect(m.probe(b).x).toBe(1);
   });
 });
+
+it('drops a parked voice’s ball once the tape is cut, and takes it again where the voice comes back', () => {
+  const m = mix<Spot, Pose>({ x: sum() }, taped);
+  const s: Spot = { i: 0 };
+  m.place(s);
+  m.put(s, 0, 0);
+  const still = m.cue({ patch: one(), weight: 0 });
+  for (const t of [0, 50, 100]) {
+    m.sync(t);
+    m.probe(s);
+  }
+  let reads = 0;
+  const cueBall = () =>
+    m.cue({
+      patch: one(),
+      weight: () => 1,
+      within: {
+        get x() {
+          reads++;
+          return 0;
+        },
+        y: 0,
+        r: 5,
+      },
+    });
+  const frame = (t: number) => {
+    m.sync(t);
+    reads = 0;
+    const { x } = m.probe(s);
+    return { x, reads };
+  };
+  cueBall();
+  const each = frame(150);
+  expect(each.x).toBe(1);
+  // Parked, it is not asked; sought forward to where it was cued, it is.
+  m.seek(60);
+  reads = 0;
+  expect(m.probe(s).x).toBe(0);
+  expect(reads).toBe(0);
+  m.seek(150);
+  expect(m.probe(s).x).toBe(1);
+  // Parked and cut off the tape, none of them is asked again.
+  for (let i = 0; i < 5; i++) {
+    m.seek(60);
+    still.weight = (i + 1) / 1e9;
+    m.rebase();
+    m.sync(1000 * (i + 1));
+    m.sync(1000 * (i + 1) + 50);
+    cueBall();
+    expect(frame(1000 * (i + 1) + 100).x).toBeCloseTo(1, 6);
+  }
+  m.seek(60);
+  still.weight = 0.5;
+  still.weight = 0;
+  m.rebase();
+  const after = frame(9000);
+  expect(after).toEqual({ x: 0, reads: 0 });
+});
+
+it.each(modes)(
+  'at rate 0, a probe of an earlier frame is no read of a later fill, %s',
+  (_, opts) => {
+    const m = mix<Spot, Pose>({ x: sum() }, opts);
+    const spots = [0, 1, 2].map((i): Spot => ({ i }));
+    let near = false;
+    const level = slew<Spot>(() => 1, { riseMs: 1000, fallMs: 1000, from: 0 });
+    m.cue({ patch: one(), weight: (s, set) => (near ? level(s, set) : 0) });
+    const all = () => spots.map((s) => m.probe(s).x);
+    m.sync(0);
+    all();
+    m.sync(100);
+    all();
+    m.rate = 0;
+    near = true;
+    m.sync(200);
+    m.probe(spots[2] as Spot);
+    m.rate = 1;
+    expect(m.project(200).probe(spots[0] as Spot).x).toBe(0);
+    m.sync(300);
+    expect(m.probe(spots[0] as Spot).x).toBe(0);
+  },
+);
