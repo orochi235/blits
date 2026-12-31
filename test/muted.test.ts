@@ -34,13 +34,13 @@ const settles = () =>
     writes: ['x'],
   });
 
-const LANES: [string, MixOptions<Part, Pose>][] = [
+const LANES: [string, MixOptions<unknown, Part>][] = [
   ['on lanes', {}],
   ['off lanes', { lanes: false }],
 ];
 
 describe.each(LANES)('a muted voice, %s', (_, opts) => {
-  const made = (more: MixOptions<Part, Pose> = {}) => mix<Part, Pose>(KIT, { ...opts, ...more });
+  const made = (more: MixOptions<unknown, Part> = {}) => mix<Part, Pose>(KIT, { ...opts, ...more });
 
   it('runs its patch at its real weight and adds nothing to the pose', () => {
     const m = made();
@@ -177,16 +177,25 @@ describe.each(LANES)('a muted voice, %s', (_, opts) => {
 
     it('ends when it does aloud in a projection, which gives none of it either', () => {
       const { full, solo, go } = pair();
+      // Starts when the sibling ends, so a projection's pose says whether it has by then.
+      for (const { m } of [full, solo])
+        m.cue({
+          patch: patch<Part, Pose>(0, () => ({ y: 1 }), { writes: ['y'] }),
+          anchor: { start: { after: 's' } },
+        });
       go(100);
       full.h.fade({ at: 'rest' });
       solo.h.fade({ at: 'rest' });
       go(200, 120);
       expect(full.m.project(260).probe(a).x).toBe(2.5);
       expect(solo.m.project(260).probe(a).x).toBe(0);
-      const left = (m: Mix<Part, Pose>) => m.project(400).voices?.().length;
-      expect(left(solo.m)).toBe(left(full.m));
+      const ended = (m: Mix<Part, Pose>) => [260, 380].map((t) => m.project(t).probe(a).y);
+      // Read ahead, neither plays the frames a rest is found in, and both say the same.
+      expect(ended(solo.m)).toEqual(ended(full.m));
       // Read back through history too.
       go(400, 220);
+      expect(ended(full.m)).toEqual([0, 1]);
+      expect(ended(solo.m)).toEqual([0, 1]);
       expect(full.m.project(240).probe(a).x).toBe(2.5);
       expect(solo.m.project(240).probe(a).x).toBe(0);
     });
@@ -370,7 +379,7 @@ it('stays muted paged out and back, whether or not revive says so', async () => 
     const store = memoryStore();
     const spec = (muted: boolean): VoiceSpec<Part, Pose> => ({
       patch: ramp(100),
-      as: { kind: 'ramp' },
+      as: { kind: 'ramp', data: null },
       ...(muted && { muted }),
     });
     const m = mix<Part, Pose>(KIT, {
