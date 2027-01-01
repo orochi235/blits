@@ -327,19 +327,27 @@ it('disables the trip cue during a held silent gap with a later recorded trip', 
   }
 });
 
-it('finishes a focus fade even when the trip ends first', () => {
-  stop = run(root);
-  vi.advanceTimersByTime(3900);
-  const m = watched()
-    .entries()
-    .find((e) => e.name === 'frame-loop')?.mix;
-  if (m === undefined) throw new Error('missing frame-loop mix');
-  window.dispatchEvent(new Event('blur'));
-  vi.advanceTimersByTime(450);
-  expect(m.gain).toBe(0);
-  const completed = frames();
-  vi.advanceTimersByTime(150);
-  expect(frames()).toBe(completed);
+it('finishes a focus fade begun on the frame that ends the trip', () => {
+  const blurAtEnd = (now: number) => {
+    if (now >= 4000) window.dispatchEvent(new Event('blur'));
+    else pending = requestAnimationFrame(blurAtEnd);
+  };
+  // Register ahead of the ticker so both callbacks see the same frame timestamp.
+  let pending = requestAnimationFrame(blurAtEnd);
+  try {
+    stop = run(root);
+    const m = watched()
+      .entries()
+      .find((e) => e.name === 'frame-loop')?.mix;
+    if (m === undefined) throw new Error('missing frame-loop mix');
+    vi.advanceTimersByTime(4450);
+    expect(m.gain).toBe(0);
+    const completed = frames();
+    vi.advanceTimersByTime(150);
+    expect(frames()).toBe(completed);
+  } finally {
+    cancelAnimationFrame(pending);
+  }
 });
 
 it('starts settling when the page pause is released while the window is still away', () => {
