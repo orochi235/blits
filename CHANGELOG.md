@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Staged GPU stagger buffers are released when their voices end or leave the tape’s path, even if GPU channels are no longer read.
+
 - A patch that keeps state during a nested read retains its own subject’s sample and state.
 
 - Numbered history reads load paged subject records once those records leave a gridded mix’s memory.

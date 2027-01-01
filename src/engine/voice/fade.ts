@@ -634,6 +634,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
     voice.out = { ...out, ownerEnd: ownerEnd(mix, voice, startOf(voice, true), true) ?? Infinity };
   if (voice.state !== 'done') mix.due.retired(voice);
   end(voice);
+  mix.gpuRetired?.(voice);
   if (motion !== undefined && mix.owner !== null) {
     motion.playOff(mix.owner, voice.id);
     if (mix.opts.history !== undefined) motion.leftBehind(mix.owner, voice.id);

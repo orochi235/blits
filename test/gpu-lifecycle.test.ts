@@ -325,8 +325,6 @@ it('releases the stagger codes of a voice whose cue the tape no longer reaches',
     m.sync(host);
     m.seek(0);
   }
-  // A cue is staged before the tape drops what it branches from, which the next fold lets go of.
-  gpuOf(m).channel('x');
   // Parked with its cue still ahead, the last keeps its codes; those branched away from do not.
   expect(fake.made('codes') - fake.destroyed.filter((name) => name === 'codes').length).toBe(1);
   m.close();
@@ -346,8 +344,8 @@ it('releases the stagger codes of a voice that ends while no channel folds', () 
   expect(side.channel('x')).toBeNull();
   expect(fake.destroyed).not.toContain('codes');
   m.sync(300);
-  expect(side.channel('x')).toBeNull();
   expect(fake.destroyed).toContain('codes');
+  expect(side.channel('x')).toBeNull();
   m.close();
 });
 

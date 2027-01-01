@@ -281,7 +281,7 @@ export class Timings {
    * Level codes past `OWN` bytes in a buffer of their own, each kept until its voice is over or
    * its block lays other levels.
    */
-  private readonly sent = new Map<Levels, { buffer: GpuBuffer; voice: Voice<unknown, unknown> }>();
+  private readonly sent = new Map<Voice<unknown, unknown>, { buffer: GpuBuffer; levels: Levels }>();
   /** f32s the blocks take. */
   length = 0;
 
@@ -323,11 +323,27 @@ export class Timings {
     this.pruneSent();
   }
 
+  /** Releases a retired voice’s upload, or checks staged voices after a tape branch. */
+  retire(voice?: Voice<unknown, unknown>): void {
+    if (voice === undefined) {
+      if (this.sent.size > 0) this.pruneSent();
+    } else {
+      const sent = this.sent.get(voice);
+      if (sent !== undefined && phaseOf(voice) === 'over') {
+        sent.buffer.destroy();
+        this.sent.delete(voice);
+      }
+    }
+  }
+
   private pruneSent(): void {
-    for (const [levels, s] of this.sent)
-      if (phaseOf(s.voice) === 'over' || (this.by.get(s.voice)?.levels ?? levels) !== levels) {
-        s.buffer.destroy();
-        this.sent.delete(levels);
+    for (const [voice, sent] of this.sent)
+      if (
+        phaseOf(voice) === 'over' ||
+        (this.by.get(voice)?.levels ?? sent.levels) !== sent.levels
+      ) {
+        sent.buffer.destroy();
+        this.sent.delete(voice);
       }
   }
 
@@ -338,8 +354,9 @@ export class Timings {
   ): GpuBuffer | null {
     const codes = levels?.codes;
     if (levels == null || codes == null || codes.byteLength < OWN) return null;
-    let s = this.sent.get(levels);
-    if (s === undefined) {
+    let s = this.sent.get(voice);
+    if (s?.levels !== levels) {
+      s?.buffer.destroy();
       const buffer = device.createBuffer({
         size: codes.byteLength,
         usage: Usage.COPY_SRC,
@@ -348,8 +365,8 @@ export class Timings {
       });
       new Uint16Array(buffer.getMappedRange()).set(codes);
       buffer.unmap();
-      s = { buffer, voice };
-      this.sent.set(levels, s);
+      s = { buffer, levels };
+      this.sent.set(voice, s);
     }
     return s.buffer;
   }
