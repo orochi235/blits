@@ -1107,6 +1107,9 @@ runs at the precision of its runtime.
 - **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
   (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
   captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
+- **Page picking follows same-origin frames** (scour `panel.picking` D73, D76).
+  Frame documents take part in the page hit path while picking is armed. Events and subject boxes
+  are mapped into the top-level viewport. A cross-origin frame ends the page hover.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.

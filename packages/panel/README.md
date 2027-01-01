@@ -60,7 +60,8 @@ A custom picker returns `undefined` for a miss. Select a subject whose value is 
 the panel's subject list.
 
 Pick from the list, or press **◎ pick** and click the subject on the page; Escape cancels. A
-subject that is a DOM element, or contains the element you click, is found on its own. For
+subject that is a DOM element, or contains the element you click, is found on its own, including
+inside same-origin frames. Entering a cross-origin frame ends the page hover. For
 anything the DOM cannot see, such as a three.js object, pass the app's own lookup:
 
 ```ts

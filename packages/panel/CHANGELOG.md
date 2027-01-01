@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Pick and outline DOM subjects in same-origin frames, and clear page hover at cross-origin frame boundaries.
+
 - Stop an interrupted page pick if the outline callback disposes the panel.
 
 - Show modal blocking for dialogs in open shadow roots and clear it when a moved dialog leaves the top layer.

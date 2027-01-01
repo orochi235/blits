@@ -1,6 +1,19 @@
 import { sameSubject } from './ids.js';
 import { offered } from './offer.js';
 import { Outline } from './outline.js';
+import {
+  boxToPage,
+  type ClientPoint,
+  frameDocument,
+  frameOf,
+  insideFrame,
+  isDocument,
+  isElement,
+  isFrame,
+  isShadow,
+  toPage,
+  watchPickingDocuments,
+} from './picking-documents.js';
 
 interface Hooks {
   /** The mix that lists a subject, by id. */
@@ -16,37 +29,58 @@ interface Hooks {
 }
 
 /** Where the pointer last was, in client coordinates. */
-interface Point {
-  readonly x: number;
-  readonly y: number;
+interface Point extends ClientPoint {
+  readonly document: Document;
 }
 
-/** `el` and what holds it, out through each open shadow root to its host, as an event's path goes. */
+/** The event path out through open shadow roots and same-origin frames. */
 function* outward(el: Element | null): Generator<Element> {
   for (let n: Node | null = el; n !== null; )
-    if (n instanceof ShadowRoot) n = n.host;
+    if (isShadow(n)) n = n.host;
+    else if (isDocument(n)) n = n === document ? null : (frameOf(n) ?? null);
     else {
-      if (n instanceof Element) yield n;
-      n = (n instanceof Element ? n.assignedSlot : null) ?? n.parentNode;
+      if (isElement(n)) yield n;
+      n = (isElement(n) ? n.assignedSlot : null) ?? n.parentNode;
     }
 }
 
-/** What is under a point, innermost first: the path an event there has with no pointer captured. */
-function pathAt(p: Point): Element[] {
+/** What is under a point, innermost first, disregarding pointer capture. */
+function pathAt(point: ClientPoint): Element[] {
+  let p = point;
   let el = document.elementFromPoint(p.x, p.y);
   for (;;) {
-    // Hit testing the document returns a shadow root's host.
     const inner: Element | null = el?.shadowRoot?.elementFromPoint?.(p.x, p.y) ?? null;
-    if (inner === null || inner === el) return [...outward(el)];
-    el = inner;
+    if (inner !== null && inner !== el) {
+      el = inner;
+      continue;
+    }
+    if (isFrame(el)) {
+      const child = frameDocument(el);
+      const local = child === null ? null : insideFrame(el, p);
+      const hit = local === null ? null : (child?.elementFromPoint(local.x, local.y) ?? null);
+      if (hit !== null && local !== null) {
+        el = hit;
+        p = local;
+        continue;
+      }
+    }
+    return [...outward(el)];
   }
 }
 
-/** An element's box on the page; undefined for one with none, as while it is hidden or detached. */
+/** An element's box in the top viewport, if it can be drawn there. */
 function boxOf(el: Element): DOMRect | undefined {
   const rect = el.getBoundingClientRect();
-  const empty = rect.width === 0 && rect.height === 0;
-  return empty && el.getClientRects().length === 0 ? undefined : rect;
+  if (rect.width === 0 && rect.height === 0 && el.getClientRects().length === 0) return undefined;
+  const doc = el.ownerDocument;
+  return doc === document ? rect : boxToPage(doc, rect);
+}
+
+function eventPoint(ev: MouseEvent): Point | null {
+  const doc = ev.currentTarget as Document;
+  if (doc === document) return { x: ev.clientX, y: ev.clientY, document: doc };
+  const point = toPage(doc, ev.clientX, ev.clientY);
+  return point === null ? null : { ...point, document: doc };
 }
 
 /** Picking a subject by clicking it on the page, and the outline drawn over it. */
@@ -74,7 +108,7 @@ export function picking(
       try {
         rect =
           (opts.outline ?? offered().outline)?.(subject) ??
-          (subject instanceof Element ? boxOf(subject) : undefined);
+          (isElement(subject) ? boxOf(subject) : undefined);
       } catch (err) {
         if ((row ?? page) === selected) box.show(undefined);
         throw err;
@@ -115,9 +149,7 @@ export function picking(
   };
 
   const inPanel = (path: readonly EventTarget[]) =>
-    path.some(
-      (el) => el === opts.ignore || (el instanceof Element && el.hasAttribute('data-blits-panel')),
-    );
+    path.some((el) => el === opts.ignore || (isElement(el) && el.hasAttribute('data-blits-panel')));
 
   /** The subject under a point, or on the path alone where there is none, and the mix that lists it. */
   const at = (p: Point | null, path: readonly EventTarget[]): [unknown, number] | undefined => {
@@ -128,7 +160,7 @@ export function picking(
     }
     // Only the topmost element and what holds it: one it covers is not what was pointed at.
     for (const el of path) {
-      if (!(el instanceof Element)) continue;
+      if (!isElement(el)) continue;
       const e = hooks.owner(el);
       if (e !== undefined) return [el, e];
     }
@@ -154,28 +186,44 @@ export function picking(
   };
   // By the point, not the event's own path, which under pointer capture is the element capturing.
   const onMove = hooks.unit((ev: PointerEvent) => {
-    pointer = { x: ev.clientX, y: ev.clientY };
+    const point = eventPoint(ev);
+    if (point === null) return;
+    pointer = point;
     points.delete(ev.pointerId);
     points.set(ev.pointerId, pointer);
     hooks.follow();
     hover(pointer, pathAt(pointer));
   });
-  const onExit = hooks.unit((ev: PointerEvent) => {
-    if (ev.relatedTarget !== null && ev.type !== 'pointercancel') return;
-    const leaving = points.get(ev.pointerId);
-    points.delete(ev.pointerId);
-    if (leaving !== pointer) return;
+  const restoreHover = () => {
     pointer = null;
     for (const point of points.values()) pointer = point;
     hooks.follow();
     if (pointer === null) hoveredPage(null);
     else hover(pointer, pathAt(pointer));
+  };
+  const onExit = hooks.unit((ev: PointerEvent) => {
+    if (ev.relatedTarget !== null && !isFrame(ev.relatedTarget) && ev.type !== 'pointercancel')
+      return;
+    const leaving = points.get(ev.pointerId);
+    if (leaving?.document !== ev.currentTarget) return;
+    points.delete(ev.pointerId);
+    if (leaving === pointer) restoreHover();
+  });
+  const exitedDocument = hooks.unit((doc: Document) => {
+    for (const [id, point] of points) if (point.document === doc) points.delete(id);
+    if (pointer?.document === doc) restoreHover();
   });
   const onClick = hooks.unit((ev: MouseEvent) => {
     const own = ev.composedPath();
+    const doc = ev.currentTarget as Document;
+    if (doc !== document) {
+      const frame = frameOf(doc);
+      if (frame === undefined) return;
+      own.push(...outward(frame));
+    }
     if (inPanel(own)) return;
     // A click from the keyboard, or a script's `click()`, points nowhere and reports 0,0.
-    const point = ev.detail === 0 ? null : { x: ev.clientX, y: ev.clientY };
+    const point = ev.detail === 0 ? null : eventPoint(ev);
     const path = point === null ? own : pathAt(point);
     if (inPanel(path)) return;
     // The app's `pick` can disarm, arm again or dispose: the click is then no longer this arm's.
@@ -205,6 +253,7 @@ export function picking(
     arm(false);
   };
   let armed = false;
+  let stopDocuments: (() => void) | undefined;
   /** Counts every arm and disarm, so one can be told from the next. */
   let arms = 0;
   const arm = hooks.unit((on: boolean) => {
@@ -212,17 +261,24 @@ export function picking(
     armed = on;
     arms++;
     if (on) {
-      document.addEventListener('pointermove', onMove, true);
-      document.addEventListener('pointerout', onExit, true);
-      document.addEventListener('pointercancel', onExit, true);
-      document.addEventListener('click', onClick, true);
-      document.addEventListener('keydown', onKey, true);
+      stopDocuments = watchPickingDocuments((doc) => {
+        doc.addEventListener('pointermove', onMove, true);
+        doc.addEventListener('pointerout', onExit, true);
+        doc.addEventListener('pointercancel', onExit, true);
+        doc.addEventListener('click', onClick, true);
+        doc.addEventListener('keydown', onKey, true);
+        return () => {
+          doc.removeEventListener('pointermove', onMove, true);
+          doc.removeEventListener('pointerout', onExit, true);
+          doc.removeEventListener('pointercancel', onExit, true);
+          doc.removeEventListener('click', onClick, true);
+          doc.removeEventListener('keydown', onKey, true);
+          if (armed) exitedDocument(doc);
+        };
+      });
     } else {
-      document.removeEventListener('pointermove', onMove, true);
-      document.removeEventListener('pointerout', onExit, true);
-      document.removeEventListener('pointercancel', onExit, true);
-      document.removeEventListener('click', onClick, true);
-      document.removeEventListener('keydown', onKey, true);
+      stopDocuments?.();
+      stopDocuments = undefined;
     }
     hooks.arming(on);
     // Last: the app's `outline` can throw from it.
