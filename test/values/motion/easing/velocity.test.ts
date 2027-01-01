@@ -1061,3 +1061,27 @@ it.each([undefined, 10])('reads a fresh first-probe weight on the step grid %s',
   m.probe(a);
   expect(h.weightOf(a)).toBe(0);
 });
+
+it('reads live tagged velocity without a projected push', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape: createHistory } });
+  const a = { id: 'a' };
+  const spring = m.cue({ patch: flung(0), subjects: [a], tags: ['move'] });
+  m.cue({
+    patch: patch<Part, Pose>(
+      500,
+      () => ({
+        y: m.velocity(a, { tag: 'move', channel: 'x' }) as number,
+      }),
+      { writes: ['y'] },
+    ),
+  });
+  frame(m, 0, a);
+  frame(m, 50, a);
+  frame(m, 100, a);
+  spring.push(a, 500, 0);
+  m.sync(150);
+  m.seek(50);
+  m.probe(a);
+  const live = m.velocity(a, { tag: 'move', channel: 'x' });
+  expect(m.project(150).probe(a).y).toBe(live);
+});

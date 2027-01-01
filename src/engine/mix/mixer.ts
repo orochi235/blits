@@ -159,7 +159,7 @@ import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
 import { setGain } from './gain.js';
 import type { HeldPoses } from './held-poses.js';
-import { book, laneHost } from './hosts.js';
+import { book, laneHost, readHandle } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
@@ -168,6 +168,7 @@ import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
 import type { Bound } from './signals/bound.js';
+import { roleCopy } from './signals/reading.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
 import { wokenAt } from './signals/signals.js';
 import { stopWaiting } from './signals/sleepers.js';
@@ -1213,8 +1214,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   velocity(subject: I, query: VelocityQuery<O>): Value | undefined {
-    this.readDepth++;
-    try {
+    const copy = roleCopy(this);
+    if (copy !== undefined) return copy.velocity(subject, query);
+    return readHandle(this, () => {
       const { tag } = query;
       const one = query.channel === undefined ? channelUnder(this, subject, tag) : undefined;
       const channel = query.channel ?? one?.channel;
@@ -1222,9 +1224,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       const under = velocityUnder(this, subject, tag, channel, undefined, undefined, one?.made);
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
-    } finally {
-      this.endRead();
-    }
+    });
   }
 
   describe(): Outline {

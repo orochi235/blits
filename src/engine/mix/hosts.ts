@@ -331,22 +331,23 @@ export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
     : new OwnerVoiceHandle(voice, mix.handles);
 }
 
-function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
-  function readHandle<T>(read: () => T): T {
-    const outer = reading.mix;
-    const kept = reading.kept;
-    const resume = reading.copies !== null && !mix.projecting ? readLive() : null;
-    reading.mix = mix;
-    mix.readDepth++;
-    try {
-      return read();
-    } finally {
-      resume?.();
-      reading.mix = outer;
-      reading.kept = kept;
-      mix.endRead();
-    }
+export function readHandle<I, O, T>(mix: Mixer<I, O>, read: () => T): T {
+  const outer = reading.mix;
+  const kept = reading.kept;
+  const resume = reading.copies !== null && !mix.projecting ? readLive() : null;
+  reading.mix = mix;
+  mix.readDepth++;
+  try {
+    return read();
+  } finally {
+    resume?.();
+    reading.mix = outer;
+    reading.kept = kept;
+    mix.endRead();
   }
+}
+
+function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
   const slept = new WeakMap<
     Voice<I, O>,
     { frame: number; wake: number; anchor: number; moved: number }
@@ -471,10 +472,10 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     release: (voice) => release(mix, voice),
     weightOf: (voice, subject) => subjectWeight(mix, voice, subject),
-    landed: (voice) => readHandle(() => landed(mix, voice, mix.sampled)),
-    landsIn: (voice) => readHandle(() => landsIn(mix, voice, mix.sampled)),
+    landed: (voice) => readHandle(mix, () => landed(mix, voice, mix.sampled)),
+    landsIn: (voice) => readHandle(mix, () => landsIn(mix, voice, mix.sampled)),
     read: (voice, subject, at) =>
-      readHandle(() => {
+      readHandle(mix, () => {
         if (voice.motion !== undefined && !mix.aims(voice, subject)) return undefined;
         return readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
       }),

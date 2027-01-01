@@ -1493,3 +1493,28 @@ it.each(['probe', 'pull', 'atRest'] as const)(
     m.close();
   },
 );
+
+it('keeps a probe made by a velocity callback out of watched host reads', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const other = mix<Part, Pose>(K);
+  const reads: Part[] = [];
+  const stop = entryOf(other).watch((f) => reads.push(...f.probed.map((p) => p.subject)));
+  m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      velocity: () => ({ x: other.probe(b).x + 2 }),
+    }),
+    tags: ['move'],
+  });
+  m.sync(0);
+  other.sync(0);
+  m.probe(a);
+  m.sync(20);
+  expect(m.velocity(a, { tag: 'move', channel: 'x' })).toBe(2);
+  other.probe(a);
+  other.sync(20);
+  expect(reads).toEqual([a]);
+  stop();
+  other.close();
+  m.close();
+});
