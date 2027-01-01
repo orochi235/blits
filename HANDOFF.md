@@ -20,9 +20,20 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 ## 2026-12-31 — the `Speed` section of the TODO, one entry at a time
 
 **Mike asked** (2026-12-31), with the `Speed` section of `docs/TODO.md` named as next, starting with the first frame: "yes to both, then
-continue". The first frame and the `spans` row are merged. **Next is "What is still slower than v1.11.0"** there, whose numbers are the
-`signal`, `spring` and `fns` rows of `bench/frame.mjs` against v1.11.0 (`bench/README.md`, "Regressions since v1.11.0"). Each merge, push and
-release waits on its own go; he gave one for merging and pushing `spans-row`, and it covers nothing after it.
+continue". On 2026-12-31 he said "resume". The first frame and the `spans` row are merged. **In progress is "What is still slower than
+v1.11.0"** there, on branch `v1-11-rows` (`.worktrees/v1-11-rows`), not merged or pushed: it waits on his go, as do each later merge, push
+and release. The number it moves is the median frame of `bench/frame.mjs`'s `signal`, `spring:10000` and `fn:10000:3` against v3.1.1, by
+`bench/lineage.sh 7 v3.1.1 . -- spring:10000 fn:10000:3 signal`.
+
+- **Done there:** `Reuse` (`src/engine/fold/channels.ts`) and `filled` split in two (`src/engine/lanes/pull/copyout.ts`). Typecheck, the suite
+  with lanes on, and hardening pass on both together; the suite with lanes off ran on `Reuse` alone. No review but its author's.
+- **Next: `signal`.** Profile `b7586c29e` against `7c5b77a3a`, the commit that slowed it, rather than read the diff: two causes read off
+  diffs were wrong. Then `spring`'s last 6%, then `fns`'s cue and second frame. What was found and ruled out is in `bench/README.md`,
+  "Regressions since v1.11.0".
+- **Time it on keiei** (`--node keiei`): msb-uai's rounds were too uneven to tell these steps apart.
+- `main` has gained scour fixes since the branch left it, some in `contribution.ts` and step batches. Time `main` afresh after merging it in.
+- `.playwright-mcp/v1-11-rows/` in the main checkout (gitignored) has `p50.mjs`, which tables a `lineage.sh` output by median frame, and
+  `u.mjs <output> <rev> <rev>`, its rank test. In zsh pass revisions as an array: an unquoted `$P` goes through as one word.
 
 **Everything under "Unreleased" in `CHANGELOG.md` is merged and not released.** A release needs Mike's own go.
 
