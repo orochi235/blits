@@ -341,6 +341,8 @@ it('restores the sibling and transport state from before a same-frame mix drop',
   t.sync(0);
   t.sync(100);
   const frame = t.seq;
+  voice.weight = 0.75;
+  t.rate = 0.75;
   t.drop(a);
   b.call('place another subject', () => {
     b.place(placed);
@@ -358,9 +360,9 @@ it('restores the sibling and transport state from before a same-frame mix drop',
 
   t.seek({ frame });
   expect(b.probe(placed).x).toBe(0);
-  expect(b.probe(removed).x).toBe(10);
+  expect(b.probe(removed).x).toBe(7.5);
   expect(b.voices('later')).toHaveLength(0);
-  expect([b.grid, t.grid, t.rate]).toEqual([0, 0, 1]);
+  expect([b.grid, t.grid, t.rate]).toEqual([0, 0, 0.75]);
 
   t.sync(300);
   expect(b.probe(placed).x).toBe(15);

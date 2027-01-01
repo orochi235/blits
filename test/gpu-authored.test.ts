@@ -109,7 +109,7 @@ it('compares shader table coordinates against integer dimensions', () => {
     [{ name: 'wide', at: 0, width: 16777217, height: 1 }],
     [],
     ['v'],
-  ).scoped('wide');
-  expect(wide.helpers).toContain('column >= w || row >= h');
-  expect(wide.body).toContain('16777217u');
+  );
+  expect(wide.lookup.join('\n')).toContain('column >= w || row >= h');
+  expect(wide.scoped('wide').body).toContain('16777217u');
 });
