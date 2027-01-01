@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Replaying a transport grid checks the mixes that had already joined at that point.
+
 - Joining after a rewind checks transport grids written inside recorded calls.
 
 - A held member grid can survive a rejected transport hold when it agrees with the recorded grid.

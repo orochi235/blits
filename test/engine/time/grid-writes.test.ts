@@ -1,8 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { keys, kit, mix, patch, sum, transport } from '../../../src/index.js';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 import { boundariesIn } from '../../../src/engine/time/grid.js';
+import { keys, kit, mix, patch, sum, transport } from '../../../src/index.js';
 import type { Mix, MixOptions, Transport } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -542,4 +542,21 @@ it('checks grid writes inside recorded calls when a mix joins after rewind', () 
   t.seek(200);
   expect(() => on(t, { grid: 25 })).toThrow(/grid of 25 ms/);
   expect(() => on(t, { grid: 40 })).not.toThrow();
+});
+
+it('replays shared grid writes before a conflicting member joined', () => {
+  const t = transport({ history });
+  const m = on(t);
+  t.sync(0);
+  t.sync(300);
+  t.grid = 40;
+  t.sync(500);
+  t.grid = 0;
+  on(t, { grid: 25 });
+  t.sync(600);
+  t.seek(200);
+  expect(m.project(400).probe(dot).x).toBe(380);
+  t.sync(t.timestamp + 200);
+  expect(t.grid).toBe(40);
+  expect(x(m)).toBe(380);
 });

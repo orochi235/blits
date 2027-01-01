@@ -2,6 +2,7 @@ import { calling, muteHeldTape, record, stampEntry } from '../history/tape/tape.
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
+import { joinedHere } from './transport/joined.js';
 import type { Transport } from './transport/transport.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -56,6 +57,7 @@ function gridConflict(
     }
   } else if (grid > 0) {
     for (const member of t.members) {
+      if (recorded && !joinedHere(t, member)) continue;
       const own = debuggerWrite
         ? (member.grids?.at(t.now).grid ?? 0)
         : gridForWrite(member.grids, t.now, recorded);
@@ -281,6 +283,7 @@ function promotionOn(t: Transport, shared: GridMark | null, mine: [Any, GridMark
     shared !== null &&
     requested > 0 &&
     t.members.some((mix) => {
+      if (!joinedHere(t, mix)) return false;
       const hold = dueOn(t, mix.grids);
       if (hold !== null && fits(hold.grid)) return false;
       const own = gridForWrite(mix.grids, t.now, true);

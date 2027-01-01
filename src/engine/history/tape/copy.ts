@@ -10,6 +10,7 @@ import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
 import { copyStart } from '../../time/started.js';
 import { carryProjectedWakes } from '../../time/transport/doze.js';
+import { copyJoin } from '../../time/transport/joined.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
@@ -58,6 +59,7 @@ export function copyMix<I, O>(
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
 function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
+  copyJoin(mix, copy);
   copy.projecting = true;
   copy.playedMotions = mix.playedMotions;
   copy.playedBy = mix.playedBy ?? mix.owner;
