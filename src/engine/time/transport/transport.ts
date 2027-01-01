@@ -449,9 +449,12 @@ export class Transport implements TransportApi {
     return c;
   }
 
-  /** Restores the transport clock at the point just before a mix drop. */
+  /**
+   * Restores the transport clock at the point just before a mix drop, with the earlier clocks a
+   * history store has loaded back since, which the dropped mix's own never had.
+   */
   restoreDropClock(stopped: Transport): void {
-    this.pace = stopped.pace?.until(Infinity) ?? null;
+    this.pace = stopped.pace?.reaching(this.pace, []) ?? null;
     this.pacedSeq = stopped.pacedSeq;
     this.dozedRamp = stopped.dozedRamp;
     this.grids = stopped.grids?.copy() ?? null;
