@@ -45,6 +45,8 @@ export interface GpuChannel {
  *
  * @category gpu
  */
+const superseded = Symbol('GPU registration replaced during a callback');
+
 export class GpuSide<I> {
   private list: readonly I[] = [];
   private fieldsOf: (subject: I) => Record<string, number> = () => ({});
@@ -60,7 +62,7 @@ export class GpuSide<I> {
   /** Whether the mix stood still in the frame the last fold was for. */
   private rested = false;
   private readonly kernels: Kernels;
-  private readonly hosted = new Hosted<I>();
+  private readonly hosted: Hosted<I>;
   private unhostable = new WeakSet<Voice<I, unknown>>();
   private readonly twins = new Twins();
   private readonly stackWarnings = new StackWarnings();
@@ -84,7 +86,11 @@ export class GpuSide<I> {
     private readonly mix: Mixer<I, unknown>,
     private readonly device: GpuDevice,
   ) {
-    this.answers = new Answers(mix);
+    const checkRegistration = (list: readonly I[]) => {
+      if (this.folding && (this.off || list !== this.list)) throw superseded;
+    };
+    this.answers = new Answers(mix, checkRegistration);
+    this.hosted = new Hosted(checkRegistration);
     // A fold made while a kernel compiled may have shown less; the next read folds again.
     this.kernels = new Kernels(device, () => {
       this.frame = Number.NaN;

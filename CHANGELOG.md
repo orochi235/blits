@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **GPU folds** stop sampling the old subject list as soon as a target, stagger, or hosted callback replaces it.
+
 - **Tween fills that throw** discard their unread bare samples so later reads can recover without stale fill times.
 
 - **GPU meeting history** releases discarded pause frames when using bounded in-memory history.

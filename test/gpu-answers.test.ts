@@ -510,3 +510,21 @@ it('gives a CPU read the GPU target answer sought before the next fold', async (
   expect(asks).toBe(before);
   m.close();
 });
+
+it('stops asking targets for a registration replaced by its first row', async () => {
+  const [a, b, c] = [{ id: 0 }, { id: 1 }, { id: 2 }];
+  const { m, side, fold } = made([a, b]);
+  const seen: C[] = [];
+  m.cue({
+    patch: one(),
+    target: (subject) => {
+      seen.push(subject);
+      if (subject === a) side.subjects([c], () => ({}));
+      return true;
+    },
+  });
+  await fold();
+  expect(seen).toContain(c);
+  expect(seen).not.toContain(b);
+  m.close();
+});

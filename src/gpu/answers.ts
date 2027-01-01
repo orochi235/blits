@@ -129,7 +129,10 @@ export class Answers<I> {
   /** Ended by `detach`, which can reach only the voices in the mix, and not one a seek parked. */
   private life: Life<I> = { answers: this };
 
-  constructor(private readonly mix: Mixer<I, unknown>) {}
+  constructor(
+    private readonly mix: Mixer<I, unknown>,
+    private readonly checkRegistration?: (list: readonly I[]) => void,
+  ) {}
 
   /**
    * Indexes `list`; each voice's arrays are made again at its next `of`, asking only subjects it
@@ -485,6 +488,7 @@ export class Answers<I> {
               : null;
         delay = this.unnamed(voice, s, known?.by.get(s), sought, before);
       }
+      if (list !== this.list) break;
       put(i, delay);
     }
     // A callback for a later subject can have met an earlier one.
@@ -534,9 +538,11 @@ export class Answers<I> {
     if (candidate !== undefined) return candidate;
     if (had === null) return null;
     const { target, stagger } = voice.spec;
+    const list = this.list;
     if (had === undefined && target !== undefined) {
       this.asks++;
       const reaches = askIn(this.mix, target, s);
+      this.checkRegistration?.(list);
       met = this.metAs(voice, s);
       if (met !== undefined) return met;
       if (reaches === false) return null;
@@ -550,6 +556,7 @@ export class Answers<I> {
     const reservations = this.provisional;
     this.asks++;
     const delay = delayAheadUnmet(this.mix, voice, s);
+    this.checkRegistration?.(list);
     met = this.metAs(voice, s);
     if (met !== undefined) return met;
     if (this.mix.transport.history !== undefined) {
