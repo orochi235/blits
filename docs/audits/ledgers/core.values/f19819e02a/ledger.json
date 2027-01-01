@@ -39,6 +39,42 @@
    "at": "2026-12-25T22:59:53.859Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1466517,
+   "minutes": 1.29155,
+   "at": "2026-12-28T00:04:01.894Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1647422,
+   "minutes": 1.3178333333333334,
+   "at": "2026-12-28T00:05:31.849Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.1338125,
+   "minutes": 0.8401333333333333,
+   "at": "2026-12-28T00:06:33.120Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -67,7 +103,100 @@
      3
     ]
    }
+  },
+  {
+   "id": "D2",
+   "claim": "placeStops can miss an exactly representable stop at ordinary decimal coordinates",
+   "where": "src/values/ramp.ts:64 (placeStops)",
+   "severity": "medium",
+   "scenario": "Use stops at 0.1 and 0.4 with two unplaced stops between them. The first unplaced stop should land at exactly 0.2 because 0.4 is exactly four times 0.1 in binary and the stop is one third of the way across. The weighted sum rounds to 0.6000000000000001 before division, placing it at 0.20000000000000004. With values 0 and 10 on the first two stops and a steps(1, end) easing into the 10, sampling at 0.2 returns 0 instead of the stop's own value of 10.",
+   "fix": [
+    "src/values/ramp.ts",
+    "test/values/ramp.test.ts"
+   ],
+   "size": "function",
+   "cause": "rounding the weighted numerator before division",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Copying a stop can discard its value and easing",
+   "where": "src/values/ramp.ts:72 (placeStops)",
+   "severity": "medium",
+   "scenario": "Pass a structurally valid class instance as a stop, with an ordinary getter `get value() { return this.level; }` on the prototype and a numeric level field. Object spread copies level but omits the inherited value getter, so sampling a ramp containing just this stop returns undefined where the public type promises a number. A prototype getter for ease is also dropped, so a segment using one interpolates linearly.",
+   "fix": [
+    "src/values/ramp.ts",
+    "test/values/ramp.test.ts"
+   ],
+   "size": "line",
+   "cause": "object spread copies only own enumerable properties",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A stepped ramp can still show the old value at its midpoint jump",
+   "where": "src/values/ramp.ts:108 (sampler)",
+   "severity": "medium",
+   "scenario": "Sample a ramp from `{ at: 0.2, value: 0 }` to `{ at: 0.8, value: 10, ease: { steps: 2 } }` at 0.5. The midpoint jump falls at 0.5 in ramp coordinates. Normalizing the sample divides 0.3 by 0.6000000000000001, so the easing receives a value below 0.5 and returns the old plateau, 0, where the ramp should return 5.",
+   "fix": [
+    "src/values/ramp.ts"
+   ],
+   "size": "function",
+   "cause": "rounded segment normalization moves the step boundary",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
- "lines": 107
+ "lines": 107,
+ "reviewAt": "415416b7cb74c9e45d6dd273941a3151425054f1",
+ "fixMoves": [
+  {
+   "run": 551,
+   "after": 3,
+   "from": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "to": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+   "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "kept": 1
+  }
+ ]
 }
