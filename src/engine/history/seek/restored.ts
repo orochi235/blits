@@ -1,3 +1,4 @@
+import type { StepClock } from '../../fold/step-clock.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Cut } from './cut.js';
 import { type Leavings, type Paused, passedPaused } from './leavings.js';
@@ -25,6 +26,8 @@ export interface Stamp extends Moment {
   rank: number;
   /** The store that made it; null on `gone`. */
   readonly of: object | null;
+  /** The clock the records stamped here played on before this stamp was rewound. */
+  clock?: StepClock;
 }
 
 const stamp = (of: object | null): Stamp => ({
@@ -131,6 +134,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
       at: Moment,
       mine: boolean,
       key: I,
+      clock?: StepClock,
     ) => Subject<unknown> | undefined,
     private readonly outlasts: (held: Subject<unknown>) => boolean,
   ) {
@@ -141,8 +145,9 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
    * A seek back to `t`: `left` has the records subjects left with after `cut`, null for none.
    * Answers whether it keeps any for `expire` to let go of.
    */
-  back(t: number, cut: Cut, left: Leavings<I> | null): boolean {
+  back(t: number, cut: Cut, left: Leavings<I> | null, clock?: StepClock): boolean {
     const s = this.stamp;
+    s.clock = clock;
     const standing = this.standing;
     this.standing = [];
     for (const ref of standing) {
@@ -269,7 +274,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let made: Subject<unknown> | undefined;
     try {
       const live = left ?? this.now(key, own, root);
-      made = live && this.make(live, root, left === undefined, key);
+      made = live && this.make(live, root, left === undefined, key, (went?.from ?? at).clock);
     } catch (error) {
       // A nested read may have set or removed the record while the callback ran.
       if (mark) {

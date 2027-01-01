@@ -1,4 +1,5 @@
 import type { KeyLeaving } from '../../values/motion/key-bend.js';
+import type { StepClock } from '../fold/step-clock.js';
 import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
@@ -91,6 +92,8 @@ export interface Ahead<S> {
   sentTicks: number;
   leftSent: number;
   leftWeight?: number | null;
+  stateClock?: StepClock;
+  leftClock?: StepClock;
 }
 
 /**

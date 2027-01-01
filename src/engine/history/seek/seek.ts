@@ -3,6 +3,7 @@ import type { Slept } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { batchesOf, cutBatches } from '../../fold/step-batches.js';
+import { type StepClock, stepClockOf } from '../../fold/step-clock.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { settlePassed } from '../../fold/weigh.js';
 import { unpull } from '../../lanes/pull/pull.js';
@@ -16,6 +17,7 @@ import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import { listBall } from '../../mix/signals/bound.js';
 import type { Snap, Subject } from '../../subject/subject.js';
+import { fixedStepOf } from '../../time/clock.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { pinVoice, place } from '../../time/place.js';
@@ -90,6 +92,7 @@ function restore<I, O>(
   every: number,
   mine: boolean,
   subject: I,
+  clock?: StepClock,
 ): Subject<unknown> | undefined {
   // Read here, not passed: a double passed to a call is boxed, once per record put back.
   const t = at.t;
@@ -185,6 +188,7 @@ function restore<I, O>(
       ahead.left = state;
       ahead.leftSent = leftSent;
       ahead.leftWeight = leftWeight;
+      ahead.leftClock = clock;
     }
   }
   return h;
@@ -307,7 +311,13 @@ function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 }
 
 /** Puts a voice's controls and records back as they stood at mix time `t`, the end of frame `seq`. */
-function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq: number): void {
+function restoreVoice<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  t: number,
+  seq: number,
+  clock: StepClock | undefined,
+): void {
   const cut = { seq, strict: false };
   const log = voice.log as Controls[];
   const c = controlsAt(log, cut);
@@ -363,8 +373,8 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     const restored: Restored<I> = new Restored(
       records,
       now,
-      (live, at, mine, subject) => {
-        const h = restore(mix, voice, live, at, every, mine, subject);
+      (live, at, mine, subject, priorClock) => {
+        const h = restore(mix, voice, live, at, every, mine, subject, priorClock);
         if (h === undefined) return h;
         if (h.reaches) voice.seen++;
         if (voice.out?.rest && isRested(h)) {
@@ -383,7 +393,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     records = restored;
     voice.subjects = records;
   }
-  if ((records as Restored<I>).back(t, cut, future)) watchLeavings(mix, voice);
+  if ((records as Restored<I>).back(t, cut, future, clock)) watchLeavings(mix, voice);
 }
 
 /**
@@ -777,9 +787,13 @@ function back<I, O>(
     else if (voice.doneSeq <= seq) gone.push(voice);
     else kept.push(voice);
   }
+  const clocks = new Map<Voice<I, O>, StepClock>();
+  for (const voice of kept)
+    if (voice.patch.step !== undefined && fixedStepOf(mix, voice) !== undefined)
+      stepClockOf(voice, clocks);
   mix.owesFit = false;
   for (const voice of kept) {
-    restoreVoice(mix, voice, t, seq);
+    restoreVoice(mix, voice, t, seq, clocks.get(voice));
     const fitting = voice.fitting;
     if (fitting?.owed !== undefined) {
       if (fitting.owed.seq > seq) fitting.owed = undefined;

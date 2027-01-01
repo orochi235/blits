@@ -1946,3 +1946,46 @@ it.each([false, true])(
     expect(logs?.length).toBeLessThan(40);
   },
 );
+
+it.each(['rate', 'ramp', 'pause', 'owner'] as const)(
+  'recomputes reusable step state when its %s changes after a seek',
+  (change) => {
+    const subject = { id: 'a' };
+    const read = (rewind: boolean) => {
+      const m = mix<Part, Pose>(K, {
+        lanes: false,
+        stepMs: 10,
+        history: { ms: 1000, every: 200, tape },
+      });
+      const owner = change === 'owner' ? m.owns({}) : undefined;
+      const h = m.cue({
+        owner,
+        weight: 1,
+        patch: patch<Part, Pose, { x: number }>(
+          1000,
+          (_, _subject, setting) => ({ x: setting.state.x }),
+          {
+            writes: ['x'],
+            state: () => ({ x: 0 }),
+            step: (state, _dt, _subject, setting) => {
+              state.x += setting.elapsed;
+            },
+          },
+        ),
+      });
+      m.sync(0);
+      m.probe(subject);
+      if (rewind) {
+        m.sync(50);
+        expect(m.probe(subject).x).toBe(150);
+        m.seek(0);
+      }
+      if (change === 'owner' && owner !== undefined) owner.rate = 2;
+      else if (change === 'ramp') h.ramp(2, 50);
+      else h.rate = change === 'pause' ? 0 : 2;
+      m.sync(rewind ? 100 : 50);
+      return m.probe(subject).x;
+    };
+    expect(read(true)).toBe(read(false));
+  },
+);

@@ -34,6 +34,7 @@ import {
   noteBatch,
   type StepBatches,
 } from './step-batches.js';
+import { sameStepClock, stepClockOf } from './step-clock.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import {
@@ -630,18 +631,24 @@ function ahead<I, O>(
   const sent = mix.resent?.get(held) ?? Number.NaN;
   const known = (n: number) => Number.isNaN(sent) || n <= sent;
   const usable =
-    got.state !== undefined && got.at <= at && got.ticks <= due && known(got.sentTicks);
+    got.state !== undefined &&
+    got.at <= at &&
+    got.ticks <= due &&
+    known(got.sentTicks) &&
+    sameStepClock(got.stateClock, voice, from.at, held.since + got.ticks * tick);
   if (
     got.left !== undefined &&
     (got.leftWeight === undefined || got.leftWeight === voice.setting.weight) &&
     got.leftTicks <= due &&
     (mix.opts.maxDt === undefined || got.leftTicks <= dueBy(held, tick, at)) &&
     known(got.leftSent) &&
-    !(usable && got.ticks > got.leftTicks)
+    !(usable && got.ticks > got.leftTicks) &&
+    sameStepClock(got.leftClock, voice, from.at, held.since + got.leftTicks * tick)
   ) {
     // Taken, not copied: the next seek back keeps the state this record steps on to in its place.
     held.state = got.left;
     got.left = undefined;
+    got.leftClock = undefined;
     voice.setting.state = held.state;
     held.ticks = got.leftTicks;
     return;
@@ -657,6 +664,7 @@ function ahead<I, O>(
   own(voice, held);
   const sentDuring = mix.tick(voice, subject, held, tick, at, true);
   got.state = copyState(voice, held.state);
+  got.stateClock = stepClockOf(voice);
   got.sentTicks = sentDuring || (usable ? got.sentTicks : 0);
   got.ticks = held.ticks;
   got.at = at;
