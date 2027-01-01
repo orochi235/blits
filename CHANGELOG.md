@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watching a backdated announcement during reverse playback uses the same mix time before and after history paging.
+
 - A sibling anchored to a custom mark uses the landed clock when an owner seeks exactly to the mark.
 
 - Beginless loops report custom marks on negative passes after turning forward.
