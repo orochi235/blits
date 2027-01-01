@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Combine watched channels from the final sample time even when a frame reads more than one grid cell.
+
 - Restore live circle and outline overlays after the page removes their elements.
 
 - Keep circle and outline overlays consistent when popover listeners redraw or dispose the panel.

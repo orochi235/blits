@@ -1,6 +1,6 @@
 import type { Watched, WatchedFrame } from '@msb235/blits';
 import { sameSubject } from './ids.js';
-import { pulledPose, readPose } from './pose.js';
+import { pulledPose, readPose, readsSubject } from './pose.js';
 import type { Sample } from './protocol.js';
 
 /** How far back a newly picked subject's plot is filled from history, ms. */
@@ -12,26 +12,29 @@ export const sampleOf = (
   frame: WatchedFrame<unknown, unknown>,
   subject: unknown,
 ): Sample | null => {
-  let probe: (typeof frame.probed)[number] | undefined;
-  // A probe of one role reads that role alone, not the pose the subject shows.
-  for (const p of frame.probed)
-    if (p.role === undefined && p.pose !== undefined && sameSubject(p.subject, subject)) probe = p;
-  // After a probe, only the pulls made since count, each over the channels it wrote. An older copy
-  // of blits numbers no read, so its probe stands.
-  const since = probe?.order;
-  const pulls =
-    probe === undefined
-      ? frame.pulled
-      : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
-  const pull = pulledPose(e, pulls, subject, frame.now, probe?.pose);
-  const pulled = pull?.fields;
-  const probeTime = probe?.sampled ?? frame.now;
-  const at = pull?.at ?? probeTime;
+  const wholeProbe = (p: (typeof frame.probed)[number]) =>
+    p.role === undefined && p.pose !== undefined && sameSubject(p.subject, subject);
+  let probe = frame.probed.findLast(wholeProbe);
+  let at = probe?.sampled ?? frame.now;
+  const order = probe?.order;
+  // An older copy of blits numbers no reads, so its whole probe stands.
+  if (probe === undefined || order !== undefined) {
+    const last = frame.pulled.findLast(
+      (p) => (order === undefined || (p.order ?? order) > order) && readsSubject(p, subject),
+    );
+    if (last !== undefined) {
+      at = last.sampled ?? frame.now;
+      if (!Object.is(at, probe?.sampled ?? frame.now))
+        probe = frame.probed.findLast(
+          (p) => Object.is(p.sampled ?? frame.now, at) && wholeProbe(p),
+        );
+    }
+  }
   if (!Number.isFinite(at)) return null;
-  const sameSample = Object.is(at, probeTime);
+  const pulled = pulledPose(e, frame.pulled, subject, frame.now, at, probe);
   const captured = frame.observed?.get(subject);
   const observed = captured?.sampled === at ? captured : undefined;
-  let pose: unknown = sameSample ? probe?.pose : undefined;
+  let pose: unknown = probe?.pose;
   const read =
     probe === undefined &&
     observed?.pose !== undefined &&
