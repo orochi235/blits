@@ -1988,15 +1988,22 @@ A retirement can publish an end that had no predicted time, as with a fade waiti
 Playback and projection place dependent anchors again after the ended voice enters history or the
 departed index, then visit placements that became due before finishing the frame.
 
+### Recorded replacement velocities
+
 A replacement's borrowed velocity is a host answer the tape keeps. Both live replay and read ahead
 reuse the original cue's loan, including when there was no velocity to borrow. A cue made inside a
 replayed `Mix.call` is a new cue and reads the donor then.
+
 A replacement within an arc can borrow from an earlier part of the same cue. It reads that part's
 starting velocity with any loan already calculated for it, as if the parts had been cued in order.
+
+### Binding closure on replay
 
 A binding remains closed to new host cues after a drop. When a taped call replays before the drop,
 its bound cue can play again. The drop's recorded position also determines whether a repeated
 drop must remove a subject restored by a seek.
+
+### Target answers before first sight
 
 A target's first answer is kept through a seek to before that subject was met. This applies to
 acceptances and refusals. A stateful patch starts fresh at such a cut, with its saved reach and

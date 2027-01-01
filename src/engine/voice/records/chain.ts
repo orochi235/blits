@@ -59,7 +59,6 @@ export function relink<I, O>(
   if (sought) {
     published.slot = slot;
     this.chains.set(subject, published);
-    this.probes?.move(was, published);
   }
   let first: Subject<unknown> | null | undefined;
   const linking = this.linking;
@@ -79,7 +78,7 @@ export function relink<I, O>(
       this.linkVoices[i] = null;
     }
     if (sought) {
-      this.probes?.move(published, was);
+      this.probes?.release(published);
       this.chains.set(subject, was);
     }
     throw e;
@@ -88,8 +87,8 @@ export function relink<I, O>(
     this.linkTop = top;
   }
   if (sought) lanes?.renew(slot, subject);
-  const head = first ?? (published.voice === null ? published : stub());
-  if (sought && head !== published) this.probes?.move(published, head);
+  const head = first ?? (was.voice === null ? was : sought ? published : stub());
+  if (sought) this.probes?.release(published);
   head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
   const bands = was?.roles;
   if (!sought && bands !== undefined && bands !== null && bands.size > 0) {
@@ -110,7 +109,7 @@ export function relink<I, O>(
     if (prior === undefined && this.linkLent === lent) this.linkSpare = was;
   }
   head.slot = slot;
-  if (was !== head) this.chains.set(subject, head);
+  if (published !== head) this.chains.set(subject, head);
   return head;
 }
 
