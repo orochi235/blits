@@ -36,37 +36,31 @@ interface Stretch {
 }
 
 /** A branch the live journals do not stand for: its answers from its first call on, and the stretch before. */
-interface Filed {
+export interface Filed {
   readonly own: Answers;
   readonly stretch: Stretch;
 }
 
-/**
- * Each branch the live journals do not stand for, by its first stamp, whose lifetime follows the
- * tape's eviction. Of the branches at one entry, the one with none here owns the journals'
- * future, whichever the tape has selected since: a host's `switchBranch` tells no one.
- */
-const detached = new WeakMap<Stamp, Filed>();
-
 const NONE: Answers = new Map();
 
-/** The transports that ever had a branch in `detached`, so one with none pays nothing to ask. */
+/** The transports that ever had a branch filed, so one with none pays nothing to ask. */
 const branched = new WeakSet<Transport>();
 
 /** The entry each transport's next recorded call is to replace, its answers already filed. */
 const starting = new WeakMap<Transport, Stamp>();
 
 function file(t: Transport, branch: Stamp, filed: Filed | undefined): void {
+  if (branch.evicted) return;
   t.seekEffects?.keep(branch, () => {
-    const was = detached.get(branch);
+    const was = branch.stagger;
     return () => {
-      if (was === undefined) detached.delete(branch);
-      else detached.set(branch, was);
+      if (was === undefined || branch.evicted) delete branch.stagger;
+      else branch.stagger = was;
     };
   });
-  if (filed === undefined) detached.delete(branch);
+  if (filed === undefined) delete branch.stagger;
   else {
-    detached.set(branch, filed);
+    branch.stagger = filed;
     branched.add(t);
   }
 }
@@ -149,7 +143,7 @@ function forkAt(
   tape: Tape,
   next: Stamp,
 ): { owner: Stamp | undefined; stretch: Stretch } {
-  const filed = detached.get(next);
+  const filed = next.stagger;
   let owner = filed === undefined ? next : undefined;
   let stretch = filed?.stretch;
   const prev = madeTo(tape);
@@ -159,7 +153,7 @@ function forkAt(
     const id = tape.idAt === undefined ? undefined : branch.id;
     const other = t.stamps.entry(prev, branch.timestamp, id)?.s;
     if (other === undefined) continue;
-    const at = detached.get(other);
+    const at = other.stagger;
     if (at === undefined) owner ??= other;
     else stretch ??= at.stretch;
   }
@@ -236,7 +230,7 @@ export function branchStarted(t: Transport): void {
 
 /** Has the live journals stand for the branch starting at `next`, the tape's selected one. */
 export function selectBranch(t: Transport, tape: Tape, next: Stamp): void {
-  const filed = detached.get(next);
+  const filed = next.stagger;
   if (filed === undefined) return;
   starting.delete(t);
   leaveFor(t, tape, next, startOf(t, next));
@@ -304,7 +298,7 @@ export function branchAhead(
   next: Stamp | undefined,
   on: BranchAhead | undefined,
 ): BranchAhead | undefined {
-  const filed = next === undefined ? undefined : detached.get(next);
+  const filed = next?.stagger;
   if (next === undefined || filed === undefined || (on && 'next' in on && on.next === next))
     return on;
   const { owner } = forkAt(t, t.tape as Tape, next);

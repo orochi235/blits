@@ -1,3 +1,5 @@
+import type { Filed } from '../../history/tape/stagger-branches.js';
+
 /** The least host ms a rebase or a jump holds the mix clock for under a tape. */
 export const HELD = 2 ** -10;
 
@@ -45,6 +47,9 @@ export interface Stamp {
   lateSlots?: readonly number[];
   /** The mixes read by the end of this frame, on its last recorded call. */
   readSlots?: readonly number[];
+  /** Saved stagger answers for a branch this call starts. */
+  stagger?: Filed;
+  evicted?: true;
 }
 
 /** The host time before a recorded jump made its held step. */
@@ -197,8 +202,7 @@ export class Stamps {
       if (typeof op !== 'object' || op === null) continue;
       const m = this.byOperation.get(op);
       if (m === undefined) continue;
-      m.evicted = true;
-      delete m.wakes;
+      release(m);
       if (m.key !== undefined && this.get(m.key) === m) this.made.delete(m.key);
     }
     this.discard(id);
@@ -207,10 +211,7 @@ export class Stamps {
   /** Lets go of the call kept under `key`, which the tape no longer holds. */
   private discard(key: string | number): void {
     const m = this.get(key);
-    if (m !== undefined) {
-      m.evicted = true;
-      delete m.wakes;
-    }
+    if (m !== undefined) release(m);
     this.made.delete(key);
   }
 
@@ -236,4 +237,12 @@ export class Stamps {
         this.discard(key);
     }
   }
+}
+
+/** Releases a call's branch data even when a handle still holds its stamp. */
+function release(m: Made): void {
+  m.evicted = true;
+  m.s.evicted = true;
+  delete m.s.stagger;
+  delete m.wakes;
 }

@@ -1,6 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
+import { branchAhead } from '../../../src/engine/history/tape/stagger-branches.js';
+import { stampEntry } from '../../../src/engine/history/tape/tape.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { Numbers } from '../../../src/engine/subject/numbers.js';
@@ -1535,4 +1537,32 @@ it('trims weak index scans after a burst and can delete during iteration', () =>
   } finally {
     read.mockRestore();
   }
+});
+
+it('releases filed stagger answers when their branch is evicted', () => {
+  let history: ReturnType<typeof tape> | undefined;
+  const maker: TapeMaker = (adapter, opts) => {
+    history = tape(adapter, opts);
+    return history;
+  };
+  const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape: maker } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  m.cue({ patch: saw, stagger: () => 20 });
+  m.sync(40);
+  m.sync(100);
+  const retained = m.cue({ patch: saw, subjects: [b] });
+  const t = m.transport;
+  if (history === undefined) throw new Error('missing tape');
+  const entry = stampEntry(t, history, history.undoDepth() - 1);
+  m.probe(a);
+  m.seek(40);
+  m.sync(m.timestamp + 10);
+  m.call('sibling', () => {});
+  m.seek(40);
+  const old = history.branches().find(({ current }) => !current);
+  if (old === undefined) throw new Error('missing saved branch');
+  expect(branchAhead(t, entry?.s, undefined)).toBeDefined();
+  history.dropBranch?.(old.id);
+  expect(branchAhead(t, entry?.s, undefined)).toBeUndefined();
+  expect(retained.weightOf(b)).toBe(0);
 });
