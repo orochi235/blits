@@ -627,6 +627,8 @@ function passes<I, O>(
   for (let n = 0; n < count && open.length > 0; n++) {
     const i = first ? n : count - 1 - n;
     let leg = legs[i] as Leg;
+    // A seek at the bound can itself be what restarted this crossing search.
+    if (from !== -Infinity && leg.at <= past(from) && leg.to >= shortOf(from)) pinned.add(leg.on);
     if (leg.to < from || (leg.to === from && leg.at < from)) continue;
     if (leg.at < from) {
       const local = localAt(voice, from, true);
@@ -634,8 +636,6 @@ function passes<I, O>(
       if (leg.a <= leg.b ? local > leg.b : local < leg.b) continue;
       const a = leg.a <= leg.b ? Math.max(leg.a, local) : Math.min(leg.a, local);
       leg = { ...leg, at: from, a, ...rangeOf(stints[leg.on] as Stint, a, leg.b), landed: false };
-      // No replacement may join across the boundary of the search.
-      pinned.add(leg.on);
     }
     if (!counts(leg, rebuiltAt)) {
       if (first) continue;

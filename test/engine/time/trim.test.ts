@@ -931,7 +931,11 @@ it('keeps a used freeze date when unrelated seeks fill the clock budget', () => 
   expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
 });
 
-it.each([false, true])('keeps a released arc’s forward coast date (owned: %s)', (owned) => {
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])('keeps a released arc’s forward coast date (owned: %s, sought: %s)', (owned, sought) => {
   const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   m.sync(0);
   const owner = owned ? m.owns({}) : undefined;
@@ -951,10 +955,15 @@ it.each([false, true])('keeps a released arc’s forward coast date (owned: %s)'
   m.sync(760);
   h.rate = 1;
   m.sync(860);
+  if (sought) {
+    h.seek(460, { state: 'keep' });
+    m.sync(950);
+  }
   h.rate = -1;
   m.sync(1090);
   const read = (v: Voice<Part, Pose>) => [arcMark(m, v, 0, 'coast'), arcMark(m, v, 0, 'out')];
-  expect(read(arc)).toEqual([820, 820]);
+  const coast = sought ? 900 : 820;
+  expect(read(arc)).toEqual([coast, coast]);
   const whole = [...(arc.stints ?? [])];
   for (let i = 0; i < 4 * MOST; i++) {
     h.rate = i % 2 ? -0.02 : 0.01;
@@ -966,7 +975,7 @@ it.each([false, true])('keeps a released arc’s forward coast date (owned: %s)'
     stints: whole,
   }) as Voice<Part, Pose>;
   expect(read(arc)).toEqual(read(twin));
-  expect(read(twin)).toEqual([820, 820]);
+  expect(read(twin)).toEqual([coast, coast]);
 });
 
 it('keeps where the enter finishes blending into an active arc part', () => {
