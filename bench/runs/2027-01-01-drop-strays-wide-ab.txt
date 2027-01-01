@@ -1,0 +1,33 @@
+# studio, --solo --max-cores 5, AB_BENCH=bench/wide-motion.mjs bench/ab.sh c7ec938aeb11a50a50e4899cb84a00a82c9d8130 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2 5 200000
+built c7ec938aeb11a50a50e4899cb84a00a82c9d8130 (c7ec938aeb11a50a50e4899cb84a00a82c9d8130)
+built 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2 (77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2)
+== round 1/5 c7ec938aeb11a50a50e4899cb84a00a82c9d8130
+named N=200000  first    690.35 ms  leave     22.01 ms  drop    270.39 ms
+all   N=200000  first    728.04 ms  leave      0.28 ms  drop    273.75 ms
+== round 1/5 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2
+named N=200000  first    682.73 ms  leave     24.16 ms  drop    269.17 ms
+all   N=200000  first    715.04 ms  leave      0.22 ms  drop    240.91 ms
+== round 2/5 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2
+named N=200000  first    658.13 ms  leave     22.39 ms  drop    259.55 ms
+all   N=200000  first    662.27 ms  leave      0.25 ms  drop    242.80 ms
+== round 2/5 c7ec938aeb11a50a50e4899cb84a00a82c9d8130
+named N=200000  first    643.14 ms  leave     21.62 ms  drop    261.54 ms
+all   N=200000  first    675.23 ms  leave      0.23 ms  drop    267.83 ms
+== round 3/5 c7ec938aeb11a50a50e4899cb84a00a82c9d8130
+named N=200000  first    653.14 ms  leave     25.66 ms  drop    265.37 ms
+all   N=200000  first    874.79 ms  leave      0.24 ms  drop    242.01 ms
+== round 3/5 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2
+named N=200000  first    726.52 ms  leave     24.91 ms  drop    254.57 ms
+all   N=200000  first    795.47 ms  leave      0.27 ms  drop    238.82 ms
+== round 4/5 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2
+named N=200000  first    676.62 ms  leave     24.59 ms  drop    252.22 ms
+all   N=200000  first    635.58 ms  leave      0.26 ms  drop    248.83 ms
+== round 4/5 c7ec938aeb11a50a50e4899cb84a00a82c9d8130
+named N=200000  first    719.65 ms  leave     22.18 ms  drop    261.46 ms
+all   N=200000  first    603.05 ms  leave      0.28 ms  drop    255.99 ms
+== round 5/5 c7ec938aeb11a50a50e4899cb84a00a82c9d8130
+named N=200000  first    691.51 ms  leave     25.99 ms  drop    275.91 ms
+all   N=200000  first    726.45 ms  leave      0.25 ms  drop    262.39 ms
+== round 5/5 77033e5025b2b73dc8bd33c85d0d1fba7afdb3f2
+named N=200000  first    665.13 ms  leave     22.16 ms  drop    258.98 ms
+all   N=200000  first    722.21 ms  leave      0.25 ms  drop    247.81 ms
