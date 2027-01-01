@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested probes keep both reads’ state for the same subject, and a nested pull keeps open subject slots stable.
+
 - Voices in an arc take starting velocity from earlier siblings they replace, including velocity those siblings inherited.
 
 - Dropping a subject keeps its motion run while another mix continues to play it.

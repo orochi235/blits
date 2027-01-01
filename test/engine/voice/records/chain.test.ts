@@ -244,3 +244,72 @@ it.each([true, false])('hides a parked chain from a nested target probe (lanes %
   expect(m.probe(a).x).toBe(1);
   m.close();
 });
+
+it.each([true, false])(
+  'keeps both nested and outer state on the same subject (lanes %s)',
+  (lanes) => {
+    const m = mix<string, Pose>(K, { lanes });
+    let nested = false;
+    let first = true;
+    const outer = {};
+    const inner = {};
+    m.sync(0);
+    m.cue({
+      patch: patch<string, Pose>(
+        500,
+        (_phase, subject, setting) => {
+          if (nested) {
+            return { x: ++setting.keep(inner, () => ({ n: 0 })).n };
+          }
+          if (first) {
+            first = false;
+            nested = true;
+            m.probe(subject);
+            nested = false;
+          }
+          return { x: ++setting.keep(outer, () => ({ n: 0 })).n };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe('a').x).toBe(1);
+    m.sync(20);
+    expect(m.probe('a').x).toBe(2);
+    m.close();
+  },
+);
+
+it('keeps a borrowed subject slot stable across a nested pull', () => {
+  const m = mix<string, Pose>(kit({ x: { ...sum(), merge: (a, b) => a + b } }), {
+    lanes: true,
+  }) as Mixer<string, Pose>;
+  let nested = false;
+  let exercise = false;
+  let slot = -1;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, Pose>(
+      500,
+      (_phase, subject) => {
+        if (exercise && !nested && subject === 'a') {
+          nested = true;
+          m.pull(['a'], { x: new Float64Array(1) });
+          nested = false;
+          expect(m.chains.get('a')?.slot).toBe(slot);
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.probe('dummy');
+  m.probe('a');
+  m.probe('b');
+  slot = m.chains.get('a')?.slot ?? -1;
+  expect(slot).toBeGreaterThan(0);
+  m.drop('dummy');
+  m.sync(20);
+  exercise = true;
+  m.probe('a');
+  m.close();
+});

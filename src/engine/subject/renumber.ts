@@ -12,7 +12,7 @@ import type { Subject } from './subject.js';
  * Gives a subject the free number `to` in place of its own, carrying everything kept under the old
  * one, so `pull` can keep a list's numbers in its order: a list kept dense by swap-remove moves its
  * last subject into the place a dropped one left, whose number the drop just freed. Says whether it
- * did; it does not where some store it would have to carry is in use: while a fill runs, under
+ * did; it does not where some store it would have to carry is in use: during another read, while a fill runs, under
  * history, in a read ahead, or with roles, a bound, anything owed, or a change a pull may put back
  * on the lanes.
  */
@@ -27,6 +27,7 @@ export function renumber<I, O>(
   if (
     from < 0 ||
     lanes.filling ||
+    mix.readDepth > 1 ||
     lanes.host.keeps ||
     mix.projecting ||
     lanes.roles.length > 0 ||
