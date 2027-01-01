@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A patch that keeps state during a nested read retains its own subject’s sample and state.
+
 - Numbered history reads load paged subject records once those records leave a gridded mix’s memory.
 
 - Small named lanes use index storage proportional to their subjects, even when mix or motion numbers are high.

@@ -1413,3 +1413,37 @@ it('bounds both lane indexes when named subjects have high numbers', () => {
   expect(lane.positionOf(50_000)).toBe(0);
   expect(indexes.at.capacity).toBe(50_001);
 });
+
+it('keeps a nested subject’s record apart from the outer first fold', () => {
+  const { m, parts } = scene(true);
+  const [a, c, d] = parts as [Part, Part, Part];
+  const b = { id: 3 };
+  const idle = { id: 4 };
+  const owner = {};
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    for (const part of [a, c, d]) m.probe(part);
+    if (t === 0) m.probe(idle);
+  }
+  let nested = false;
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_phase, subject, setting) => {
+        if (subject === a && !nested) {
+          expect(m.lanes?.meeting).toBe(true);
+          expect(m.cued.at(-1)?.sharing).toBe(true);
+          nested = true;
+          expect(m.probe(b).x).toBe(21);
+        }
+        if (subject === b) return { x: setting.keep(owner, () => ({ x: 20 })).x };
+        return { x: 10 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(11);
+  expect(nested).toBe(true);
+  expect(m.probe(b).x).toBe(21);
+});
