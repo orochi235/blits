@@ -324,3 +324,31 @@ it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
   expect(buffers.refs.length).toBeLessThanOrEqual(64);
   m.close();
 });
+
+it.each([1, -1])('settles played while a timed fade continues at rate %i', async (rate) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }), rate });
+  m.sync(20);
+  h.fade({ over: 500 });
+  m.sync(100);
+  expect(h.state).toBe('fading');
+  expect(await Promise.race([h.played, Promise.resolve('pending')])).toBe(true);
+  m.close();
+});
+
+it('visits the edge just ahead of a ramp from rest', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const duration = (0.1 + 0.2) * 1000;
+  const h = m.cue({
+    patch: patch<Row, Pose>(duration, () => ({ x: 1 }), { writes: ['x'] }),
+    rate: 0,
+    seek: 300,
+  });
+  m.sync(10);
+  h.ramp(1, 100);
+  m.sync(30);
+  expect(h.state).toBe('done');
+  m.close();
+});

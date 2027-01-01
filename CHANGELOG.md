@@ -33,6 +33,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A timed fade settles `played` when the last pass ends, even if the fade continues.
+- A finite voice ramping from rest near its end completes when it reaches the end.
+
 - The timed voice queue releases peak reference storage as its workload shrinks.
 
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
