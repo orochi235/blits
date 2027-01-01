@@ -381,3 +381,27 @@ it('lands a zero-settle vector when its moving axis stops at a wall', () => {
   m.probe(a);
   expect(h.landed).toBe(false);
 });
+
+it.each([false, true])(
+  'sleeps only if an undamped orbit stays within tolerance (in phase=%s)',
+  (inPhase) => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const h = m.cue({
+      patch: spring<Part, Pose, number[]>('p', {
+        from: [0.8, 0],
+        to: [0, 0],
+        velocity: inPhase ? [0.8, 0] : [0, 0.8],
+        stiffness: 1,
+        mass: 1,
+        damping: 0,
+        settle: 1,
+        settleBy: 'length',
+      }),
+    });
+    m.sync(0);
+    m.probe(a);
+    expect(h.landed).toBe(true);
+    expect(m.inert).toBe(!inPhase);
+  },
+);

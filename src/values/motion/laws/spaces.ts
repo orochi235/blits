@@ -21,6 +21,8 @@ import { closed } from './closed.js';
 export interface SettleMeasure {
   distance: number;
   speed: number;
+  /** Dot product of the two residuals in undamped length-settle units. */
+  dot?: number;
   /** The read asks whether later samples can leave tolerance. */
   permanent?: true;
   /** Defer snapping to the enclosing stretch without accumulating joint lengths. */

@@ -1616,6 +1616,7 @@ A handle reports whether the latest sample landed. Mix stillness requires the
 remaining motion to stay inside tolerance, because a sample that snaps to its
 target can be followed by one that moves again. The spring's remaining energy
 bounds both its distance from the target and its speed without changing samples.
+For an undamped length settle, use the exact orbit peak across the solver coordinates.
 - **A seek finishes its landing before notifying bookers.** The debugger counts the visit and the
   reverse drive takes its anchor before a cancellation or listener can seek again. A nested seek
   supersedes the earlier seek's remaining notifications.

@@ -8,8 +8,10 @@ import {
   EASED,
   landsAfter,
   SPEED,
+  UNDER,
   velocityFor,
   withinEnergy,
+  withinOrbit,
 } from '../../../values/motion/laws/closed.js';
 import type {
   ClosedIn,
@@ -186,7 +188,10 @@ export function spaceOfMembers(
         return (
           straightStill &&
           innerStill &&
-          (settle <= 0 || withinEnergy(law, asked.distance, asked.speed))
+          (settle <= 0 ||
+            (law[0] === UNDER && law[2] === 0
+              ? withinOrbit(law, asked.distance, asked.speed, asked.dot ?? 0)
+              : withinEnergy(law, asked.distance, asked.speed)))
         );
       if (measure !== undefined) {
         if (

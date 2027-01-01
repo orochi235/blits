@@ -388,6 +388,23 @@ export function withinEnergy(law: ArrayLike<number>, distance: number, speed: nu
   return Math.hypot(distance * Math.max(1, w), speed / Math.min(1, w)) <= limit;
 }
 
+/** Peak of an undamped orbit, with both lengths scaled to the tighter tolerance. */
+export function withinOrbit(
+  law: ArrayLike<number>,
+  distance: number,
+  speed: number,
+  dot: number,
+): boolean {
+  const limit = -(law[1] as number);
+  const w = law[3] as number;
+  const y = (distance / limit) * Math.max(1, w);
+  const v = speed / limit / Math.min(1, w);
+  if (!(y <= 1 && v <= 1)) return false;
+  const a = y * y;
+  const b = v * v;
+  return a + b + Math.hypot(a - b, 2 * dot) <= 2;
+}
+
 /** Where `closed` keeps each axis's distance and speed to measure them as one length. */
 let ys = new Float64Array(4);
 let dys = new Float64Array(4);
@@ -500,7 +517,24 @@ export function closed(
         if (!withinEnergy(law, ys[i] as number, dys[i] as number)) return false;
       return true;
     }
-    if (!withinEnergy(law, lengthOf(ys, 0, n), lengthOf(dys, 0, n))) return false;
+    const distance = lengthOf(ys, 0, n);
+    const speed = lengthOf(dys, 0, n);
+    if (form === UNDER && law[2] === 0) {
+      const w = law[3] as number;
+      const positionFactor = Math.max(1, w);
+      const speedFactor = Math.min(1, w);
+      let dot = 0;
+      for (let i = 0; i < n; i++) {
+        const y = ((ys[i] as number) / settle) * positionFactor;
+        const v = (dys[i] as number) / settle / speedFactor;
+        dot += y * v;
+      }
+      if (!withinOrbit(law, distance, speed, dot)) return false;
+      measure.dot = (measure.dot ?? 0) + dot;
+    } else if (!withinEnergy(law, distance, speed)) return false;
+    measure.distance = Math.hypot(measure.distance, distance);
+    measure.speed = Math.hypot(measure.speed, speed);
+    return still;
   }
   if (measure !== undefined && !measure.snapOnly) {
     measure.distance = Math.hypot(measure.distance, lengthOf(ys, 0, n));

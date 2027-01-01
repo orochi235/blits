@@ -1267,3 +1267,24 @@ it('holds packed layers while a spring sibling moves and when a glide is retarge
     expect(motion.read(subject)?.value.slice(0, stack.length)).toEqual(stack);
   }
 });
+
+it('sleeps an undamped orbit across straight and affine member coordinates', () => {
+  const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
+  const a = { id: 0 };
+  const m = mix<Part, Wide>(kit({ v: channel }));
+  const h = m.cue({
+    patch: spring<Part, Wide, number[]>('v', {
+      from: [0.8, ...matrix({})],
+      to: [0, ...matrix({})],
+      velocity: [0, 0, 0, 0, 0, 0.8, 0],
+      stiffness: 1,
+      damping: 0,
+      settle: 1,
+      settleBy: 'length',
+    }),
+  });
+  m.sync(0);
+  m.probe(a);
+  expect(h.landed).toBe(true);
+  expect(m.inert).toBe(true);
+});

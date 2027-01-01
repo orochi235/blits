@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mixes can sleep when an undamped vector spring’s entire orbit stays within its length tolerance.
+
 - Watching a backdated announcement during reverse playback uses the same mix time before and after history paging.
 
 - A sibling anchored to a custom mark uses the landed clock when an owner seeks exactly to the mark.
