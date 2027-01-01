@@ -10,9 +10,10 @@ import {
   nextForward,
   openedAt,
   originOf,
+  past,
 } from '../time/map.js';
 
-import { clockAt, ownerReadingAt } from '../time/origin.js';
+import { clockAt, elapsedAt, ownerReadingAt } from '../time/origin.js';
 import { turnedBack } from '../time/owner.js';
 import { endLengthOf, startOf } from '../time/place.js';
 import { climbedBy } from '../time/stalls.js';
@@ -670,12 +671,43 @@ export function reachedCoast<I, O>(
   const from = Math.min(start, openedAt(voice));
   const end = voice.edge(false);
   const beginning = voice.edge(true);
-  const forward = Number.isFinite(end) ? nextForward(voice, end, from, mix.sampled) : Infinity;
+  const forward = Number.isFinite(end)
+    ? movesOn(voice, end, nextForward(voice, end, from, mix.sampled), mix.sampled, false)
+    : Infinity;
   const backward = Number.isFinite(beginning)
-    ? nextBackward(voice, beginning, from, mix.sampled)
+    ? movesOn(
+        voice,
+        beginning,
+        nextBackward(voice, beginning, from, mix.sampled),
+        mix.sampled,
+        true,
+      )
     : Infinity;
   const at = Math.min(forward, backward);
   return Number.isFinite(at) ? { at, back: backward < forward } : undefined;
+}
+
+/**
+ * When a clock that got to the edge `elapsed` at `at` went on past it, by `to`: later than `at` where it
+ * was stopped right on the edge, and `at` while it stands there or once it has turned back from there.
+ */
+function movesOn<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  at: number,
+  to: number,
+  back: boolean,
+): number {
+  let t = at;
+  while (past(t) < to && elapsedAt(voice, past(t)) === elapsed) {
+    const from = past(t);
+    const on = (back ? nextBackward : nextForward)(voice, elapsed, from, to);
+    if (on === Infinity) return t;
+    const turned = (back ? nextForward : nextBackward)(voice, elapsed, from, on);
+    if (turned < on) return t;
+    t = on;
+  }
+  return t;
 }
 
 /** Where an owner's own clock would finish what it holds, before an owner fade cuts it. */
