@@ -1057,6 +1057,7 @@ it.each([0, 1, 2])('refuses a patch end with after freeze %i owners up', (depth)
   const kind = () => one;
   let owner = depth > 0 ? m.owns({ freeze: 'both' }) : undefined;
   if (depth > 1) owner = m.owns({ owner });
+  if (owner !== undefined) m.cue({ owner, patch: one });
   const spec = owner === undefined ? { freeze: 'after' as const } : { owner };
   expect(() => play(m, { cues: [{ kind: 'k', end: 50 }] }, { k: kind }, spec)).toThrow(
     /cue 0.*takes no end/,

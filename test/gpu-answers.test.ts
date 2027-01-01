@@ -291,11 +291,11 @@ it('releases expired target history for dropped string subjects', () => {
   }
   answers.register([]);
   const { known } = answers as unknown as {
-    known: WeakMap<object, { runs: Map<string, unknown> }>;
+    known: WeakMap<object, { runs: { countById: number } }>;
   };
   const state = known.get(voice);
   expect(state).toBeDefined();
-  expect(state?.runs.size).toBeLessThan(64);
+  expect(state?.runs.countById).toBeLessThan(64);
   m.close();
 });
 
