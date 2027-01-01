@@ -136,8 +136,6 @@ function writeGrid(
   } else {
     let cleared = false;
     if (!recorded) {
-      const edit = line.debugAt(at);
-      if (edit?.grid === grid) origin ??= edit.origin;
       cleared = line.clearDebug();
       if (mix === null)
         for (const member of reached) if (member.grids?.clearDebug()) cleared = true;

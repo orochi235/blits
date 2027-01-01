@@ -411,6 +411,7 @@ runs at the precision of its runtime.
 - **Debugger grid edits sit over host grid writes.** A debugger edit takes effect immediately.
   Host writes and tape replay validate against host settings. A live host write clears debugger
   edits on the mixes it reaches, while replay and promotion leave those edits in place.
+  A host write starts its own cells even when its interval equals the debugger’s.
 - **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's

@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A host grid write starts its cells at the write time after a debugger hold.
+
 - Replaying a transport grid checks the mixes that had already joined at that point.
 
 - Joining after a rewind checks transport grids written inside recorded calls.
