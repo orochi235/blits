@@ -53,45 +53,52 @@ const presses = new WeakMap<MouseEvent, Press>();
 export function isStageClick(e: MouseEvent, owner: Element | null = null): boolean {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
     return false;
-  const press = presses.get(e);
-  if (press && (press.dragged || press.owner !== owner)) return false;
-  const selection = document.getSelection();
-  return selection === null || selection.isCollapsed;
-}
-
-/**
- * Lets a click anywhere on `stage` that nothing else answers pause and resume its demo, and
- * leaves a drag or a text selection alone. Returns a function that lets go.
- */
-export function toggleOnClick(stage: HTMLElement, toggle: () => void): () => void {
-  let down: Press | null = null;
   const press = (e: PointerEvent) => {
-    if (e.button !== 0 || !(e.target instanceof Element) || !stage.contains(e.target)) {
-      down = null;
-    } else {
-      const at = e.target;
-      down = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        owner: at.closest(OWNS_CLICK) ?? (taken(at, stage) ? at : null),
-        dragged: false,
-      };
-    }
+    if (down) forget();
+    const at = e.target;
+    if (e.button !== 0 || !(at instanceof Element) || !stage.contains(at)) return;
+    down = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      owner: at.closest(OWNS_CLICK) ?? (taken(at, stage) ? at : null),
+      dragged: false,
+    };
+    window.addEventListener('pointermove', moved, true);
+    window.addEventListener('pointerup', released, true);
+    window.addEventListener('pointercancel', canceled, true);
+    window.addEventListener('click', remember, true);
   };
   const moved = (e: PointerEvent) => {
     if (down && e.pointerId === down.id && !down.dragged)
       down.dragged = Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP;
   };
+  const released = (e: PointerEvent) => {
+    if (e.pointerId !== down?.id) return;
+    moved(e);
+    stopMoving();
+  };
   const canceled = (e: PointerEvent) => {
-    if (down && e.pointerId === down.id) down.dragged = true;
+    if (down && e.pointerId === down.id) {
+      down.dragged = true;
+      stopMoving();
+    }
+  };
+  const stopMoving = () => {
+    window.removeEventListener('pointermove', moved, true);
+    window.removeEventListener('pointerup', released, true);
+    window.removeEventListener('pointercancel', canceled, true);
+  };
+  const forget = () => {
+    stopMoving();
+    window.removeEventListener('click', remember, true);
+    down = null;
   };
   const remember = (e: MouseEvent) => {
-    if (down && e.detail !== 0) {
-      down.dragged ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP;
-      presses.set(e, down);
-    }
-    down = null;
+    if (down === null || e.detail === 0) return;
+    down.dragged ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP;
+    presses.set(e, down);
+    forget();
   };
   const click = (e: MouseEvent) => {
     const at = e.target;
@@ -99,19 +106,12 @@ export function toggleOnClick(stage: HTMLElement, toggle: () => void): () => voi
       toggle();
   };
   window.addEventListener('pointerdown', press, true);
-  window.addEventListener('pointermove', moved, true);
-  window.addEventListener('pointerup', moved, true);
-  window.addEventListener('pointercancel', canceled, true);
-  window.addEventListener('click', remember, true);
   stage.addEventListener('click', click);
   stage.dataset.clickToggles = '';
   return () => {
     delete stage.dataset.clickToggles;
     window.removeEventListener('pointerdown', press, true);
-    window.removeEventListener('pointermove', moved, true);
-    window.removeEventListener('pointerup', moved, true);
-    window.removeEventListener('pointercancel', canceled, true);
-    window.removeEventListener('click', remember, true);
+    forget();
     stage.removeEventListener('click', click);
   };
 }
