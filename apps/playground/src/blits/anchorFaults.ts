@@ -146,8 +146,9 @@ function marksIn(
       const anchor = x.anchor?.[edge];
       if (typeof anchor !== 'object') return [];
       for (const leaf of leavesOf(anchor)) {
-        minShift = Math.min(minShift, leaf.by ?? 0);
-        maxShift = Math.max(maxShift, leaf.by ?? 0);
+        const shift = shiftOf(leaf);
+        minShift = Math.min(minShift, shift);
+        maxShift = Math.max(maxShift, shift);
       }
       return [{ id: x.id, mark: edge === 'in' ? 'start' : edge === 'end' ? 'out' : edge }] as const;
     }),
@@ -185,6 +186,12 @@ function* leavesOf(a: Anchor): Iterable<Parameters<typeof queried>[0]> {
   else for (const member of joined) yield* leavesOf(member);
 }
 
+/** The engine applies the direction of the anchor to its authored offset. */
+function shiftOf(anchor: Parameters<typeof queried>[0]): number {
+  const target = readAnchor(anchor, 'anchor check');
+  return 'shift' in target ? target.shift : 0;
+}
+
 /** Give each speculative host answer a private query in the checker’s build. */
 function withStandIns(c: Composition, items: readonly Item[]): Composition {
   const scores = scoreNamesOf(c);
@@ -217,7 +224,7 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
         ...(query.resolver !== undefined ? { resolver: query.resolver } : {}),
       },
       mark,
-      ...(anchor.by !== undefined ? { by: anchor.by } : {}),
+      ...(anchor.by !== undefined ? { by: shiftOf(anchor) } : {}),
     };
   };
   const item = <T extends Item>(x: T): T => {

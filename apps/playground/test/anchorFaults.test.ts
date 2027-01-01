@@ -1,4 +1,4 @@
-import { placementAnswer, waitsOnSelf } from '@pg/blits/anchorFaults';
+import { placementAnswer, settledMarks, waitsOnSelf } from '@pg/blits/anchorFaults';
 import { tryBlend, tryVoice, withVoice } from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
@@ -217,4 +217,9 @@ it('keeps a speculative host beat from answering an unrelated tag query', () => 
     v('z', { anchor: { start: { with: { name: 'beat', tag: 'lead' } } } }),
   ]);
   expect(waitsOnSelf(c, x, { start: { with: 'y' } })).toBe(true);
+});
+
+it.each([200, -200])('keeps the signed offset of a speculative before anchor (%s)', (by) => {
+  const c = comp([v('clip', { anchor: { start: { before: 'beat', by } } })]);
+  expect(settledMarks(c).get('clip')?.start).toBe(-by);
 });
