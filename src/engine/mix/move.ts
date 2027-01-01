@@ -132,17 +132,24 @@ function visitTogether<I, O>(
   clock: number,
   recordReduction: boolean,
 ): void {
-  for (const mix of mixes) {
-    prepareMove(mix, clock);
-    if (recordReduction) noteFrameReduction(mix, mix.sampled);
-  }
-  placeFrame(mixes);
   const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
   let changedMarks = false;
-  for (const mix of mixes) {
-    const before = mix.markIx.moves;
-    visitMove(mix, mix.sampled);
-    if (shared && mix.markIx.moves !== before) changedMarks = true;
+  let visited = 0;
+  try {
+    for (const mix of mixes) {
+      prepareMove(mix, clock);
+      if (recordReduction) noteFrameReduction(mix, mix.sampled);
+    }
+    placeFrame(mixes);
+    for (const mix of mixes) {
+      const before = mix.markIx.moves;
+      visitMove(mix, mix.sampled);
+      visited++;
+      if (shared && mix.markIx.moves !== before) changedMarks = true;
+    }
+  } catch (error) {
+    for (let i = visited; i < mixes.length; i++) (mixes[i] as Mixer<I, O>).moveOwed = true;
+    throw error;
   }
   // A retirement can change the score a still-pending anchor reads. Refresh its placement
   // after all members have visited, so the frame's published marks have the same answer.
@@ -198,6 +205,7 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
     if (queued) mix.due.finishEvery();
   }
   mix.movedTo = now;
+  mix.moveOwed = false;
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);
   mix.stirred = false;
   if (mix.asleep) mix.roused();

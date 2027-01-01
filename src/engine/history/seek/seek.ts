@@ -921,6 +921,7 @@ function back<I, O>(
   mix.sentTo = t;
   mix.heldTo = t;
   mix.movedTo = t;
+  mix.moveOwed = false;
   mix.pins = null;
   for (const voice of kept) pinVoice(mix, voice);
   mix.due.clear();

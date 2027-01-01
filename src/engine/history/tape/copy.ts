@@ -205,6 +205,7 @@ export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.wantsPose = mix.wantsPose;
   c.poseHost = mix.poseHost;
   c.movedTo = mix.movedTo;
+  c.moveOwed = mix.moveOwed;
   c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
   c.reducedFrames = mix.reducedFrames?.slice() ?? null;
 }

@@ -325,6 +325,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   reducedFrames: import('../history/history.js').ReducedFrame[] | null = null;
   /** The mix time its last frame sampled at; -Infinity before the first. */
   movedTo = Number.NEGATIVE_INFINITY;
+  /** A committed frame whose voice visit has yet to finish. */
+  moveOwed = false;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
   stirred = false;
   /** What `gain` reads: the host's multiplier on every voice's weight, never taped. */

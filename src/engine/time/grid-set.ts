@@ -1,4 +1,5 @@
 import { muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
+import { shows } from '../mix/each.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
@@ -207,7 +208,9 @@ export function nextFrameAt(mix: Any, timestamp: number, hostFrames = false): nu
   const t = mix.transport;
   const held = t.debug?.held;
   const line = held?.lineAt(timestamp) ?? timestamp;
-  const at = byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
+  const at = needsVisit(mix, line)
+    ? line
+    : byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
@@ -254,6 +257,13 @@ export function nextFrameOn(t: Transport, timestamp: number, hostFrames = false)
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
+function needsVisit(mix: Any, timestamp: number): boolean {
+  return (
+    mix.moveOwed ||
+    ((mix.grids !== null || mix.clock.grids !== null) && shows(mix, mix.clock.time(timestamp)))
+  );
+}
+
 function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean): number {
   if (t.members.length === 0)
     return byReplay(t, nextStepAt(t, null, timestamp, hostFrames), timestamp);
@@ -261,6 +271,7 @@ function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean)
   let resting = Number.POSITIVE_INFINITY;
   let awake = false;
   for (const m of t.members) {
+    if (needsVisit(m, timestamp)) return timestamp;
     const at = nextStepAt(t, m.grids, timestamp, hostFrames);
     // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
     if (awake && !(at < next)) continue;

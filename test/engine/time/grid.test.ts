@@ -573,3 +573,20 @@ it.each([false, true])('sheds expired paused grid writes (shared %s)', (shared) 
   driver.seek(100);
   expect(m.grid).toBe(50);
 });
+
+it.each(['mix', 'transport'])(
+  'visits the first eligible cell after writing the %s grid',
+  (where) => {
+    const t = transport();
+    const m = mix<Dot, Pose>(K, { transport: t });
+    const owner = where === 'mix' ? m : t;
+    owner.grid = 100;
+    const h = m.cue({ patch: clock, start: 125 });
+    t.sync(0);
+    t.sync(130);
+    expect(h.state).toBe('pending');
+    owner.grid = 50;
+    t.sync(140);
+    expect(h.state).toBe('live');
+  },
+);
