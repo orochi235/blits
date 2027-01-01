@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Numbered history reads load paged subject records once those records leave a gridded mix’s memory.
+
 - Small named lanes use index storage proportional to their subjects, even when mix or motion numbers are high.
 
 - Opaque GPU color blends preserve the selected color, including dark components used by later layers.

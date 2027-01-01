@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { GONE, Keys } from '../../../src/engine/history/paging.js';
+import { GONE, HistoryMiss, Keys } from '../../../src/engine/history/paging.js';
 import { pin } from '../../../src/engine/history/seek/entry.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
@@ -10,6 +10,36 @@ import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
 
 const K = kit<{ x: number }>({ x: sum() });
+
+it.each([false, true])(
+  'pages a grid leaving at the numbered read boundary (held %s)',
+  async (held) => {
+    const store = memoryStore();
+    const m = mix<string, { x: number }>(K, { grid: 100, history: { ms: 100, tape, store } });
+    const owner = {};
+    m.sync(100);
+    m.cue({
+      patch: patch<string, { x: number }>(
+        1000,
+        (_phase, _s, settings) => ({
+          x: ++settings.keep(owner, () => ({ count: 0 })).count,
+        }),
+        { writes: ['x'] },
+      ),
+    });
+    const frame = m.seq;
+    const pose = m.probe('a');
+    m.drop('a');
+    m.sync(220);
+    if (held) {
+      m.rate = 0;
+      m.sync(230);
+    }
+    expect(() => m.project({ frame }).probe('a')).toThrow(HistoryMiss);
+    await m.prepare({ frame });
+    expect(m.project({ frame }).probe('a')).toEqual(pose);
+  },
+);
 
 it('prepares paged frames even when their paused time is still in memory', async () => {
   const store = memoryStore();
