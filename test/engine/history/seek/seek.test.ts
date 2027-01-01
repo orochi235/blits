@@ -1838,6 +1838,19 @@ it('steps a new branch with its own weight', () => {
   expect(count()).toBe(1.25);
 });
 
+it.each([false, true])(
+  'catches up retained unread frames after the last recorded batch (read in gap: %s)',
+  (read) => {
+    const { m, count } = countedSteps({ maxDt: 20, frames: true });
+    for (let t = 10; t <= 120; t += 10) {
+      m.sync(t);
+      if (read && t === 40) expect(count()).toBe(4);
+    }
+    m.seek(100);
+    expect(count()).toBe(10);
+  },
+);
+
 it('replays a catch-up read after the intervening frames expired', () => {
   const { m, count } = countedSteps({ maxDt: 20, historyMs: 150, frames: true });
   for (let t = 10; t <= 250; t += 10) {

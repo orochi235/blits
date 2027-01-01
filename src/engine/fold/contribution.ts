@@ -733,9 +733,12 @@ export function tick<I, O>(
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     const rows = recorded?.rows;
+    // The same journal can receive new batches while replaying its old ones.
+    const recordedEnd = rows?.length ?? 0;
     const copied = held.snaps?.[held.snaps.length - 1]?.seq ?? -Infinity;
     let row = recorded?.head ?? 0;
     let frame = 0;
+    let readThrough = Number.NEGATIVE_INFINITY;
     let miss = due - held.ticks > most ? 0 : missed.length;
     while (true) {
       let end: number;
@@ -743,14 +746,15 @@ export function tick<I, O>(
       let reduced = false;
       let reducedEnd = reducedTo;
       let stamp = now;
-      if (rows !== undefined && row < rows.length && (rows[row + Batch.At] as number) <= past) {
+      if (rows !== undefined && row < recordedEnd && (rows[row + Batch.At] as number) <= past) {
         end = rows[row + Batch.Last] as number;
         if (end > due) {
-          row = rows.length;
+          row = recordedEnd;
           continue;
         }
         const start = rows[row + Batch.First] as number;
         stamp = rows[row + Batch.At] as number;
+        readThrough = stamp;
         const seq = rows[row + Batch.Seq] as number;
         const mode = rows[row + Batch.Reduced];
         reduced = mode !== 0;
@@ -769,7 +773,7 @@ export function tick<I, O>(
         const boundary = ends?.[frame++];
         while (
           miss < missed.length &&
-          (((missed[miss] as number) <= past && recorded !== undefined) ||
+          ((missed[miss] as number) <= readThrough ||
             dueBy(held, tick, missed[miss] as number) <= held.ticks)
         )
           miss++;
