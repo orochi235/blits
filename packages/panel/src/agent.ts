@@ -658,6 +658,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       if (on) sendSubjects();
     },
     picked: (s, e) => {
+      if (disposed) return;
       if (curId !== e) {
         forgetPending();
         pickMix(e);

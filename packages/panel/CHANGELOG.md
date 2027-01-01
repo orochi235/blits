@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Stop an interrupted page pick if the outline callback disposes the panel.
+
 - Show modal blocking for dialogs in open shadow roots and clear it when a moved dialog leaves the top layer.
 
 - Open the plan’s marks disclosure to read full labels, voice spans and times.
