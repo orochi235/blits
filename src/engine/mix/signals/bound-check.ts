@@ -36,7 +36,14 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
   for (let k = from; k < n; k += step) {
     const subject = places.subjectAt(found[k] as number);
     if (subject === absent) continue;
-    const weight = diagnosticWeight(mix, voice, subject);
+    let weight: number;
+    try {
+      weight = diagnosticWeight(mix, voice, subject);
+    } catch (error) {
+      // The check runs once a frame, so a fill that swallowed this would leave no read to throw it.
+      mix.lanes?.failSubject(subject, error);
+      throw error;
+    }
     if (weight <= 0 || Number.isNaN(weight)) continue;
     b.checks = false;
     const name = voice.spec.name ?? `voice ${voice.id}`;

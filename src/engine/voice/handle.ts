@@ -44,6 +44,7 @@ export interface HandleHost<I, O> {
    * state is made again for where they now are. How sure that leaves it.
    */
   sought(voice: Voice<I, O>, rebuild: boolean, ahead: boolean): Doubt;
+  fadeAsks(voice: Voice<I, O>, fade: Fade<I>): boolean;
   fade(voice: Voice<I, O>, fade: Fade<I>): void;
   rise(voice: Voice<I, O>, opts: RiseOptions | undefined): boolean;
   cutQuiet(voice: Voice<I, O>): boolean;
@@ -380,7 +381,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   #fade(voice: Voice<I, O>, fade: Fade<I>): void {
-    const reduced = this.#host.beginCall((fade.over ?? voice.fade.out ?? 0) !== 0);
+    const reduced = this.#host.beginCall(this.#host.fadeAsks(voice, fade));
     try {
       this.#host.fade(voice, fade);
       if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.#again(fade));

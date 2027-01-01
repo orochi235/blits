@@ -16,14 +16,14 @@ import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
-import { endReached, firstSince } from '../time/map.js';
+import { firstSince } from '../time/map.js';
 import { clockSpeed } from '../time/owner.js';
 import { sampledAt } from '../time/sample-clock.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
 import { checkWrites, type Voice } from '../voice/voice.js';
-import { catchUpOf, framesBetween } from './catch-up.js';
+import { catchUpOf, framesBetween, missedTarget, reducedAt, stepTarget } from './catch-up.js';
 import { endsKept, numericGeometry } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import {
@@ -35,6 +35,7 @@ import {
   noteBatch,
   type StepBatches,
 } from './step-batches.js';
+import { sameStepClock, stepClockOf } from './step-clock.js';
 import { logSend, rebuildMark, trimSendLog } from './step-sends.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import {
@@ -68,7 +69,10 @@ function rebuild<I, O>(
   const redone = mix.redone?.get(held);
   if (redone !== undefined) (mix.redone as WeakMap<Subject<unknown>, number>).delete(held);
   const again = redone === voice.jumps;
-  if (!again) mix.resent?.delete(held);
+  if (!again) {
+    mix.resent?.delete(held);
+    mix.frameResent?.delete(held);
+  }
   if (!keeps) return;
   held.state = state;
   held.kept = null;
@@ -85,7 +89,10 @@ function rebuild<I, O>(
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
     const sent = again ? (mix.resent?.get(held) ?? 0) : 0;
-    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds), sent);
+    const reached = again ? mix.frameResent?.get(held) : undefined;
+    const through = Number.isFinite(reached) ? reached : undefined;
+    const restored = through === undefined ? sent : Infinity;
+    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds), restored, through);
   }
 }
 
@@ -245,15 +252,7 @@ export function contribution<I, O>(
     // as for a record put back from a copy made while it waited, so a start crossed since counts.
     const from =
       held.stepped < held.since && Number.isFinite(held.since) ? held.since : held.stepped;
-    // Playing by a clock set while it waited, its owner back before its start, it waits again.
-    const to =
-      still === 0
-        ? held.since > now && held.since !== Number.POSITIVE_INFINITY
-          ? Number.NaN
-          : now
-        : still === 1
-          ? endReached(voice, held.delay + voice.span, now)
-          : voice.ranBackTo(held.delay, now, from);
+    const to = stepTarget(voice, held, now, raw, elapsed, early, from);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;
     const sought = Number.isNaN(held.probed) && snaps !== undefined;
@@ -267,13 +266,27 @@ export function contribution<I, O>(
       const tick = stepOf(this, voice);
       const frames = catchUpOf(this, voice) === 'frames';
       const interval = voice.spec.stepMs ?? this.opts.stepMs;
+      const frameSends =
+        frames &&
+        !(interval !== undefined && interval > 0) &&
+        history !== undefined &&
+        !this.projecting;
       const ticksBefore = held.ticks;
       const steppedBefore = held.stepped;
       try {
         if (tick !== undefined && sought) ahead(this, voice, subject, held, snaps, tick, to);
         if (sought) own(voice, held);
-        if (tick === undefined && interval !== undefined && interval > 0 && sought)
-          this.tick(voice, subject, held, interval, to, true);
+        const lastRead = Number.isNaN(held.probed) ? snaps?.at(-1)?.at : held.probed;
+        const missed = frames
+          ? framesBetween(this, Math.max(held.stepped, lastRead ?? -Infinity), now)
+          : none;
+        if (
+          tick === undefined &&
+          interval !== undefined &&
+          interval > 0 &&
+          (sought || missed.length > 0)
+        )
+          this.tick(voice, subject, held, interval, to, true, missed);
         const reducedBatch =
           tick === undefined &&
           interval !== undefined &&
@@ -282,20 +295,15 @@ export function contribution<I, O>(
           !this.projecting
             ? beginBatches(this, held)
             : undefined;
-        const missed = frames ? framesBetween(this, held.stepped, to) : none;
+        if (tick === undefined && !(interval !== undefined && interval > 0) && missed.length > 0)
+          stepMissed(this, voice, subject, held, missed);
         if (tick === undefined && missed.length > 0) {
-          stepMissed(this, voice, subject, held, missed, reducedBatch, interval);
           setting.dt = this.capped(to - held.stepped);
           held.steppedFrom = held.stepped;
         }
         if (tick !== undefined) {
           this.tick(voice, subject, held, tick, to, false, missed);
-          const last = missed[missed.length - 1];
-          if (last !== undefined) {
-            // What the read before this one would have left it stepped to.
-            held.steppedFrom = Math.max(held.steppedFrom ?? held.since, gridMark(held, tick, last));
-            setting.dt = this.capped(now - held.steppedFrom);
-          }
+          if (missed.length > 0) setting.dt = this.capped(now - (held.steppedFrom ?? held.since));
         } else if (still === 0 ? now !== held.stepped : to > held.stepped) {
           if (still !== 0) setting.dt = this.capped(to - held.stepped);
           const outerHeldTo = this.heldTo;
@@ -303,7 +311,7 @@ export function contribution<I, O>(
           // Met or begun afresh in this frame, it steps again when the frame is played again.
           const { seq } = this.transport;
           const outer = this.resends;
-          this.resends = afresh || held.metSeq === seq ? seq : 0;
+          this.resends = frameSends || afresh || held.metSeq === seq ? seq : 0;
           try {
             this.runStep(voice, subject, held, setting.dt);
           } finally {
@@ -324,6 +332,8 @@ export function contribution<I, O>(
           (held.ticks !== ticksBefore || held.stepped !== steppedBefore)
         ) {
           try {
+            if (frameSends && held.stepped !== steppedBefore)
+              logSend(this, voice, subject, held, Infinity, 0, held.stepped);
             remember(this, voice, subject, held);
           } catch {
             // The step's failure belongs to this read.
@@ -331,6 +341,8 @@ export function contribution<I, O>(
         }
         throw error;
       }
+      if (frameSends && held.stepped !== steppedBefore)
+        logSend(this, voice, subject, held, Infinity, 0, held.stepped);
     } else if (sought) own(voice, held);
   }
 
@@ -534,8 +546,6 @@ function stepMissed<I, O>(
   subject: I,
   held: Subject<unknown>,
   missed: readonly number[],
-  reducedBatch: StepBatches | undefined,
-  interval: number | undefined,
 ): void {
   const setting = voice.setting;
   const { timestamp, elapsed, pass } = setting;
@@ -545,17 +555,16 @@ function stepMissed<I, O>(
   mix.resends = mix.transport.seq;
   try {
     for (const at of missed) {
-      const dt = mix.capped(at - held.stepped);
+      const to = missedTarget(voice, held, at, held.stepped);
+      if (!(to > held.stepped)) continue;
+      const dt = reducedAt(mix, at)
+        ? Infinity
+        : Math.min(to - held.stepped, mix.opts.maxDt ?? Infinity);
       setting.timestamp = at;
       setting.dt = dt;
       setting.defer(at, held.delay);
       mix.runStep(voice, subject, held, dt);
-      held.stepped = at;
-      if (interval !== undefined && interval > 0) {
-        held.ticks = Math.max(held.ticks, dueBy(held, interval, at));
-        if (reducedBatch !== undefined)
-          noteBatch(mix, reducedBatch, at, held.ticks, setting.weight, 2);
-      }
+      held.stepped = to;
     }
   } finally {
     setting.timestamp = timestamp;
@@ -563,11 +572,6 @@ function stepMissed<I, O>(
     mix.heldTo = outerHeldTo;
     mix.resends = outer;
   }
-}
-
-/** The last time on a subject's step grid by mix time `at`. */
-function gridMark(held: Subject<unknown>, tick: number, at: number): number {
-  return held.since + dueBy(held, tick, at) * tick;
 }
 
 /** How many whole intervals of `tick` a subject's step grid holds by mix time `to`. */
@@ -618,18 +622,24 @@ function ahead<I, O>(
   const sent = mix.resent?.get(held) ?? Number.NaN;
   const known = (n: number) => Number.isNaN(sent) || n <= sent;
   const usable =
-    got.state !== undefined && got.at <= at && got.ticks <= due && known(got.sentTicks);
+    got.state !== undefined &&
+    got.at <= at &&
+    got.ticks <= due &&
+    known(got.sentTicks) &&
+    sameStepClock(got.stateClock, voice, from.at, held.since + got.ticks * tick);
   if (
     got.left !== undefined &&
     (got.leftWeight === undefined || got.leftWeight === voice.setting.weight) &&
     got.leftTicks <= due &&
     (mix.opts.maxDt === undefined || got.leftTicks <= dueBy(held, tick, at)) &&
     known(got.leftSent) &&
-    !(usable && got.ticks > got.leftTicks)
+    !(usable && got.ticks > got.leftTicks) &&
+    sameStepClock(got.leftClock, voice, from.at, held.since + got.leftTicks * tick)
   ) {
     // Taken, not copied: the next seek back keeps the state this record steps on to in its place.
     held.state = got.left;
     got.left = undefined;
+    got.leftClock = undefined;
     voice.setting.state = held.state;
     held.ticks = got.leftTicks;
     return;
@@ -645,6 +655,7 @@ function ahead<I, O>(
   own(voice, held);
   const sentDuring = mix.tick(voice, subject, held, tick, at, true);
   got.state = copyState(voice, held.state);
+  got.stateClock = stepClockOf(voice);
   got.sentTicks = sentDuring || (usable ? got.sentTicks : 0);
   got.ticks = held.ticks;
   got.at = at;
@@ -744,13 +755,15 @@ export function tick<I, O>(
     let row = recorded?.head ?? 0;
     let frame = 0;
     let readThrough = Number.NEGATIVE_INFINITY;
-    let miss = due - held.ticks > most ? 0 : missed.length;
+    let miss = 0;
+    let missedRead = false;
     while (true) {
       let end: number;
       let first: number;
       let reduced = false;
       let reducedEnd = reducedTo;
       let stamp = now;
+      let fromMiss = false;
       if (rows !== undefined && row < recordedEnd && (rows[row + Batch.At] as number) <= past) {
         end = rows[row + Batch.Last] as number;
         if (end > due) {
@@ -764,7 +777,7 @@ export function tick<I, O>(
         const mode = rows[row + Batch.Reduced];
         const order = rows[row + Batch.Order] as number;
         reduced = mode !== 0;
-        if (mode === 2) stamp = start;
+        if (reduced) stamp = rows[row + Batch.Stamp] as number;
         setting.weight =
           start === 0 && !reduced ? frameWeight : (rows[row + Batch.Weight] as number);
         row += BATCH_WIDTH;
@@ -774,18 +787,31 @@ export function tick<I, O>(
         first =
           start === 0 ? Math.max(held.ticks + 1, end - most + 1) : Math.max(held.ticks + 1, start);
       } else {
-        if (reconstructing && (recorded !== undefined || this.reducedNow)) break;
-        batch ??= logs && !reconstructing ? beginBatches(this, held) : undefined;
-        setting.weight = frameWeight;
+        while (miss < missed.length && (missed[miss] as number) <= readThrough) miss++;
         const boundary = ends?.[frame++];
-        while (
-          miss < missed.length &&
-          ((missed[miss] as number) <= readThrough ||
-            dueBy(held, tick, missed[miss] as number) <= held.ticks)
-        )
-          miss++;
         const skipped = boundary === undefined && miss < missed.length ? missed[miss++] : undefined;
-        end = boundary ?? (skipped === undefined ? due : dueBy(held, tick, skipped));
+        if (skipped === undefined && reconstructing && (recorded !== undefined || this.reducedNow))
+          break;
+        batch ??=
+          logs && (!reconstructing || skipped !== undefined) ? beginBatches(this, held) : undefined;
+        setting.weight = frameWeight;
+        let target = to;
+        if (skipped !== undefined) {
+          const cursor = Math.max(reducedTo, held.since + held.ticks * tick);
+          target = missedTarget(voice, held, skipped, cursor);
+          if (!(target > cursor)) continue;
+          fromMiss = true;
+          missedRead = true;
+          held.steppedFrom = cursor;
+          reduced = reducedAt(this, skipped);
+          if (reduced) {
+            stamp = skipped;
+            reducedEnd = target;
+          }
+        } else if (missedRead)
+          held.steppedFrom = Math.max(reducedTo, held.since + held.ticks * tick);
+        end = boundary ?? dueBy(held, tick, target);
+        if (reduced) end = Math.max(held.ticks, end);
         first = end <= uncappedTo ? held.ticks + 1 : Math.max(held.ticks + 1, end - most + 1);
         firstNew = first;
       }
@@ -793,8 +819,11 @@ export function tick<I, O>(
         setting.dt = Number.POSITIVE_INFINITY;
         setting.timestamp = stamp;
         setting.defer(stamp, held.delay);
-        this.heldTo = Number.POSITIVE_INFINITY;
+        if (fromMiss) firstNew = 0;
+        this.heldTo = fromMiss ? heldToFor(this, held) : Infinity;
         this.runStep(voice, subject, held, setting.dt);
+        if (fromMiss && batch !== undefined)
+          noteBatch(this, batch, reducedEnd, end, frameWeight, 2, stamp);
         reducedTo = reducedEnd;
         held.ticks = end;
       } else {
@@ -815,10 +844,10 @@ export function tick<I, O>(
         }
       }
       if (firstNew !== 0) {
-        if (batch !== undefined && held.ticks >= firstNew)
+        if (!reduced && batch !== undefined && held.ticks >= firstNew)
           noteBatch(this, batch, firstNew, held.ticks, frameWeight);
         firstNew = 0;
-        if (end >= due) break;
+        if (!fromMiss && end >= due) break;
       }
     }
     if (counted && held.ticks > sent) this.resent?.delete(held);
@@ -841,7 +870,10 @@ export function tick<I, O>(
  * put back, and never for one made since, whose steps before that moment were first made after it.
  */
 function heldToFor<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): number {
-  return mix.resent?.has(held) === true ? mix.sentTo : Number.NEGATIVE_INFINITY;
+  return (
+    mix.frameResent?.get(held) ??
+    (mix.resent?.has(held) === true ? mix.sentTo : Number.NEGATIVE_INFINITY)
+  );
 }
 
 /**

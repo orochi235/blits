@@ -6,6 +6,7 @@ import { carryLaneBase, catchPassed } from '../fold/weigh.js';
 import { noteControls, noted, recordBands, remember } from '../history/history.js';
 import { leap } from '../history/seek/leaps.js';
 import { fixedSteps } from '../history/tape/doubt.js';
+import { beforeVoiceBand } from '../history/tape/outstanding.js';
 import { record, taping } from '../history/tape/tape.js';
 import { Arg, Per } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
@@ -33,7 +34,7 @@ import { shifts, stintCount, undozed } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
-import { beginRise, fadeVoice, release as releaseOwner, retire } from '../voice/fade.js';
+import { beginRise, fadeAsks, fadeVoice, release as releaseOwner, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
 import { settleParked } from '../voice/phase.js';
@@ -130,6 +131,9 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     get anyCalls() {
       return mix.anyCalls;
     },
+    get readCalls() {
+      return mix.opts.keyOf !== undefined || typeof mix.opts.reduce === 'function';
+    },
     get projecting() {
       return mix.projecting;
     },
@@ -149,6 +153,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       for (const voice of goneIndex(mix).general) unreach(voice, slot, false);
     },
     passes: (was, w) => mix.passes(was, w),
+    beforeBand: (held) => beforeVoiceBand(mix, held),
     banded: (held, slot) => {
       if (mix.opts.history === undefined || mix.projecting) return;
       const subject = (mix.lanes as Lanes<I, O>).subjectAt(slot);
@@ -331,22 +336,23 @@ export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
     : new OwnerVoiceHandle(voice, mix.handles);
 }
 
-function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
-  function readHandle<T>(read: () => T): T {
-    const outer = reading.mix;
-    const kept = reading.kept;
-    const resume = reading.copies !== null && !mix.projecting ? readLive() : null;
-    reading.mix = mix;
-    mix.readDepth++;
-    try {
-      return read();
-    } finally {
-      resume?.();
-      reading.mix = outer;
-      reading.kept = kept;
-      mix.endRead();
-    }
+export function readHandle<I, O, T>(mix: Mixer<I, O>, read: () => T): T {
+  const outer = reading.mix;
+  const kept = reading.kept;
+  const resume = reading.copies !== null && !mix.projecting ? readLive() : null;
+  reading.mix = mix;
+  mix.readDepth++;
+  try {
+    return read();
+  } finally {
+    resume?.();
+    reading.mix = outer;
+    reading.kept = kept;
+    mix.endRead();
   }
+}
+
+function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
   const slept = new WeakMap<
     Voice<I, O>,
     { frame: number; wake: number; anchor: number; moved: number }
@@ -462,6 +468,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         });
       return doubt;
     },
+    fadeAsks: (voice, fade) => fadeAsks(mix, voice, fade),
     fade: (voice, opts) => fadeVoice(mix, voice, opts),
     rise: (voice, opts) => beginRise(mix, voice, opts ?? {}),
     cutQuiet: (voice) => {
@@ -471,10 +478,10 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     release: (voice) => release(mix, voice),
     weightOf: (voice, subject) => subjectWeight(mix, voice, subject),
-    landed: (voice) => readHandle(() => landed(mix, voice, mix.sampled)),
-    landsIn: (voice) => readHandle(() => landsIn(mix, voice, mix.sampled)),
+    landed: (voice) => readHandle(mix, () => landed(mix, voice, mix.sampled)),
+    landsIn: (voice) => readHandle(mix, () => landsIn(mix, voice, mix.sampled)),
     read: (voice, subject, at) =>
-      readHandle(() => {
+      readHandle(mix, () => {
         if (voice.motion !== undefined && !mix.aims(voice, subject)) return undefined;
         return readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
       }),

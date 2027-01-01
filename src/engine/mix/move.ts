@@ -1,6 +1,6 @@
 import { warnOnce } from '../../warn.js';
 import { delist, detour } from '../fold/roles/roster.js';
-import { noted, sweepMovedControls } from '../history/history.js';
+import { noted, noteFrameReduction, sweepMovedControls } from '../history/history.js';
 import { pruneHostTouches } from '../history/host-touches.js';
 import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
@@ -76,7 +76,7 @@ export function moveRestored<I, O>(mix: Mixer<I, O>, clock: number, reduced: boo
   let failed = false;
   try {
     mix.reducedNow = reduced;
-    visitTogether(mixes, clock);
+    visitTogether(mixes, clock, false);
   } catch (error) {
     failed = true;
     throw error;
@@ -100,7 +100,7 @@ export function moveTogether<I, O>(
     // A throwing reduce callback leaves every mix at its previous time.
     for (const mix of mixes) mix.reducedNow = mix.askReduced();
     frame?.tick(clock);
-    visitTogether(mixes, clock);
+    visitTogether(mixes, clock, true);
   } catch (error) {
     failed = true;
     throw error;
@@ -127,8 +127,15 @@ function endMoves<I, O>(mixes: readonly Mixer<I, O>[], failed: boolean): void {
   if (!failed && failure !== undefined) throw failure.error;
 }
 
-function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
-  for (const mix of mixes) prepareMove(mix, clock);
+function visitTogether<I, O>(
+  mixes: readonly Mixer<I, O>[],
+  clock: number,
+  recordReduction: boolean,
+): void {
+  for (const mix of mixes) {
+    prepareMove(mix, clock);
+    if (recordReduction) noteFrameReduction(mix, mix.sampled);
+  }
   placeFrame(mixes);
   const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
   let changedMarks = false;

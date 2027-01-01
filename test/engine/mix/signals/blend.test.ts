@@ -573,3 +573,19 @@ it.each([true, false])(
     expect(m.probe(a).crawl).toBe(2);
   },
 );
+
+it('places the signal stops over the members captured before staggering', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const subject = { id: 'a' };
+  const members = [holds(10), holds(30)];
+  m.sync(0);
+  const voices = m.blend(members, () => 1, {
+    subjects: [subject],
+    stagger: () => {
+      members.push(holds(50));
+      return 0;
+    },
+  });
+  expect(voices).toHaveLength(2);
+  expect(m.probe(subject).crawl).toBe(30);
+});

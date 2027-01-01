@@ -3,6 +3,7 @@ import type { Slept } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { batchesOf, cutBatches } from '../../fold/step-batches.js';
+import { type StepClock, stepClockOf } from '../../fold/step-clock.js';
 import { isRebuild, rebuildMark, type SendLog } from '../../fold/step-sends.js';
 import { settlePassed } from '../../fold/weigh.js';
 import { unpull } from '../../lanes/pull/pull.js';
@@ -16,6 +17,7 @@ import { sift } from '../../mix/sent-frames.js';
 import { rejoin } from '../../mix/signals/blend.js';
 import { listBall } from '../../mix/signals/bound.js';
 import type { Snap, Subject } from '../../subject/subject.js';
+import { fixedStepOf } from '../../time/clock.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { pinVoice, place } from '../../time/place.js';
@@ -49,7 +51,7 @@ import { watchLeavings } from '../leave-expiry.js';
 import { byId, sampledIndex } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
-import { clockOf } from './cut.js';
+import { type Cut, clockOf, within } from './cut.js';
 import { SeekEffects } from './effects.js';
 import { carryLeaps, leapBack } from './leaps.js';
 import { Leavings } from './leavings.js';
@@ -90,6 +92,7 @@ function restore<I, O>(
   every: number,
   mine: boolean,
   subject: I,
+  clock?: StepClock,
 ): Subject<unknown> | undefined {
   // Read here, not passed: a double passed to a call is boxed, once per record put back.
   const t = at.t;
@@ -105,6 +108,7 @@ function restore<I, O>(
       return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
+    const wasStepped = live.stepped;
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
     restoreRest(h, live.restedAt, live.restedSeq, live.rests, at);
@@ -122,9 +126,14 @@ function restore<I, O>(
         meet(mix, voice, h, t);
     }
     putBack(mix, voice, h, live, at.seq, Number.POSITIVE_INFINITY);
+    const through = mix.frameResent?.get(h);
+    if (through !== undefined && wasStepped > t && h.since <= t)
+      h.stepped = Math.max(h.since, through);
     return h;
   }
-  const i = sampledIndex(snaps, t, at.seq);
+  let i = sampledIndex(snaps, t, at.seq);
+  if (at.dropOrder !== undefined)
+    while (i >= 0 && snaps[i]?.seq === at.seq && (snaps[i]?.dropOrder ?? 0) > at.dropOrder) i--;
   if (i < 0) return undefined;
   const snap = snaps[i] as NonNullable<typeof snaps>[number];
   // What the record replaced held, which a record put back over it would lose.
@@ -181,6 +190,7 @@ function restore<I, O>(
       ahead.left = state;
       ahead.leftSent = leftSent;
       ahead.leftWeight = leftWeight;
+      ahead.leftClock = clock;
     }
   }
   return h;
@@ -220,6 +230,27 @@ function putBack<I, O>(
         log[0] === -1 && end === 3 && seq < (log[1] as number)
           ? 0
           : Math.max(0, log[end - 1] as number);
+    const through = log.through;
+    if (through !== undefined) {
+      let reached =
+        log[0] === -1 && seq >= (log[1] as number) ? undefined : Number.NEGATIVE_INFINITY;
+      for (let i = end - 3; i >= 0 && log[i] !== -1; i -= 3) {
+        if (isRebuild(log[i + 2])) {
+          reached = Number.NEGATIVE_INFINITY;
+          break;
+        }
+        const at = through.get(log[i] as number);
+        if (at !== undefined) {
+          reached = at;
+          break;
+        }
+      }
+      if (reached !== undefined) {
+        mix.frameResent ??= new WeakMap();
+        mix.frameResent.set(h, reached);
+      } else mix.frameResent?.delete(h);
+      sent = 0;
+    }
     let rebuilt: number | undefined;
     const snapshotPrecedesRebuild = h.rebuilt !== voice.rebuilds;
     for (let i = end - 3; rebuilt === undefined && i >= 0; i -= 3) {
@@ -237,6 +268,10 @@ function putBack<I, O>(
       if (partial.size > 0) kept.partial = partial;
     }
     if (kept !== log && log.lives !== undefined) kept.lives = new Map(log.lives);
+    if (through !== undefined) {
+      kept.through = kept === log ? through : new Map(through);
+      for (const frame of kept.through.keys()) if (frame > seq) kept.through.delete(frame);
+    }
     if (
       kept.priorRebuild !== undefined &&
       (kept.priorRebuild.seq > copied ||
@@ -283,8 +318,14 @@ function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 }
 
 /** Puts a voice's controls and records back as they stood at mix time `t`, the end of frame `seq`. */
-function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq: number): void {
-  const cut = { seq, strict: false };
+function restoreVoice<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  t: number,
+  cut: Cut,
+  clock: StepClock | undefined,
+): void {
+  const { seq } = cut;
   const log = voice.log as Controls[];
   const c = controlsAt(log, cut);
   log.length = log.indexOf(c) + 1;
@@ -295,9 +336,10 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     voice.waking = true;
     mix.waking = true;
   }
-  if (voice.reopen(seq) && voice.owner?.holding) voice.owner.holding.played--;
+  if (voice.reopen(seq, cut.dropOrder) && voice.owner?.holding) voice.owner.holding.played--;
   voice.doneAt = Number.POSITIVE_INFINITY;
   voice.doneSeq = Number.POSITIVE_INFINITY;
+  voice.doneDrop = 0;
   voice.seen = 0;
   voice.restedCount = 0;
   voice.restedRecords = null;
@@ -322,8 +364,8 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.dozedSeq = Number.isNaN(voice.dozedAt) ? 0 : c.seq;
   voice.dozed = changedAsleep(voice);
   if (voice.dozed) mix.waking = true;
-  voice.left = Leavings.from(left.filter((e) => e.seq <= seq));
-  const future = Leavings.from(left.filter((e) => e.seq > seq));
+  voice.left = Leavings.from(left.filter((e) => within(cut, e.seq, e.sync, e.dropOrder)));
+  const future = Leavings.from(left.filter((e) => !within(cut, e.seq, e.sync, e.dropOrder)));
   // Those that left after it are back, under the keys a store pages them by.
   const keys = mix.keys;
   if (keys !== null)
@@ -339,8 +381,8 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     const restored: Restored<I> = new Restored(
       records,
       now,
-      (live, at, mine, subject) => {
-        const h = restore(mix, voice, live, at, every, mine, subject);
+      (live, at, mine, subject, priorClock) => {
+        const h = restore(mix, voice, live, at, every, mine, subject, priorClock);
         if (h === undefined) return h;
         if (h.reaches) voice.seen++;
         if (voice.out?.rest && isRested(h)) {
@@ -359,7 +401,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
     records = restored;
     voice.subjects = records;
   }
-  if ((records as Restored<I>).back(t, cut, future)) watchLeavings(mix, voice);
+  if ((records as Restored<I>).back(t, cut, future, clock)) watchLeavings(mix, voice);
 }
 
 /**
@@ -600,6 +642,7 @@ function checkpoint(transport: Transport) {
     offset,
     replayRebaseGap,
     replayRebaseSeq,
+    dropOrder,
   } = transport;
   const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
   const frames = transport.frames.all();
@@ -613,6 +656,7 @@ function checkpoint(transport: Transport) {
     mix,
     grid: mix.grids?.checkpoint() ?? null,
     returning: mix.returnGrids?.checkpoint() ?? null,
+    reductions: mix.reducedFrames?.slice() ?? null,
   }));
   const reduced = new Map(mixes.map((mix) => [mix, mix.reducedNow]));
   const restoreStamps = transport.stamps.checkpoint();
@@ -639,14 +683,16 @@ function checkpoint(transport: Transport) {
         offset,
         replayRebaseGap,
         replayRebaseSeq,
+        dropOrder,
         announced,
       });
       transport.frames.set(frames);
       if (end === undefined) delete current.end;
       else current.end = end;
-      for (const { mix, grid, returning } of mixGrids) {
+      for (const { mix, grid, returning, reductions } of mixGrids) {
         mix.grids = grid;
         mix.returnGrids = returning;
+        mix.reducedFrames = reductions;
       }
       restoreStamps();
     },
@@ -671,6 +717,7 @@ function backTo(
   // announced from there on. The dropped mix's stopped clock tells which marks came before.
   const drop = t === frame.at ? transport.dropped.find((d) => d.seq === seq) : undefined;
   const stopped = drop?.mix.clock;
+  const frameCut = { seq, strict: false, dropOrder: drop?.order };
   const stays = (a: { seq: number; order: number }) =>
     a.seq < seq || (a.seq === seq && (stopped === undefined || stopped.knew(a.order)));
   if (rollback !== undefined) {
@@ -686,13 +733,17 @@ function backTo(
     });
     unfixAhead(transport.announced, u, transport.driving);
     transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
-    if (transport.pacedSeq > seq) {
+    if (stopped !== undefined) transport.restoreDropClock(stopped);
+    else if (transport.pacedSeq > seq) {
       transport.pace = null;
       transport.pacedSeq = Number.POSITIVE_INFINITY;
     } else transport.pace?.cut(u, seq);
     // The tape makes a grid set after the frame again, as it does a rate.
     transport.grids?.cut(seq);
-    for (const m of transport.members) m.grids?.cut(seq);
+    for (const m of transport.members) {
+      if (drop?.grids.has(m.slot)) m.grids = drop.grids.get(m.slot)?.copy() ?? null;
+      else m.grids?.cut(seq);
+    }
     transport.u = u;
     transport.now = t;
   }
@@ -703,6 +754,7 @@ function backTo(
       m,
       sampleOf(m, t),
       frame,
+      frameCut,
       asking,
       reduced.get(m) ?? m.reducedNow,
       waiting,
@@ -721,14 +773,19 @@ function back<I, O>(
   mix: Mixer<I, O>,
   t: number,
   frame: Frame,
+  cut: Cut,
   asking: number,
   reduced: boolean,
   waiting: boolean,
   recovering: boolean,
 ): void {
   const { seq } = frame;
-  mix.places?.back(seq);
-  mix.departed.back(seq, departureReach(mix, asking));
+  if (mix.reducedFrames !== null) {
+    while ((mix.reducedFrames.at(-1)?.seq ?? -Infinity) > seq) mix.reducedFrames.pop();
+    if (mix.reducedFrames.length === 0) mix.reducedFrames = null;
+  }
+  mix.places?.back(seq, cut.dropOrder);
+  mix.departed.back(seq, departureReach(mix, asking), cut.dropOrder);
   const all = byId([...mix.cued, ...mix.gone]);
   settlePassed(mix, all);
   const kept: Voice<I, O>[] = [];
@@ -749,13 +806,17 @@ function back<I, O>(
       writesStaggers(mix, journal);
       journal.back(seq);
     }
-    if (voice.cuedSeq > seq) park(mix, voice);
-    else if (voice.doneSeq <= seq) gone.push(voice);
+    if (!within(cut, voice.cuedSeq, true, voice.cuedDrop)) park(mix, voice);
+    else if (within(cut, voice.doneSeq, true, voice.doneDrop)) gone.push(voice);
     else kept.push(voice);
   }
+  const clocks = new Map<Voice<I, O>, StepClock>();
+  for (const voice of kept)
+    if (voice.patch.step !== undefined && fixedStepOf(mix, voice) !== undefined)
+      stepClockOf(voice, clocks);
   mix.owesFit = false;
   for (const voice of kept) {
-    restoreVoice(mix, voice, t, seq);
+    restoreVoice(mix, voice, t, cut, clocks.get(voice));
     const fitting = voice.fitting;
     if (fitting?.owed !== undefined) {
       if (fitting.owed.seq > seq) fitting.owed = undefined;
@@ -769,7 +830,6 @@ function back<I, O>(
       voice.holding.back(seq);
     }
 
-  const cut = { seq, strict: false };
   for (let i = kept.length - 1; i >= 0; i--) {
     const voice = kept[i] as Voice<I, O>;
     voice.state = voice.stateAt(t, cut);

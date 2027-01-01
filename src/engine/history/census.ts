@@ -182,9 +182,11 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cuedAfter: { back: 'clock', copy: 'share' },
   joinedPlaying: { back: 'clock', copy: 'share' },
   cuedSeq: { back: 'clock', copy: 'share' },
+  cuedDrop: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
   doneAt: { back: 'clock', copy: 'share' },
   doneSeq: { back: 'clock', copy: 'share' },
+  doneDrop: { back: 'clock', copy: 'share' },
   // Read only where `doneAt` is finite, and set with it.
   decidedAt: { back: 'clock', copy: 'share', stale: true },
   leftOn: { back: 'clock', copy: 'share', stale: true },
@@ -334,6 +336,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // A seek or read back asks again. A read ahead takes the last answer.
   // Which frame a change of it is dated from.
   movedTo: { back: 'clock', copy: 'share' },
+  reducedFrames: { back: 'logged', copy: 'own' },
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
   // A host call since the last sync wakes the next frame, which a read ahead plays and one back does not.
   stirred: { back: 'clock', copy: { ahead: 'share', back: 'blank' } },
@@ -419,6 +422,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   stepSends: { back: 'scratch', copy: 'blank' },
   sentTo: { back: 'clock', copy: 'blank' },
   resent: { back: 'clock', copy: 'blank' },
+  frameResent: { back: 'clock', copy: 'blank' },
   redone: { back: 'clock', copy: 'blank' },
   // By record, cut as each record is put back.
   sends: { back: 'logged', copy: 'blank' },
@@ -490,6 +494,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   shared: { back: 'fixed', copy: 'own' },
   members: { back: 'logged', copy: 'own' },
   dropped: { back: 'logged', copy: 'blank' },
+  dropOrder: { back: 'clock', copy: 'blank' },
   // Remembers the frame cut revision seen by the last pruning pass.
   dropCuts: { back: 'host', copy: 'blank' },
   // A seek puts on it each voice it parks, and the cue that brings one back takes it off.
@@ -501,6 +506,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   slots: { back: 'count', copy: 'own' },
   holders: { back: 'derived', copy: 'blank' },
   wakeFns: { back: 'host', copy: 'blank' },
+  waking: { back: 'scratch', copy: 'blank' },
   woken: { back: 'clock', copy: 'blank' },
   now: { back: 'clock', copy: 'own' },
   askingAt: { back: 'scratch', copy: 'blank' },

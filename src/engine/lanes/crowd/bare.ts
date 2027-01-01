@@ -49,102 +49,107 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
   const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   // Ids are finite, so a fill running to the end need not read each row's.
   const bounded = id !== Number.POSITIVE_INFINITY;
-  for (; p < list.length; p++) {
-    c.cursor = p;
-    const h = p * H;
-    const f = hot[h + Hot.FLAGS] as number;
-    if ((bounded && (hot[h + Hot.ID] as number) >= id) || !bare(f)) break;
-    const o = p * Row.STRIDE;
-    const ready = (f & Flag.READY) !== 0;
-    if (!ready && ((data[o + Row.MSLOT] as number) < 0 || data[o + Row.MET] === 0)) break;
-    const slot = list[p] as number;
-    const q = slot * Per.SLOT;
-    if (
-      probed &&
-      ((per[q + Per.LANE_PROBE] as number) > from || (per[q + Per.GENERAL_PROBE] as number) > from)
-    )
-      break;
-    // Left to the general path, as `rows` leaves it.
-    if (
-      lately >= 0 &&
-      !(
-        (per[q + Per.LANE_PROBE] as number) > lately ||
-        (per[q + Per.GENERAL_PROBE] as number) > lately
-      )
-    )
-      break;
-    // Every step from `now` to a sample's progress rounds monotonically, so a row seen landed at a
-    // positive rate is landed at any later `now` while it stays ready, and folds its `to` as it is.
-    const landed = ready && now >= (hot[h + Hot.LANDED] as number);
-    const w = hot[h + Hot.WEIGHT] as number;
-    let elapsed = 0;
-    if (!landed) {
-      elapsed = clock(hot, h, now) - (data[o + Row.DELAY] as number);
-      if (!(elapsed >= 0)) break;
-      // A color short of coverage is left to `rows`, which folds it as none.
+  try {
+    for (; p < list.length; p++) {
+      c.cursor = p;
+      const h = p * H;
+      const f = hot[h + Hot.FLAGS] as number;
+      if ((bounded && (hot[h + Hot.ID] as number) >= id) || !bare(f)) break;
+      const o = p * Row.STRIDE;
+      const ready = (f & Flag.READY) !== 0;
+      if (!ready && ((data[o + Row.MSLOT] as number) < 0 || data[o + Row.MET] === 0)) break;
+      const slot = list[p] as number;
+      const q = slot * Per.SLOT;
       if (
-        w > 0 &&
-        coverage !== null &&
-        uncovers(
-          coverage,
-          hot,
-          h + Hot.X0,
-          hot,
-          h + Hot.X0 + 2 * n,
-          left(
-            c.eases[p] as Curve,
-            progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number),
-          ),
+        probed &&
+        ((per[q + Per.LANE_PROBE] as number) > from ||
+          (per[q + Per.GENERAL_PROBE] as number) > from)
+      )
+        break;
+      // Left to the general path, as `rows` leaves it.
+      if (
+        lately >= 0 &&
+        !(
+          (per[q + Per.LANE_PROBE] as number) > lately ||
+          (per[q + Per.GENERAL_PROBE] as number) > lately
         )
       )
         break;
-    }
-    keepProbed(data, o, per, q, fills);
-    data[o + Row.WEIGHT] = w;
-    if (!(w > 0)) {
-      dropBare(c, p);
-      continue;
-    }
-    const base = slot * n;
-    const x = h + Hot.X0;
-    const g = x + 2 * n;
-    if (landed) {
-      const values = ch.values;
-      if (sum)
-        for (let a = 0; a < n; a++)
-          values[base + a] = (values[base + a] as number) + (hot[g + a] as number) * w;
-      else
-        for (let a = 0; a < n; a++)
-          values[base + a] = foldNumber(op, values[base + a] as number, hot[g + a] as number, w);
-      continue;
-    }
-    const u = progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number);
-    const share = left(c.eases[p] as Curve, u);
-    if (!ready) {
-      if (data[o + Row.SAMPLED] !== Sampled.BARE) {
-        data[o + Row.SAMPLED] = Sampled.BARE;
-        c.deltas[p] = null;
+      // Every step from `now` to a sample's progress rounds monotonically, so a row seen landed at a
+      // positive rate is landed at any later `now` while it stays ready, and folds its `to` as it is.
+      const landed = ready && now >= (hot[h + Hot.LANDED] as number);
+      const w = hot[h + Hot.WEIGHT] as number;
+      let elapsed = 0;
+      if (!landed) {
+        elapsed = clock(hot, h, now) - (data[o + Row.DELAY] as number);
+        if (!(elapsed >= 0)) break;
+        // A color short of coverage is left to `rows`, which folds it as none.
+        if (
+          w > 0 &&
+          coverage !== null &&
+          uncovers(
+            coverage,
+            hot,
+            h + Hot.X0,
+            hot,
+            h + Hot.X0 + 2 * n,
+            left(
+              c.eases[p] as Curve,
+              progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number),
+            ),
+          )
+        )
+          break;
       }
-      hot[h + Hot.FLAGS] = f | Flag.READY;
-      hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
-    }
-    // A probe from the easing can grow and replace the channel's buffer.
-    const values = ch.values;
-    if (u >= 1 && (hot[h + Hot.RATE] as number) > 0) hot[h + Hot.LANDED] = now;
-    if (sum) {
+      keepProbed(data, o, per, q, fills);
+      data[o + Row.WEIGHT] = w;
+      if (!(w > 0)) {
+        dropBare(c, p);
+        continue;
+      }
+      const base = slot * n;
+      const x = h + Hot.X0;
+      const g = x + 2 * n;
+      if (landed) {
+        const values = ch.values;
+        if (sum)
+          for (let a = 0; a < n; a++)
+            values[base + a] = (values[base + a] as number) + (hot[g + a] as number) * w;
+        else
+          for (let a = 0; a < n; a++)
+            values[base + a] = foldNumber(op, values[base + a] as number, hot[g + a] as number, w);
+        continue;
+      }
+      const u = progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number);
+      const share = left(c.eases[p] as Curve, u);
+      if (!ready) {
+        if (data[o + Row.SAMPLED] !== Sampled.BARE) {
+          data[o + Row.SAMPLED] = Sampled.BARE;
+          c.deltas[p] = null;
+        }
+        hot[h + Hot.FLAGS] = f | Flag.READY;
+        hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
+      }
+      // A probe from the easing can grow and replace the channel's buffer.
+      const values = ch.values;
+      if (u >= 1 && (hot[h + Hot.RATE] as number) > 0) hot[h + Hot.LANDED] = now;
+      if (sum) {
+        for (let a = 0; a < n; a++)
+          values[base + a] =
+            (values[base + a] as number) +
+            between(hot[x + a] as number, hot[g + a] as number, share) * w;
+        continue;
+      }
       for (let a = 0; a < n; a++)
-        values[base + a] =
-          (values[base + a] as number) +
-          between(hot[x + a] as number, hot[g + a] as number, share) * w;
-      continue;
+        values[base + a] = foldNumber(
+          op,
+          values[base + a] as number,
+          between(hot[x + a] as number, hot[g + a] as number, share),
+          w,
+        );
     }
-    for (let a = 0; a < n; a++)
-      values[base + a] = foldNumber(
-        op,
-        values[base + a] as number,
-        between(hot[x + a] as number, hot[g + a] as number, share),
-        w,
-      );
+  } catch (error) {
+    lanes.failRow(list[p], error);
   }
   return p;
 }

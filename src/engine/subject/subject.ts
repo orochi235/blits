@@ -1,4 +1,5 @@
 import type { KeyLeaving } from '../../values/motion/key-bend.js';
+import type { StepClock } from '../fold/step-clock.js';
 import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
@@ -11,6 +12,7 @@ import type { Woke } from '../time/transport/doze.js';
  * read the mix that frame.
  */
 export interface Left<I> {
+  dropOrder?: number;
   subject: I;
   at: number;
   seq: number;
@@ -91,6 +93,8 @@ export interface Ahead<S> {
   sentTicks: number;
   leftSent: number;
   leftWeight?: number | null;
+  stateClock?: StepClock;
+  leftClock?: StepClock;
 }
 
 /**
@@ -106,6 +110,7 @@ export interface BandMark {
 
 /** A copy of a record kept under `history`, by the mix time and frame it was taken at. */
 export interface Snap<S> {
+  dropOrder?: number;
   at: number;
   seq: number;
   held: Subject<S>;

@@ -276,8 +276,10 @@ export const prefixed = (wgsl: string): string => {
 };
 
 const tableHelper = (name: string) => `fn ${name}(at: u32, w: u32, h: u32, x: f32, y: f32) -> f32 {
-  if (!(x >= 0.0 && x < f32(w) && y >= 0.0 && y < f32(h))) { return 0.0; }
-  return values[at + u32(floor(y)) * w + u32(floor(x))];
+  let column = u32(floor(x));
+  let row = u32(floor(y));
+  if (!(x >= 0.0 && y >= 0.0) || column >= w || row >= h) { return 0.0; }
+  return values[at + row * w + column];
 }`;
 
 /**

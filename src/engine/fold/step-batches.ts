@@ -1,8 +1,8 @@
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 
-// Flat rows keep the log to seven numbers per batch, without allocating per step.
-export const BATCH_WIDTH = 7;
+// Flat rows keep the log to eight numbers per batch, without allocating per step.
+export const BATCH_WIDTH = 8;
 export enum Batch {
   Seq,
   At,
@@ -12,6 +12,9 @@ export enum Batch {
   Weight,
   /** Zero for fixed ticks, one for a reduced read, two for its catch-up frame. */
   Reduced,
+  /** Timestamp given to a reduced callback. Its cursor can be at a frozen edge. */
+  Stamp,
+  /** Its place in the subject's read order, 0 from a page that kept none. Always the last column. */
   Order,
 }
 
@@ -145,6 +148,7 @@ export function noteBatch<I, O>(
   last: number,
   weight: number,
   reduced: 0 | 1 | 2 = 0,
+  stamp = mix.sampled,
 ): void {
   log.weight = reduced || (log.weight !== undefined && log.weight !== weight) ? null : weight;
   const { rows } = log;
@@ -160,7 +164,7 @@ export function noteBatch<I, O>(
     rows[prev + Batch.Weight] === weight
   )
     rows[prev + Batch.Last] = last;
-  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced, ++log.cursor);
+  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced, stamp, ++log.cursor);
 }
 
 interface PackedGeneration {
@@ -264,11 +268,23 @@ function between(
 function readRows(rows: readonly number[], version: PackedBatches['version']): number[] {
   if (version === 3) return rows.slice();
   const expanded: number[] = [];
-  if (version === 2)
-    for (let i = 0; i < rows.length; i += 6) expanded.push(...rows.slice(i, i + 6), 0);
-  else
+  if (version === 2) {
+    for (let i = 0; i < rows.length; i += 6) {
+      const stamp = rows[i + Batch.Reduced] === 2 ? rows[i + Batch.First] : rows[i + Batch.At];
+      expanded.push(...rows.slice(i, i + 6), stamp as number, 0);
+    }
+  } else
     for (let i = 0; i < rows.length; i += 3)
-      expanded.push(rows[i] as number, rows[i + 1] as number, 0, rows[i + 2] as number, 0, 0, 0);
+      expanded.push(
+        rows[i] as number,
+        rows[i + 1] as number,
+        0,
+        rows[i + 2] as number,
+        0,
+        0,
+        rows[i + 1] as number,
+        0,
+      );
   return expanded;
 }
 

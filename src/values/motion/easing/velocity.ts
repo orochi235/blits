@@ -35,6 +35,9 @@ function sameChannel(a: PropertyKey, b: PropertyKey): boolean {
   );
 }
 
+// Each entry lives for one synchronous read, including its host callbacks.
+const requests: unknown[] = [];
+
 /**
  * Where `subject` is on `channel` and how fast it moves, as `voice`'s patch gives it at voice ms
  * `at`, or at the latest frame: a motion's own `read` where the channel is the one it writes, a
@@ -48,6 +51,33 @@ export function readOf<I, O>(
   channel: keyof O,
   at?: number,
   handoff = false,
+): Motion<Value> | undefined {
+  const depth = requests.length;
+  for (let i = depth - 3; i >= 0; i -= 3) {
+    const priorSubject = requests[i + 1];
+    const priorTime = requests[i + 2];
+    if (
+      requests[i] === voice &&
+      (priorSubject === subject || Object.is(priorSubject, subject)) &&
+      (priorTime === at || Object.is(priorTime, at))
+    )
+      throw new Error('blits: recursive velocity read');
+  }
+  requests.push(voice, subject, at);
+  try {
+    return readRequested(mix, voice, subject, channel, at, handoff);
+  } finally {
+    requests.length = depth;
+  }
+}
+
+function readRequested<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  channel: keyof O,
+  at: number | undefined,
+  handoff: boolean,
 ): Motion<Value> | undefined {
   const patch = voice.patch;
   const motion = motionOf<I>(patch);

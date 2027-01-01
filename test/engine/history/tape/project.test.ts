@@ -2516,3 +2516,43 @@ it.each([false, true])(
     expect(m.project(10).probe(a).x).toBe(0);
   },
 );
+
+describe.each([false, true])('band snapshots with lanes %s', (lanes) => {
+  it.each([
+    [undefined, false],
+    [undefined, true],
+    ['selected', false],
+    ['selected', true],
+  ] as const)('keeps each projection’s band for role %s, history %s', (role, history) => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const m = mix<Part, { mode?: string }>(kit({ mode: last() }), {
+      lanes,
+      band: { on: 0.6, off: 0.4 },
+      history: history ? { ms: 1000, tape } : undefined,
+    });
+    const voice = m.cue({
+      patch: patch(1000, () => ({ mode: 'on' }), { writes: ['mode'] }),
+      weight: 0.2,
+      role,
+    });
+    m.sync(0);
+    expect(m.probe(a).mode).toBeUndefined();
+    voice.weight = 0.5;
+    m.sync(20);
+    const p1 = m.project(40);
+    const p2 = m.project(40);
+    expect(p1.probe(a).mode).toBeUndefined();
+    const firstMeeting = p1.probe(b).mode;
+    voice.weight = 0.8;
+    expect(m.probe(a).mode).toBe('on');
+    expect(p2.probe(a).mode).toBeUndefined();
+    expect(m.probe(b).mode).toBe('on');
+    expect(p2.probe(b).mode).toBe(firstMeeting);
+    voice.weight = 0.5;
+    const p3 = m.project(40);
+    voice.weight = 0.2;
+    expect(m.probe(a).mode).toBeUndefined();
+    expect(p3.probe(a).mode).toBe('on');
+  });
+});

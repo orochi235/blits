@@ -21,12 +21,19 @@ export const isRebuild = (n: number | undefined): boolean => n !== undefined && 
  * Count triples with the last rebuild before their retained entries, and what the transport's
  * `Frames.cuts` stood at when they were last looked through for frames it cut.
  */
-export type SendLog = LivesLog & { priorRebuild?: Rebuild; cuts?: number; first?: number };
+export type SendLog = LivesLog & {
+  priorRebuild?: Rebuild;
+  cuts?: number;
+  first?: number;
+  /** Last step reached by a frame-based read, keyed by the delivering frame. */
+  through?: Map<number, number>;
+};
 
 /** Archived counts carry their rebuild even when the store returns only this frame. */
 export interface SentCount {
   n: number;
   rebuilt?: Rebuild;
+  through?: number;
 }
 
 interface SentRow {
@@ -55,14 +62,20 @@ export function sentRows(
     if (only !== undefined && only[pick] !== i) continue;
     pick++;
     if (log.partial?.has(seq)) continue;
-    out.push({ seq, at, count: { n: isRebuild(n) ? 0 : n, rebuilt } });
+    const through = isRebuild(n) ? undefined : log.through?.get(seq);
+    out.push({
+      seq,
+      at,
+      count: { n: isRebuild(n) || through !== undefined ? 0 : n, rebuilt, through },
+    });
   }
   return out;
 }
 
 /**
  * Notes that a record's step `n` sent in this frame, letting go of frames memory no longer reaches,
- * which a history store is given.
+ * which a history store is given. A rebuild logs the count it has sent again up to, `restored`, in the
+ * same call, so no page is written between them; `through` is how far a frame-based read stepped.
  */
 export function logSend<I, O>(
   mix: Mixer<I, O>,
@@ -71,6 +84,7 @@ export function logSend<I, O>(
   held: Subject<unknown>,
   n: number,
   restored = 0,
+  through?: number,
 ): void {
   mix.sends ??= new WeakMap();
   let log = mix.sends.get(held);
@@ -81,8 +95,14 @@ export function logSend<I, O>(
   const seq = mix.transport.seq;
   log.partial?.delete(seq);
   // A frame holds at most its last rebuild, which a seek reads, and then one count.
-  if (isRebuild(n)) while (log.length > 0 && log[log.length - 3] === seq) log.length -= 3;
-  else if (log.length > 0 && log[log.length - 3] === seq && !isRebuild(log[log.length - 1])) {
+  if (isRebuild(n)) log.through?.delete(seq);
+  if (through !== undefined) {
+    log.through ??= new Map();
+    log.through.set(seq, through);
+  }
+  if (isRebuild(n)) {
+    while (log.length > 0 && log[log.length - 3] === seq) log.length -= 3;
+  } else if (log.length > 0 && log[log.length - 3] === seq && !isRebuild(log[log.length - 1])) {
     log[log.length - 1] = n;
     return;
   }
@@ -125,6 +145,10 @@ export function trimSendLog<I, O>(
         for (const row of sentRows(log, from, (gone[gone.length - 1] as number) + 3, gone))
           out.push(row);
       pageSent(mix, voice, subject, held, log, out, countOf, mix.transport.memoryFrom());
+    }
+    if (log.through !== undefined) {
+      for (let i = head; i < cut; i += 3) log.through.delete(log[i] as number);
+      for (const i of gone) log.through.delete(log[i] as number);
     }
     if (gone.length > 0) {
       let to = gone[0] as number;

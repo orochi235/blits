@@ -73,6 +73,7 @@ export const none: readonly string[] = Object.freeze([]);
 
 /** A voice's clock, weight and fade from one mix time on, kept under `history`. */
 export interface Controls extends Clock {
+  dropOrder?: number;
   /** `rebuilds` when its clock was made; absent from a store written before it was kept. */
   clockRebuilds?: number;
   /** Absent with no rebuild, and from a store written before it was kept. */
@@ -505,6 +506,7 @@ export class Voice<I, O> {
   joinedPlaying = false;
   /** The frame it was cued in. */
   cuedSeq = Number.NEGATIVE_INFINITY;
+  cuedDrop = 0;
   /**
    * The frame it last went live in, Infinity while pending: a seek of an owner back before its
    * start leaves it live, which a read back by its clock alone would take for still to start.
@@ -514,6 +516,7 @@ export class Voice<I, O> {
   doneAt = Number.POSITIVE_INFINITY;
   /** The frame its leaving was decided in, which a seek or read back partitions by. */
   doneSeq = Number.POSITIVE_INFINITY;
+  doneDrop = 0;
   /** The mix time of that frame, later than `doneAt` for a leaving put behind now. */
   decidedAt = Number.NEGATIVE_INFINITY;
 
@@ -739,7 +742,7 @@ export class Voice<I, O> {
    * A seek back to frame `seq`: `done` and `played`, where they settled after it, start over with
    * fresh promises. True where `played` had settled true, which its owner counted.
    */
-  reopen(seq: number): boolean {
+  reopen(seq: number, dropOrder = Infinity): boolean {
     let unplayed = false;
     if (this.playedAs !== undefined && !(this.playedSeq <= seq)) {
       unplayed = this.playedAs && !this.cueBoundary;
@@ -749,7 +752,10 @@ export class Voice<I, O> {
         this.playedSettle = null;
       }
     }
-    if (this.finished && !(this.doneSeq <= seq)) {
+    if (
+      this.finished &&
+      (this.doneSeq > seq || (this.doneSeq === seq && this.doneDrop > dropOrder))
+    ) {
       this.finished = false;
       if (!this.donePending) {
         this.donePromise = null;
@@ -883,9 +889,11 @@ export class Voice<I, O> {
     this.cuedAfter = undefined;
     this.joinedPlaying = false;
     this.cuedSeq = Number.NEGATIVE_INFINITY;
+    this.cuedDrop = 0;
     this.begunSeq = Number.POSITIVE_INFINITY;
     this.doneAt = Number.POSITIVE_INFINITY;
     this.doneSeq = Number.POSITIVE_INFINITY;
+    this.doneDrop = 0;
     this.placing = false;
     this.answers = null;
     this.sources = null;
@@ -1248,13 +1256,14 @@ export class Voice<I, O> {
   }
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */
-  note(at: number, seq: number, sync = false): void {
+  note(at: number, seq: number, sync = false, dropOrder = 0): void {
     if (this.log === null) return;
     const ran = ranOn(this, at);
     this.log.push({
       at,
       seq,
       sync,
+      dropOrder,
       anchorNow: this.anchorNow,
       clockSince: this.clockSince,
       lastWay: this.lastWay,

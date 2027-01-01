@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Shader callback settings expose sample inputs. Move event delivery and retained state to a separate plain patch so they also run when the shader is compiled.
+
+- Shader callbacks see read-only scalar numbers and table lookups. Scalar samples can be rounded or zero before binding. The input type for `with` still accepts the declared literals.
+
+- When you give `shaderPatch` explicit subject and pose types, name any tables in its fourth type argument so `at` and `with` can use them.
+
 - **`kit` refuses a channel with no rest for a field the pose always holds.** `kit<{ x: number }>({ x })` took a channel typed
   `Channel<number>` that had none, and `color(last())` and `ink(last())`, and a probe with no voice on the field then gave a pose
   without it: `pose.x` was `undefined` where its type said `number`. Make the field optional, or give the channel a `rest`. A channel of
@@ -23,6 +29,38 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   every member has one, so `channel.rest` needs no check.
 
 ### Fixed
+
+- Seeking to a mix drop restores the sibling mixes’ placements, subject drops, cues and controls, as well as the transport’s rate and grids, from before the drop.
+
+- Catch-up uses the clock edges and reduced-motion setting of each missed frame, for both frame and fixed-interval steps.
+
+- Fixed-step seeks reuse saved state only when the voice and owner clocks agree over the reused ticks.
+
+- Seeking into an unread gap restores frame catch-up events according to when the read delivered them.
+
+- A failing speculative lane fill leaves other subjects readable and delivers the error to the subject whose row threw.
+
+- Pulls keep timed motion changes in row order when an earlier callback could read them.
+
+- Ahead projections keep the voice and role band state from when they were made across intervening live reads.
+
+- Mutes skip reduction for untouched voices and owner-only rest options. Immediate owner fades resolve reduction for departure marks before changing voices.
+
+- Shader table lookups use exact integer dimensions when deciding whether a coordinate is in bounds.
+
+- Cyclic velocity reads report a recursive velocity error and release the read context.
+
+- Tagged velocity reads use the live mix’s context and keep callback probes out of watched host reads.
+
+- Wake listeners called after a probe, pull, or rest read can make their own watched host reads.
+
+- Blend stops stay aligned with the cued voices when a stagger callback changes the caller’s member array.
+
+- Dropping a paused mix preserves the retained arrival timestamp returned by `when`.
+
+- Dropping the last mix during a wake uses the transport listeners registered at the start of that wake.
+
+- A wake listener that drops its mix ends delivery to that mix’s remaining listeners.
 
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
 

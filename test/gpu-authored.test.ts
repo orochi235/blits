@@ -100,3 +100,16 @@ it('pairs angles as WGSL does, so a comparison never hides a grouped binding', (
   expect(body('out.x = array<f32, 1>(subject).x;')).toContain('array<f32, 1>(subject).x');
   expect(body('out.x = vec2<f32>(phase, phase >= 1.0).x;')).toContain('vec2<f32>(phase');
 });
+
+it('compares shader table coordinates against integer dimensions', () => {
+  const wide = authored(
+    'out.v = table_wide(16777216.0, 0.0);',
+    '',
+    [],
+    [{ name: 'wide', at: 0, width: 16777217, height: 1 }],
+    [],
+    ['v'],
+  );
+  expect(wide.lookup.join('\n')).toContain('column >= w || row >= h');
+  expect(wide.scoped('wide').body).toContain('16777217u');
+});

@@ -17,6 +17,18 @@ type WithTables<P, T extends string, V> = [T] extends [never]
   ? P
   : (string extends keyof P ? unknown : P) & { [K in T]: V };
 
+/** The samples seen by `at`, which may be rounded or use the unbound zero defaults. */
+type ShaderInputs<P, T extends string> = Readonly<
+  WithTables<
+    string extends keyof P ? P : { [K in keyof P]: number },
+    T,
+    (x: number, y: number) => number
+  >
+>;
+
+/** A shader sample can read timing and host inputs. */
+type ShaderSetting = Omit<Setting<void, unknown>, 'send' | 'keep' | 'state'>;
+
 /**
  * What `shaderPatch` takes.
  *
@@ -46,13 +58,18 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
    * `[0, height)`. Only the contents are per-voice: re-giving them through `with` does not
    * recompile the kernel.
    */
-  tables?: { [K in T]: { width: number; height: number } };
-  /** The same math in JS, with the bound values and the subject's stagger in ms. */
+  tables?: { [K in T]: { width: number; height: number } } & ([T] extends [never]
+    ? Record<string, never>
+    : unknown);
+  /**
+   * The same math in JS, with the bound values and the subject's stagger in ms.
+   * Put events and retained state in a separate plain patch.
+   */
   at(
     phase: number,
     subject: I,
-    setting: Setting<void, unknown>,
-    params: WithTables<P, T, (x: number, y: number) => number>,
+    setting: ShaderSetting,
+    params: ShaderInputs<P, T>,
     lag: number,
   ): Partial<O>;
   writes: readonly (keyof O & string)[];
@@ -206,7 +223,7 @@ export function shaderPatch<
         defineProperty: readonlyParam,
         deleteProperty: readonlyParam,
       },
-    ) as WithTables<P, T, (x: number, y: number) => number>;
+    ) as ShaderInputs<P, T>;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
@@ -215,7 +232,7 @@ export function shaderPatch<
         at(
           phase,
           subject,
-          setting as Setting<void, unknown>,
+          setting as ShaderSetting,
           args,
           (setting as Partial<VoiceSetting<I, O>> | undefined)?.lag ?? 0,
         ),

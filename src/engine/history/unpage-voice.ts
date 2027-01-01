@@ -6,7 +6,7 @@ import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Reads } from '../mix/signals/taps.js';
-import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
+import type { Left, Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import { type PagedStagger, type StaggerKey, trackStaggers } from '../voice/stagger/ledger.js';
@@ -180,17 +180,19 @@ function stageLeavings(
     const order = pageOrder(r);
     if (!take(subject, r.seq, order)) continue;
     // A store written before a leaving kept its fades holds two.
-    const [archived, sync, ramp = null, parted = null] = lifeData(r).data as [
+    const [archived, sync, ramp = null, parted = null, dropOrder] = lifeData(r).data as [
       PackedRecord | null,
       boolean,
       (Parting | null)?,
       (Parted | null)?,
+      number?,
     ];
     left.push({
       subject,
       at: r.at,
       seq: r.seq,
       order,
+      dropOrder,
       sync,
       held:
         archived === null
@@ -257,7 +259,8 @@ function unpageVoice(
         .flatMap((r) => (Array.isArray(r.data) ? r.data : [r.data]) as PackedControls[])
         .map((c) => unpackControls(c)),
       voice.log,
-      (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
+      (a, b) =>
+        a.seq === b.seq && !!a.sync === !!b.sync && (a.dropOrder ?? 0) === (b.dropOrder ?? 0),
     );
   if (left !== null) {
     voice.left = left;
@@ -266,11 +269,14 @@ function unpageVoice(
   for (const [key, list] of bySubject(of('snap').filter((row) => packed.has(row)))) {
     const subject = keys.subject(key);
     for (const [held, snaps] of lives(voice, subject, list, false)) {
-      const copies = snaps.map((r) => ({
-        at: r.at,
-        seq: r.seq,
-        held: packed.get(r) as Subject<unknown>,
-      }));
+      const copies = snaps.map(
+        (r): Snap<unknown> => ({
+          at: r.at,
+          seq: r.seq,
+          dropOrder: (lifeData(r).data as PackedRecord).snapDrop,
+          held: packed.get(r) as Subject<unknown>,
+        }),
+      );
       const all = before(copies, held.snaps ?? []);
       held.snaps = all;
       // The page of a copy memory still holds may have reads made after it that a seek back discarded.
@@ -370,7 +376,10 @@ function unlog(
     if (!log.partial?.has(seq)) kept.add(seq);
   }
   // `reset` is a rebuild's mark, 0 from a store that kept none.
-  const frames = new Map<number, { at: number; reset?: number; n?: number; complete?: true }>();
+  const frames = new Map<
+    number,
+    { at: number; reset?: number; n?: number; through?: number; complete?: true }
+  >();
   const reset = (seq: number, at: number, mark = 0) => {
     if (kept.has(seq)) return;
     const frame = frames.get(seq);
@@ -384,10 +393,14 @@ function unlog(
       const rebuilt = data.rebuilt;
       if (rebuilt !== undefined) reset(rebuilt.seq, rebuilt.at, rebuilt.n);
       const resetMark = frames.get(r.seq)?.reset;
+      // A frame-based read's row says how far it stepped, and its 0 is no rebuild.
+      const { through } = data;
+      const rebuiltOnly = data.n === 0 && through === undefined;
       frames.set(r.seq, {
         at: r.at,
-        reset: data.n === 0 ? (resetMark ?? 0) : resetMark,
-        n: data.n === 0 ? undefined : data.n,
+        reset: rebuiltOnly ? (resetMark ?? 0) : resetMark,
+        n: rebuiltOnly ? undefined : through === undefined ? data.n : Infinity,
+        through,
         complete: true,
       });
     } else {
@@ -424,6 +437,12 @@ function unlog(
   mix.sends ??= new WeakMap();
   const restored: SendLog = [...log.slice(0, head), ...back];
   if (partial.size > 0) restored.partial = partial;
+  restored.through = log.through;
+  for (const [seq, frame] of frames)
+    if (frame.through !== undefined) {
+      restored.through ??= new Map();
+      restored.through.set(seq, frame.through);
+    }
   if (log.lives !== undefined) restored.lives = log.lives;
   if (shared !== undefined)
     for (const r of records) {

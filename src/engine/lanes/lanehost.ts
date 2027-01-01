@@ -11,6 +11,8 @@ export interface LaneHost<I, O> {
   readonly arrayRests: ReadonlySet<unknown>;
   /** Whether a voice cued on the mix ever `calls` its patch on lanes. */
   readonly anyCalls: boolean;
+  /** Whether the mix calls host code to read a subject or resolve reduction. */
+  readonly readCalls: boolean;
   /** Whether the mix is a read ahead's copy. */
   readonly projecting: boolean;
   /** The mix itself, for its clock: a getter V8 does not inline would box `sampled` on return. */
@@ -35,6 +37,8 @@ export interface LaneHost<I, O> {
   naming(subject: I): readonly Voice<I, O>[] | undefined;
   /** The subject's number, -1 where it has none yet. */
   slotOf(subject: I): number;
+  /** Preserves the band for projections made before this change. */
+  beforeBand(held: Subject<unknown>): void;
   /** Keeps a record's band state under `history`, which a fill at `slot` just changed. */
   banded(held: Subject<unknown>, slot: number): void;
   /** The voice's own fade for a subject whose delay ran out at `since`, times the mix's gain. */

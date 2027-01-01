@@ -280,7 +280,7 @@ function pullBatch<I, O>(
   } finally {
     mix.aside = aside;
     if (nestedRead) leave(mix);
-    mix.endRead();
+    // The wrapper ends the read once it has restored the shared context.
     trail?.end();
   }
   if (!nested) {
@@ -411,6 +411,7 @@ function readAll<I, O>(
       }
     }
     const stable = mix.version === version && mix.relinks === relinks;
+    if (!stable) lanes?.checkRow(subject);
     const prepared =
       live && stable && lanes?.prepare(slot, subject, version, heads[n] ?? null) === true;
     const changed = mix.version !== version || mix.relinks !== relinks;

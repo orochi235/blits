@@ -44,6 +44,8 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   flush(lanes);
   const host = lanes.host;
   lanes.filling = true;
+  lanes.fillError = null;
+  if (!lanes.earlySafe) lanes.pulling = 0;
   const lookups = lanes.lookups;
   const inputs = reading.inputs;
   const horizon = reading.horizon;
@@ -117,13 +119,13 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     lanes.inputs = inputs;
     if (lanes.balls.length > 0) snapBalls(lanes);
     lanes.holds = lanes.lookups !== lookups;
-  } catch (error) {
+  } catch {
     for (const c of lanes.crowds) {
       if (c.activeBareFill === lanes.fills) for (let p = 0; p < c.cursor; p++) dropBare(c, p);
       c.activeBareFill = c.bareFill;
     }
-    lanes.filledVersion = Number.NaN;
-    throw error;
+    lanes.busyFill = 0;
+    lanes.failedFrame = host.clock.frame;
   } finally {
     if (lanes.holding) {
       lanes.subjects.fill(undefined, 0, lanes.numbers.size);
@@ -325,10 +327,15 @@ export function run<I, O>(this: Lanes<I, O>, lane: Lane<I, O>): void {
     runBounded(this, lane, voice.bound);
     return;
   }
-  for (let p = 0; p < list.length; p++) {
-    this.one(lane, p, list[p] as number);
-    // Its patch just made kept state: no further call this fill, the general path makes them.
-    if (voice.keeping) return;
+  let p = 0;
+  try {
+    for (; p < list.length; p++) {
+      this.one(lane, p, list[p] as number);
+      // Its patch just made kept state: no further call this fill, the general path makes them.
+      if (voice.keeping) return;
+    }
+  } catch (error) {
+    this.failRow(list[p], error);
   }
 }
 
@@ -351,6 +358,8 @@ export function runEveryone<I, O>(this: Lanes<I, O>, lane: Lane<I, O>): void {
       // A patch can keep the record for its subject, ending the shared fill.
       if (!voice.sharing) return;
       shut(voice, held, slot, cap);
+    } catch (error) {
+      this.failRow(slot, error);
     } finally {
       if (held !== rec && lane.records[p] === held && voice.sharing) lane.records[p] = rec;
       giveBack(voice, rec, held);
@@ -607,6 +616,7 @@ export function unbandAt<I, O>(
       lanes.late.push(slot);
       return true;
     }
+    lanes.host.beforeBand(held as Subject<unknown>);
     bands.fill(2);
     lanes.host.banded(held as Subject<unknown>, slot);
     break;

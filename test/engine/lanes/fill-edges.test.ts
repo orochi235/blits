@@ -1395,3 +1395,38 @@ it.each(['crowd', 'wide'] as const)('drops unread bare samples from a failed %s 
   expect(calls).not.toContain(NaN);
   expect(read(50).every(Number.isFinite)).toBe(true);
 });
+
+it.each(['wide tween', 'crowd', 'keys role'] as const)(
+  'leaves a failed %s fill to the requested subjects',
+  (kind) => {
+    const observed = [false, true].map((lanes) => {
+      const { m, parts, read } = scene(lanes);
+      const [a, b] = parts as [Part, Part, Part];
+      const ease = (p: number) => {
+        if (m.now === 50 && Math.abs(p - 0.25) < 0.01) throw new Error('second subject');
+        return p;
+      };
+      const motion = () => tween<Part, Pose>('x', { from: 0, to: 100, ms: 100, ease });
+      const stagger = (part: Part) => (part === b ? 25 : 0);
+      if (kind === 'wide tween') m.cue({ patch: motion(), stagger });
+      else if (kind === 'crowd') {
+        for (const part of parts) m.cue({ patch: motion(), subjects: [part], stagger });
+      } else
+        m.cue({
+          patch: keys<Part, Pose>(100, [
+            { at: 0, delta: { x: 0 } },
+            { at: 1, delta: { x: 100 }, ease },
+          ]),
+          role: 'position',
+          stagger,
+        });
+      for (const t of [0, 15, 30, 40]) read(t);
+      m.sync(50);
+      const first = m.probe(a).x;
+      expect(() => m.probe(b)).toThrow('second subject');
+      const again = m.probe(a).x;
+      return { first, again, next: read(60) };
+    });
+    expect(observed[1]).toEqual(observed[0]);
+  },
+);

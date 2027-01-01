@@ -1061,3 +1061,52 @@ it.each([undefined, 10])('reads a fresh first-probe weight on the step grid %s',
   m.probe(a);
   expect(h.weightOf(a)).toBe(0);
 });
+
+it('reads live tagged velocity without a projected push', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape: createHistory } });
+  const a = { id: 'a' };
+  const spring = m.cue({ patch: flung(0), subjects: [a], tags: ['move'] });
+  m.cue({
+    patch: patch<Part, Pose>(
+      500,
+      () => ({
+        y: m.velocity(a, { tag: 'move', channel: 'x' }) as number,
+      }),
+      { writes: ['y'] },
+    ),
+  });
+  frame(m, 0, a);
+  frame(m, 50, a);
+  frame(m, 100, a);
+  spring.push(a, 500, 0);
+  m.sync(150);
+  m.seek(50);
+  m.probe(a);
+  const live = m.velocity(a, { tag: 'move', channel: 'x' });
+  expect(m.project(150).probe(a).y).toBe(live);
+});
+
+it.each(['move', 'other'])('refuses recursive velocity through %s and releases the read', (tag) => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  let recurse = false;
+  const asks = (tag: string) =>
+    patch<Part, Pose>(
+      100,
+      (phase) => {
+        if (recurse) m.velocity(a, { tag, channel: 'x' });
+        return { x: phase };
+      },
+      { writes: ['x'], velocity: () => ({ x: 1 }) },
+    );
+  m.cue({ patch: asks(tag), tags: ['move'] });
+  m.cue({ patch: asks('move'), tags: ['other'] });
+  frame(m, 0, a);
+  frame(m, 20, a);
+  recurse = true;
+  expect(() => m.velocity(a, { tag: 'move', channel: 'x' })).toThrow(
+    'blits: recursive velocity read',
+  );
+  recurse = false;
+  expect(m.velocity(a, { tag: 'move', channel: 'x' })).toBe(1);
+});

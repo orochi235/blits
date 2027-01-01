@@ -138,7 +138,7 @@ import {
 } from '../voice/cue.js';
 import { drop, dropIn, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
-import { fadeVoice, parting } from '../voice/fade.js';
+import { fadeAsks, fadeVoice, parting } from '../voice/fade.js';
 import { muteFade } from '../voice/fade-options.js';
 import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
@@ -159,7 +159,7 @@ import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
 import { setGain } from './gain.js';
 import type { HeldPoses } from './held-poses.js';
-import { book, laneHost } from './hosts.js';
+import { book, laneHost, readHandle } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
@@ -168,6 +168,7 @@ import { noteSent, sift } from './sent-frames.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
 import type { Bound } from './signals/bound.js';
+import { roleCopy } from './signals/reading.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
 import { wokenAt } from './signals/signals.js';
 import { stopWaiting } from './signals/sleepers.js';
@@ -210,7 +211,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Set on a projection reading back: a subject it has nothing on starts from its voice's start. */
   backward = false;
   /** On a read ahead's copy: the live mix's role band state for a subject, which its chain starts from. */
-  rolesAhead: ((subject: I) => Map<RoleKey, Uint8Array> | null | undefined) | null = null;
+  rolesAhead: ((subject: I) => ReadonlyMap<RoleKey, Uint8Array> | null | undefined) | null = null;
   /**
    * Set on a read ahead's copy at a known event on the way that was not a frame, as a mark, or a
    * call made after its frame's read: a subject resting there has not met a resting frame, so no
@@ -320,6 +321,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * subject, and one that throws leaves the move to make again.
    */
   reducedNow = false;
+  /** Changes in the frame-sampled reduction setting for catch-up reads. */
+  reducedFrames: import('../history/history.js').ReducedFrame[] | null = null;
   /** The mix time its last frame sampled at; -Infinity before the first. */
   movedTo = Number.NEGATIVE_INFINITY;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
@@ -464,12 +467,20 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
     // Taken first: one of the mix's adding a listener to the transport adds it for the next wake.
     const above = [...this.transport.wakeFns];
-    for (const fn of [...fns])
-      try {
-        fn();
-      } catch (err) {
-        throwLater(err);
+    const outer = this.transport.waking;
+    this.transport.waking = outer ?? above;
+    try {
+      for (const fn of [...fns]) {
+        if (this.dropped) break;
+        try {
+          fn();
+        } catch (err) {
+          throwLater(err);
+        }
       }
+    } finally {
+      this.transport.waking = outer;
+    }
     this.transport.woke(above);
   }
 
@@ -627,6 +638,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * and else its steps up to `sentTo`, were sent the first time.
    */
   resent: WeakMap<Subject<unknown>, number> | null = null;
+  /** Last step a frame-based read had reached by the sought frame. */
+  frameResent: WeakMap<Subject<unknown>, number> | null = null;
   /**
    * The records a seek put back from a copy kept before play rebuilt them by the moment sought: the
    * rebuild their first read makes is play's again, so `resent`'s count stands through it; by the
@@ -959,9 +972,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   /**
    * Begins a host call that asks `reduce`: asked once, before anything changes, so one that throws
    * leaves nothing behind, and held for the whole call, its `onWake` listeners told after it. Give
-   * what this answers to `endCall`. One made inside another keeps the outer one's answer. One whose
-   * every fade is 0 ms has no length to ask about, so it does not ask, and goes through where `reduce`
-   * throws.
+   * what this answers to `endCall`. One made inside another keeps the outer one's answer. A call
+   * with no fade lengths to resolve, including for departure marks, can go through without asking.
    */
   beginCall(asks = true): boolean | null {
     const was = asks ? this.holdReduced() : this.reducedHeld;
@@ -1050,8 +1062,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
     const named = checked.map((own, i) => asMember(i, own.name, () => namedOf(this, own)));
     // Its first member's id, read once no callback of theirs is left to cue another voice before it.
-    const of = blendOf<I, O>(this.nextId, by, members.length - 1);
-    const blends = members.map((_, i) => ({ of, i }));
+    const of = blendOf<I, O>(this.nextId, by, checked.length - 1);
+    const blends = checked.map((_, i) => ({ of, i }));
     return cueBlend(this, checked, named, blends);
   }
 
@@ -1152,11 +1164,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   when(time: number): number {
     if (!this.dropped) return this.transport.when(time);
     const clock = this.clock;
-    if (time === clock.now) return clock.last;
     if (Number.isNaN(clock.now)) return Number.POSITIVE_INFINITY;
     // It may have stood at a later time before it ran back; one it never reached stays unreached.
     const timestamp = hostOf(clock, time);
-    return timestamp <= clock.last ? timestamp : Number.POSITIVE_INFINITY;
+    return timestamp <= clock.last ? timestamp : time === clock.now ? clock.last : Infinity;
   }
 
   announce(
@@ -1206,8 +1217,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   velocity(subject: I, query: VelocityQuery<O>): Value | undefined {
-    this.readDepth++;
-    try {
+    const copy = roleCopy(this);
+    if (copy !== undefined) return copy.velocity(subject, query);
+    return readHandle(this, () => {
       const { tag } = query;
       const one = query.channel === undefined ? channelUnder(this, subject, tag) : undefined;
       const channel = query.channel ?? one?.channel;
@@ -1215,9 +1227,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       const under = velocityUnder(this, subject, tag, channel, undefined, undefined, one?.made);
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
-    } finally {
-      this.endRead();
-    }
+    });
   }
 
   describe(): Outline {
@@ -1271,8 +1281,9 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private muteAs(fade: ReturnType<typeof muteFade>): void {
     const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
-    const { over } = fade;
-    const reduced = this.beginCall(this.cued.some((v) => (over ?? v.fade.out ?? 0) !== 0));
+    const reduced = this.beginCall(
+      this.cued.some((v) => fadeAsks(this, v, v.holding === null ? fade : owners)),
+    );
     try {
       for (const voice of this.cued) {
         voice.written = true;

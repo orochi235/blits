@@ -1518,3 +1518,63 @@ it.each(['read', 'sample'] as const)(
     }
   },
 );
+
+it('ignores an owner-only mute duration on an ordinary voice at rest', () => {
+  let fail = false;
+  const m = mix<Part, Pose>(K(), {
+    reduce: () => {
+      if (fail) boom();
+      return false;
+    },
+  });
+  const voice = m.cue({ patch: line(1000) });
+  m.sync(0);
+  fail = true;
+  m.mute({ at: 'rest', over: 100 });
+  expect(voice.state).toBe('fading');
+});
+
+it('mutes a zero-duration voice without resolving a retired voice’s fade', () => {
+  let fail = false;
+  const m = mix<Part, Pose>(K(), {
+    reduce: () => {
+      if (fail) boom();
+      return false;
+    },
+  });
+  const retired = m.cue({ patch: line(1000), fade: { out: 100 } });
+  const live = m.cue({ patch: line(1000) });
+  m.sync(0);
+  retired.fade({ over: 0 });
+  fail = true;
+  m.mute();
+  expect(live.state).toBe('done');
+});
+
+it.each(['mute', 'handle'])(
+  'resolves end-mark fades before retiring an owner through %s',
+  (how) => {
+    let fail = false;
+    const m = mix<Part, Pose>(K(), {
+      ...past,
+      reduce: () => {
+        if (fail) boom();
+        return false;
+      },
+    });
+    const owner = m.owns({});
+    const child = m.cue({ patch: line(1000), owner, fade: { out: 100 } });
+    m.sync(0);
+    m.sync(100);
+    const { tape } = m as unknown as Mixer<Part, Pose>;
+    const depth = tape?.undoDepth();
+    const silence = () => (how === 'mute' ? m.mute({ over: 0 }) : owner.fade({ over: 0 }));
+    fail = true;
+    expect(silence).toThrow('boom');
+    expect([owner.state, child.state]).toEqual(['live', 'live']);
+    expect(tape?.undoDepth()).toBe(depth);
+    fail = false;
+    silence();
+    expect([owner.state, child.state]).toEqual(['done', 'done']);
+  },
+);

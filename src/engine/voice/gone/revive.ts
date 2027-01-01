@@ -99,12 +99,14 @@ interface PackedVoice {
   cuedAfter?: number;
   joinedPlaying?: boolean;
   cuedSeq: number;
+  cuedDrop?: number;
   /** Absent from a store written before a voice kept it. */
   cuedEarly?: boolean;
   /** Absent from a store written before a voice kept it. */
   begunSeq?: number;
   doneAt: number;
   doneSeq: number;
+  doneDrop?: number;
   /** Absent from a store written before a voice kept it. */
   doneEarly?: boolean;
   /** Absent from a store written before a voice kept it. */
@@ -145,6 +147,7 @@ interface PackedVoice {
     boolean,
     (Parting | null)?,
     (Parted | null)?,
+    number?,
     number?,
   ][];
   parts: [Key, number, number, number, boolean?][];
@@ -364,10 +367,12 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     cuedAfter: voice.cuedAfter,
     joinedPlaying: voice.joinedPlaying,
     cuedSeq: voice.cuedSeq,
+    cuedDrop: voice.cuedDrop,
     cuedEarly: cuedEarly(voice),
     begunSeq: voice.begunSeq,
     doneAt: voice.doneAt,
     doneSeq: voice.doneSeq,
+    doneDrop: voice.doneDrop,
     doneEarly: doneEarly(voice),
     decidedAt: voice.decidedAt,
     opened: voice.opened,
@@ -399,6 +404,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
       e.ramp,
       e.parted,
       e.order,
+      e.dropOrder,
     ]),
     parts: [...(voice.parts ?? [])].map(([s, r]) => [keyOf(s), r.at, r.over, r.seq, r.early]),
     parted: [...(voice.parted ?? [])].map(([s, p]) => [
@@ -480,11 +486,13 @@ export function reviveVoice<I, O>(
   voice.cueOwnerTime = d.cueOwnerTime;
   voice.cuedAfter = d.cuedAfter;
   voice.cuedSeq = d.cuedSeq;
+  voice.cuedDrop = d.cuedDrop ?? 0;
   noteCue(voice, d.cuedEarly ?? true);
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
   voice.joinedPlaying = d.joinedPlaying ?? voice.begunSeq === voice.cuedSeq;
   voice.doneAt = d.doneAt;
   voice.doneSeq = d.doneSeq;
+  voice.doneDrop = d.doneDrop ?? 0;
   noteDone(voice, d.doneEarly ?? true);
   voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
@@ -531,16 +539,19 @@ export function reviveVoice<I, O>(
   const loans = entries(d.loans ?? []);
   for (const [key] of runs) rememberKey(voice, subjectOf(key), key);
   voice.left = Leavings.from(
-    entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null, order]) => ({
-      subject: subjectOf(key),
-      at,
-      seq,
-      order,
-      sync,
-      held: p === null ? null : unpackHeld(voice, p, mix),
-      ramp,
-      parted,
-    })),
+    entries(d.left).map(
+      ([key, at, seq, p, sync, ramp = null, parted = null, order, dropOrder]) => ({
+        subject: subjectOf(key),
+        at,
+        seq,
+        order,
+        dropOrder,
+        sync,
+        held: p === null ? null : unpackHeld(voice, p, mix),
+        ramp,
+        parted,
+      }),
+    ),
   );
   if (d.parts.length > 0)
     voice.parts = new Map(

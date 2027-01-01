@@ -37,6 +37,8 @@ const keepOwners = new WeakMap<object, KeepOwners>();
 
 /** A subject's record as plain data, for a history store. */
 export interface PackedRecord {
+  /** For a paged checkpoint, its frame’s mutation boundary. */
+  snapDrop?: number;
   reaches: boolean;
   delay: number;
   since: number;
@@ -76,7 +78,7 @@ export interface PackedRecord {
   keepIds?: number[];
   base?: Record<string, unknown>;
   slope?: Record<string, unknown>;
-  snaps?: [at: number, seq: number, held: PackedRecord][];
+  snaps?: [at: number, seq: number, held: PackedRecord, dropOrder?: number][];
   inputs?: { at: number; seq: number; value: number | Reads }[];
   /** Its band state as each frame since memory's reach left it; absent from an older store. */
   bandLog?: [at: number, seq: number, bands: number[] | null, role: number[] | null][];
@@ -160,7 +162,7 @@ export function packHeld<I, O>(
   if (h.metSeq >= 0) p.metSeq = h.metSeq;
   if (h.lifeOrder !== undefined) p.lifeOrder = h.lifeOrder;
   if (h.snaps !== undefined)
-    p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held, true, poses)]);
+    p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held, true, poses), s.dropOrder]);
   if (h.inputs !== undefined) p.inputs = h.inputs.map((e) => ({ ...e }));
   if (h.bandLog !== undefined)
     p.bandLog = h.bandLog.map((e) => [
@@ -220,7 +222,12 @@ export function unpackHeld<I, O>(
   if (channels?.base !== undefined) h.base = channels.base;
   if (channels?.slope !== undefined) h.slope = channels.slope;
   if (p.snaps !== undefined)
-    h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held, mix) }));
+    h.snaps = p.snaps.map(([at, seq, held, dropOrder]) => ({
+      at,
+      seq,
+      dropOrder,
+      held: unpackHeld(voice, held, mix),
+    }));
   if (p.inputs !== undefined) h.inputs = p.inputs.map((e) => ({ ...e }));
   if (p.bandLog !== undefined)
     h.bandLog = p.bandLog.map(([at, seq, bands, role]) => ({

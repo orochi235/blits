@@ -38,57 +38,64 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
   if (lane.kinds.length < n) lane.kinds = new Uint8Array(n);
   const nums = lane.nums;
   const kinds = lane.kinds;
-  for (let p = 0; p < list.length; p++) {
-    const slot = list[p] as number;
-    const o = p * Row.STRIDE;
-    keepProbed(data, o, per, slot * Per.SLOT, fills);
-    if (lately >= 0 && lanes.unread(slot)) continue;
-    const raw = elapsedNow - (data[o + Row.DELAY] as number);
-    const elapsed = frozenTime(raw, before, hides, span);
-    if (!(elapsed >= 0)) {
-      data[o + Row.WEIGHT] = 0;
-      unbandAt(lanes, records[p], slot);
-      continue;
-    }
-    if (!flat) {
-      const since = data[o + Row.SINCE] as number;
-      if (!lane.weighed || !same(since, lane.weighedSince)) {
-        lane.fade = lanes.host.envelope(voice, since);
-        lane.weighed = true;
-        lane.weighedSince = since;
+  let p = 0;
+  try {
+    for (; p < list.length; p++) {
+      const slot = list[p] as number;
+      const o = p * Row.STRIDE;
+      keepProbed(data, o, per, slot * Per.SLOT, fills);
+      if (lately >= 0 && lanes.unread(slot)) continue;
+      const raw = elapsedNow - (data[o + Row.DELAY] as number);
+      const elapsed = frozenTime(raw, before, hides, span);
+      if (!(elapsed >= 0)) {
+        data[o + Row.WEIGHT] = 0;
+        unbandAt(lanes, records[p], slot);
+        continue;
+      }
+      if (!flat) {
+        const since = data[o + Row.SINCE] as number;
+        if (!lane.weighed || !same(since, lane.weighedSince)) {
+          lane.fade = lanes.host.envelope(voice, since);
+          lane.weighed = true;
+          lane.weighedSince = since;
+        }
+      }
+      const w =
+        flat && !parts
+          ? whole
+          : weighed(voice.weight, lane.fade, lanes.parting(voice, slot)) * gain;
+      data[o + Row.WEIGHT] = w;
+      if (!(w > 0)) {
+        unbandAt(lanes, records[p], slot);
+        continue;
+      }
+      if (!lane.read || !same(elapsed, lane.readAt)) {
+        lanes.readKeyed(voice, phaseAt(elapsed, duration, passes), lane.delta, lane.scratch);
+        lane.read = true;
+        lane.readAt = elapsed;
+        lanes.gather(lane, lane.delta);
+        flatten(chans, read, nums, kinds);
+      }
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        const ch = chans[i] as Laned;
+        const axes = ch.axes;
+        const kind = kinds[i];
+        if (kind === Kind.NUMBERS) {
+          const values = ch.values;
+          const base = slot * axes;
+          foldAxes(ch.op, values, base, nums, k, axes, w);
+        } else if (kind === Kind.GATED) {
+          lanes.folding = lane;
+          lanes.rec = records[p] ?? null;
+          lanes.arg[Arg.WEIGHT] = w;
+          lanes.foldInto(ch, slot, read[i]);
+        }
+        k += axes;
       }
     }
-    const w =
-      flat && !parts ? whole : weighed(voice.weight, lane.fade, lanes.parting(voice, slot)) * gain;
-    data[o + Row.WEIGHT] = w;
-    if (!(w > 0)) {
-      unbandAt(lanes, records[p], slot);
-      continue;
-    }
-    if (!lane.read || !same(elapsed, lane.readAt)) {
-      lanes.readKeyed(voice, phaseAt(elapsed, duration, passes), lane.delta, lane.scratch);
-      lane.read = true;
-      lane.readAt = elapsed;
-      lanes.gather(lane, lane.delta);
-      flatten(chans, read, nums, kinds);
-    }
-    let k = 0;
-    for (let i = 0; i < n; i++) {
-      const ch = chans[i] as Laned;
-      const axes = ch.axes;
-      const kind = kinds[i];
-      if (kind === Kind.NUMBERS) {
-        const values = ch.values;
-        const base = slot * axes;
-        foldAxes(ch.op, values, base, nums, k, axes, w);
-      } else if (kind === Kind.GATED) {
-        lanes.folding = lane;
-        lanes.rec = records[p] ?? null;
-        lanes.arg[Arg.WEIGHT] = w;
-        lanes.foldInto(ch, slot, read[i]);
-      }
-      k += axes;
-    }
+  } catch (error) {
+    lanes.failRow(list[p], error);
   }
 }
 

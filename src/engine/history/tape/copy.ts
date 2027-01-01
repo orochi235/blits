@@ -23,6 +23,7 @@ import { copyHeld, unread } from '../history.js';
 import type { Cut } from '../seek/cut.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
+import type { BandView } from './outstanding.js';
 import { placeOn, queuedOn } from './stagger-branches.js';
 
 /**
@@ -79,6 +80,7 @@ export function copyAhead<I, O>(
   c: Mixer<I, O>,
   pins = true,
   current = false,
+  bands?: BandView,
 ): void {
   const cued = mix.cued.filter((v) => v.state !== 'done');
   copyVoices(
@@ -90,7 +92,7 @@ export function copyAhead<I, O>(
       const store = new Along<I, Subject<unknown>>(
         link.line as Store<I, Stand<Subject<unknown>>>,
         link.at,
-        (subject, before, known) => carry(link, subject, c, copy, before, known, current),
+        (subject, before, known) => carry(link, subject, c, copy, before, known, current, bands),
       );
       const copy: Voice<I, O> = v.copy(store);
       join(link, copy);
@@ -112,7 +114,8 @@ export function copyAhead<I, O>(
   c.waking = mix.waking;
   c.stirred = mix.stirred;
   if (mix.projecting) carryProjectedWakes(mix, c);
-  c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
+  c.rolesAhead = (subject) =>
+    bands === undefined ? mix.chains.get(subject)?.roles : bands.role(mix, subject);
   recount(c);
   if (mix.gone.length > 0 || mix.departed.all.size > 0 || cued.length !== mix.cued.length)
     takeLeft(mix, c);
@@ -203,6 +206,7 @@ export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.poseHost = mix.poseHost;
   c.movedTo = mix.movedTo;
   c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
+  c.reducedFrames = mix.reducedFrames?.slice() ?? null;
 }
 
 /** A voice's record of a subject, the one it shares among those it does not reach included. */
@@ -361,6 +365,7 @@ function carry<I, O>(
   before: Subject<unknown> | undefined,
   known: boolean,
   current: boolean,
+  bands?: BandView,
 ): Subject<unknown> | undefined {
   const mix = link.mix as unknown as Mixer<I, O>;
   const voice = link.voice as unknown as Voice<I, O>;
@@ -383,7 +388,10 @@ function carry<I, O>(
   )
     return undefined;
   const probed = readTime(mix, voice, live, subject, c.sampled);
-  const h = !current && handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  const h =
+    !current && handable(mix, voice, live)
+      ? handOn(live)
+      : copyHeld(voice, live, false, bands?.voice(live));
   copyRead(mix, voice, subject, live, h);
   if (isRested(h)) {
     if (copy.restEpoch !== link.restEpoch) {

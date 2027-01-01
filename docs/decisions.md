@@ -152,6 +152,11 @@ runs at the precision of its runtime.
   Nor does it start a motion ahead of its row, or commit a change whose release calls the host, by a function
   `ms`, `bounds` or easing (2026-12-25, scour `core.lanes.pull.pull` D45, D47, D48): an earlier row could read
   that start, and what a host's function did or threw could not be taken back.
+  An early commit is also deferred wherever a callback could run before the motion's own row.
+  That callback can read the motion’s earlier stretch, including from another subject.
+- **A speculative lane fill that throws leaves that frame to the general path.** Only the host read
+  of the row that threw receives the error. Where no one row raised it, the general path can call
+  the same function when it needs the answer.
 - **The two seek-back changes in `3fd3eac` stand** (2026-10-18): `weightOf` reads 0 after a seek
   back until the subject is probed again, and a write to the handle of a voice waiting for its cue
   after a seek back is ignored.
@@ -784,6 +789,8 @@ runs at the precision of its runtime.
   drop costs a read for each one still held, and nothing where there is none. The batch is set when
   the drop begins. Projections made by callbacks during settlement do not join that batch.
   A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
+  Live reads preserve the prior hysteresis bands for projections still in that batch. Each projection
+  starts from the band state at its creation, even if a later live read meets the subject or switches a band.
 - **A nested span waiting on an anchor holds its following siblings.** A queue or stagger cannot place its next child by the
   nested span’s nominal budget while that span is waiting. The budget remains the nested span’s claim until it can lay its
   children out. A together layout keeps placing siblings independently.
@@ -1868,3 +1875,32 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
 A patch layer that holds its last frame cannot also honor an explicit end. Show construction
 refuses that combination once the factory gives its layers. A cue can opt into ending with
 `freeze: 'before'`. Motions continue to use their scheduled limit.
+
+### Recursive velocity reads
+
+A voice's velocity read may ask for an earlier sample. Asking again for the same voice,
+subject and requested time throws: a read that depends on itself cannot contribute a
+speed to the tagged total. Handle reads and replacement handoffs follow the same rule.
+
+
+### Shader callback effects
+
+A shader callback computes the same channels as its WGSL runner. Its setting exposes
+sample inputs. A separate plain patch owns any events or retained state, so compiling
+the shader cannot change whether those effects happen.
+
+
+### Reduction before a fade
+
+A host fade resolves reduction before it changes any voice or records the call. This
+includes a zero-length owner fade whose retirement needs a natural end mark from its
+children. If reduction throws, the fade can be retried from the same state. A rest
+mute uses its duration override only for owners.
+
+
+### Clock and reduction during frame catch-up
+
+Each missed frame uses the clock and reduced-motion setting sampled for that frame.
+A frozen voice steps to its edge once. Fixed ticks and reduced steps can share a
+catch-up. Signal and host values still follow the reading frame unless history
+captured them, since skipped reads did not necessarily sample those inputs.
