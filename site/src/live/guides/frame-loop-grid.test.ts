@@ -180,3 +180,16 @@ it('keeps the capped pose when a paused rate change lines up the clocks', () => 
   expect(capped.now).toBeCloseTo(raw.now);
   expect(bar?.style.left).toBe(was);
 });
+
+it('consumes both rebases on the same frame after a brief pause', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(35);
+  const raw = entry('grid-raw').mix;
+  const capped = entry('grid-fps').mix;
+  setHeld(root, true);
+  vi.advanceTimersByTime(10);
+  setHeld(root, false);
+  vi.advanceTimersByTime(67);
+  expect(capped.timestamp).toBeGreaterThan(50);
+  expect(capped.now).toBeCloseTo(raw.now - (raw.timestamp - capped.timestamp));
+});

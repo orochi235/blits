@@ -120,11 +120,13 @@ export default demo((d) => {
     if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
   };
   let cappedSeek = false;
+  let cappedRebase = false;
   const cappedClock: Clock = {
     sync: (now) => capped.mix.sync(now),
     rebase: () => {
       catchUp();
       capped.mix.rebase();
+      cappedRebase = true;
     },
     get timestamp() {
       return capped.mix.timestamp;
@@ -204,7 +206,10 @@ export default demo((d) => {
       const tick = queued;
       queued = null;
       cappedTicked = false;
+      const rebased = cappedRebase;
+      cappedRebase = false;
       tick?.(now);
+      if (rebased && !cappedTicked) capped.mix.sync(now);
       playback = now;
     },
     paint,

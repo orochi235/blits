@@ -178,6 +178,7 @@ const keepReasons: Record<string, string[]> = {
     'live/guides/frame-loop-grid.ts: queued',
     'live/guides/frame-loop-grid.ts: cappedTicked',
     'live/guides/frame-loop-grid.ts: cappedSeek',
+    'live/guides/frame-loop-grid.ts: cappedRebase',
     'live/guides/frame-loop-grid.ts: playback',
   ],
 };
