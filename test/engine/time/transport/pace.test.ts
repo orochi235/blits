@@ -169,3 +169,11 @@ it('does not date a reading behind the first clock ramping forward from rest', (
   expect(t.when(100)).toBe(100);
   expect(t.when(90)).toBe(Infinity);
 });
+
+it('keeps the first crossing before a backward pace jump', () => {
+  const pace = new Pace(true);
+  pace.sync(0);
+  pace.hold(100, 100, 1, 40);
+  expect(pace.timeOf(80)).toBe(80);
+  expect(pace.timeOf(120)).toBe(180);
+});

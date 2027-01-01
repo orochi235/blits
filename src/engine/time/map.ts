@@ -225,23 +225,22 @@ export function forwardRead(clock: Clock, t: number): number {
   return r !== null && r.from < 0 && r.to > 0 ? runsThrough(clock, t, 1) : timeWith(clock, t);
 }
 
-/** Whether a clock never runs back, a ramp's rates included. */
-function runsForward(c: Clock): boolean {
-  return c.ramp === null ? c.rate >= 0 : c.ramp.from >= 0 && c.ramp.to >= 0;
-}
-
 /** The first rate a clock moves at, or zero if it stays at rest. */
 export function openingRate(c: Clock): number {
   return c.ramp === null ? c.rate : c.ramp.from || c.ramp.to;
 }
 
+/** A retained clock may remember its original successor's anchor across a gap in the log. */
+export interface ReadClock extends Clock {
+  readonly left?: Pick<Clock, 'anchorNow' | 'anchorElapsed'>;
+}
+
 /** Whether `c` reads `elapsed` between its anchor and that of `next`, or the jump to `next` passes over it. */
-function readsBefore(c: Clock, next: Clock, elapsed: number): boolean {
+function readsBefore(c: ReadClock, next: Pick<Clock, 'anchorNow' | 'anchorElapsed'>, elapsed: number): boolean {
+  next = c.left ?? next;
   const from = c.anchorElapsed;
   const to = next.anchorElapsed;
   if (elapsed === from || (elapsed > from ? elapsed <= to : elapsed >= to)) return true;
-  // One that only runs forward has read no more than it hands on.
-  if (from <= to && runsForward(c)) return false;
   const between = (at: number) => (elapsed > from ? elapsed <= at : elapsed >= at);
   if (between(elapsedWith(c, next.anchorNow))) return true;
   const r = c.ramp;
@@ -255,7 +254,7 @@ function readsBefore(c: Clock, next: Clock, elapsed: number): boolean {
  * before until the next is anchored; the last where none does. A time behind a first clock that starts
  * forward is taken as read before it, at the rate it starts at.
  */
-export function firstOn(log: readonly Clock[], elapsed: number, extrapolate = true): number {
+export function firstOn(log: readonly ReadClock[], elapsed: number, extrapolate = true): number {
   const oldest = log[0] as Clock;
   if (extrapolate && elapsed < oldest.anchorElapsed && openingRate(oldest) >= 0) return 0;
   let i = 0;
@@ -264,16 +263,16 @@ export function firstOn(log: readonly Clock[], elapsed: number, extrapolate = tr
 }
 
 /** When `log`, as `firstOn` takes it, first reads `elapsed`; Infinity where it never will. */
-export function firstReadOn(log: readonly Clock[], elapsed: number, first = false): number {
+export function firstReadOn(log: readonly ReadClock[], elapsed: number, first = false): number {
   const oldest = log[0] as Clock;
   const fromRest = first && (oldest.ramp?.from ?? oldest.rate) === 0;
   const i = firstOn(log, elapsed, !fromRest);
 
-  const c = log[i] as Clock;
+  const c = log[i] as ReadClock;
   const back = elapsed < c.anchorElapsed && (fromRest || i > 0 || openingRate(c) < 0);
   const at = back ? backWith(c, elapsed) : timeWith(c, elapsed);
   // A time a jump passed over is reached where the jump lands.
-  const next = log[i + 1];
+  const next = c.left ?? log[i + 1];
   return next !== undefined && at > next.anchorNow ? next.anchorNow : at;
 }
 

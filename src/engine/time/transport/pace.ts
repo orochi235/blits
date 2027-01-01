@@ -9,7 +9,7 @@ import {
   restsBefore,
   retime,
 } from '../clock.js';
-import { crossingFrom, firstOn, firstReadOn, forwardRead, leavesAt, nextRead } from '../map.js';
+import { crossingFrom, firstOn, firstReadOn, forwardRead, leavesAt, nextRead, type ReadClock } from '../map.js';
 import type { Marked } from './announce.js';
 
 /**
@@ -46,7 +46,7 @@ export function pacedAt(clock: Clock, t: number): { rate: number; bent: boolean 
 }
 
 /** A clock in a pace's log, with the frame that set it, which a history store's cut goes by. */
-export interface Paced extends Clock {
+export interface Paced extends ReadClock {
   seq: number;
   /** At rest through a hold, which means nothing without the clock that resumes after it. */
   stop?: true;
@@ -298,8 +298,14 @@ export class Pace {
       if (i < first) keep[i] = 1;
     }
     let n = 0;
-    for (let i = 0; i < log.length; i++)
-      if (i >= first || keep[i] === 1) log[n++] = log[i] as Paced;
+    for (let i = 0; i < log.length; i++) {
+      if (i < first && keep[i] !== 1) continue;
+      const clock = log[i] as Paced;
+      if (i + 1 < first && keep[i + 1] !== 1 && clock.left === undefined) {
+        const { anchorNow, anchorElapsed } = log[i + 1] as Paced;
+        log[n++] = { ...clock, left: { anchorNow, anchorElapsed } };
+      } else log[n++] = clock;
+    }
     log.length = n;
   }
 

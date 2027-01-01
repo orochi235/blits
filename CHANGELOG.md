@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Host-time lookup keeps crossings that occurred before a backward clock jump.
+
 - Child opening dates follow an owner’s first eligible start, including when a rewound group reopens.
 
 - Host-time lookup reports an unreachable reading behind the first clock when it starts from rest.
