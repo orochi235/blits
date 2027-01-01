@@ -163,15 +163,16 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  * Finds any possible array member for which a stored width is missing.
  * @internal
  */
-type WithoutWidth<C> = C extends Replacement<infer V> | WidthlessMean<infer V>
-  ? Extract<V, readonly number[]>
-  : C extends Channel<number[]>
-    ? 'rest' extends keyof C
-      ? never
-      : 'width' extends keyof C
-        ? never
-        : C
-    : never;
+type WithoutWidth<C> = C extends
+  | StoredWidth
+  | { readonly rest: readonly number[] }
+  | { readonly width: number }
+  ? never
+  : C extends Replacement<infer V> | WidthlessMean<infer V>
+    ? Extract<V, readonly number[]>
+    : C extends Channel<number[]>
+      ? C
+      : never;
 
 /**
  * A channel of numbers laid end to end, each member of `axes` combining its own: `vec([sum(),

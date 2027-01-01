@@ -725,6 +725,21 @@ it('requires a stored width for an array replacement member at the type boundary
   expect(check).toBeTypeOf('function');
 });
 
+it('requires a definite width or rest for custom array members', () => {
+  const check = () => {
+    const open: Channel<number[]> = { merge: (_a, b) => b, lerp: (a) => a };
+    const optional: Channel<number[]> & { width?: number } = open;
+    // @ts-expect-error no stored width or array rest
+    vec([open, sum()]);
+    // @ts-expect-error optional width does not establish a layout
+    vec([optional, sum()]);
+    vec([{ ...open, width: 2 }, sum()]);
+    vec([{ ...open, rest: [0, 0] }, sum()]);
+    vec([color(last()), ink(last()), sum()]);
+  };
+  expect(check).toBeTypeOf('function');
+});
+
 it('uses the current scale of a repeated vector member in both folds', () => {
   const axis = sum();
   const channel = vec(2, axis) as unknown as Resting<number[]>;

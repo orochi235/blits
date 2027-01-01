@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Packing a custom array channel in `vec([…])` requires a definite array rest or stored width in its type.
+
 - Span fit results are read-only so edits cannot corrupt the report restored by a seek.
 
 - Shader callback settings expose sample inputs. Move event delivery and retained state to a separate plain patch so they also run when the shader is compiled.
