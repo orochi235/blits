@@ -20,16 +20,19 @@ export interface PlacementCall extends PlacedIn {
   readonly ref: ReturnType<typeof reference<unknown>>;
 }
 
-export interface PlacementDrop {
-  readonly call: PlacementCall;
+export interface PlacementOp {
+  readonly kind: 'place' | 'put' | 'drop' | 'plot';
+  readonly slot: number;
+  readonly owner: PlacedIn;
+  readonly call?: PlacementCall;
+  index?: number | undefined;
+  allocated?: true;
   superseded?: true;
 }
 
 export interface PlaceGroup extends PlacedIn {
   sharedGrids?: Set<number> | undefined;
-  drops?: PlacementDrop[];
-  dropCursor?: number;
-  placements?: PlacementCall[];
+  placements?: PlacementOp[];
   placeCursor?: number;
 }
 
