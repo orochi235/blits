@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Placement checks follow custom marks through initial seeks and layered cues, and ignore inherited properties on the marks object.
+
 - Mixes can sleep when an undamped vector spring’s entire orbit stays within its length tolerance.
 
 - Watching a backdated announcement during reverse playback uses the same mix time before and after history paging.

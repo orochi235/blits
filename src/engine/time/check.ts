@@ -1,10 +1,17 @@
 import type { MarkName, Query } from '../../types.js';
-import { markNeeds, markOf, type PlacementRelation, voiceMarks } from '../marks/marks.js';
+import {
+  customMarkNames,
+  markNeeds,
+  markOf,
+  ownMark,
+  type PlacementRelation,
+  voiceMarks,
+} from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import type { Cued, Target } from './anchor.js';
-import { matchesQuery } from './cue-layer.js';
+import { type CueLayer, cueLayer, matchesQuery } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
@@ -275,6 +282,21 @@ export function checkPlacement<I, O>(
       } else if (need.from === 'owner') {
         const owner = byVoice.get(p.owner);
         if (owner !== undefined && waits(owner, need.mark, path)) return true;
+      } else if (need.from === 'layer') {
+        for (const token of need.layers) {
+          const layer = voices.find((v) => (v.spec as CueLayer)[cueLayer] === token);
+          if (layer !== undefined) {
+            if (ownMark(layer.spec.marks, need.mark) === undefined) continue;
+            if (waits(layer, need.mark, path)) return true;
+            break;
+          }
+          if (
+            Array.from(p.mix.departed.all).some(
+              (d) => d[cueLayer] === token && ownMark(d.marks, need.mark) !== undefined,
+            )
+          )
+            break;
+        }
       } else if (need.from === 'children') {
         if (voices.some((child) => child.owner === p.voice && waits(child, need.mark, path)))
           return true;
@@ -360,7 +382,7 @@ export function checkPlacement<I, O>(
     return met.every((v) => waits(v, mark, followed(route, {})));
   };
   const initial: Path = { delta: 0, unknown: false, upper: false, lower: false, strict: false };
-  for (const mark of [...voiceMarks, ...Object.keys(spec.marks ?? {})]) {
+  for (const mark of [...voiceMarks, ...customMarkNames(spec)]) {
     root = mark;
     answered.clear();
     if (markWaits(self, mark, initial)) refuse();

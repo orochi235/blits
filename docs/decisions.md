@@ -1556,6 +1556,9 @@ out or the out cutting off a coast, can participate in a consistent cycle. Refus
 when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
 chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
 
+A layered boundary's custom mark depends on the first layer that defines it. A fixed initial
+seek on a plain clock keeps the offset to the first pass that can reach the mark known.
+
 ### A cue's `seek` skips the hits behind it
 
 A voice cued with a `seek`, or under an owner with one, never plays the hits the seek put behind it (Mike, 2026-12-29,

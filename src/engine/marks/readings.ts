@@ -25,6 +25,7 @@ import {
   markOf,
   markStart,
   outrunsFade,
+  ownMark,
 } from './marks.js';
 
 /**
@@ -104,9 +105,9 @@ function basisOf<I, O>(
     );
     return layer === undefined ? undefined : basisOf(mix, layer, mark, t);
   }
-  const inner = voice.spec.marks;
-  if (inner !== undefined && Object.hasOwn(inner, mark)) {
-    const elapsed = markElapsed(voice, markStart(voice, start).from, inner[mark] as number);
+  const inner = ownMark(voice.spec.marks, mark);
+  if (inner !== undefined) {
+    const elapsed = markElapsed(voice, markStart(voice, start).from, inner);
     return elapsed === undefined ? undefined : { at: t, elapsed };
   }
   const { arc } = voice;

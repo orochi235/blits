@@ -1134,3 +1134,28 @@ it.each([false, true])(
     expect((m as Mixer<Row, Pose>).departed.all.size).toBeLessThan(12);
   },
 );
+
+it.each([false, true])(
+  'checks cycles through a custom mark on the second layer (swapped=%s)',
+  (swapped) => {
+    const m = make();
+    const a = { name: 'a', kind: 'layered', start: { after: 'b' } };
+    const b = { name: 'b', kind: 'fc', start: { of: 'a', mark: 'beat' } };
+    expect(() =>
+      play(
+        m,
+        { cues: swapped ? [b, a] : [a, b] },
+        {
+          ...KINDS,
+          layered: () => [
+            { patch: patch<Row, Pose>(200, () => ({ a: 1 }), { writes: ['a'] }) },
+            {
+              patch: patch<Row, Pose>(200, () => ({ b: 1 }), { writes: ['b'] }),
+              marks: { beat: 30 },
+            },
+          ],
+        },
+      ),
+    ).toThrow(/itself/);
+  },
+);

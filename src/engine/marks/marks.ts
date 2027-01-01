@@ -1,7 +1,7 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Cued, Target } from '../time/anchor.js';
-import { elapsedWith, fadeMsFor, rateWith } from '../time/clock.js';
+import { elapsedWith, fadeMsFor, passesOf, rateWith, spanOf } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerMarks, cueLayersOf } from '../time/cue-layer.js';
 import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
 
@@ -22,10 +22,20 @@ export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisf
 
 /** The custom marks a voice defines, including those inherited by a layered cue’s boundary. */
 export function customMarksOf<I, O>(voice: Voice<I, O>): readonly string[] {
+  return customMarkNames(voice.spec);
+}
+
+export function customMarkNames<I, O>(spec: Cued<I, O>): readonly string[] {
   return (
-    (voice.spec as CueLayer)[cueLayerMarks] ??
-    (voice.spec.marks === undefined ? none : Object.keys(voice.spec.marks))
+    (spec as CueLayer)[cueLayerMarks] ?? (spec.marks === undefined ? none : Object.keys(spec.marks))
   );
+}
+
+export function ownMark(
+  marks: Readonly<Record<string, number>> | undefined,
+  mark: MarkName,
+): number | undefined {
+  return marks !== undefined && Object.hasOwn(marks, mark) ? marks[mark] : undefined;
 }
 
 /** Refuses marks placed inside a voice under one of its own five names, or that it could never reach. */
@@ -87,7 +97,8 @@ export interface PlacementRelation {
 
 type MarkNeed =
   | (PlacementRelation & { from: 'same' | 'owner' | 'children' | 'earlier'; mark: MarkName })
-  | (PlacementRelation & { from: 'anchor'; target: Target; path: string });
+  | (PlacementRelation & { from: 'anchor'; target: Target; path: string })
+  | (PlacementRelation & { from: 'layer'; layers: readonly object[]; mark: MarkName });
 
 interface PlacementVoice<I, O> {
   readonly voice: Voice<I, O> | null;
@@ -181,32 +192,35 @@ export function* markNeeds<I, O>(
     yield { from: 'same', mark: 'out', bound: 'upper', delta: fadeIn > 0 ? 0 : undefined };
     return;
   }
+  const rate = spec.rate ?? 1;
+  const duration = voice?.duration ?? spec.patch.duration;
+  const passes = voice?.passes ?? passesOf(spec.loop);
+  const seek = spec.seek ?? 0;
+  const plain =
+    owner === null &&
+    rate > 0 &&
+    spec.stagger === undefined &&
+    spec.remap === undefined &&
+    (voice === null || (voice.stints === null && voice.ramp === null));
   if (mark === 'coast') {
     yield { from: 'same', mark: 'start' };
     if (holds) yield { from: 'children', mark: 'coast' };
     // With a positive fixed pass the start clamp alone cannot make its coast visible.
-    const delayed =
-      !holds &&
-      owner === null &&
-      (spec.rate ?? 1) > 0 &&
-      spec.seek === undefined &&
-      spec.stagger === undefined &&
-      spec.remap === undefined &&
-      (voice === null || (voice.stints === null && voice.ramp === null)) &&
-      (voice?.span ?? spec.patch.duration) > 0;
+    const delayed = !holds && plain && (voice?.span ?? spanOf(duration, passes)) > seek;
     yield { from: 'same', mark: 'out', bound: 'upper', delta: delayed ? 0 : undefined };
     return;
   }
-  const inner = spec.marks?.[mark];
+  if ((spec as CueLayer)[cueLayerMarks]?.includes(mark)) {
+    const layers = cueLayersOf(anchor?.end);
+    if (layers !== undefined) {
+      yield { from: 'layer', layers, mark, delta: 0 };
+      return;
+    }
+  }
+  const inner = ownMark(spec.marks, mark);
   if (inner !== undefined) {
-    const rate = spec.rate ?? 1;
-    const plain =
-      owner === null &&
-      rate > 0 &&
-      spec.seek === undefined &&
-      spec.remap === undefined &&
-      (voice == null || (voice.stints === null && voice.ramp === null));
-    const offset = plain ? inner / rate : undefined;
+    const elapsed = plain ? passMark(duration, passes, false, seek, inner) : undefined;
+    const offset = elapsed === undefined ? undefined : (elapsed - seek) / rate;
     yield { from: 'same', mark: 'start', delta: offset };
     yield {
       from: 'same',
@@ -420,7 +434,7 @@ function layerMark<I, O>(
         : markOf(mix, layer, mark, uncut);
     if (!every) {
       const marks = layer?.spec.marks ?? departed?.marks;
-      if (marks !== undefined && Object.hasOwn(marks, mark)) return at;
+      if (ownMark(marks, mark) !== undefined) return at;
     } else {
       if (at === undefined) return undefined;
       last = Math.max(last, at);
@@ -489,10 +503,10 @@ function insideOf<I, O>(
   start: number,
   name: string,
 ): number | undefined {
-  const marks = voice.spec.marks;
-  if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
+  const mark = ownMark(voice.spec.marks, name);
+  if (mark === undefined) return undefined;
   const { from, opened, startedBack } = markStart(voice, start);
-  const elapsed = markElapsed(voice, from, marks[name] as number);
+  const elapsed = markElapsed(voice, from, mark);
   if (elapsed === undefined) return undefined;
   // Its clock runs back by its own rate, or by an odd number of owners running back.
   const back = backsAtExit(voice);
@@ -554,14 +568,23 @@ export function markElapsed<I, O>(
   from: number,
   at: number,
 ): number | undefined {
-  const d = voice.duration;
+  return passMark(voice.duration, voice.passes, voice.beginless, from, at);
+}
+
+function passMark(
+  d: number,
+  passes: number,
+  beginless: boolean,
+  from: number,
+  at: number,
+): number | undefined {
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
   if (d > 0 && d < Number.POSITIVE_INFINITY) {
     pass = Math.ceil((from - at) / d - REACHED);
-    if (!voice.beginless) pass = Math.max(0, pass);
+    if (!beginless) pass = Math.max(0, pass);
   } else if (at < from - REACHED) return undefined;
-  if (pass >= voice.passes) return undefined;
+  if (pass >= passes) return undefined;
   return pass === 0 ? at : pass * d + at;
 }
 
