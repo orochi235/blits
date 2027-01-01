@@ -265,6 +265,7 @@ export function blended<I, O>(
   const cell = of.reads.get(subject);
   if (slot >= 0) reserve(of, slot);
   if (cell !== undefined && fresh(cell.frame, cell.heard, frame, heard)) {
+    if (slot < 0 || this.lanes?.meeting === true) cell.provisional = false;
     if (slot >= 0) {
       of.frames[slot] = frame;
       of.inputs[slot] = heard;

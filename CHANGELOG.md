@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A general probe that uses a lane’s cached blend selector now counts toward the selector’s next sampling gap.
+
 - History preserves the played weight when an input returns different values within one weight read.
 
 - Nested probes and pulls no longer alter the enclosing weight’s recorded samples.
