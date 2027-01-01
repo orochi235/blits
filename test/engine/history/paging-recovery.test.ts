@@ -1377,3 +1377,29 @@ it('keeps the first registered key when keyOf probes its own subject', () => {
   expect(m.cued[0]?.keyed?.size).toBe(0);
   m.close();
 });
+
+it.each([false, true])('releases a paging key after seeking before its meeting (fade %s)', (fade) => {
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 300, tape, store: memoryStore() },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<string, { x: number }, object>(1000, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => ({}),
+      pack: () => 0,
+      unpack: () => ({}),
+    }),
+  });
+  m.sync(20);
+  m.sync(40);
+  m.probe('late');
+  m.sync(60);
+  m.seek(20);
+  const voice = m.cued[0];
+  expect(voice?.keyed?.has('late')).toBe(true);
+  if (fade) h.fade({ subject: 'late', over: 0 });
+  else m.drop('late');
+  expect(voice?.keyed?.has('late')).toBe(false);
+  m.close();
+});

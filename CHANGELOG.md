@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping or fading a subject releases its paging key after a seek before its first meeting.
+
 - A fade or mute that leaves a natural fade in progress preserves stateless readback.
 
 - A failed `setting.keep` initializer rolls back the entries it initialized, preserving saved state order.

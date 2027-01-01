@@ -384,8 +384,8 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
     const out = voice.out;
     unrecord(mix, voice, subject, held);
     if (voice.out !== out) noteControls(mix, voice);
-    unkey(mix, voice, subject);
   }
+  if (!mix.projecting) unkey(mix, voice, subject);
   unmeet(mix, voice, subject, held);
   if (head === undefined) return;
   unlink(mix, head);

@@ -195,8 +195,8 @@ export function dropIn<I, O>(
     const out = voice.out;
     unrecord(this, voice, subject, held);
     if (voice.out !== out) noteControls(this, voice);
-    unkey(this, voice, subject);
   }
+  if (!this.projecting) unkey(this, voice, subject);
   unmeet(this, voice, subject, held);
   if (!this.projecting) this.forgot?.(voice, subject);
   if (voice.motion !== undefined) this.releaseIn(voice.motion, subject, kept);
