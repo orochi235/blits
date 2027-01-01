@@ -1943,30 +1943,35 @@ it('requires history after a gain write moves a channel without rest across its 
 });
 
 for (const lanes of [false, true]) {
-  it(`keeps nested role reads off live subjects, lanes ${lanes}`, () => {
-    const a = { id: 'a' };
-    const b = { id: 'b' };
-    const m = mix<Part, Pose>(K, { lanes });
-    const h = m.cue({ patch: wave, subjects: [b] });
-    m.cue({
-      patch: patch<Part, Pose>(
-        1000,
-        () => {
-          m.atRest(b);
-          m.pull([b], { x: new Float64Array(1) });
-          return { x: m.probe(b).x };
-        },
-        { writes: ['x'] },
-      ),
-      role: 'side',
-      subjects: [a],
-    });
-    m.sync(0);
-    m.sync(100);
-    expect(h.weightOf(b)).toBe(0);
-    expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
-    expect(h.weightOf(b)).toBe(0);
-  });
+  it.each([false, true])(
+    `keeps nested role reads isolated, lanes ${lanes}, dropped %s`,
+    (dropped) => {
+      const a = { id: 'a' };
+      const b = { id: 'b' };
+      const t = transport();
+      const m = mix<Part, Pose>(K, { lanes, transport: t });
+      const h = m.cue({ patch: wave, subjects: [b] });
+      m.cue({
+        patch: patch<Part, Pose>(
+          1000,
+          () => {
+            m.atRest(b);
+            m.pull([b], { x: new Float64Array(1) });
+            return { x: m.probe(b).x };
+          },
+          { writes: ['x'] },
+        ),
+        role: 'side',
+        subjects: [a],
+      });
+      t.sync(0);
+      t.sync(100);
+      if (dropped) t.drop(m);
+      expect(h.weightOf(b)).toBe(0);
+      expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
+      expect(h.weightOf(b)).toBe(0);
+    },
+  );
 }
 
 it.each(['recorded', 'scheduled'])('places a span child after a %s announcement', (mode) => {
