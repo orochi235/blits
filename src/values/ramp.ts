@@ -47,7 +47,8 @@ export function placeStops<T>(
 ): (RampStop<T> & { readonly at: number })[] {
   const n = stops.length;
   if (n === 0) refuse('ramp', 'stops', 'one or more', 'no stops');
-  const ats = stops.map(({ at }, i) => {
+  const captured = stops.map(({ at, value, ease, ...fields }) => ({ at, value, ease, fields }));
+  const ats = captured.map(({ at }, i) => {
     if (at === undefined) return Number.NaN;
     if (typeof at !== 'number' || Number.isNaN(at))
       refuse('ramp', `stops[${i}].at`, 'a number', at);
@@ -62,11 +63,13 @@ export function placeStops<T>(
     if (!Number.isFinite(a) || !Number.isFinite(b)) return Number.isFinite(a) ? b : a;
     return spreadPlace(a, b, k, of);
   });
-  return stops
-    .map((stop, i) => {
-      const { at: _at, value, ease, ...fields } = stop;
-      return { ...fields, at: ats[i] as number, value, ...(ease === undefined ? {} : { ease }) };
-    })
+  return captured
+    .map(({ fields, value, ease }, i) => ({
+      ...fields,
+      at: ats[i] as number,
+      value,
+      ...(ease === undefined ? {} : { ease }),
+    }))
     .sort((x, y) => x.at - y.at);
 }
 

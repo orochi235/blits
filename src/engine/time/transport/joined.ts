@@ -48,7 +48,7 @@ export function takesJoinBranch(t: Transport): boolean {
   return true;
 }
 
-const joins = new WeakMap<Member, Joined>();
+const joins = new WeakMap<object, Joined>();
 const runs = new WeakMap<PlacedIn, Run>();
 /** Mixes a seek went back to before the call that made them, which makes others when made again. */
 const remade = new WeakMap<Member, Joined>();
@@ -151,7 +151,7 @@ export function joinedHere(t: Transport, mix: Member): boolean {
 }
 
 /** A projection retains the join position of the mix it represents. */
-export function copyJoin(from: Member, to: Member): void {
+export function copyJoin(from: object, to: object): void {
   const join = joins.get(from);
   if (join !== undefined) joins.set(to, join);
 }

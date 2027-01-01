@@ -271,11 +271,13 @@ function withStandIns(c: Composition, items: readonly Item[]): [Composition, Com
   const standIns = new Map<string, { mark: Announced; starts: boolean; ends: boolean }>();
   const shared = new Map<string, Placement>();
   const divergent = new Set<string>();
+  const leads = new Map<string, Voice>();
   for (const voice of c.voices) {
-    const blend = blendOf(c, voice);
-    const lead = blend?.members[0];
-    if (blend !== undefined && lead !== undefined && strayOf(lead, voice) !== null)
-      divergent.add(blend.role);
+    const { role } = voice;
+    if (role === undefined || blendBy(c, role) === undefined) continue;
+    const lead = leads.get(role);
+    if (lead === undefined) leads.set(role, voice);
+    else if (strayOf(lead, voice) !== null) divergent.add(role);
   }
   const rewrite = (x: Item, anchor: Anchor, late: boolean): Anchor => {
     if (anchor.all !== undefined) return { all: anchor.all.map((a) => rewrite(x, a, late)) };
