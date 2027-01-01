@@ -9,7 +9,15 @@ import {
   restsBefore,
   retime,
 } from '../clock.js';
-import { crossingFrom, firstOn, firstReadOn, forwardRead, leavesAt, nextRead, type ReadClock } from '../map.js';
+import {
+  crossingFrom,
+  firstOn,
+  firstReadOn,
+  forwardRead,
+  leavesAt,
+  nextRead,
+  type ReadClock,
+} from '../map.js';
 import type { Marked } from './announce.js';
 
 /**

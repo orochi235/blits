@@ -450,7 +450,10 @@ describe('a spec with no anchor', () => {
   });
 });
 
-it.each([[50, 25], [80, 50]])('dates a child when its owner reopens reading %i past start %i', (seek, start) => {
+it.each([
+  [50, 25],
+  [80, 50],
+])('dates a child when its owner reopens reading %i past start %i', (seek, start) => {
   const m: M = mix(K, { history: { ms: 5000, tape } });
   m.sync(0);
   const outer = m.owns({});

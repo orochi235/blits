@@ -405,8 +405,7 @@ function clockFor<I, O>(voice: Voice<I, O>, span: number, now: number): { own?: 
   // that: one cued so with no seek, or one whose rate a write turned back before it started, which
   // nothing had sought. What else the host wrote to it since says nothing of where it started.
   const first = voice.unstarted(now) ? voice : (voice.stints?.[0] ?? voice);
-  const atEnd =
-    openingRate(first) < 0 && !first.pendingSeek && !(voice.written && first.skipped);
+  const atEnd = openingRate(first) < 0 && !first.pendingSeek && !(voice.written && first.skipped);
   return { by: atEnd && span !== voice.span ? ends(span) - ends(voice.span) : 0 };
 }
 

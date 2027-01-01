@@ -44,8 +44,7 @@ function taken(at: Element, stage: Element): boolean {
  * leaves a drag or a text selection alone. Returns a function that lets go.
  */
 export function toggleOnClick(stage: HTMLElement, toggle: () => void): () => void {
-  let down: { id: number; x: number; y: number; blocked: boolean; released: boolean } | null =
-    null;
+  let down: { id: number; x: number; y: number; blocked: boolean; released: boolean } | null = null;
   const press = (e: PointerEvent) => {
     if (e.button !== 0 || (down && !down.released && down.id !== e.pointerId)) return;
     down = {
@@ -69,14 +68,12 @@ export function toggleOnClick(stage: HTMLElement, toggle: () => void): () => voi
     if (down?.id === e.pointerId) down = null;
   };
   const click = (e: MouseEvent) => {
-    if (e instanceof PointerEvent && e.pointerId >= 0 && down && down.id !== e.pointerId)
-      return;
+    if (e instanceof PointerEvent && e.pointerId >= 0 && down && down.id !== e.pointerId) return;
     const from = e instanceof PointerEvent && e.pointerId < 0 ? null : down;
     if (from) down = null;
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    if (from && (from.blocked || Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLOP))
-      return;
+    if (from && (from.blocked || Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLOP)) return;
     const selection = document.getSelection();
     if (selection !== null && !selection.isCollapsed) return;
     const at = e.target;

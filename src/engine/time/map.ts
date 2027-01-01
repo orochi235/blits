@@ -236,7 +236,11 @@ export interface ReadClock extends Clock {
 }
 
 /** Whether `c` reads `elapsed` between its anchor and that of `next`, or the jump to `next` passes over it. */
-function readsBefore(c: ReadClock, next: Pick<Clock, 'anchorNow' | 'anchorElapsed'>, elapsed: number): boolean {
+function readsBefore(
+  c: ReadClock,
+  next: Pick<Clock, 'anchorNow' | 'anchorElapsed'>,
+  elapsed: number,
+): boolean {
   next = c.left ?? next;
   const from = c.anchorElapsed;
   const to = next.anchorElapsed;
@@ -951,8 +955,7 @@ export function openedAt<I, O>(voice: Voice<I, O>): number {
   const { owner, start, startFloor, cuedAt } = voice;
   if (owner === null) return start;
   const under = openedAt(owner);
-  if (!(cuedAt >= under))
-    return openingFrom(owner, start, Math.max(startFloor, under), true);
+  if (!(cuedAt >= under)) return openingFrom(owner, start, Math.max(startFloor, under), true);
   // It was cued playing, though a call in that frame may have moved its owner since.
   if (voice.begunSeq === voice.cuedSeq) return cuedAt;
   return openingFrom(owner, start, Math.max(startFloor, cuedAt));
@@ -1052,7 +1055,11 @@ function firstReturn<I, O>(
   best: number,
 ): number {
   let first = best;
-  for (let v = voice.holding === null ? voice.owner : voice; v !== null && v.owner !== null; v = v.owner) {
+  for (
+    let v = voice.holding === null ? voice.owner : voice;
+    v !== null && v.owner !== null;
+    v = v.owner
+  ) {
     const owner = v.owner;
     const own = ownTimeFor(owner, v.start);
     for (let from = after; ; ) {
@@ -1361,11 +1368,7 @@ export function comesTo<I, O>(owner: Voice<I, O>, t: number, now: number): boole
 }
 
 /** The moment from `from` that a voice was first at `elapsed` or past it, however it got there. */
-function firstPast<I, O>(
-  voice: Voice<I, O>,
-  elapsed: number,
-  from: number,
-): number {
+function firstPast<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
   if (!Number.isFinite(from)) return from;
   if (elapsedAt(voice, from) >= elapsed) return from;
   const ran = search(voice, elapsed, 1, from, Infinity, FIRST, Infinity);
