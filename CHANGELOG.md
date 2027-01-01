@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Wake listeners can publish reads after probe, pull, and atRest finish restoring the read context.
 - A mix dropped during nested replay keeps the drop position from its own transport.
 - Projection can read stagger answers through deeply nested saved branches.
 - History records a host read only after a probe delivers a pose or a pull delivers a row. Callback probes of other mixes leave their history phase alone.

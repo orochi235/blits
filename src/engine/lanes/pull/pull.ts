@@ -283,7 +283,7 @@ function pullBatch<I, O>(
   } finally {
     mix.aside = aside;
     if (nestedRead) leave(mix);
-    mix.endRead();
+    mix.readDepth--;
     trail?.end();
   }
   if (!nested) {
