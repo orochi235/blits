@@ -385,7 +385,7 @@ const shared: Record<string, string[]> = {
 
 test('a table that holds what a mix lets go of says what takes it off', () => {
   const held =
-    /\b(?:Voice<|Mixer<|Member\b|Motions<|I\b|Subject<|Arc<|Entry<|Parked<|Placement|Left<|Seat<|Lane<|Crowd<|Any\b)/;
+    /\b(?:Voice<|Mixer<|Member\b|Motions<|I\b|Subject<|Arc<|Entry<|Parked<|Placement|Left<|Seat<|Lane<|Crowd<|WaitingRef\b|Any\b)/;
   const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .filter((path) => path.endsWith('.ts') && path.startsWith('engine/'))
     .flatMap((path) => {
