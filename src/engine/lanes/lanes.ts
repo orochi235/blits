@@ -330,27 +330,31 @@ export class Lanes<I, O> implements Watcher<I> {
    * them. One that a lane has not met yet, newly numbered or newly reached, takes the general path
    * this frame, which is where it is first seen; so does one probed from inside a fill.
    */
-  prepare(slot: number, subject: I, version: number, head: Subject<unknown> | null): boolean {
+  prepare(
+    slot: number,
+    subject: I,
+    version: number,
+    head: Subject<unknown> | null,
+    dry = false,
+  ): boolean {
     if (!this.filled(version) && this.begin(this.host.clock.sampled, version) === Begin.GENERAL)
-      return this.general(slot);
+      return this.general(slot, dry);
     if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame && !markBounds(this))
-      return this.general(slot);
+      return this.general(slot, dry);
     if (slot < 0) return false;
     if (!this.probedThisFrame(slot)) this.distinct++;
     const per = this.per;
     const o = slot * Per.SLOT;
     let lane = (per[o + Per.FILLED] as number) < this.busyFill && per[o + Per.IDLE] === 0;
     if ((per[o + Per.SEEN] as number) < this.wide) lane = meet(this, slot, subject, head, lane);
-    const probe = ++this.probes;
-    if (lane) {
-      this.per[o + Per.LANE_PROBE] = probe;
-      this.per[o + Per.LANE_FILL] = this.fills;
-      if (this.holds) {
-        this.subjects[slot] = subject;
-        this.holding = true;
-      }
-    } else this.per[o + Per.GENERAL_PROBE] = probe;
-    return lane;
+    if (!lane) return this.general(slot, dry);
+    this.per[o + Per.LANE_PROBE] = ++this.probes;
+    this.per[o + Per.LANE_FILL] = this.fills;
+    if (this.holds) {
+      this.subjects[slot] = subject;
+      this.holding = true;
+    }
+    return true;
   }
 
   /**
@@ -425,8 +429,13 @@ export class Lanes<I, O> implements Watcher<I> {
     return Begin.READY;
   }
 
-  general(slot: number): false {
-    if (slot >= 0) this.per[slot * Per.SLOT + Per.GENERAL_PROBE] = ++this.probes;
+  general(slot: number, dry = false): false {
+    if (slot < 0) return false;
+    const o = slot * Per.SLOT;
+    // A dry fold may reuse the current sample and leave its weight in the lanes.
+    if (dry && (this.per[o + Per.LANE_PROBE] as number) > this.frameProbes && this.servedLast(slot))
+      return false;
+    this.per[o + Per.GENERAL_PROBE] = ++this.probes;
     return false;
   }
 

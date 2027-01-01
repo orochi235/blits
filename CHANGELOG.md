@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested atRest reads preserve weights reported by a preceding lane probe of the same frame.
 - Pull commits timed motion changes in row order so callbacks can still read a later subject’s previous stretch.
 - Roles on lanes compute angle members’ circular means without invoking their interpolators.
 - A pull’s trail and watcher keep its own samples when a nested pull reuses its output memory.

@@ -302,7 +302,7 @@ export function folded<I, O>(
   dry = false,
   except?: number,
 ): O {
-  const head = this.linked(subject);
+  const head = this.linked(subject, dry);
   const laned = this.linkedLaned;
   return this.foldWith(subject, out ?? this.pose(), head, laned, dry, except);
 }
@@ -311,7 +311,7 @@ export function folded<I, O>(
  * A subject's chain, linked for this frame, and in `linkedLaned` whether its lanes answer for the
  * voices on them; a subject numbered since the frame's fill folds every voice, laned ones included.
  */
-export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | null {
+export function linked<I, O>(this: Mixer<I, O>, subject: I, dry = false): Subject<unknown> | null {
   if (this.balls.length > 0 && this.ballsAt !== this.frame) takeBalls(this);
   const head = Number.isNaN(this.sampled) ? null : this.chain(subject);
   const lanes = this.lanes;
@@ -332,7 +332,7 @@ export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | 
     return head;
   }
   this.linkedLaned =
-    head !== null && lanes?.prepare(head.slot, subject, this.version, head) === true;
+    head !== null && lanes?.prepare(head.slot, subject, this.version, head, dry) === true;
   return head;
 }
 

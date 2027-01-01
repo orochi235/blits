@@ -4,6 +4,12 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## A dry read preserves the weight of the current delivered pose
+
+When a nested `atRest` uses the general fold, a subject already read from the lanes in
+this frame still reports the lane weights from its delivered sample. The first read
+of a subject can still establish its weight.
+
 ## Mixed role vectors take a circular mean for angle members
 
 Angle members contribute to the role's circular mean. Other members use their own

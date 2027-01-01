@@ -1477,3 +1477,42 @@ it('marks a subject first numbered by a later bound finder', () => {
   weight.set(0.5);
   expect(m.probe(fresh)).toMatchObject({ x: 0.5, y: 8 });
 });
+
+it.each([false, true])('keeps a delivered weight through a nested dry read, lanes %s', (lanes) => {
+  const { m, parts } = scene(lanes);
+  const [a, b] = parts as [Part, Part];
+  let weight = 0.5;
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 2 }), { writes: ['x'] }),
+    weight: () => weight,
+  });
+  const base = keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]);
+  m.cue({ patch: base });
+  for (const t of [0, 10, 20]) {
+    if (t === 20) weight = 0.75;
+    m.sync(t);
+    m.probe(a);
+    m.probe(b);
+  }
+  if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
+  expect(h.weightOf(a)).toBe(0.75);
+  let called = false;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, subject) => {
+        if (subject === b && !called) {
+          called = true;
+          m.atRest(a);
+        }
+        return { x: 3 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.probe(b);
+  expect(called).toBe(true);
+  if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
+  expect(h.weightOf(a)).toBe(0.75);
+});
