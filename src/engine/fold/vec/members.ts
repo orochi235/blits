@@ -1,7 +1,7 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
-import { shortWay } from '../../../values/geometry/turns.js';
 import { axesOf, hasStoredWidth, numericGeometry, rememberKind } from '../channels.js';
+import { axesRest, nearRest } from '../rest-equality.js';
 import { type RoleTravel, roleTravelOf } from '../roles/first.js';
 
 const vecArithmetic = shared<object, Pick<Channel<unknown>, 'lerp' | 'fold' | 'merge' | 'scale'>>(
@@ -145,26 +145,12 @@ export function restsIn(
       continue;
     }
     if (m.turn > 0) {
-      const d = (values[base + m.at] as number) - (rest[m.at] as number);
-      if (!(Math.abs(shortWay(d, m.turn)) < 1e-9)) return false;
+      if (!nearRest(values[base + m.at] as number, rest[m.at] as number, m.turn)) return false;
       continue;
     }
-    if (near(values, base + m.at, rest, m.at, m.axes, 1)) continue;
-    if (!m.signless || !near(values, base + m.at, rest, m.at, m.axes, -1)) return false;
+    if (axesRest(values, base + m.at, rest, m.axes, 1, m.at)) continue;
+    if (!m.signless || !axesRest(values, base + m.at, rest, m.axes, -1, m.at)) return false;
   }
-  return true;
-}
-
-function near(
-  a: ArrayLike<number>,
-  ai: number,
-  b: ArrayLike<number>,
-  bi: number,
-  n: number,
-  sign: 1 | -1,
-): boolean {
-  for (let i = 0; i < n; i++)
-    if (!(Math.abs((a[ai + i] as number) - sign * (b[bi + i] as number)) < 1e-9)) return false;
   return true;
 }
 

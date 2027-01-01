@@ -46,17 +46,20 @@ function sameSolver(x: Space | null, y: Space | null): boolean {
 export function sameSpace(x: Space | null, y: Space | null): boolean {
   if (sameSolver(x, y)) return true;
   if (x === null || y === null) return false;
-  const a = stretches.get(x);
-  const b = stretches.get(y);
+  const a = stretches.get(x) ?? [{ at: 0, axes: x.axes, space: x }];
+  const b = stretches.get(y) ?? [{ at: 0, axes: y.axes, space: y }];
   return (
-    a !== undefined &&
-    b !== undefined &&
     a.length === b.length &&
     a.every((p, i) => {
       const q = b[i] as Stretch;
       return p.at === q.at && p.axes === q.axes && sameSolver(p.space, q.space);
     })
   );
+}
+
+/** Whether individual member snaps wait for joint settling. */
+function settlesTogether(law: Float64Array): boolean {
+  return law[1] !== 0 && law[0] !== EASED && !(law[0] === COAST && law[3] === SPEED);
 }
 
 /**
@@ -72,6 +75,7 @@ export function spaceOfMembers(
   let widest = 0;
   let any = false;
   const append = (at: number, axes: number, space: Space | null) => {
+    if (axes === 0) return;
     any ||= space !== null;
     const last = parts[parts.length - 1];
     if (space === null && last !== undefined && last.space === null) last.axes += axes;
@@ -123,10 +127,8 @@ export function spaceOfMembers(
     form = 0,
   ): boolean => {
     const settle = -(law[1] as number);
-    const speedCoast = law[0] === COAST && law[3] === SPEED;
     const { xs, vs, settling } = scratch.take();
-    const own =
-      asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast ? settling : undefined;
+    const own = asked === undefined && settlesTogether(law) ? settling : undefined;
     if (own !== undefined) {
       own.distance = own.speed = 0;
       own.snapOnly = settle <= 0;
@@ -243,8 +245,7 @@ export function spaceOfMembers(
     rate: new Float64Array(width),
   }));
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
-    const joint =
-      (law[1] as number) < 0 && law[0] !== COAST && law[0] !== DRIFT && law[0] !== EASED;
+    const joint = law[0] !== COAST && law[0] !== DRIFT && settlesTogether(law);
     if (joint) {
       const { pose, rate } = formScratch.take();
       try {

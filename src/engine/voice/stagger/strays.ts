@@ -13,6 +13,7 @@ import { forkEnded } from '../../history/tape/stagger-branches.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
+import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
 import { awaitProjectedWake, dozing, motionWake, motionWakeAt } from '../../time/transport/doze.js';
@@ -113,8 +114,11 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
   return {
     frame(id, subject) {
       const m = mix.deref();
-      const v = m === undefined ? undefined : cuedById(m, id);
-      return m === undefined || v === undefined ? Number.NaN : frameOf(m, v, subject as I);
+      if (m === undefined) return Number.NaN;
+      const copy = reading.copies?.get(m) as Mixer<I, O> | undefined;
+      const stood = copy ?? m;
+      const v = cuedById(stood, id);
+      return v === undefined ? Number.NaN : frameOf(stood, v, subject as I);
     },
     back(id, subject) {
       const m = mix.deref();

@@ -2,6 +2,7 @@ import { sameSpace } from '../../engine/fold/vec/memberspace.js';
 import { Masked } from '../../engine/history/seek/masked.js';
 import { Filled, Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
+import { stretchAhead, stretchThen } from '../../engine/history/then.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';
 import {
@@ -471,14 +472,21 @@ export class Motions<I> {
    * met it, on any mix; NaN where none has.
    */
   frame(subject: I): number {
-    if (this.owner === null) return Number.NaN;
-    const at = this.owner.frame(this.ownerId, subject);
+    const at = this.owner?.frame(this.ownerId, subject) ?? Number.NaN;
+    if (!Number.isNaN(at)) return at;
     const others = this.others;
-    if (others === null || !Number.isNaN(at)) return at;
-    for (let i = others.length - 1; i >= 0; i--) {
-      const { owner, id } = others[i] as Player;
-      const t = owner.frame(id, subject);
-      if (!Number.isNaN(t)) return t;
+    if (others !== null)
+      for (let i = others.length - 1; i >= 0; i--) {
+        const { owner, id } = others[i] as Player;
+        const t = owner.frame(id, subject);
+        if (!Number.isNaN(t)) return t;
+      }
+    if (reading.copies !== null && this.past !== null) {
+      for (let i = this.past.length - 1; i >= 0; i--) {
+        const { owner, id } = this.past[i] as Player;
+        const t = owner.frame(id, subject);
+        if (!Number.isNaN(t)) return t;
+      }
     }
     return Number.NaN;
   }
@@ -1091,11 +1099,13 @@ export class Motions<I> {
     at?: number,
     back = this.runsBack(subject),
   ): { value: number | number[]; velocity: number | number[] } | undefined {
+    const cut = reading.back;
+    const ahead = reading.aheadRuns?.get(this)?.get(subject);
     const s = this.known(subject);
-    if (s === undefined) return undefined;
+    if (s === undefined && cut === null && ahead === undefined) return undefined;
     const when = at ?? this.frame(subject);
     if (Number.isNaN(when)) return undefined;
-    const b = this.base(s);
+    const b = s === undefined ? 0 : this.base(s);
     const flags = this.runs[b + RunField.FLAGS] as number;
     const at0 = this.runs[b + RunField.AT] as number;
     const { x, v } = readScratch.take(this.n);
@@ -1106,6 +1116,23 @@ export class Motions<I> {
     const held = mixed?.beginRead(this) === true;
     const also = this.beginOthers();
     try {
+      if (cut !== null || ahead !== undefined) {
+        const run =
+          ahead !== undefined
+            ? ahead.make()
+            : cut === null
+              ? undefined
+              : this.runThen(subject, cut);
+        if (run === undefined) return undefined;
+        const segment =
+          ahead !== undefined
+            ? stretchAhead(this, subject, when, run, ahead.changes)
+            : stretchThen(this, subject, when, cut as NonNullable<typeof cut>, run, true, true);
+        this.evaluateSegment(segment, when, x, v);
+        if (when < segment.at && segment.change === undefined) v.fill(0);
+        return { value: this.valueOf(run.flags, x), velocity: this.valueOf(run.flags, v) };
+      }
+      if (s === undefined) return undefined;
       if (
         (flags & PENDING) === 0 &&
         this.dueTo(s) === undefined &&

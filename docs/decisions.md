@@ -285,7 +285,7 @@ runs at the precision of its runtime.
     target, a spring sent back from a mirrored one would spin half a turn. The turn is measured from the last
     target, not from the rotation shown. A target scaled to 0 on one axis is of either hand, and one scaled to
     0 on both has no rotation: a motion or `lerp` to or from it holds the other end's. In a `vec`, only the first
-    24 affines carry a form; any past those start from what their matrix shows. With length
+    24 affines carry a form; any past those start from what their matrix shows. With length or per-axis
     settling the joint pose decides when a retarget stops inheriting a member’s overshot form. A tween
     therefore matches `lerp`, which always takes the first form, except where the second is nearer,
     as from a mirrored transform; a rotation with unit scales always keeps the first.
@@ -916,6 +916,10 @@ runs at the precision of its runtime.
   only once between turning points. In an underdamped spring, their magnitudes decay by the same
   factor each half-period, so the solver searches for the first half-period with a window by index
   and then finds the first still time between its turns.
+
+- **A solved spring checks each call's output capacity**. A caller can reuse a run with different
+  buffers between samples. Both buffers must hold every axis, and a short buffer is refused before
+  either is written. Larger buffers keep their remaining entries.
 
 - **A voice with a fade in keeps every stretch its fade in stood still through** (2026-12-27): three numbers for each fade out turned
   around, for the voice's life. A fade out can be backdated to any time since the voice started, and it holds the fade in at what it had
@@ -1973,6 +1977,7 @@ captured them, since skipped reads did not necessarily sample those inputs.
 
 A stock motion solver has an identity shared by copies of the same release. A vector
 compares its member solvers by that same identity, along with their widths and layout.
+Empty members occupy no solver stretch, and a single full-width solver moves as it does alone.
 
 ### Registry notifications follow the order of changes across releases
 

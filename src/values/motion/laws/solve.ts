@@ -46,6 +46,7 @@ export interface SpringRun {
   /**
    * Its value and velocity `t` ms in, into `value` and `velocity` (units per second); true once it
    * has landed, when `value` is where it rests and `velocity` is 0, and from then on.
+   * Each buffer needs at least `axes` places. A shorter buffer throws before either is written.
    */
   at(t: number, value: Float64Array, velocity: Float64Array): boolean;
   /**
@@ -117,6 +118,14 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   return {
     axes: n,
     at(t, xo, vo) {
+      if (xo.length < n)
+        throw new RangeError(
+          `blits: a solved spring writes ${n} axes, got a value array of ${xo.length}`,
+        );
+      if (vo.length < n)
+        throw new RangeError(
+          `blits: a solved spring writes ${n} axes, got a velocity array of ${vo.length}`,
+        );
       const landedAt = landsAt();
       if (Number.isFinite(landedAt) && t >= landedAt) {
         for (let i = 0; i < n; i++) {

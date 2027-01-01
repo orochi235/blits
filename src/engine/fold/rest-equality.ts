@@ -1,3 +1,4 @@
+import { shortWay } from '../../values/geometry/turns.js';
 import { same } from '../history/host-equal.js';
 import { dataViewBytes, hasArrayFields, typedArrayKind } from '../mix/debug/clone.js';
 
@@ -107,4 +108,25 @@ function visited(pairs: Seen, a: object, b: object): boolean {
   else if (others.has(b)) return true;
   else others.add(b);
   return false;
+}
+
+/** Whether a number is its channel's rest number: within 1e-9, or for an angle, of whole turns from it. */
+export function nearRest(v: number, rest: number, turn: number): boolean {
+  if (v === rest) return true;
+  const d = v - rest;
+  return Math.abs(turn > 0 ? shortWay(d, turn) : d) < 1e-9;
+}
+
+/** Whether `axes` numbers of `values` from `base` are each within 1e-9 of `rest`'s times `sign`. */
+export function axesRest(
+  values: ArrayLike<number>,
+  base: number,
+  rest: ArrayLike<number>,
+  axes: number,
+  sign: 1 | -1,
+  offset = 0,
+): boolean {
+  for (let a = 0; a < axes; a++)
+    if (!nearRest(values[base + a] as number, sign * (rest[offset + a] as number), 0)) return false;
+  return true;
 }

@@ -20,6 +20,7 @@ import {
   widen,
 } from '../channels.js';
 import { isMean, markMean, type WidthlessMean } from '../mean.js';
+import { foldMemberValue } from './member-value.js';
 import { arrayMember, boundsOf, membersOf, remember } from './members.js';
 import { vecWide } from './vecwide.js';
 
@@ -78,10 +79,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
         ? undefined
         : (into, v, w) => {
             for (let i = 0; i < n; i++)
-              into[i] = of.merge(
-                into[i] ?? fill,
-                (of as Required<Channel<number>>).scale(v[i] ?? fill, w),
-              );
+              into[i] = foldMemberValue(of, into[i] ?? fill, v[i] ?? fill, w);
             return into;
           },
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
@@ -165,15 +163,16 @@ export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, .
  * Finds any possible array member for which a stored width is missing.
  * @internal
  */
-type WithoutWidth<C> = C extends Replacement<infer V> | WidthlessMean<infer V>
-  ? Extract<V, readonly number[]>
-  : C extends Channel<number[]>
-    ? 'rest' extends keyof C
-      ? never
-      : 'width' extends keyof C
-        ? never
-        : C
-    : never;
+type WithoutWidth<C> = C extends
+  | StoredWidth
+  | { readonly rest: readonly number[] }
+  | { readonly width: number }
+  ? never
+  : C extends Replacement<infer V> | WidthlessMean<infer V>
+    ? Extract<V, readonly number[]>
+    : C extends Channel<number[]>
+      ? C
+      : never;
 
 /**
  * A channel of numbers laid end to end, each member of `axes` combining its own: `vec([sum(),
@@ -203,7 +202,7 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
     readonly [K in keyof A]: [WithoutWidth<A[K]>] extends [never] ? A[K] : never;
   },
 ): (Extract<A[number], Omissible<unknown>> extends never
-  ? [A[number]] extends [{ readonly rest: unknown }]
+  ? [A[number]] extends [{ readonly rest: number | readonly number[] }]
     ? Resting<VecOf<A>>
     : Channel<VecOf<A>>
   : Omissible<VecOf<A>>) &
@@ -288,8 +287,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
           for (let i = 0; i < n; i++) {
             const of = list[i] as Channel<number>;
             const f = fills[i] as number;
-            const s = (of.scale as (v: number, w: number) => number).call(of, v[i] ?? f, w);
-            into[i] = of.merge(into[i] ?? f, s);
+            into[i] = foldMemberValue(of, into[i] ?? f, v[i] ?? f, w);
           }
           return into;
         },
@@ -297,7 +295,10 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   keepsEnds(channel.lerp, () => list.every((of) => endsKept(of.lerp)));
-  discreteLerp(channel.lerp, (axis) => lerpIsDiscrete((list[axis] as Channel<number>).lerp, 0));
+  discreteLerp(channel.lerp, (axis) => {
+    const member = list[axis];
+    return member !== undefined && lerpIsDiscrete(member.lerp, 0);
+  });
   perAxis.set(channel, list);
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);

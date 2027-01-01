@@ -174,8 +174,7 @@ export function vecWide(
             for (const p of parts) {
               if (!p.array) {
                 const of = p.of as Num;
-                const s = of.scale(v[p.at] ?? p.fill, w);
-                into[p.at] = of.merge(into[p.at] ?? p.fill, s);
+                into[p.at] = foldMemberValue(of, into[p.at] ?? p.fill, v[p.at] ?? p.fill, w);
                 continue;
               }
               const of = p.of as Arr;
@@ -219,7 +218,7 @@ export function vecWide(
             else if (p.turn > 0) values[at] = (values[at] as number) + shortWay(x, p.turn) * w;
             else {
               const of = p.of as Num;
-              values[at] = of.merge(values[at] as number, of.scale(x, w));
+              values[at] = foldMemberValue(of, values[at] as number, x, w);
             }
             continue;
           }

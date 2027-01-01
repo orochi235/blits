@@ -274,13 +274,13 @@ it.each([true, false])(
   (lanes) => {
     const tint = color(difference());
     const rest = tint.rest as number[];
-    const xy: Channel<number[]> = {
+    const xy = {
       ...vec(2, sum()),
       lerp(a, b, u) {
         const origin = this.rest as number[];
         return origin.map((x, i) => (a[i] ?? x) * (1 - u) + (b[i] ?? x) * u);
       },
-    };
+    } satisfies Channel<number[]>;
     const channel = vec([tint, xy]);
     const members = [2, 8].map((x) => ({ value: [...rest, x, x + 2], weight: 0.5 }));
     expect(mixed(channel as Channel<unknown>, members, lanes).slice(-2)).toEqual([5, 7]);
@@ -316,7 +316,7 @@ it('preserves packed results and weights through a nested flat role fold', () =>
   const result = new Float64Array(3);
   const taken = new Float64Array(3);
   let reading = false;
-  const pair: Channel<number[]> = {
+  const pair = {
     kind: 'pair',
     rest: [0, 0],
     merge: (_a, b) => b,
@@ -333,7 +333,7 @@ it('preserves packed results and weights through a nested flat role fold', () =>
       }
       return value;
     },
-  };
+  } satisfies Channel<number[]>;
   const flat = role(vec([sum(), pair]) as Channel<number[]>);
   flat([10, 2, 3], [0.5, 1, 1], 1, result, 0, taken);
   expect(Array.from(inner)).toEqual([30, 5, 6]);
