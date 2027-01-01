@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Blend stops stay aligned with the cued voices when a stagger callback changes the caller’s member array.
+
 - Dropping a paused mix preserves the retained arrival timestamp returned by `when`.
 
 - Dropping the last mix during a wake uses the transport listeners registered at the start of that wake.
