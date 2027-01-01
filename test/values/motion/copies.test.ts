@@ -138,7 +138,7 @@ it('cues the same motion on equivalent stock spaces from two copies', async () =
   for (const [a, b] of pairs) {
     const first = mix<Part, Shape>(kit({ x: a as Resting<readonly number[]> }));
     const second = other.mix<Part, Shape>(other.kit({ x: b as Resting<readonly number[]> }));
-    const p = spring<Part, Shape>('x', { from: a.rest, to: a.rest });
+    const p = spring<Part, Shape, readonly number[]>('x', { from: a.rest, to: a.rest });
     first.cue({ patch: p, start: 0 });
     expect(() => second.cue({ patch: p, start: 0 })).not.toThrow();
   }
