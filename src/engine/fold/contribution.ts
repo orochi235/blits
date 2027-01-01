@@ -30,6 +30,7 @@ import {
   BATCH_WIDTH,
   Batch,
   batchesOf,
+  batchPosition,
   beginBatches,
   noteBatch,
   type StepBatches,
@@ -83,9 +84,8 @@ function rebuild<I, O>(
   held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
-    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
     const sent = again ? (mix.resent?.get(held) ?? 0) : 0;
-    if (sent > 0) logSend(mix, voice, subject, held, sent);
+    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds), sent);
   }
 }
 
@@ -204,6 +204,9 @@ export function contribution<I, O>(
   setting.weight = weight;
   held.weight = weight;
   if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
+
+  const sendLog = this.projecting ? undefined : this.sends?.get(held);
+  if (sendLog !== undefined) trimSendLog(this, voice, subject, held, sendLog);
 
   if (
     held.probed === now &&
@@ -735,7 +738,9 @@ export function tick<I, O>(
     const rows = recorded?.rows;
     // The same journal can receive new batches while replaying its old ones.
     const recordedEnd = rows?.length ?? 0;
-    const copied = held.snaps?.[held.snaps.length - 1]?.seq ?? -Infinity;
+    const checkpoint = held.snaps?.at(-1);
+    const copied = checkpoint?.seq ?? -Infinity;
+    const position = batchPosition(checkpoint?.held);
     let row = recorded?.head ?? 0;
     let frame = 0;
     let readThrough = Number.NEGATIVE_INFINITY;
@@ -757,12 +762,14 @@ export function tick<I, O>(
         readThrough = stamp;
         const seq = rows[row + Batch.Seq] as number;
         const mode = rows[row + Batch.Reduced];
+        const order = rows[row + Batch.Order] as number;
         reduced = mode !== 0;
         if (mode === 2) stamp = start;
         setting.weight =
           start === 0 && !reduced ? frameWeight : (rows[row + Batch.Weight] as number);
         row += BATCH_WIDTH;
-        if (end < held.ticks || (reduced && (seq <= copied || start <= reducedTo))) continue;
+        const covered = position === undefined || order === 0 ? seq <= copied : order <= position;
+        if (end < held.ticks || (reduced && (covered || start <= reducedTo))) continue;
         if (reduced) reducedEnd = start;
         first =
           start === 0 ? Math.max(held.ticks + 1, end - most + 1) : Math.max(held.ticks + 1, start);
@@ -815,8 +822,6 @@ export function tick<I, O>(
       }
     }
     if (counted && held.ticks > sent) this.resent?.delete(held);
-    const log = logs ? this.sends?.get(held) : undefined;
-    if (log !== undefined) trimSendLog(this, voice, subject, held, log);
   } finally {
     held.stepped = Math.max(reducedTo, held.since + held.ticks * tick);
     setting.timestamp = now;

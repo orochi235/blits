@@ -55,6 +55,47 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A reduced-motion step that throws during a fixed-step history restore is retried on the next read.
 
 - A fresh subject first probed under reduced motion skips the elapsed fixed steps when motion resumes.
+- **Paged rebuilds** preserve the original send count when a later record carries only the rebuild’s metadata.
+
+- **Fixed-step snapshots** preserve the order of later batches and rebuilds from the same frame, including after paging.
+
+- **Fixed-step send logs** release expired paused frames even while probes reuse a cached pose.
+
+- **Completed layered shows** release private layer identifiers once their boundaries are beyond in-memory history, so repeated shows on a score share departure buckets.
+
+- **Named show anchors** can filter a cue by its layers’ tags and writes and can refer to a named arc piece within the show.
+
+- **GPU meetings** rewind across registration gaps and require a fresh fold when a parted subject is revived.
+
+- **GPU answer history** releases unregistered object subjects once the host lets them go.
+
+- **Layered show cues** report the last layer’s end in mix time, even while the show clock is paused.
+
+- **Fixed-step replay** preserves a rebuild’s restored send count if paging fails during the first probe.
+
+- **GPU folds** stop sampling the old subject list as soon as a target, stagger, or hosted callback replaces it.
+
+- **Tween fills that throw** discard their unread bare samples so later reads can recover without stale fill times.
+
+- **GPU meeting history** releases discarded pause frames when using bounded in-memory history.
+
+- **Muted tweens** skip easing for unread lane and crowd samples, including color coverage.
+
+- **Fixed-step rebuild history** expires superseded generations when their frames are discarded, including during grid pauses and repeated same-frame scrubs. Generations for paged frames stay available.
+
+- **Paged fixed-step sends** use exact transport frame times so a grid cannot hide an earlier send count on seek.
+
+- **Owners, arcs, and named layered cues** work on engines that support their playing patches, even without function-patch support.
+
+- **Show handles** preserve each literal cue’s position and handle type, including arc release.
+
+- **GPU spring reads and retargets** use the subject’s established meeting without calling targets for newly registered subjects.
+
+- **Show cues with an inherited after freeze** refuse an explicit end that would cut off a held patch layer.
+
+- **Failed show construction** drops the show immediately even if its owner already has a scheduled fade.
+
+- **Show preflight checks nested cue fields** before invoking any kind, including anchor queries, fades, easings, and arc timing.
 
 - A probe or `pull` of a mix with many voices under owners or spans no longer walks all of them for each subject.
   1,000 subjects playing one-subject clips under staggered spans take 0.35 ms a frame, from 14.6.

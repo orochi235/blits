@@ -63,3 +63,15 @@ it('bounds repeated sync frames at one unchanged host and mix time', () => {
   expect(frames.firstAt(10)?.seq).toBeGreaterThan(900);
   expect(frames.at(10)?.seq).toBe(1000);
 });
+
+it('distinguishes frames shed to a store from frames discarded during a pause', () => {
+  const frames = new Frames();
+  for (let seq = 1; seq <= 4; seq++) frames.push({ seq, at: seq * 10, u: seq * 10, k: 0 });
+  frames.shed(40);
+  for (let seq = 5; seq <= 100; seq++) frames.push({ seq, at: 40, u: 10 * seq, k: 0 }, 30);
+  expect(frames.reaches(2, 3, true)).toBe(true);
+  expect(frames.reaches(2, 3, false)).toBe(false);
+  expect(frames.reaches(5, 6, true)).toBe(false);
+  expect(frames.reaches(100, 101, false)).toBe(true);
+  expect(frames.reaches(100, 100, true)).toBe(false);
+});

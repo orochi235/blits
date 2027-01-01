@@ -21,7 +21,7 @@ export const isRebuild = (n: number | undefined): boolean => n !== undefined && 
  * Count triples with the last rebuild before their retained entries, and what the transport's
  * `Frames.cuts` stood at when they were last looked through for frames it cut.
  */
-export type SendLog = LivesLog & { priorRebuild?: Rebuild; cuts?: number };
+export type SendLog = LivesLog & { priorRebuild?: Rebuild; cuts?: number; first?: number };
 
 /** Archived counts carry their rebuild even when the store returns only this frame. */
 export interface SentCount {
@@ -36,16 +36,25 @@ interface SentRow {
 }
 
 /** The entries `from` up to `to` as a store keeps them, each with the last rebuild by then. */
-export function sentRows(log: SendLog, from: number, to: number): SentRow[] {
+export function sentRows(
+  log: SendLog,
+  from: number,
+  to: number,
+  only?: readonly number[],
+): SentRow[] {
   const out: SentRow[] = [];
   const head = log[0] === -1 ? 3 : 0;
   const before = lastRebuild(log, head, from);
   let rebuilt = before < head ? log.priorRebuild : rebuildAt(log, before);
+  let pick = 0;
   for (let i = from; i < to; i += 3) {
     const seq = log[i] as number;
     const at = log[i + 1] as number;
     const n = log[i + 2] as number;
     if (isRebuild(n)) rebuilt = { seq, at, n };
+    if (only !== undefined && only[pick] !== i) continue;
+    pick++;
+    if (log.partial?.has(seq)) continue;
     out.push({ seq, at, count: { n: isRebuild(n) ? 0 : n, rebuilt } });
   }
   return out;
@@ -61,6 +70,7 @@ export function logSend<I, O>(
   subject: I,
   held: Subject<unknown>,
   n: number,
+  restored = 0,
 ): void {
   mix.sends ??= new WeakMap();
   let log = mix.sends.get(held);
@@ -69,19 +79,22 @@ export function logSend<I, O>(
     mix.sends.set(held, log);
   }
   const seq = mix.transport.seq;
+  log.partial?.delete(seq);
   // A frame holds at most its last rebuild, which a seek reads, and then one count.
   if (isRebuild(n)) while (log.length > 0 && log[log.length - 3] === seq) log.length -= 3;
   else if (log.length > 0 && log[log.length - 3] === seq && !isRebuild(log[log.length - 1])) {
     log[log.length - 1] = n;
     return;
   }
-  log.push(seq, mix.sampled, n);
+  const at = mix.transport.now;
+  log.push(seq, at, n);
+  if (restored > 0) log.push(seq, at, restored);
   trimSendLog(mix, voice, subject, held, log);
 }
 
 /**
  * Keeps of the active record’s send history what a seek to a frame the transport holds reads: the
- * last frame logged by then. The entries' numbers decide it, never their times, which a grid rounds.
+ * last frame logged by then. The entries’ frame numbers decide it. Their transport times are kept for paging.
  */
 export function trimSendLog<I, O>(
   mix: Mixer<I, O>,
@@ -94,7 +107,7 @@ export function trimSendLog<I, O>(
   if (log.length - head <= 3) return;
   const frames = mix.transport.frames;
   const first = frames.first;
-  if (first === undefined) return;
+  if (first === undefined || (log.cuts === frames.cuts && log.first === first.seq)) return;
   // The frames before the last by the oldest held give way to a mark, frame -1 and then the first
   // frame it sent in, before which it had sent nothing, and between which and the frames kept its
   // count is not known but to a store, which `prepare` loads back.
@@ -108,18 +121,19 @@ export function trimSendLog<I, O>(
     if (mix.transport.pager !== null) {
       const out = sentRows(log, head, cut);
       const from = gone[0];
-      if (from !== undefined) {
-        const rows = sentRows(log, from, (gone[gone.length - 1] as number) + 3);
-        for (const i of gone) out.push(rows[(i - from) / 3] as SentRow);
-      }
+      if (from !== undefined)
+        for (const row of sentRows(log, from, (gone[gone.length - 1] as number) + 3, gone))
+          out.push(row);
       pageSent(mix, voice, subject, held, log, out, countOf, mix.transport.memoryFrom());
     }
     if (gone.length > 0) {
       let to = gone[0] as number;
       let next = 0;
       for (let i = to; i < log.length; i += 3)
-        if (i === gone[next]) next++;
-        else {
+        if (i === gone[next]) {
+          log.partial?.delete(log[i] as number);
+          next++;
+        } else {
           log.copyWithin(to, i, i + 3);
           to += 3;
         }
@@ -128,11 +142,14 @@ export function trimSendLog<I, O>(
     if (cut > head) {
       const reset = lastRebuild(log, head, cut);
       if (reset >= head) log.priorRebuild = rebuildAt(log, reset);
+      if (log.partial !== undefined)
+        for (let i = head; i < cut; i += 3) log.partial.delete(log[i] as number);
       log.splice(0, cut, -1, head === 3 ? (log[1] as number) : (log[0] as number), Number.NaN);
     }
   }
   // Noted once a store has taken them, so a page that threw is tried again.
-  if (!looked) log.cuts = frames.cuts;
+  log.cuts = frames.cuts;
+  log.first = first.seq;
 }
 
 const NONE: readonly number[] = [];

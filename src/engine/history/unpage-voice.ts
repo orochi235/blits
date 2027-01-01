@@ -365,9 +365,12 @@ function unlog(
   const log: SendLog = mix.sends?.get(held) ?? [];
   const head = log[0] === -1 ? 3 : 0;
   const kept = new Set<number>();
-  for (let i = head; i < log.length; i += 3) kept.add(log[i] as number);
+  for (let i = head; i < log.length; i += 3) {
+    const seq = log[i] as number;
+    if (!log.partial?.has(seq)) kept.add(seq);
+  }
   // `reset` is a rebuild's mark, 0 from a store that kept none.
-  const frames = new Map<number, { at: number; reset?: number; n?: number }>();
+  const frames = new Map<number, { at: number; reset?: number; n?: number; complete?: true }>();
   const reset = (seq: number, at: number, mark = 0) => {
     if (kept.has(seq)) return;
     const frame = frames.get(seq);
@@ -380,8 +383,13 @@ function unlog(
     if (typeof data === 'object' && !Array.isArray(data)) {
       const rebuilt = data.rebuilt;
       if (rebuilt !== undefined) reset(rebuilt.seq, rebuilt.at, rebuilt.n);
-      if (data.n === 0) reset(r.seq, r.at, frames.get(r.seq)?.reset);
-      else frames.set(r.seq, { at: r.at, reset: frames.get(r.seq)?.reset, n: data.n });
+      const resetMark = frames.get(r.seq)?.reset;
+      frames.set(r.seq, {
+        at: r.at,
+        reset: data.n === 0 ? (resetMark ?? 0) : resetMark,
+        n: data.n === 0 ? undefined : data.n,
+        complete: true,
+      });
     } else {
       const counts = Array.isArray(data) ? data : [data];
       const n = counts.at(-1);
@@ -389,6 +397,7 @@ function unlog(
         at: r.at,
         reset: counts.includes(0) ? 0 : undefined,
         n: n === 0 ? undefined : n,
+        complete: true,
       });
     }
   }
@@ -396,6 +405,7 @@ function unlog(
   const prior = log.priorRebuild;
   if (prior !== undefined) reset(prior.seq, prior.at, prior.n);
   const back: number[] = [];
+  const partial = new Set(log.partial);
   let from = head;
   const keptTo = (seq: number) => {
     let to = from;
@@ -404,12 +414,16 @@ function unlog(
   };
   for (const [seq, frame] of [...frames].sort(([a], [b]) => a - b)) {
     keptTo(seq);
+    while (log[from] === seq) from += 3;
+    if (frame.complete === true) partial.delete(seq);
+    else partial.add(seq);
     if (frame.reset !== undefined) back.push(seq, frame.at, frame.reset);
     if (frame.n !== undefined) back.push(seq, frame.at, frame.n);
   }
   keptTo(Number.POSITIVE_INFINITY);
   mix.sends ??= new WeakMap();
   const restored: SendLog = [...log.slice(0, head), ...back];
+  if (partial.size > 0) restored.partial = partial;
   if (log.lives !== undefined) restored.lives = log.lives;
   if (shared !== undefined)
     for (const r of records) {

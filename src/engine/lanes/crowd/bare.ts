@@ -76,12 +76,14 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     // Every step from `now` to a sample's progress rounds monotonically, so a row seen landed at a
     // positive rate is landed at any later `now` while it stays ready, and folds its `to` as it is.
     const landed = ready && now >= (hot[h + Hot.LANDED] as number);
+    const w = hot[h + Hot.WEIGHT] as number;
     let elapsed = 0;
     if (!landed) {
       elapsed = clock(hot, h, now) - (data[o + Row.DELAY] as number);
       if (!(elapsed >= 0)) break;
       // A color short of coverage is left to `rows`, which folds it as none.
       if (
+        w > 0 &&
         coverage !== null &&
         uncovers(
           coverage,
@@ -98,19 +100,10 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
         break;
     }
     keepProbed(data, o, per, q, fills);
-    const w = hot[h + Hot.WEIGHT] as number;
     data[o + Row.WEIGHT] = w;
     if (!(w > 0)) {
-      unbare(c, p);
+      dropBare(c, p);
       continue;
-    }
-    if (!ready) {
-      if (data[o + Row.SAMPLED] !== Sampled.BARE) {
-        data[o + Row.SAMPLED] = Sampled.BARE;
-        c.deltas[p] = null;
-      }
-      hot[h + Hot.FLAGS] = f | Flag.READY;
-      hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
     }
     const base = slot * n;
     const x = h + Hot.X0;
@@ -127,6 +120,14 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     }
     const u = progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number);
     const share = left(c.eases[p] as Curve, u);
+    if (!ready) {
+      if (data[o + Row.SAMPLED] !== Sampled.BARE) {
+        data[o + Row.SAMPLED] = Sampled.BARE;
+        c.deltas[p] = null;
+      }
+      hot[h + Hot.FLAGS] = f | Flag.READY;
+      hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
+    }
     // A probe from the easing can grow and replace the channel's buffer.
     const values = ch.values;
     if (u >= 1 && (hot[h + Hot.RATE] as number) > 0) hot[h + Hot.LANDED] = now;
@@ -146,6 +147,15 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
       );
   }
   return p;
+}
+
+/** Forgets a bare sample that no probe read, without sampling its easing again. */
+export function dropBare<I, O>(c: Crowd<I, O>, p: number): void {
+  const o = p * Row.STRIDE;
+  if (c.data[o + Row.SAMPLED] !== Sampled.BARE) return;
+  c.data[o + Row.SAMPLED] = -1;
+  const flags = p * c.stride + Hot.FLAGS;
+  c.hot[flags] = (c.hot[flags] as number) & ~Flag.READY;
 }
 
 /**

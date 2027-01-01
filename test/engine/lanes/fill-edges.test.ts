@@ -6,6 +6,7 @@ import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Mix } from '../../../src/types.js';
+import { color } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -1303,4 +1304,94 @@ it('keeps a skipped signal clock through projection and seek', () => {
   });
   expect(runs[1]).toEqual(runs[0]);
   expect(runs[0]?.[0]).toBe(20);
+});
+
+it.each(['crowd', 'wide'] as const)('discards unread samples when muting a %s tween', (kind) => {
+  const { m, parts, read } = scene(true);
+  const calls: number[] = [];
+  const motion = tween('x', {
+    from: 0,
+    to: 100,
+    ms: 100,
+    ease: (u) => {
+      calls.push(u);
+      return u;
+    },
+  });
+  const handles =
+    kind === 'crowd'
+      ? parts.map((part) => m.cue({ patch: motion, subjects: [part] }))
+      : [m.cue({ patch: motion })];
+  for (const t of [0, 10, 20, 30]) read(t);
+  for (const h of handles) h.weight = 0;
+  calls.length = 0;
+  expect(read(40)).toEqual([0, 0, 0]);
+  expect(read(50)).toEqual([0, 0, 0]);
+  expect(calls).toEqual([]);
+  for (const h of handles) h.weight = 1;
+  expect(read(60)).toEqual([60, 60, 60]);
+});
+
+it('skips a muted color tween’s easing in a busy crowd', () => {
+  const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+  const m = mix<Part, { x: number[] }>(kit({ x: color() }), { lanes: true }) as Mixer<
+    Part,
+    { x: number[] }
+  >;
+  const calls: number[] = [];
+  const motion = tween<Part, { x: number[] }, number[]>('x', {
+    from: [0, 0, 0, 1],
+    to: [1, 1, 1, 1],
+    ms: 100,
+    ease: (u) => {
+      calls.push(u);
+      return u;
+    },
+  });
+  const hs = parts.map((part) => m.cue({ patch: motion, subjects: [part] }));
+  for (const t of [0, 10, 20, 30]) {
+    m.sync(t);
+    for (const part of parts) m.probe(part);
+  }
+  expect(m.lanes?.crowds.some((c) => !c.idle)).toBe(true);
+  for (const h of hs) h.weight = 0;
+  calls.length = 0;
+  for (const t of [40, 50]) {
+    m.sync(t);
+    for (const part of parts) m.probe(part);
+  }
+  expect(calls).toEqual([]);
+});
+
+it.each(['crowd', 'wide'] as const)('drops unread bare samples from a failed %s fill', (kind) => {
+  const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+  const x = new Float64Array(parts.length);
+  const read = (time: number) => {
+    m.sync(time);
+    m.pull(parts, { x });
+    return [...x];
+  };
+  let remaining = Infinity;
+  const calls: number[] = [];
+  const motion = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ms: (p) => 100 + p.id,
+    ease: (u) => {
+      calls.push(u);
+      if (--remaining === 0) throw new Error('failed bare fill');
+      return u;
+    },
+  });
+  if (kind === 'crowd') for (const part of parts) m.cue({ patch: motion, subjects: [part] });
+  else m.cue({ patch: motion });
+  for (const t of [0, 10, 20, 30]) read(t);
+  remaining = 2;
+  expect(() => read(40)).toThrow('failed bare fill');
+  calls.length = 0;
+  motion.to(parts[0] as Part, 80);
+  expect(calls).not.toContain(30 / 100);
+  expect(calls).not.toContain(NaN);
+  expect(read(50).every(Number.isFinite)).toBe(true);
 });

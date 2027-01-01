@@ -1053,3 +1053,52 @@ it('refuses a nested span whose first placed fit throws', () => {
   expect(m.marks(0, 1000)).toEqual(before);
   expect(lefts).toEqual([400]);
 });
+
+it.each([{ start: { all: [] } }, { fade: { in: 100, ou: 200 } }])(
+  'checks nested cue data before calling any kind (%o)',
+  (fields) => {
+    for (const cue of [
+      { kind: 'k', ...fields },
+      { active: { kind: 'k' }, ...fields },
+    ]) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      let calls = 0;
+      const kind = () => {
+        calls++;
+        return one;
+      };
+      expect(() => play(m, { cues: [{ kind: 'k' }, cue] }, { k: kind })).toThrow(/cue 1/);
+      expect(calls).toBe(0);
+      expect(m.voices()).toHaveLength(0);
+    }
+  },
+);
+
+it.each([0, 1, 2])('refuses a patch end with after freeze %i owners up', (depth) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const kind = () => one;
+  let owner = depth > 0 ? m.owns({ freeze: 'both' }) : undefined;
+  if (depth > 1) owner = m.owns({ owner });
+  if (owner !== undefined) m.cue({ owner, patch: one });
+  const spec = owner === undefined ? { freeze: 'after' as const } : { owner };
+  expect(() => play(m, { cues: [{ kind: 'k', end: 50 }] }, { k: kind }, spec)).toThrow(
+    /cue 0.*takes no end/,
+  );
+  expect(() =>
+    play(m, { cues: [{ kind: 'k', end: 50, freeze: 'before' }] }, { k: kind }, spec),
+  ).not.toThrow();
+});
+
+it('places motion ends under inherited freeze and refuses an end on a held patch layer', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  m.sync(0);
+  const spec = { freeze: 'after' } as const;
+  const show = { cues: [{ kind: 'k', end: 50 }] };
+  expect(() => play(m, show, { k: () => motion }, spec)).not.toThrow();
+  expect(() => play(m, show, { k: () => [{ patch: motion }, { patch: one }] }, spec)).toThrow(
+    /cue 0.*takes no end/,
+  );
+});

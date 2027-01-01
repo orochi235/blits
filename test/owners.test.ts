@@ -346,9 +346,12 @@ const shared: Record<string, string[]> = {
     'gpu/wgsl/source.ts: address',
     'gpu/wgsl/source.ts: control',
     'gpu/wgsl/source.ts: variable',
+    'show.ts: ANCHOR_KEYS',
     'show.ts: ARC_KEYS',
+    'show.ts: FADE_KEYS',
     'show.ts: KIND_KEYS',
     'show.ts: PIECE_KEYS',
+    'show.ts: QUERY_KEYS',
     'testing/deep.ts: brands',
   ],
   'always empty, read where there is none': [

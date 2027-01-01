@@ -62,6 +62,13 @@ const listOf = <T>(part: T | readonly T[] | undefined): readonly T[] | undefined
 };
 
 /** Cues an arc: its owner, with each part's voices on its clock. */
+export function checkArcTiming({ hold, blend }: { hold?: number | 'open'; blend?: number }): void {
+  if (hold !== undefined && hold !== 'open' && !(hold >= 0))
+    throw new RangeError(`blits: an arc holds for 0 ms or more, not ${hold}`);
+  if (blend !== undefined && !(blend >= 0 && Number.isFinite(blend)))
+    throw new RangeError(`blits: an arc blends over 0 ms or more, not ${blend}`);
+}
+
 export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I> {
   if ((spec.rate ?? 1) < 0)
     throw new Error(
@@ -86,11 +93,9 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       throw new Error(
         `blits: an arc's ${PARTS[p]} has to end, so it cannot loop for good or go without a duration`,
       );
+  checkArcTiming(spec);
   const held = hold === 'open' ? Number.POSITIVE_INFINITY : (hold ?? lengths[1] ?? 0);
-  if (!(held >= 0)) throw new RangeError(`blits: an arc holds for 0 ms or more, not ${hold}`);
   const fade = blend ?? 0;
-  if (!(fade >= 0 && Number.isFinite(fade)))
-    throw new RangeError(`blits: an arc blends over 0 ms or more, not ${blend}`);
   const arc = new Arc(
     lengths[0] as number,
     lengths[2] as number,

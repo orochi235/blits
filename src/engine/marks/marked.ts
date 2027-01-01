@@ -63,7 +63,7 @@ export class MarkIndex<I, O> {
   /** `mix.reduced` at the last rebuild, which every fade-in mark depends on. */
   private reduced = false;
   private sampledReduced = false;
-  private readonly boundaries = new Map<symbol, Voice<I, O>>();
+  private readonly boundaries = new Map<object, Voice<I, O>>();
   /** Counts the touches, asked or not: while it stands, no voice's times have moved. */
   moves = 0;
 

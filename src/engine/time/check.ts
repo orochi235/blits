@@ -3,9 +3,8 @@ import { markNeeds, markOf, type PlacementRelation, voiceMarks } from '../marks/
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { writesChannel } from '../voice/writes.js';
 import type { Cued, Target } from './anchor.js';
-import { matchesCueLayer } from './cue-layer.js';
+import { matchesQuery } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
@@ -179,12 +178,16 @@ export function checkPlacement<I, O>(
   // Whether an asker's query can name a voice, before any resolver picks by time among those it names.
   const names = (asker: Waiting<I, O>, q: Query, v: Waiting<I, O>): boolean =>
     v !== asker &&
-    matchesCueLayer(q, v.spec) &&
-    v.spec.score === (q.score ?? asker.spec.score) &&
-    (q.score !== undefined || (v.owner === asker.owner && v.mix === asker.mix)) &&
-    (q.name === undefined || v.spec.name === q.name) &&
-    (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-    (q.writes === undefined || writesChannel(v.writes, q.writes));
+    (q.score !== undefined || v.mix === asker.mix) &&
+    matchesQuery(
+      q,
+      v.spec,
+      v.writes,
+      q.score ?? asker.spec.score,
+      q.score !== undefined,
+      v.owner?.id ?? -1,
+      asker.owner?.id ?? -1,
+    );
   const byVoice = new Map(voices.filter((p) => p.voice !== null).map((p) => [p.voice, p]));
   // Marks of the owners holding the cue are read from it, so what follows one of those follows it too.
   const read = [self];
@@ -337,10 +340,7 @@ export function checkPlacement<I, O>(
       asker === self &&
       met.length === 0 &&
       q.name !== undefined &&
-      q.name === spec.name &&
-      (q.tag === undefined || (spec.tags ?? none).includes(q.tag)) &&
-      (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
-      score === spec.score &&
+      matchesQuery(q, spec, self.writes, score, anywhere, owner?.id ?? -1, owner?.id ?? -1) &&
       !kept &&
       !gone &&
       !forgotten(q, score, anywhere, mark, cutoff) &&

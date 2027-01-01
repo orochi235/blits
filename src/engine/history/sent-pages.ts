@@ -6,7 +6,11 @@ import { type Life, putLife } from './page-records.js';
 import { page, pageOut } from './paging.js';
 
 /** A record's send counts, with the rows other lives of its subject paged for frames it still holds. */
-export type LivesLog = number[] & { lives?: Map<number, Life[]> };
+export type LivesLog = number[] & {
+  lives?: Map<number, Life[]>;
+  /** Rebuilds known only from another frame’s metadata, without their own send counts. */
+  partial?: Set<number>;
+};
 
 /**
  * Updates shared counts only once the archive has accepted all that pages with them, so a page
@@ -104,7 +108,8 @@ function otherLogs<I, O>(
 }
 
 /** Whether a send log still holds a frame's count, which it pages later. */
-function holds(log: readonly number[], seq: number): boolean {
+function holds(log: LivesLog, seq: number): boolean {
+  if (log.partial?.has(seq)) return false;
   for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3) if (log[i] === seq) return true;
   return false;
 }

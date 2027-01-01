@@ -688,3 +688,26 @@ it('restores hosted shader time onto the sampled grid before a seek listener fol
   expect(dt).toBe(100);
   m.close();
 });
+
+it('stops hosted samples for a registration replaced by its first row', async () => {
+  const { m, side } = await compiled();
+  const [a, b, c] = [{ x: 0 }, { x: 1 }, { x: 2 }];
+  const seen: C[] = [];
+  side.subjects([a, b], () => ({}));
+  m.cue({
+    patch: shaderPatch<C, P>(100, {
+      wgsl: 'out.y = phase;',
+      at: (phase, subject) => {
+        seen.push(subject);
+        if (subject === a) side.subjects([c], () => ({}));
+        return { y: phase };
+      },
+      writes: ['y'],
+    }),
+  });
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+  expect(seen).toContain(c);
+  expect(seen).not.toContain(b);
+  m.close();
+});

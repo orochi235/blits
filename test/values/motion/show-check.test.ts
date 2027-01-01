@@ -141,3 +141,47 @@ describe('play as one host call', () => {
     expect(m.voices().length).toBeGreaterThanOrEqual(2);
   });
 });
+
+it('drops a failed show even when its owner has a scheduled fade', () => {
+  const m = make();
+  const { kind } = counting();
+  const error = new Error('factory failed');
+  expect(() =>
+    play(
+      m,
+      { cues: [{ kind: 'k' }, { kind: 'fail' }] },
+      {
+        k: kind,
+        fail: () => {
+          m.voices('show-owner')[0]?.fade({ at: 100, over: 50 });
+          throw error;
+        },
+      },
+      { tags: ['show-owner'] },
+    ),
+  ).toThrow(error);
+  expect(m.voices()).toHaveLength(0);
+});
+
+it('keeps arc handles at their show cue positions', () => {
+  const m = make();
+  const { kind } = counting();
+  const kinds = { k: kind };
+  const inline = play(m, { cues: [{ kind: 'k' }, { active: { kind: 'k' }, hold: 'open' }] }, kinds);
+  expectTypeOf(inline.cues[0]).toEqualTypeOf<
+    readonly import('../../../src/types.js').Handle<Row>[]
+  >();
+  expectTypeOf(inline.cues[1]).toEqualTypeOf<
+    readonly [import('../../../src/types.js').ArcHandle<Row>]
+  >();
+  inline.cues[1][0].release();
+  const literal = { cues: [{ active: { kind: 'k' }, hold: 'open' }] } as const satisfies Show;
+  play(m, literal, kinds).cues[0][0].release();
+  const data: Show = literal;
+  expectTypeOf(play(m, data, kinds)).toEqualTypeOf<
+    import('../../../src/show.js').ShowHandle<Row>
+  >();
+  expectTypeOf(play<Row, Pose>(m, literal, kinds)).toEqualTypeOf<
+    import('../../../src/show.js').ShowHandle<Row>
+  >();
+});

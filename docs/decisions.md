@@ -617,7 +617,9 @@ runs at the precision of its runtime.
 - **A cue's name wins over a layer's of the same name** (2026-12-23, the agent's call, scour `core.types.place` D94):
   `play` takes a cue's name off any voice a kind made, whichever is cued first, since a bare name in a cue's anchor
   means another cue of the show. A layer name no cue has still answers, for one voice as for several (2026-12-26, scour
-  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without.
+  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without. A query that gives the cue name and layer
+  selectors matches when a single layer satisfies all of them. A named arc piece answers within
+  its show and contributes its marks in mix time.
 - **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
   D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
   Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
@@ -1294,6 +1296,10 @@ and a Bézier tween carries the quotient residual into its solve.
 
 ## Capped fixed steps on seek
 
+Fixed-step batches and generations have a read order within each subject’s history. A snapshot
+keeps its position in that order so a later read or rebuild in the same frame still replays.
+Older pages use frame order and put the snapshot’s generation first among same-frame rebuilds.
+
 A seek reconstructs each subject from the fixed-step batches taken when that subject was read,
 including each capped batch of a catch-up read. A batch records the frame, cursor range, weight,
 and whether it ran one reduced-motion callback. It belongs to the subject’s generation, identified
@@ -1856,3 +1862,9 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
   on lanes, to its poses and to every `timestamp` and `dt` it hands the signal.
 - **A ball is taken at the first probe or pull of a frame, of any subject.** `around` already promised that a ball moved between two
   probes reaches subjects outside it only in the next frame; lanes kept that and the general path did not.
+
+### A show cue honors an inherited after freeze
+
+A patch layer that holds its last frame cannot also honor an explicit end. Show construction
+refuses that combination once the factory gives its layers. A cue can opt into ending with
+`freeze: 'before'`. Motions continue to use their scheduled limit.
