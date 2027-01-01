@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A taped binding drop takes effect at its recorded place, so earlier bound cues can replay and restored subjects can be dropped again.
+
 - Switching tape branches settles parked voice promises even when the next entries have the same timestamp.
 
 - Motion meeting removals expire when the frames that could restore them leave a paused history window.

@@ -1993,3 +1993,7 @@ reuse the original cue's loan, including when there was no velocity to borrow. A
 replayed `Mix.call` is a new cue and reads the donor then.
 A replacement within an arc can borrow from an earlier part of the same cue. It reads that part's
 starting velocity with any loan already calculated for it, as if the parts had been cued in order.
+
+A binding remains closed to new host cues after a drop. When a taped call replays before the drop,
+its bound cue can play again. The drop's recorded position also determines whether a repeated
+drop must remove a subject restored by a seek.
