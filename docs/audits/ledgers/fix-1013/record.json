@@ -1,0 +1,622 @@
+{
+ "run": 1013,
+ "areas": [
+  {
+   "area": "core.gpu.timings",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51852b9993451d693c8fbc662d89e6946d3d4510",
+     "defects": [
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/closed.ts",
+        "src/gpu/runners/motion.ts",
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/numbering.ts",
+        "src/values/motion/motions.ts",
+        "src/gpu/mirrors.ts"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "src/gpu/timings.ts"
+       ]
+      },
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/engine/mix/move.ts",
+        "src/gpu/timings.ts"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/gpu/region.ts"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "src/gpu/region.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/gpu/row-clock.ts",
+        "src/gpu/columns.ts",
+        "src/gpu/wgsl/timing.ts",
+        "src/gpu/wgsl/easing.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] Spring snaps just after release · scour | fixed `d4b405864` | Resource-cost: wider motion rows and per-axis settle arithmetic.",
+       "sha": null
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] Drift pins despite moving · scour | fixed `d4b405864` | Resource-cost: wider motion rows and per-axis settle arithmetic.",
+       "sha": null
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] Release correction alters the trajectory · scour | fixed `d4b405864` | Resource-cost: wider motion rows and per-axis settle arithmetic.",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Angle tween folds on the wrong side of the cut · scour | fixed `7de226d20` | Resource-cost: three additional floats per tween axis and split interpolation.",
+       "sha": null
+      },
+      {
+       "id": "D99",
+       "verdict": "not a defect",
+       "line": "[D99] Abandoned GPU registration retains a first stretch · scour | not a defect (no longer applies). `e90982908` already cleans up after abandoned folds unwind. Existing relist, close, and throw regressions passed.",
+       "sha": null
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] Late timing block loses held fade progress · scour | fixed `40cc7f356`.",
+       "sha": null
+      },
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] Staged buffers outlive their voices · scour | fixed `02981a698`.",
+       "sha": null
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Values placement grows before compacting · scour | fixed `e2d3c08a0` | Resource-cost: one deferred write pass over changed entries.",
+       "sha": null
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] Compaction retains peak staging capacity · scour | fixed `e2d3c08a0` | Resource-cost: one deferred write pass over changed entries.",
+       "sha": null
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] Staggered fades jump before their edge · scour | fixed `82390bbfd` | Resource-cost: one residual per fade origin, three additional words per voice row, and split fade arithmetic.",
+       "sha": null
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1013-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 1,
+       "passed": 524,
+       "total": 525
+      },
+      "baseline": [
+       "test/gpu-stand-in.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.6185174375,
+     "minutes": 11.09
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.wgsl.channels",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51852b9993451d693c8fbc662d89e6946d3d4510",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/channels.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/over.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/over.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Fractional norms leave a cancellation residual · scour | fixed `f5ced64ed` | Resource-cost: extra GPU arithmetic per contribution and axis at powers through 64.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Nearly cancelling voices fold to silence · scour | fixed `f5ced64ed` | Resource-cost: extra GPU arithmetic per contribution and axis at powers through 64.",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Gamut slack accepts a blue that needs desaturation · scour | fixed `52e4d23a1` | Resource-cost: near-edge targets can now run the bounded gamut search per layer.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Opaque blend erases a dark component · scour | fixed `1e8a73d81`.",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Odd radian half-turns fold with the wrong sign · scour | fixed `6ca09a072` | Resource-cost: cut-distance and half-step calculations per contribution and axis.",
+       "sha": null
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1013-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 1,
+       "passed": 524,
+       "total": 525
+      },
+      "baseline": [
+       "test/gpu-stand-in.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.80925871875,
+     "minutes": 5.545
+    }
+   ]
+  },
+  {
+   "area": "core.history.pack",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51852b9993451d693c8fbc662d89e6946d3d4510",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pose-archive.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/pack.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/pose-archive.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pose-archive.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/pose-archive.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/frames.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/leave-expiry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Archived sample loses its pre-step weight · scour | fixed `01563d4e0`.",
+       "sha": null
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Paging an error with a callback cause throws · scour | fixed `558b91377`.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Paging drops enumerable symbol keys · scour | fixed `558b91377`.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Opaque native values stop paging · scour | fixed `558b91377`.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] A class-instance delta restores empty · scour | fixed `558b91377`.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Restored sample cycles lose their root identity · scour | fixed `558b91377`.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Frame catch-up skips a retained branch landing · scour | fixed `1eed8d6ac`.",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] A numbered grid read misses a paged leaving · scour | fixed `72f6a0cf6`.",
+       "sha": null
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1013-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 1,
+       "passed": 524,
+       "total": 525
+      },
+      "baseline": [
+       "test/gpu-stand-in.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.29481395,
+     "minutes": 8.872
+    }
+   ]
+  },
+  {
+   "area": "core.history.tape.inspect-page",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51852b9993451d693c8fbc662d89e6946d3d4510",
+     "defects": [
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/inspect-page.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/copy.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Reviving an older voice replaces a later run · scour | fixed `3c3fc1c75`.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] Watched revival drops inherited options · scour | fixed `3c3fc1c75`.",
+       "sha": null
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] An inspection callback installs the live page · scour | fixed `c202e41cd`.",
+       "sha": null
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Inspection adds detached motion to the live registry · scour | fixed `ea8ef2d3f`.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] Async callbacks escape the recorded mix call · scour | fixed `d76bce1eb`.",
+       "sha": null
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1013-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 1,
+       "passed": 524,
+       "total": 525
+      },
+      "baseline": [
+       "test/gpu-stand-in.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.80925871875,
+     "minutes": 5.545
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.lane",
+   "ledgerCommit": "ae10090855db827c024e1890fd51911fc5cced91",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "51852b9993451d693c8fbc662d89e6946d3d4510",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/meet.ts",
+        "src/engine/lanes/lanes.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/fill.ts",
+        "src/engine/lanes/meet.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/meet.ts"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/lane.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Nested probe overwrites the outer keyed delta · scour | fixed `a9a4d5d85`.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Nested first fold writes the band to the wrong subject · scour | fixed `a9a4d5d85`.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A nested stateful patch receives another subject’s delta · scour | fixed `59a86c771`.",
+       "sha": null
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Small lanes allocate mix-wide lookup tables · scour | fixed `3553aa79f` | Resource-cost: sparse map lookups per position and index rebuilds when switching representations.",
+       "sha": null
+      }
+     ],
+     "commits": 29,
+     "branch": "scour1013-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 61,
+      "testFiles": {
+       "failed": 1,
+       "passed": 524,
+       "total": 525
+      },
+      "baseline": [
+       "test/gpu-stand-in.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.647406975,
+     "minutes": 4.436
+    }
+   ]
+  }
+ ],
+ "commit": "51852b9993451d693c8fbc662d89e6946d3d4510",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T03:46:46.394Z",
+ "landing": "left out: scour1013-group-b1 is not in main; red: batch/2027-01-01-scour1013 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2027-01-01-scour1013; logs in /Users/mike/.local/state/scour/blits/scour/fix-1013",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 2,
+   "ok": true,
+   "commits": 3,
+   "verify": {
+    "ok": true,
+    "files": 64,
+    "testFiles": {
+     "failed": 0,
+     "passed": 526,
+     "total": 526
+    }
+   },
+   "costUsd": 1.0723353999999998,
+   "at": "2027-01-01T04:59:06.836Z"
+  }
+ ]
+}
