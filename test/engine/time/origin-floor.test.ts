@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { openedAt, originOf } from '../../../src/engine/time/map.js';
+import { crossing, openedAt, originOf } from '../../../src/engine/time/map.js';
 import { ownerReading, ownerReadingAt } from '../../../src/engine/time/origin.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
@@ -136,6 +136,18 @@ describe.each(Object.entries(stops))(
       expect(live).toEqual([origin, 340 - origin]);
       m.seek(200);
       expect(run(140)).toEqual(live);
+    });
+
+    it('crosses the first reading at the owner’s absolute opening floor', () => {
+      const { m, outer, anchor } = scene();
+      const inner = m.owns({ owner: outer, anchor, seek: 0 });
+      m.cue({ patch: still(), owner: inner, start: 0, name: 'crossing' });
+      m.sync(310);
+      const child = voiceOf(m, 'crossing');
+      expect(crossing(child, 0, -Infinity, 250, 1)).toBe(-Infinity);
+      expect(crossing(child, 0, -Infinity, 310, 1)).toBe(300);
+      m.seek(200);
+      expect(crossing(voiceOf(m, 'crossing'), 0, -Infinity, 250, 1)).toBe(-Infinity);
     });
 
     it.each([

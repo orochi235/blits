@@ -384,6 +384,21 @@ function search<I, O>(
   // And before it, so nothing it runs through there is read, but where a clock is dated. A voice itself plays on once begun.
   const hides = by.dates !== true;
   let best = got;
+  const floor = voice.startFloor;
+  if (hides && voice.holding !== null && Number.isFinite(floor) && floor >= lo) {
+    if (floor > hi) return got;
+    lo = floor;
+    // A floor can reveal a held reading without either clock moving through it.
+    if (
+      direction > 0 &&
+      !leaves &&
+      (by.first ? floor < best : floor > best) &&
+      elapsedAt(voice, floor, by.before) === elapsed
+    ) {
+      if (by.first) return floor;
+      best = floor;
+    }
+  }
   if (stints === null) {
     for (let way = direction, turn = 0; turn < (owner === null ? 1 : 2); way = -way, turn++) {
       const at = readAt(voice, voice, elapsed, way);
