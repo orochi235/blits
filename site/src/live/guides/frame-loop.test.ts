@@ -203,9 +203,10 @@ it('syncs a hidden Catch up trip up to the pause and rebases on resume', () => {
   const before = x();
   vi.advanceTimersByTime(600);
   setHeld(root, true);
-  expect(x()).toBe(before);
+  const paused = x();
+  expect(paused).toBeGreaterThan(before);
   vi.advanceTimersByTime(1000);
-  expect(x()).toBe(before);
+  expect(x()).toBe(paused);
   setHeld(root, false);
   vi.advanceTimersByTime(48);
   expect(x()).toBeGreaterThan(before);
@@ -248,7 +249,7 @@ it('keeps the hidden Catch up gap when Pause preempts the first returning frame'
   try {
     vi.advanceTimersByTime(1505);
     setHeld(root, true);
-    expect(x()).toBe(before);
+    expect(x()).toBeGreaterThan(before);
   } finally {
     suspend.mockRestore();
   }

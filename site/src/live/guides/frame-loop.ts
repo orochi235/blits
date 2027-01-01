@@ -189,6 +189,7 @@ export default demo((d) => {
     if (catchingUp) {
       catchingUp = false;
       m.sync(frameTime());
+      paint();
     }
     show();
   };
