@@ -255,29 +255,51 @@ const NORM_WGSL = `fn blits_norm_exponent(x: f32) -> i32 {
 fn blits_norm_scale(shift: i32) -> f32 {
   return bitcast<f32>(u32(shift + 127) << 23u);
 }
+fn blits_shift_power(sum: vec2f, shift: i32, flags: u32) -> vec2f {
+  let first = max(-126, shift);
+  var next = sum * blits_norm_scale(first);
+  if (shift < first) {
+    let second = max(-126, shift - first);
+    let third = max(-126, shift - first - second);
+    next = vec2f(blits_keep(next.x, flags), blits_keep(next.y, flags)) * blits_norm_scale(second);
+    next = vec2f(blits_keep(next.x, flags), blits_keep(next.y, flags)) * blits_norm_scale(third);
+  }
+  return next;
+}
+fn blits_norm_power(acc: vec3f, v: f32, w: f32, power: f32, flags: u32) -> vec3f {
+  let hi = blits_keep(v * w, flags);
+  if (hi == 0.0) { return acc; }
+  let lo = fma(v, w, -hi);
+  let size = abs(hi);
+  let e = max(-126, blits_norm_exponent(size));
+  let power_exp = f32(e) * power;
+  let term_exp = i32(floor(power_exp));
+  let term = sign(hi) * pow(size / blits_norm_scale(e), power) * exp2(fract(power_exp));
+  let tail = term * (power * (lo / hi));
+  var scale = term_exp;
+  var sum = acc.xy;
+  var part = vec2f(term, tail);
+  if (any(sum != vec2f(0.0))) {
+    let prior = i32(acc.z);
+    scale = max(scale, prior);
+    if (prior < scale) { sum = blits_shift_power(sum, prior - scale, flags); }
+    if (term_exp < scale) { part = blits_shift_power(part, term_exp - scale, flags); }
+  }
+  return vec3f(blits_diff(sum, -part, flags), f32(scale));
+}
+fn blits_norm_root(acc: vec3f, inverse: f32) -> f32 {
+  let sum = acc.x + acc.y;
+  if (sum == 0.0) { return 0.0; }
+  let e = acc.z * inverse;
+  let whole = clamp(floor(e), -126.0, 127.0);
+  return sign(sum) * (pow(abs(sum), inverse) * exp2(e - whole)) * blits_norm_scale(i32(whole));
+}
 fn blits_norm(acc: vec3f, v: f32, power: f32, flags: u32) -> vec3f {
   if (v == 0.0) { return acc; }
   let size = abs(v);
-  let bounded = power <= 64.0;
-  let exponent = max(-126, blits_norm_exponent(size));
-  let basis = select(size, blits_norm_scale(exponent), bounded);
-  let scale = max(basis, acc.z);
+  let scale = max(size, acc.z);
   var sum = acc.xy;
-  if (acc.z > 0.0 && scale != acc.z) {
-    if (bounded && trunc(power) == power) {
-      let shift = (blits_norm_exponent(acc.z) - blits_norm_exponent(scale)) * i32(power);
-      let first = max(-126, shift);
-      sum *= blits_norm_scale(first);
-      if (shift < first) {
-        let second = max(-126, shift - first);
-        let third = max(-126, shift - first - second);
-        sum = vec2f(blits_keep(sum.x, flags), blits_keep(sum.y, flags)) * blits_norm_scale(second);
-        sum = vec2f(blits_keep(sum.x, flags), blits_keep(sum.y, flags)) * blits_norm_scale(third);
-      }
-    } else {
-      sum *= pow(acc.z / scale, power);
-    }
-  }
+  if (acc.z > 0.0 && scale != acc.z) { sum *= pow(acc.z / scale, power); }
   let term = sign(v) * pow(size / scale, power);
   let next = blits_diff(sum, vec2f(-term, 0.0), flags);
   return vec3f(next, select(scale, 0.0, all(next == vec2f(0.0))));
@@ -305,7 +327,9 @@ function extremeCode(rest: number[], rules: readonly Extreme[], vector: boolean)
     const value = `v[${axis}]`;
     const power = normPower(rule);
     if (power !== undefined)
-      return `${acc} = blits_norm(${acc}, ${value} * w, ${literal(power)}, flags);`;
+      return power <= 64
+        ? `${acc} = blits_norm_power(${acc}, ${value}, w, ${literal(power)}, flags);`
+        : `${acc} = blits_norm(${acc}, ${value} * w, ${literal(power)}, flags);`;
     const fold = EXTREMES[rule.op] as (rule: Extreme, acc: string, value: string) => string;
     return fold(rule, running ? `${acc}.x` : acc, value);
   };
@@ -321,7 +345,9 @@ function extremeCode(rest: number[], rules: readonly Extreme[], vector: boolean)
         const axis = `${acc}[${a}]`;
         return power === undefined
           ? `${axis}.x`
-          : `blits_norm_finish(${axis}, ${literal(1 / power)})`;
+          : power <= 64
+            ? `blits_norm_root(${axis}, ${literal(1 / power)})`
+            : `blits_norm_finish(${axis}, ${literal(1 / power)})`;
       })
       .join(', ');
   return {
