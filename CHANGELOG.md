@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested probes and pulls no longer alter the enclosing weight’s recorded samples.
+
 - History keeps ball followers as played and lets transparent inputs over a ball follow its current position.
 
 - Paged voices retain their cue’s mute setting when the revival template has a different default.
