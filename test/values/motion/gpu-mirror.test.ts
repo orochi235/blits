@@ -11,8 +11,10 @@ import { spanned } from '../../../src/gpu/mirrors.js';
 import { motionPack } from '../../../src/gpu/runners/motion.js';
 import { Timings } from '../../../src/gpu/timings.js';
 import { unreadOf } from '../../../src/gpu/unread.js';
+import { marginsAt } from '../../../src/gpu/wgsl/closed.js';
 import { angle, glide, kit, mix, spring, sum, tween, vec } from '../../../src/index.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
+import type { Form } from '../../../src/values/motion/laws/forms.js';
 import { motionOf } from '../../../src/values/motion/motion.js';
 import type { Motions } from '../../../src/values/motion/motions.js';
 
@@ -592,9 +594,12 @@ it('packs the CPU release decision for length-settled motion', () => {
   const motions = motionOf<C>(patch) as Motions<C>;
   const mirror = new Mirror(motions, list, packed.values);
   mirror.prepare(0, Infinity);
-  const releaseSettled = (row: number) =>
-    ((mirror.rows[row * mirror.stride + 1] as number) & (1 << 21)) !== 0;
-  expect(list.map((_, row) => releaseSettled(row))).toEqual([false, true, false]);
+  // The kernel calls a release settled where neither its distance nor its speed margin is above 0.
+  const margins = marginsAt(motions.shape.law[0] as Form, 2);
+  const within = (margin: number) =>
+    list.map((_, row) => (mirror.rows[row * mirror.stride + margins + margin] as number) <= 0);
+  expect(within(0)).toEqual([false, true, true]);
+  expect(within(1)).toEqual([true, true, false]);
   m.close();
 });
 
