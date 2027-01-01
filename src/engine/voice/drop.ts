@@ -1,3 +1,4 @@
+import { forgetEarlySubject } from '../mix/debug/early-reads.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { noteControls, releasing } from '../history/history.js';
 import { beforeRead } from '../history/seek/cut.js';
@@ -139,6 +140,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
     this.restStamps?.delete(subject);
     if (chained !== undefined) this.chained--;
     this.chains.delete(subject);
+    forgetEarlySubject(this, subject);
     if (this.opts.history === undefined) this.unnumbered?.delete(subject);
     this.stir();
     // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out

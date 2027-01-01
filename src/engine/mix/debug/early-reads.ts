@@ -28,6 +28,13 @@ export function wasReadEarly(mix: object, subject: unknown): boolean {
   return r !== undefined && (reference(subject) ? r.objects.has(subject) : r.values.has(subject));
 }
 
+/** Removes a subject explicitly dropped before the first sample. */
+export function forgetEarlySubject(mix: object, subject: unknown): void {
+  const r = reads.get(mix);
+  if (reference(subject)) r?.objects.delete(subject);
+  else r?.values.delete(subject);
+}
+
 /** Lets go of the reads `mix` made before it first moved. */
 export function forgetEarly(mix: object): void {
   reads.delete(mix);

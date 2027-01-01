@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping a subject before the first sync removes it from the debugger’s known subjects.
+
 - Debugger subject lists keep the same roster as the cued voice.
 
 - Fades and retiring owners preserve the owner-clock readings that dated their exits, including same-frame seeks and subsequent changes to an anchor or rate.

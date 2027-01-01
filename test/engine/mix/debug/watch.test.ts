@@ -1157,3 +1157,12 @@ it('lists the subjects the voice retained when the caller reuses its array', () 
   expect(entryOf(m).subjects()).toEqual([a]);
   expect(entryOf(m).knows(a)).toBe(true);
 });
+
+
+it('forgets a subject dropped before the first sync', () => {
+  const m = mix<Part, Pose>(K);
+  m.probe(a);
+  expect(entryOf(m).knows(a)).toBe(true);
+  m.drop(a);
+  expect(entryOf(m).knows(a)).toBe(false);
+});
