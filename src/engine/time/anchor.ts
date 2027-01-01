@@ -157,10 +157,15 @@ const VOICE_FIELDS = [
  * `Object.prototype` itself holds is read through the copy as it was through `given`.
  */
 function spreads(given: object): boolean {
-  return (
-    Object.getPrototypeOf(given) === Object.prototype &&
-    Object.getOwnPropertyNames(given).length === Object.keys(given).length
-  );
+  if (Object.getPrototypeOf(given) !== Object.prototype) return false;
+  // Counted rather than listed, as every cue asks. One `Object.prototype` holds must not be counted:
+  // it would make up for a hidden field of the spec's own, which would then be copied short.
+  let enumerable = 0;
+  for (const key in given) {
+    if (!Object.hasOwn(given, key)) return false;
+    enumerable++;
+  }
+  return Object.getOwnPropertyNames(given).length === enumerable;
 }
 
 /**

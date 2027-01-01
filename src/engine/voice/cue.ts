@@ -462,9 +462,12 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
   }
   // A copy's wave may carry another kit than the copy does, and it is the wave's that it swings by.
   const plan = wavePlanOf(patch);
-  plan?.writes.forEach((channel, i) => {
-    sameKind(channel, plan.channels[i], kit[channel as keyof O] as Channel<unknown>, 'wave');
-  });
+  // A loop, as a closure here would cost every cue a scope, waves or none.
+  if (plan !== undefined)
+    for (let i = 0; i < plan.writes.length; i++) {
+      const channel = plan.writes[i] as string;
+      sameKind(channel, plan.channels[i], kit[channel as keyof O] as Channel<unknown>, 'wave');
+    }
 }
 
 /** Refuses a channel of another kind than `what` was written for, or another object where it has none. */
