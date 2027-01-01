@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { act, createElement } from 'react';
+import { act, createElement, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useDark, useReducedMotion } from './hooks';
+import { useDark, useFocused, useReducedMotion } from './hooks';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -11,6 +11,7 @@ afterEach(() => {
   act(() => root?.unmount());
   root = null;
   document.body.innerHTML = '';
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -46,4 +47,20 @@ describe("an explainer's media preferences", () => {
     set('(prefers-color-scheme: dark)', true);
     expect(host.textContent).toBe('true true');
   });
+});
+
+it('reads the latest focus when it subscribes after the first render', () => {
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+  const host = document.body.appendChild(document.createElement('div'));
+  function Shows() {
+    const focused = useFocused();
+    useLayoutEffect(() => {
+      focus.mockReturnValue(true);
+      window.dispatchEvent(new Event('focus'));
+    }, []);
+    return createElement('output', null, String(focused));
+  }
+  root = createRoot(host);
+  act(() => root?.render(createElement(Shows)));
+  expect(host.textContent).toBe('true');
 });
