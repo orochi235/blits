@@ -1053,3 +1053,23 @@ it('refuses a nested span whose first placed fit throws', () => {
   expect(m.marks(0, 1000)).toEqual(before);
   expect(lefts).toEqual([400]);
 });
+
+it.each([false, true])('refuses a promise-returning recorded call (tape %s)', (taped) => {
+  const m = mix(kit<{ x: number }>({ x: sum() }), {
+    history: taped ? { ms: 1000, tape: createHistory } : undefined,
+  });
+  m.sync(0);
+  expect(() => {
+    // @ts-expect-error A recorded call must finish synchronously.
+    m.call('async', async () => {
+      throw new Error('rejected');
+    });
+  }).toThrow(/synchronous/);
+  expect(() => m.call('sync', () => 1)).not.toThrow();
+  expect(() =>
+    m.call('outer', () => {
+      // @ts-expect-error A nested recorded call must finish synchronously too.
+      m.call('async nested', async () => {});
+    }),
+  ).toThrow(/synchronous/);
+});

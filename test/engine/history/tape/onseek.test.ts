@@ -1152,3 +1152,21 @@ it('retargets a reverse drive started in the same call', () => {
   t.sync(110);
   expect(t.now).toBe(110);
 });
+
+it('refuses a promise returned only when a recorded call is replayed', () => {
+  const { m } = played(100);
+  let first = true;
+  // As with a callback supplied by JavaScript, the return type is not known to the caller.
+  const run = (): unknown => {
+    if (!first) return Promise.reject(new Error('rejected'));
+    first = false;
+  };
+  m.call('changes result', run);
+  m.sync(300);
+  const errors = thrownLater(() => {
+    m.seek(50);
+    m.seek(300);
+  });
+  expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
+  expect(m.now).toBe(300);
+});

@@ -1521,6 +1521,13 @@ The transport retains the exact references strongly until the archived rows are 
 transport goes away. A row from another session can restore its plain data, but drops a sample
 or individual base or slope channel that needs a reference that session no longer holds.
 
+### Recorded mix calls are synchronous
+
+A `Mix.call` callback finishes before its recorded context closes, both live and on replay.
+Callers finish asynchronous work first and make a call for the changes that work produces.
+A returned thenable is refused. The usual thrown-callback rule still applies to changes
+the callback made before returning.
+
 ### Archive callbacks read resident history
 
 While a transport is restoring an archive, its callbacks can read frames already in memory.
