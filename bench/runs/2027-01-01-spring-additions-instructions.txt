@@ -1,0 +1,65 @@
+  waiting for room
+  waiting: keiei ~14m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 in line), studio ~18m (behind weasel-tests-browser-996a8560 in line), teitou ~19m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~13m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 in line), studio ~18m (behind weasel-tests-browser-996a8560 in line), teitou ~18m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~13m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 in line), studio ~17m (behind weasel-tests-browser-996a8560 in line), teitou ~18m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~13m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 in line), studio ~16m (behind weasel-tests-browser-996a8560 in line), teitou ~18m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~13m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 in line), studio ~15m (behind weasel-tests-browser-996a8560 in line), teitou ~18m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: teitou ~11m (behind weasel-tests-rest-d0478949 in line), keiei ~15m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), studio ~15m (behind weasel-tests-browser-996a8560 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: studio ~15m (behind weasel-tests-browser-996a8560 in line), teitou ~18m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), keiei unknown (onto-scour-fix-1305-taskprogress.part2-b1-repair-vet-e549dbca15 holds the node for its next job), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~7m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), teitou ~11m (behind weasel-tests-rest-d0478949 in line), studio ~15m (behind weasel-tests-browser-996a8560 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: studio ~15m (behind weasel-tests-browser-996a8560 in line), teitou ~18m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), keiei unknown (short even once its jobs end: has 0.0 of its 8 cores free, too few to start on), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~7m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), teitou ~11m (behind weasel-tests-rest-d0478949 in line), studio ~15m (behind weasel-tests-browser-996a8560 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~9m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), teitou ~10m (behind weasel-tests-rest-d0478949 in line), studio ~15m (behind weasel-tests-browser-996a8560 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~8m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), teitou ~10m (behind weasel-tests-rest-d0478949 in line), studio ~15m (behind weasel-tests-browser-996a8560 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~7m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), teitou ~10m (behind weasel-tests-rest-d0478949 in line), studio ~14m (behind weasel-tests-browser-996a8560 in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: studio ~14m (behind weasel-tests-browser-996a8560 in line), teitou ~17m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), keiei unknown (has 0.0 of its 8 cores free, too few to start on), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: teitou ~11m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-sv-e549dbca15 in line), studio ~13m (behind weasel-tests-browser-996a8560 in line), keiei unknown (has 0.0 of its 8 cores free, too few to start on), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: studio ~13m (behind weasel-tests-browser-996a8560 in line), teitou ~17m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), keiei unknown (has 0.0 of its 8 cores free, too few to start on), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: teitou ~11m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-sv-e549dbca15 in line), studio ~13m (behind weasel-tests-browser-996a8560 in line), keiei unknown (has 0.0 of its 8 cores free, too few to start on), msb-uai unknown (someone is using it), orochi unknown (refuses rotation)
+  waiting: keiei ~8m (behind onto-scour-fix-1307-servicecall-b1-fix-verify-0cad4b63f0 in line), studio ~29m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~1m (behind onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 in line), studio ~28m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~29m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: has 0.0 of its 8 cores free, too few to start on), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~28m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 3.0 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~28m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 1.3 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~31m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 1.3 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~27m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 1.3 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~24m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 1.3 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~23m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (needs 4.0 cores, has 3.6 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~23m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (needs 4.0 cores, has 3.8 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~23m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 3.8 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 3.8 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~47s (onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 33%), studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~57s (onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 33%), studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~1m (onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 33%), studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~19s (onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 67%), studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~21s (onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 67%), studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~24s (onto-scour-fix-1305-taskprogress.part2-b1-rep-full-ns-e549dbca15 67%), studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (short even once its jobs end: needs 4.0 cores, has 4.0 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~22m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (needs 4.0 cores, has 3.6 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: studio ~21m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), keiei unknown (needs 4.0 cores, has 3.6 free), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+  waiting: keiei ~2m (blits-scour-fix-1037-core.voice.voice-b1-fix-verify-ed03066054 by its past runs), studio ~21m (behind weasel-scour-fix-2669-ui.components.tabs-toast-verify-d33d20863e in line), msb-uai unknown (someone is using it), orochi unknown (refuses rotation), teitou unknown (someone is using it)
+teitou  chosen: 4.1 cores free (15.3 reported, 12.9 held by jobs sent there), 46.7G available (46.7G reported, 2.2G swapped) (varcount.sh: 1 past run, declared 4.0 cores, worst 0.6G)
+  keiei    needs 4.0 cores, has 3.8 free
+  msb-uai  has 0.0 of its 14 cores free, too few to start on
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  studio   needs 4.0 cores, has 1.4 free
+  fleet    -32.7 cores spare: 6.3 free on 2 nodes, 37.0 wanted by 4 queued jobs, 2 held back for quick jobs
+  cost     up to 6 core-min (4.0 cores for 1m), displaces 6 core-min of other work
+  base   9314cc11
+  delta  1 file(s), 0 deleted
+  sent   1 new file(s), 0 already there
+  commits sent directly, 46.2 KiB (not on origin)
+  updated blits-wt1 on teitou at 9314cc11 + 1 uncommitted file(s)
+  loaded 16.9s: other 9.0s, gate 3.8s, sync blits apply 1.4s, sync blits commits 1.2s, sync blits check 1.1s, sync blits diff 0.3s, sync blits upload 0.1s, start 0.1s
+  job    2de15cb1 on teitou
+
+onto: v1-11-rows is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+base           39923   [39895 39923 39928]
+filledreuse    39287   [39271 39287 39293]
+foldreuse      39761   [39730 39761 39766]
+stamp          39231   [39209 39231 39263]
+trystore       39653   [39625 39653 39886]
+writefield     39628   [39618 39628 39671]
+balls          40072   [39859 40072 40092]
+all            38629   [38623 38629 38667]

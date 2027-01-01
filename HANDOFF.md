@@ -25,21 +25,16 @@ v1.11.0"** there, on branch `v1-11-rows` (`.worktrees/v1-11-rows`), not merged o
 and release. The number it moves is the median frame of `bench/frame.mjs`'s `signal`, `spring:10000` and `fn:10000:3` against v3.1.1, by
 `bench/lineage.sh 7 v3.1.1 . -- spring:10000 fn:10000:3 signal`.
 
-- **Done there:** `Reuse` (`src/engine/fold/channels.ts`), `filled` split in two (`src/engine/lanes/pull/copyout.ts`), and `base` split
-  (`src/engine/fold/weigh.ts`), which put `signal` level with 3.1.1. Typecheck, the suite with lanes on and off, and hardening pass on all
-  three together. No review but its author's.
-- **Offered to Mike 2027-01-01, no answer yet:** merge these three now and leave the rows below in the TODO, as nothing in them depends on
-  those. He asked "anything left to do here?" and then "hand off"; neither is a go. On his go: bring `main` in (it has moved far:
-  `git log --oneline HEAD..main | wc -l`), get an agent's review of the three, rerun both suites, hardening and the timing, then merge.
-  Pushing is a separate go.
-- **Next: `fn`,** at 1.09 of 3.1.1. Most of it seems to come between `456d5a3bf` and `9ec9fad84` (3.14 to 3.55 ms, seven rounds;
-  1.12 in a second run of nine). That second run timed every other merge between and named none, as keiei was busy and one build's rounds
-  ranged 3.2 to 4.3 ms. Its kB is the same at every build, so it is not a boxed double. 3.2.0 may have a second step after `d2ec3a55f`.
-  Raw output is `fn-bisect1.txt` and `fn-bisect2.txt` in the folder below, and `commits.txt` there lists the merges in order.
-- **`bench/retired.sh` counts instructions and cycles a frame, for a busy node, and has never run:** its job asked keiei for 4 cores, and a
-  `--quiet` job there may use 3. Send it with `--max-cores 3`, and check it on two builds already known to differ before trusting it:
-  `bench/retired.sh 3 fn:10000:3 v3.1.1 456d5a3bf dd51bdbb8 43cf776dd 42b62eea8 9ec9fad84 38e678aa9 d2ec3a55f v3.2.0 .`
-- Then `spring`'s 7%, then `fns`'s cue and second frame. What was found and ruled out is in `bench/README.md`, "Regressions since v1.11.0".
+- **Done there:** `Reuse` (`src/engine/fold/channels.ts`), `filled` split in two and its `Reuse` check written into the compiled copier
+  (`src/engine/lanes/pull/copyout.ts`), and `base` split (`src/engine/fold/weigh.ts`). `signal` is level with 3.1.1, `spring` 1.04,
+  `tween` 1.03. Typecheck, the suite with lanes on and off, and hardening pass on all four together. No review but its author's.
+- **`fn` stays at 1.08,** mostly the price of `2d629783c`'s fix to `dt`; `bench/README.md` says where it goes and what was tried.
+- **Offered to Mike 2027-01-01, no answer yet:** merge these four now, as nothing in them depends on the rows left. On his go: bring
+  `main` in (it has moved far: `git log --oneline HEAD..main | wc -l`), get an agent's review of the four, rerun both suites, hardening
+  and the timing, then merge. Pushing is a separate go.
+- **Next: `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
+- **Time at `FRAMES=1600`,** where a row's rounds are far steadier than at the default 300. To take a cost apart, count instructions:
+  `bench/retired.sh` by revision, `bench/varcount.sh` by edit, either beside other jobs. Under 1% is noise, and nodes don't compare.
 - **Time it on keiei** (`--only keiei --quiet --max-cores 2`), once `onto status` shows it idle: msb-uai's rounds were too uneven to tell
   these steps apart.
 - `main` has gained scour fixes since the branch left it, some in `contribution.ts` and step batches. Time `main` afresh after merging it in.

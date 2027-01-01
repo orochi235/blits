@@ -572,6 +572,12 @@ already had it. Time a release against the last release.
     probe's stamp, and the `try` round the patch call (`runs/2027-01-01-fn-bookkeeping-instructions.txt`, `bench/varcount.sh`). Without them
     a patch is handed a wrong `dt`. Leaving the flag up between fills, to save a store, gained nothing (U 55 of 11 rounds,
     `runs/2027-01-01-fn-flag-left-up-ab.txt`).
+  - **`spring` is back within 5%.** At 1,600 frames it is level with 3.1.1 through `d2ec3a55f` and 1.089 at 3.2.0
+    (`runs/2027-01-01-spring-1600-frames.txt`). Five things a probe does for each subject made up what the two fixes above had left
+    (`runs/2027-01-01-spring-additions-instructions.txt`), the largest `filled` asking `Reuse`, which meets every shape a channel has in one
+    place. Written into the compiled copier, one place a channel, the same five comparisons took `spring` from 1.063 to 1.038 (U 0 of 9
+    rounds) and `tween` 10,000×1 from 1.097 to 1.033 (U 2; `runs/2027-01-01-reuse-in-copier-ab.txt`). Writing `stampRead` out by hand
+    looked 1% better in one count and level in the next.
 - **Look at kB before ms.** A row whose kB a frame steps by 16 B a subject and voice has a double newly boxed: list what V8 refuses for
   size at both builds with `bench/toolong.sh`, and size a function with `bench/bytecode.sh`. The sampling heap profiler can't tell, as
   both builds box alike under it.

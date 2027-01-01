@@ -24,7 +24,10 @@ export function copy<I, O>(this: Lanes<I, O>, slot: number, pose: Record<string,
   this.copier(pose, slot);
 }
 
-/** The array to hold an array channel's values for `slot`: `held` written over where it fits. */
+/**
+ * The array to hold an array channel's values for `slot`: `held` written over where it fits, which the
+ * caller gives only where the channel's `reuse` allows it.
+ */
 export function filled(ch: Laned, slot: number, held: unknown): number[] {
   // Made as the general path makes it, a copy of rest, so poses from either path share a shape.
   const start = ch.start;
@@ -32,7 +35,6 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
   const base = slot * axes;
   if (
     Array.isArray(held) &&
-    ch.reuse.now &&
     held !== start &&
     held.length === (start.length > axes ? start.length : axes)
   ) {
@@ -66,6 +68,25 @@ function made(ch: Laned, slot: number): number[] {
   return arr;
 }
 
+/** The methods `Reuse` answers for, each with the name a copier keeps it under. */
+const METHODS = { copy: 'p', merge: 'm', scale: 'w', lerp: 'l', fold: 'd' };
+
+/** Binds channel `c` and its methods as they stand when its copier is made. */
+const methods = (c: number): string =>
+  ` const k${c} = c${c}.channel;` +
+  Object.entries(METHODS)
+    .map(([method, to]) => ` const ${to}${c} = k${c}.${method};`)
+    .join('');
+
+/**
+ * Whether channel `c` still has the methods `methods` bound: what `Reuse.now` asks, written out for each
+ * channel, where one place asking it of every channel meets each shape a channel has.
+ */
+const same = (c: number): string =>
+  Object.entries(METHODS)
+    .map(([method, to]) => `k${c}.${method} === ${to}${c}`)
+    .join(' && ');
+
 /**
  * A copier for these channels, written out with each channel's name in place: a store under a name
  * that varies boxes every number it writes. Where `Function` is refused, a loop over them.
@@ -92,13 +113,14 @@ export function copier(
     const write = ch.scalar
       ? store('v')
       : ch.reuse.now
-        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) ? h : undefined); if (a !== h) { ${store('a')} } }`
+        ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h) && (${same(c)} || c${c}.reuse.now)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) ? h : undefined); if (a !== h) { ${store('a')} } }`
         : `{ const a = f(c${c}, s, undefined); ${store('a')} }`;
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
   const bind =
-    laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ') + restBinds(arrayRests.size);
+    laned.map((_, c) => `const c${c} = chans[${c}];${methods(c)}`).join(' ') +
+    restBinds(arrayRests.size);
   const make = written<
     (
       chans: readonly Laned[],
@@ -134,7 +156,9 @@ function loop(
       const arr = filled(
         ch,
         slot,
-        exclusiveArray(pose, arrayNames, arrayRests, ch.name, held) ? held : undefined,
+        ch.reuse.now && exclusiveArray(pose, arrayNames, arrayRests, ch.name, held)
+          ? held
+          : undefined,
       );
       if (arr !== held) writeField(pose, ch.name, arr);
     }
