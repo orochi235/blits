@@ -262,7 +262,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   get rate(): number {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;
-    this.#host.restoreClock(voice);
+    if (voice.state !== 'done') this.#host.restoreClock(voice);
     const now = voice.state === 'done' ? voice.doneAt : this.#host.mixNow();
     if (voice.unstarted(now)) return voice.ramp?.from ?? voice.rate;
     return voice.rateAt(this.#host.nowFor(voice));

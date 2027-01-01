@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A finished child keeps the rate it left with when its owner seeks.
+
 - Nested target probes after a seek no longer see parked voices from the previous chain.
 
 - Rebuilding a waiting subject no longer delays cleanup after another subject is dropped.

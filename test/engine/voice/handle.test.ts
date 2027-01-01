@@ -736,3 +736,25 @@ describe.each([false, true])('a rate that turns a pending voice around, with lan
     m.close();
   });
 });
+
+it('keeps the rate of a finished child during an owner seek', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const p = patch<Part, Pose>(1000, (_u, _a, { elapsed }) => ({ x: elapsed }), { writes: ['x'] });
+  const h = m.cue({ patch: p, owner });
+  m.cue({ patch: p, owner });
+  m.sync(100);
+  h.ramp(3, 100);
+  m.sync(125);
+  m.sync(175);
+  const rate = h.rate;
+  expect(rate).toBeGreaterThan(1);
+  h.fade({ over: 0 });
+  expect(h.rate).toBe(rate);
+  expect(m.timing(h).rate).toBeCloseTo(rate);
+  owner.seek(20);
+  expect(m.timing(h).rate).toBeCloseTo(rate);
+  expect(h.rate).toBe(rate);
+  m.close();
+});

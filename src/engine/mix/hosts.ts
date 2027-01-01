@@ -389,7 +389,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         ? localNow(mix, voice)
         : voice.owner === null
           ? voice.doneAt
-          : ownerReading(voice.owner, voice.doneAt);
+          : (voice.doneReading ?? ownerReading(voice.owner, voice.doneAt));
       return Number.isFinite(local) ? local : voice.start;
     },
     anchored: (voice, at) => {
