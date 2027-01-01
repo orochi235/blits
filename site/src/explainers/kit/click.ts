@@ -53,6 +53,18 @@ const presses = new WeakMap<MouseEvent, Press>();
 export function isStageClick(e: MouseEvent, owner: Element | null = null): boolean {
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
     return false;
+  const press = presses.get(e);
+  if (press && (press.dragged || press.owner !== owner)) return false;
+  const selection = document.getSelection();
+  return selection === null || selection.isCollapsed;
+}
+
+/**
+ * Lets a click anywhere on `stage` that nothing else answers pause and resume its demo, and
+ * leaves a drag or a text selection alone. Returns a function that lets go.
+ */
+export function toggleOnClick(stage: HTMLElement, toggle: () => void): () => void {
+  let down: Press | null = null;
   const press = (e: PointerEvent) => {
     if (down) forget();
     const at = e.target;
