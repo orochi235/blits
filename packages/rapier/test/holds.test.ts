@@ -67,7 +67,7 @@ it('samples both hold velocities from the last completed frame when a probe thro
     },
     weightOf: (voice) => Number(voice.id >= 2),
   });
-  for (const body of bodies) authored.track(body, body.voice);
+  for (const body of bodies) authored.track(body, body.voice, 0);
   authored.hold(0);
   x = 10;
   fail = true;
@@ -220,4 +220,29 @@ it('keeps the time of a pose sample through two seeks inside a long frame', () =
   sim.sync(220);
   const body = (sim.world() as unknown as R2.World).getRigidBody(0);
   expect(body.linvel().x).toBeCloseTo(100);
+});
+
+it('still tracks a seekable hold after seeking over its whole cue', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 10,
+    history: { ms: 1000, every: 50, tape },
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  ball.simulated.weight = 0;
+  for (let at = 0; at <= 500; at += 10) sim.sync(at);
+  ball.cue({
+    patch: patch<object, Pose2>(300, () => ({ position: [7, 0] }), { writes: ['position'] }),
+    role: sim.role,
+  });
+  for (let at = 510; at <= 900; at += 10) sim.sync(at);
+  sim.mix.announce('past the hold');
+  sim.mix.seek(100);
+  sim.sync(910);
+  sim.mix.seek(900);
+  for (let at = 920; at <= 1510; at += 10) sim.sync(at);
+  sim.mix.seek(700);
+  sim.sync(1520);
+  expect(log.holdsAt(sim.mix.seq)?.holds[ball.key]?.now.position).toEqual([7, 0]);
 });

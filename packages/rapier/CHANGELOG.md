@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Seeking across an authored hold no longer expires its cue while the hold is still seekable.
+
 - Physics keeps numbered holds and prepared inputs as long as the engine can seek to them, including across pauses and host-clock rebases.
 
 - Seeking into a capped physics frame preserves the original step budget on later replays.

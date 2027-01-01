@@ -33,7 +33,7 @@ export interface AuthoredOptions<B> {
 export class Authored<B extends Held> {
   // By voice id, which a replayed cue and a voice paged back in keep, where their handles may be new.
   // The mix knows which of them play, so none of their handles is kept once it has finished.
-  private readonly cued = new Map<number, B>();
+  private readonly cued = new Map<number, { body: B; at: number }>();
   /** The voices of `cued` in the mix, by body. */
   private readonly playing = new Map<B, Handle<object>[]>();
   /** Whether the mix may have voices of `cued` back, or have lost some, that `playing` does not show. */
@@ -48,8 +48,12 @@ export class Authored<B extends Held> {
 
   constructor(private readonly opts: AuthoredOptions<B>) {}
 
-  track(body: B, voice: Handle<object>): void {
-    this.cued.set(voice.id, body);
+  track(body: B, voice: Handle<object>, at: number): void {
+    this.cued.set(voice.id, { body, at });
+    this.watch(body, voice);
+  }
+
+  private watch(body: B, voice: Handle<object>): void {
     const playing = this.playing.get(body);
     if (playing === undefined) this.playing.set(body, [voice]);
     else playing.push(voice);
@@ -76,14 +80,14 @@ export class Authored<B extends Held> {
     this.playing.clear();
     const ids = new Set<number>();
     for (const v of this.opts.voices()) {
-      const body = this.cued.get(v.id);
-      if (body === undefined) continue;
-      this.track(body, v);
+      const cue = this.cued.get(v.id);
+      if (cue === undefined) continue;
+      this.watch(cue.body, v);
       ids.add(v.id);
     }
     if (this.opts.paged) return;
-    for (const id of this.cued.keys())
-      if (ids.has(id)) this.doneAt.delete(id);
+    for (const [id, cue] of this.cued)
+      if (ids.has(id) || at < cue.at) this.doneAt.delete(id);
       else this.finished(id, at);
   }
 

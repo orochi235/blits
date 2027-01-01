@@ -519,7 +519,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       simulated: undefined as unknown as Handle<object>,
       cue: (spec) => {
         const h = self.cue(spec as unknown as BoundSpec<object, O, H>);
-        if (roleIn(spec) === ROLE && admits(false)) authored.track(body, h);
+        if (roleIn(spec) === ROLE && admits(false)) authored.track(body, h, now());
         return h;
       },
       drive: (spec) => {
