@@ -991,7 +991,7 @@ export function openingFrom<I, O>(
     return from;
   const elapsed = ownTimeFor(owner, start);
   const run = search(owner, elapsed, 1, from, Infinity, FIRST, Infinity);
-  return firstReturn(owner, elapsed, from, firstJump(owner, elapsed, from, run));
+  return firstReturn(owner, elapsed, from, firstJump(owner, elapsed, from, run), true);
 }
 
 function eligibleOpening<I, O>(
@@ -1068,10 +1068,11 @@ function firstReturn<I, O>(
   elapsed: number,
   after: number,
   best: number,
+  opening = false,
 ): number {
   let first = best;
   for (
-    let v = voice.holding === null ? voice.owner : voice;
+    let v = opening && voice.holding !== null ? voice : voice.owner;
     v !== null && v.owner !== null;
     v = v.owner
   ) {
@@ -1081,7 +1082,13 @@ function firstReturn<I, O>(
       const at = search(owner, own, 1, from, first, FIRST, Infinity);
       if (!(at < first)) break;
       from = past(at);
-      if (readsPast(voice, elapsed, at)) first = at;
+      // A first opening exactly on the edge while moving backward leaves the child waiting.
+      if (
+        v === voice
+          ? elapsedAt(voice, at) > elapsed || elapsedAt(voice, from) >= elapsed
+          : readsPast(voice, elapsed, at)
+      )
+        first = at;
     }
   }
   return first;
