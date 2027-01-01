@@ -97,7 +97,7 @@ export interface Timing<I> {
   readonly elapsed: number;
   /** The freeze that applies: its own, or the one its owners give it. */
   readonly freeze: VoiceSpec<unknown, unknown>['freeze'];
-  /** The freeze its owners would give it without its own. */
+  /** The freeze its owners would give it without its own. Motion voices do not inherit freezes. */
   readonly ownersFreeze: VoiceSpec<unknown, unknown>['freeze'];
   /** Each subject asked for that the voice reaches, or did until it faded out of it. Empty while waiting. */
   readonly subjects: readonly SubjectTiming<I>[];
