@@ -617,7 +617,9 @@ runs at the precision of its runtime.
 - **A cue's name wins over a layer's of the same name** (2026-12-23, the agent's call, scour `core.types.place` D94):
   `play` takes a cue's name off any voice a kind made, whichever is cued first, since a bare name in a cue's anchor
   means another cue of the show. A layer name no cue has still answers, for one voice as for several (2026-12-26, scour
-  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without.
+  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without. A query that gives the cue name and layer
+  selectors matches when a single layer satisfies all of them. A named arc piece answers within
+  its show and contributes its marks in mix time.
 - **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
   D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
   Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
@@ -1859,8 +1861,3 @@ A patch layer that holds its last frame cannot also honor an explicit end. Show 
 refuses that combination once the factory gives its layers. A cue can opt into ending with
 `freeze: 'before'`. Motions continue to use their scheduled limit.
 
-### Show anchors select cues and their layers
-
-A named boundary answers with its cue’s marks when one layer satisfies the query’s tag and
-channel selectors together. Queries without a name still select layers directly. A named arc
-piece is visible by name within its show and contributes marks in mix time.

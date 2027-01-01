@@ -53,7 +53,7 @@ function laneOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineLane {
 function outlineOf<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
-  layers: ReadonlyMap<symbol, number>,
+  layers: ReadonlyMap<object, number>,
 ): OutlineVoice {
   const { spec } = voice;
   const earliest = voice.owner?.fitting != null ? spec.earliest : undefined;
@@ -92,7 +92,7 @@ function outlineOf<I, O>(
 
 /** What `mix.describe()` returns. */
 export function describe<I, O>(mix: Mixer<I, O>): Outline {
-  const layers = new Map<symbol, number>();
+  const layers = new Map<object, number>();
   for (const voices of [mix.cued, mix.gone])
     for (const v of voices) {
       const token = (v.spec as CueLayer)[cueLayer];

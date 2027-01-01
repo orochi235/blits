@@ -102,7 +102,7 @@ export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
   /** Buckets holding departures with a mark still ahead. */
-  private readonly retiredLayers = new WeakSet<symbol>();
+  private readonly retiredLayers = new WeakSet<object>();
   private readonly waiting = new Set<Bucket>();
   readonly all = new Set<Departed>();
   private readonly scores = new Map<string, number>();
@@ -124,6 +124,7 @@ export class DepartedIndex {
       spec[cueOwner] === owner?.owner?.id && owner?.owner?.state !== 'done'
         ? spec[cueOwner]
         : undefined;
+    const token = spec[cueLayer];
     const gone = owner?.state === 'done';
     if (!gone || show !== undefined || voice.spec.score !== undefined) {
       const clock = owner === null || gone ? null : owner;
@@ -147,7 +148,7 @@ export class DepartedIndex {
         scope: gone ? (show ?? shared) : (owner?.id ?? -1),
         name: voice.spec.name,
         tags: voice.spec.tags ?? none,
-        [cueLayer]: this.retiredLayers.has(spec[cueLayer] as symbol) ? undefined : spec[cueLayer],
+        [cueLayer]: token !== undefined && this.retiredLayers.has(token) ? undefined : token,
         [cueSelectors]: spec[cueSelectors],
         [cueOwner]: show,
         writes: voice.patch.writes,
@@ -175,7 +176,7 @@ export class DepartedIndex {
   }
 
   /** A boundary that can no longer come back has already fixed its layer marks. */
-  private retireLayers(layers: readonly symbol[], scope: Scope | undefined, now: number): void {
+  private retireLayers(layers: readonly object[], scope: Scope | undefined, now: number): void {
     for (const layer of layers) this.retiredLayers.add(layer);
     if (scope === undefined) return;
     const refile: Departed[] = [];

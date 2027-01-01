@@ -1116,7 +1116,7 @@ it.each([false, true])('answers arc piece names within a show (history %s)', (hi
 it.each([false, true])(
   'bounds scored departures across repeated layered shows (history %s)',
   (history) => {
-    const m = make(history ? { history: { ms: 30, tape } } : {}) as Mixer<Row, Pose>;
+    const m = make(history ? { history: { ms: 30, tape } } : {});
     const scene = { cues: [{ name: 'title', kind: 'layers' }] };
     const kinds = {
       layers: () => [
@@ -1131,6 +1131,6 @@ it.each([false, true])(
       at(m, t + 85);
       at(m, t + 100);
     }
-    expect(m.departed.all.size).toBeLessThan(12);
+    expect((m as Mixer<Row, Pose>).departed.all.size).toBeLessThan(12);
   },
 );

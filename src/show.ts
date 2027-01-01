@@ -305,7 +305,7 @@ function playKind<I, O, H>(
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
     if (score !== undefined) spec.score = score;
     if (namedLayers) {
-      const token = Symbol();
+      const token = {};
       const query: Query & CueLayer = { [cueLayer]: token };
       layers.push({ after: query });
       Object.assign(spec, { [cueLayer]: token });

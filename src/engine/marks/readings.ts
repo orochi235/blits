@@ -95,7 +95,7 @@ function basisOf<I, O>(
     const layer = [...mix.cued, ...mix.gone].find(
       (v) =>
         v.owner === voice.owner &&
-        layers.includes((v.spec as CueLayer)[cueLayer] as symbol) &&
+        layers.includes((v.spec as CueLayer)[cueLayer] as object) &&
         markOf(mix, v, mark) === t,
     );
     return layer === undefined ? undefined : basisOf(mix, layer, mark, t);

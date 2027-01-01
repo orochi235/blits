@@ -398,7 +398,7 @@ function limitOf<I, O>(
  */
 function layerMark<I, O>(
   mix: Mixer<I, O>,
-  layers: readonly symbol[],
+  layers: readonly object[],
   mark: MarkName,
   uncut: Uncut<I, O> = false,
 ): number | undefined {
