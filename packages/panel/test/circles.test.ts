@@ -112,3 +112,19 @@ it('breaks jumps in both halves of a final subdivision', () => {
       expect(Math.hypot(x - px, y - py)).toBeLessThan(40);
     }
 });
+
+it('owns the circle stroke and fill even on a page that styles SVG paths', () => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = 'svg path { fill: red !important; stroke: none !important; }';
+  try {
+    strokes(10, (x, y) => ({ x, y }));
+    const path = document.querySelector<SVGPathElement>('[data-blits-panel="circles"] path');
+    expect(path?.style.getPropertyValue('fill')).toBe('none');
+    expect(path?.style.getPropertyPriority('fill')).toBe('important');
+    expect(path?.style.getPropertyPriority('stroke')).toBe('important');
+    expect(path?.style.getPropertyValue('stroke')).not.toBe('none');
+    expect(path?.style.getPropertyValue('stroke')).not.toBe('');
+  } finally {
+    style.remove();
+  }
+});

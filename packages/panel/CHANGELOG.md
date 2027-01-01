@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Preserve circle stroke and fill on pages with SVG path styles.
+
 - Backfill the first eligible grid sample in short plot histories.
 
 - Sample circle outlines before simplifying strokes so clipped spans and wrap seams break the path.

@@ -207,13 +207,13 @@ export class Circles {
       let c = svg.childNodes[i] as SVGPathElement | undefined;
       if (c === undefined) {
         c = document.createElementNS(SVG, 'path');
-        c.setAttribute('fill', 'none');
-        c.setAttribute('stroke-width', String(STROKE));
-        c.setAttribute('stroke-dasharray', '6 4');
+        c.style.setProperty('fill', 'none', 'important');
+        c.style.setProperty('stroke-width', String(STROKE), 'important');
+        c.style.setProperty('stroke-dasharray', '6 4', 'important');
         svg.appendChild(c);
       }
       c.setAttribute('d', paths[i] ?? '');
-      c.setAttribute('stroke', hueColor(voiceHue(ring.voice)));
+      c.style.setProperty('stroke', hueColor(voiceHue(ring.voice)), 'important');
     });
   }
 
