@@ -114,3 +114,26 @@ it('catches up through a replay landing retained by a host branch', () => {
   m.probe('late');
   expect(ticks).toEqual([10, 20]);
 });
+
+it('restores a retained frame’s successor flag if a forward seek rolls back', () => {
+  let refuse = false;
+  const m = mix<string, { x: number }>(kit({ x: sum() }), {
+    history: { ms: 1000, tape },
+    reduce: () => {
+      if (refuse) {
+        refuse = false;
+        throw new Error('refuse a forward seek');
+      }
+      return false;
+    },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.sync(10);
+  const current = m.transport.frames.numbered(m.seq);
+  if (current === undefined) throw new Error('missing current frame');
+  current.passed = true;
+  refuse = true;
+  expect(() => m.seek(15)).toThrow('refuse a forward seek');
+  expect(m.now).toBe(10);
+  expect(current.passed).toBe(true);
+});
