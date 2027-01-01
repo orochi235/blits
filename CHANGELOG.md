@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU springs, glides and drifts retain release precision in settle comparisons without changing their trajectories.
+
 - GPU color blends distinguish a target inside the gamut from one that must give up chroma.
 
 - Staggered GPU fades cross step and point edges at the same time as CPU fades, including when fade-in is held.

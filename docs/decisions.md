@@ -534,14 +534,17 @@ runs at the precision of its runtime.
   including an edge snap. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
   moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
-- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
-  (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
-  axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
-  be off by more than `settle`, or by the whole way left to an edge. A distance or speed an axis settles by is also kept on
-  its side of `settle` when it is packed. An exact answer is worth the wider row. For a length settle, the CPU solver decides at release and the packed row carries that decision.
+- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge.**
+  Both are worked out in f64, since packing the release and goal first can change the distance by
+  more than `settle` or the distance left to an edge. Separate f64 release margins preserve
+  which side of the distance and speed thresholds the run starts on, without changing the
+  solver's distance or velocity. Axis margins are absolute differences and length margins are
+  scaled squared differences. Near the release threshold the shader adds the changes since
+  release, including zero speed change for a drift. An exact answer is worth the wider row.
 - **Each GPU law gives how far an axis has come as well as how far it has left** (2026-12-22, same scour, D49, D51 and D55),
   and the place is taken from the nearer end. `y - y0` has a form of its own in each law, with no subtraction of near
-  numbers, rather than a wider float for all of it.
+  numbers, rather than a wider float for all of it. The speed change uses the same approach
+  for the settle comparison.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
