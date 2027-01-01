@@ -111,6 +111,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Host-time lookup reports an unreachable reading behind the first clock when it starts from rest.
 
 - A pending voice ramping from rest into reverse opens at its last pass unless explicitly positioned.
+- Arc marks and blend handoffs retain their recorded times when old clocks are compacted.
+
+- Clock trimming keeps backward crossings used to reach a staggered first frame or retire a waiting child.
 
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
 

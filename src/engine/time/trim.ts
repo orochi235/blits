@@ -1,3 +1,4 @@
+import { arcBoundaries, datesAtRelease } from '../marks/arcs.js';
 import { markElapsed, markStart } from '../marks/marks.js';
 import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith, rampTurn, turnsAround } from './clock.js';
@@ -7,6 +8,7 @@ import {
   type Change,
   changesOf,
   clockVisible,
+  forwardMarkFrom,
   jumpsThrough,
   openedAt,
   ownerZone,
@@ -72,6 +74,8 @@ interface Ask {
   /** Whether nothing before the voice's last seek is looked at. */
   readonly sinceSeek: boolean;
   readonly first?: boolean;
+  /** Mix time from which the crossing is read, if this ask starts partway through play. */
+  readonly from?: number;
 }
 
 /** A stretch of an ask's times, and which leg last went through it; -1 for none. */
@@ -122,10 +126,10 @@ export function trimmed<I, O>(
   const { answers, reached } = dating(legs, rebuiltAt, played);
   const marks = marksOf(voice);
   const asked = asksOf(voice, marks.at).map((ask): Asked => {
-    const cut = passes(legs, played, stints, ask, rebuiltAt, ending);
+    const cut = passes(voice, legs, played, stints, ask, rebuiltAt, ending);
     // Only an owner takes a voice onto one of these once it was given all of them.
     if (voice.owner === null) return { ask, now: cut, cut };
-    return { ask, now: passes(legs, legs.length, stints, ask, rebuiltAt, ending), cut };
+    return { ask, now: passes(voice, legs, legs.length, stints, ask, rebuiltAt, ending), cut };
   });
   const misread: Misread = (runs, from, to) =>
     misreads(asked, legs, stints, played, runs, from, to);
@@ -525,12 +529,16 @@ function asksOf<I, O>(voice: Voice<I, O>, marks: number[]): Ask[] {
     if (real.length > 0)
       asks.push({ way, zones: apart(real), jumps: false, sinceSeek: false, ...how });
   };
-  // Where its subjects step to: `endReached` and `lastRunBack`.
+  // Where its subjects step to their last frames, as `endReached` reads them.
   const ends = endsOf(voice);
   if (ends !== null) add(1, [ends], { jumps: true });
   const owned = voice.owner !== null;
-  if (voice.holdsFirst && !voice.beginless)
-    add(-1, [[Math.min(0, soonest), latest]], { jumps: owned, sinceSeek: !owned });
+  // `ranBackTo` steps subjects back to their first frames; `leftUnstarted` dates a waiting child's
+  // departure when its owner runs back out of its opening.
+  const back: Zone[] = [];
+  if (!voice.beginless && voice.patch.step !== undefined) back.push([Math.min(0, soonest), latest]);
+  if (voice.holding !== null) back.push([0, 0]);
+  if (back.length > 0) add(-1, back, { jumps: owned, sinceSeek: !owned });
   // Its marks, once it has turned forward from running back, and where it coasts and its arc ends.
   if (marks.length > 0)
     asks.push({
@@ -548,6 +556,21 @@ function asksOf<I, O>(voice: Voice<I, O>, marks: number[]): Ask[] {
   if (arc !== null) {
     const end = arc.enter + voice.hold + arc.exit;
     through.push([end, end]);
+    // `leavesAt` can still read the first backward crossing while it dates the arc's marks.
+    asks.push({ way: -1, zones: [[0, 0]], jumps: false, sinceSeek: false, first: true });
+    if (voice.released !== null) {
+      for (const [edge, held] of arcBoundaries(arc, voice.hold)) {
+        if (!held || !Number.isFinite(edge) || datesAtRelease(voice, edge)) continue;
+        asks.push({
+          way: 1,
+          zones: [[edge, edge]],
+          jumps: true,
+          sinceSeek: false,
+          first: true,
+          from: forwardMarkFrom(voice, edge, voice.released.at),
+        });
+      }
+    }
   }
   add(1, through);
   return asks;
@@ -572,11 +595,12 @@ function jumpRange(left: number, landed: number, way: number): Zone | null {
  * Which of the first `count` legs last went through each of an ask's times, its stints added to
  * `pinned`: those it ran on, and the two a seek took it between.
  */
-function passes(
+function passes<I, O>(
+  voice: Voice<I, O>,
   legs: readonly Leg[],
   count: number,
   stints: readonly Stint[],
-  { way, zones, jumps, sinceSeek, first }: Ask,
+  { way, zones, jumps, sinceSeek, first, from = -Infinity }: Ask,
   rebuiltAt: number,
   pinned: Set<number>,
 ): Passed[] {
@@ -602,13 +626,23 @@ function passes(
   };
   for (let n = 0; n < count && open.length > 0; n++) {
     const i = first ? n : count - 1 - n;
-    const leg = legs[i] as Leg;
+    let leg = legs[i] as Leg;
+    // A seek at the bound can itself be what restarted this crossing search.
+    if (from !== -Infinity && leg.at <= past(from) && leg.to >= shortOf(from)) pinned.add(leg.on);
+    if (leg.to < from || (leg.to === from && leg.at < from)) continue;
+    if (leg.at < from) {
+      const local = localAt(voice, from, true);
+      // Where an owner's passage spans several of our clocks, clip each piece at the same date.
+      if (leg.a <= leg.b ? local > leg.b : local < leg.b) continue;
+      const a = leg.a <= leg.b ? Math.max(leg.a, local) : Math.min(leg.a, local);
+      leg = { ...leg, at: from, a, ...rangeOf(stints[leg.on] as Stint, a, leg.b), landed: false };
+    }
     if (!counts(leg, rebuiltAt)) {
       if (first) continue;
       break;
     }
-    const prior = legs[i - 1];
-    const { sought } = stints[leg.on] as Stint;
+    const prior = (legs[i] as Leg).at >= from ? legs[i - 1] : undefined;
+    const sought = (legs[i] as Leg).at >= from && (stints[leg.on] as Stint).sought;
     // How far it reads within rounding of the time it was left.
     const slope = leg.b === leg.a ? 0 : (leg.last - leg.first) / (leg.b - leg.a);
     const slack = 1e-9 * (Math.max(1, Math.abs(leg.a), Math.abs(leg.b)) * Math.abs(slope) + 1);
@@ -697,16 +731,20 @@ function misreads(
       : undefined;
   const left =
     below === undefined || nextStint === undefined ? undefined : elapsedWith(below, nextStint.from);
+  const lastLeg = legs[to] as Leg;
   for (const { ask, now, cut } of asked) {
     const { way, jumps } = ask;
-    for (const run of runs) {
-      const ran = wayOf(run, way);
-      if (ran === null) continue;
-      // One that stops within rounding of a time would be found to have got there.
-      if (misdated(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from, ask.first))
-        return true;
+    const bound = ask.from ?? -Infinity;
+    if (lastLeg.to > bound || lastLeg.at >= bound) {
+      for (const run of runs) {
+        const ran = wayOf(run, way);
+        if (ran === null) continue;
+        // One that stops within rounding of a time would be found to have got there.
+        if (misdated(from < played ? cut : now, shortOf(ran[0]), past(ran[1]), from, ask.first))
+          return true;
+      }
     }
-    if (!jumps || !lands) continue;
+    if (!jumps || !lands || next.at < bound) continue;
     if (left !== undefined) {
       const ran = wayOf(next, way);
       const edge = next.first;
@@ -722,7 +760,7 @@ function misreads(
     }
     const range = jumpRange(last, next.first, way);
     const passed = to + 1 < played ? cut : now;
-    if (range !== null && misdated(passed, range[0], range[1], to + 1)) return true;
+    if (range !== null && misdated(passed, range[0], range[1], to + 1, ask.first)) return true;
   }
   return false;
 }
@@ -1058,7 +1096,7 @@ function zonesIn<I, O>(voice: Voice<I, O>): Zone[] {
   if (ends !== null) zones.push(ends);
   for (const e of marksOf(voice).at) zones.push([e, e]);
   if (arc !== null)
-    for (const at of [arc.enter, arc.enter + voice.hold, arc.enter + voice.hold + arc.exit])
+    for (const at of arcBoundaries(arc, voice.hold).keys())
       if (Number.isFinite(at)) zones.push([at, at]);
   for (const child of voice.holding?.children ?? []) {
     for (const [from, to] of zonesIn(child)) {

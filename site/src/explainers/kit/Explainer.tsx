@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { toggleOnClick } from './click';
+import { isStageClick, toggleOnClick } from './click';
 import { coursesOver, scenePair, tracksOf } from './courses';
 import { createFrameStore, type FrameStore, useFrame } from './frameStore';
 import {
@@ -34,14 +34,15 @@ import { onIn } from './voice-switches';
 
 type Schema<C> = { defaults(): C } & Parameters<typeof resolveConfigSchema>[0];
 
-export interface ExplainerProps<I, O, C> {
+type ControlSchema<C> =
+  | { schema?: Schema<C>; schemaFor?: never }
+  | { schema: Schema<C>; schemaFor(config: C): Schema<C> };
+
+export type ExplainerProps<I, O, C> = ControlSchema<C> & {
   /** Builds the scene from the current config. Called again whenever a control moves. */
   scene: (config: C) => Scene<I, O, C>;
-  schema?: Schema<C>;
   /** A control that changes which subject the ledger reads on the current run. */
   ledgerView?: { key: keyof C; subject(subjects: I[], config: C): I };
-  /** Supplies control limits that depend on the current config. */
-  schemaFor?(config: C): Schema<C>;
   /** Applies constraints shared by several controls after a panel edit. */
   normalize?(config: C, edited: string): C;
   /** Explainer ms one play-through lasts before it repeats, or that worked out from the config. */
@@ -75,7 +76,7 @@ export interface ExplainerProps<I, O, C> {
   pick?(x: number, y: number, size: Size, config: C): Partial<C> | undefined;
   /** Voices the ledger lists playing or not, each switched by a checkbox on its row for a boolean config key. */
   toggles?: readonly Toggle<C>[];
-}
+};
 
 export interface Toggle<C> {
   name: string;
@@ -162,9 +163,14 @@ function ExplainerBody<I, O, C>({
       return { config: changed, run: viewOnly ? run : changed };
     });
   };
-  const resolved = useMemo(() => {
-    const controls = schemaFor?.(config) ?? schema;
-    return controls ? resolveConfigSchema(controls) : null;
+  const controls = useMemo(() => {
+    const current = schemaFor?.(config) ?? schema;
+    return current
+      ? {
+          resolved: resolveConfigSchema(current),
+          fields: Object.keys(current.defaults() as object),
+        }
+      : null;
   }, [schemaFor, config, schema]);
   const { built, preview } = useMemo(() => scenePair(scene, run), [scene, run]);
   const duration = typeof length === 'function' ? length(run) : length;
@@ -296,7 +302,9 @@ function ExplainerBody<I, O, C>({
     [store, display],
   );
   useEffect(() => {
-    if (players) show(players, players.head.seek(at.current));
+    if (!players) return;
+    const { frame, other } = players.start();
+    show(players, frame, other);
   }, [players, show]);
 
   useEffect(() => {
@@ -329,9 +337,9 @@ function ExplainerBody<I, O, C>({
     };
   }, [players]);
 
-  // Paused, nothing plays a frame, so a debugger seeking the mix is shown on the frame after.
+  // When the frame loop is suspended, publish a debugger seek on the next frame.
   useEffect(() => {
-    if (!players || !visible || (playing && focused)) return;
+    if (!players || (playing && visible && focused)) return;
     let id = 0;
     const look = () => {
       id = 0;
@@ -400,15 +408,16 @@ function ExplainerBody<I, O, C>({
     if (el === null) return;
     const toggle = () => latest.current();
     const stage = el.querySelector<HTMLElement>('.explainer-stage');
-    const unclick = stage === null ? () => {} : toggleOnClick(stage, toggle);
-    const unspace = onSpace({ el, toggle });
+    if (stage === null) return;
+    const unclick = toggleOnClick(stage, toggle);
+    const unspace = onSpace({ el: stage, toggle });
     return () => {
       unspace();
       unclick();
     };
   }, []);
   const toggled = new Set<string>(toggles?.map((g) => g.key));
-  const panel = resolved && Object.keys(s.defaults() as object).some((k) => !toggled.has(k));
+  const panel = controls?.fields.some((key) => !toggled.has(key)) ? controls.resolved : null;
   return (
     <figure
       className="explainer"
@@ -432,6 +441,7 @@ function ExplainerBody<I, O, C>({
           onClick={
             pick &&
             ((e) => {
+              if (!isStageClick(e.nativeEvent, e.currentTarget)) return;
               const r = e.currentTarget.getBoundingClientRect();
               const change = pick(e.clientX - r.left, e.clientY - r.top, size, config);
               if (change) setConfig(change);
@@ -500,7 +510,7 @@ function ExplainerBody<I, O, C>({
         {panel && (
           <div className="explainer-controls">
             <ControlPanel
-              schema={resolved}
+              schema={panel}
               config={config as Record<string, unknown>}
               setConfig={(path, value) => setConfig({ [path]: value } as Partial<C>, path)}
             />

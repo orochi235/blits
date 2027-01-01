@@ -25,6 +25,30 @@ const mixOf = (p: Player<string, Pose, object>) =>
   (p as unknown as { main: { mix: Mix<string, Pose> } }).main.mix;
 
 describe('where an explainer run stands', () => {
+  it('resumes a replacement player at the returning playhead and debugger rate', () => {
+    const p = new Player(sceneWith(), {}, { name: 'before-edit', duration: 1000 });
+    const replacement = new Player(sceneWith(), {}, { name: 'after-edit', duration: 1000 });
+    try {
+      const head = new Playhead(p, 1000);
+      head.sync(0, 'boomerang');
+      mixOf(p).rate = 2;
+      head.sync(600, 'boomerang');
+      expect(head.t).toBeCloseTo(800);
+      const next = new Playhead(replacement, 1000);
+      next.resume(head.position());
+      expect(next.t).toBeCloseTo(800);
+      expect(replacement.rate).toBe(-2);
+      next.sync(610, 'boomerang');
+      next.sync(660, 'boomerang');
+      expect(next.t).toBeCloseTo(700);
+      next.sync(1060, 'boomerang');
+      expect(replacement.rate).toBe(2);
+    } finally {
+      p.close();
+      replacement.close();
+    }
+  });
+
   it('plays on by the whole time between frames, and not the time it was paused', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-sync', duration: 2000 });
     const head = new Playhead(p, 2000);

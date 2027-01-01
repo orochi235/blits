@@ -10,7 +10,7 @@ export interface Taped {
   last: number | undefined;
   next: number | undefined;
   branch: number | undefined;
-  /** Alternate calls at this depth, used only when the tape has no stable call IDs. */
+  /** Sibling calls at this fork. Their timestamps also identify entries without IDs. */
   alternatives?: readonly { id: number; timestamp: number }[];
 }
 
@@ -18,21 +18,15 @@ export const standOf = (tape: Tape | undefined): Taped | undefined => {
   if (tape === undefined) return undefined;
   const depth = tape.undoDepth();
   const next = tape.timestampAt(depth);
-  const branches = tape.idAt === undefined ? tape.branches() : undefined;
+  const id = next === undefined ? undefined : tape.idAt?.(depth);
+  const branches = next === undefined ? undefined : tape.branches();
   return {
     depth,
     first: tape.timestampAt(0),
     last: tape.timestampAt(depth - 1),
     next,
-    branch:
-      branches !== undefined
-        ? branches.find((b) => b.current)?.id
-        : next === undefined
-          ? undefined
-          : (tape.idAt?.(depth) ?? tape.branches().find((b) => b.current)?.id),
-    alternatives: branches
-      ?.filter((b) => !b.current)
-      .map(({ id, timestamp }) => ({ id, timestamp })),
+    branch: id ?? branches?.find((b) => b.current)?.id,
+    alternatives: branches?.filter((b) => !b.current),
   };
 };
 
@@ -47,32 +41,32 @@ export function madeSince(
   now: Taped,
   kept: (branch: number) => boolean,
   host: boolean,
-): { made: 'tape' | 'host' | 'none'; to?: number } {
+  picked = false,
+): { made: 'tape' | 'host' | 'none'; to?: number; nested?: number } {
   // Letting go of old calls moves every call down the tape; it lets go of every call before a
   // host time, the first call included, so an unchanged first call means none was let go of.
   const after =
     now.first === was.first || was.last === undefined ? was.depth : tape.depthAt(was.last);
   if (now.depth > after) {
     const played = tape.timestampAt(after);
-    const id = tape.idAt?.(after);
     if (host) return { made: 'host' };
-    if (
-      id === undefined &&
-      now.branch !== undefined &&
-      now.branch !== was.branch &&
-      kept(now.branch)
-    )
-      return { made: 'tape', to: now.branch };
-    if (id === undefined && played !== was.next) {
+    let id = tape.idAt?.(after);
+    const replayed =
+      id === undefined ? played !== undefined && played === was.next : id === was.branch;
+    if (id === undefined && replayed) id = was.branch;
+    if (id === undefined && !replayed) {
       const candidates = was.alternatives?.filter(
-        ({ id, timestamp }) => timestamp === played && kept(id),
+        (branch) => branch.timestamp === played && kept(branch.id),
       );
-      if (candidates?.length === 1) return { made: 'tape', to: candidates[0]?.id };
+      if (candidates?.length === 1) id = candidates[0]?.id;
     }
-    if (id === undefined ? played === was.next && played !== undefined : id === was.branch)
-      return { made: 'tape' };
-    if (was.branch !== undefined && id !== undefined && kept(id)) return { made: 'tape', to: id };
-    return { made: 'host' };
+    if (!replayed && (id === undefined || !kept(id))) return { made: 'host' };
+    const result: { made: 'tape'; to?: number; nested?: number } = { made: 'tape' };
+    if (id !== undefined && kept(id)) result.to = id;
+    // This pending call is at a different fork from the replayed call. A deferred pick only
+    // needs exchanging where the nested siblings diverge, after their common input prefix.
+    if (now.branch !== undefined && (picked || kept(now.branch))) result.nested = now.branch;
+    return result;
   }
   if (now.branch !== was.branch)
     return now.branch === undefined ? { made: 'host' } : { made: 'none', to: now.branch };

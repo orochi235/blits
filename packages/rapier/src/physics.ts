@@ -17,7 +17,7 @@ import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
 import { snapshot, snapshotBody } from './snapshot.js';
 import { paging, physicsStore } from './store.js';
-import { madeSince, observeTape, standOf } from './tape.js';
+import { madeSince, observeTape, standOf, type Taped } from './tape.js';
 import {
   applyLog,
   copy,
@@ -357,29 +357,48 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   // frame it was made after, before that frame's probe, where the host made it after the probe.
   let taped = standOf(m.tape);
   let advanced: 'host' | 'tape' | undefined;
-  const reconcile = () => {
+  const siblingsOf = (stand: Taped): number[] => {
+    const ids = stand.alternatives?.map((b) => b.id) ?? [];
+    if (stand.branch !== undefined) ids.push(stand.branch);
+    return ids;
+  };
+  const reconcile = (picked = false) => {
     const was = taped;
     taped = standOf(m.tape);
     const since =
       was === undefined || taped === undefined || m.tape === undefined
         ? { made: 'none' as const }
-        : madeSince(m.tape, was, taped, (id) => frames.kept(id), advanced === 'host');
+        : madeSince(m.tape, was, taped, (id) => frames.kept(id), advanced === 'host', picked);
     advanced = undefined;
     const made = since.made;
     // A tape that reports its steps tells of each call it makes again below.
-    if (since.to !== undefined || (unobserve === undefined && made !== 'none')) authored.move();
+    if (
+      since.to !== undefined ||
+      since.nested !== undefined ||
+      (unobserve === undefined && made !== 'none')
+    )
+      authored.move();
     // A host call since the last frame starts a future the frames logged ahead are not from, and
     // picking another branch brings that branch's back. Those ahead go aside with the branch they
     // came from, for `switchBranch` to bring back; a future with no calls has no branch.
-    if (was !== undefined && (made === 'host' || since.to !== undefined)) {
-      if (was.branch === undefined) frames.cut(from);
-      else frames.stash(was.branch, from);
-      if (since.to !== undefined) frames.unstash(since.to, from);
+    if (was !== undefined) {
+      if (made === 'host') {
+        const siblings = siblingsOf(was);
+        const live = frames.liveSibling(siblings);
+        if (live === undefined) frames.cut(from);
+        else frames.stash(live, from, siblings);
+      } else if (since.to !== undefined) {
+        const siblings = siblingsOf(was);
+        if (!siblings.includes(since.to)) siblings.push(since.to);
+        frames.pick(since.to, from, siblings);
+      }
     }
+    if (since.nested !== undefined && taped !== undefined)
+      frames.pick(since.nested, from, siblingsOf(taped), true);
     return made;
   };
   const unobserve = observeTape(m.tape, ({ kind }) => {
-    if (kind === 'branch') reconcile();
+    if (kind === 'branch') reconcile(true);
     else if (kind === 'redo') {
       advanced ??= 'tape';
       // The host may make a call in the same frame, which `reconcile` answers for instead.
