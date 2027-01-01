@@ -213,3 +213,43 @@ it('records a restored rebuild count before paging can throw', () => {
   expect(m.probe('a').x).toBe(5);
   expect(m.drain()).toHaveLength(0);
 });
+
+it('does not page a metadata-only rebuild over the original send count', async () => {
+  const store = memoryStore();
+  const load = store.load;
+  let from = -Infinity;
+  store.load = async (at) => (await load(at)).filter((r) => r.stream !== 'sent' || r.at >= from);
+  const m = mix<string, X>(kit({ x: sum() }), {
+    name: 'send pages',
+    history: { ms: 45, every: 0, tape: createHistory, store },
+    stepMs: 10,
+    lanes: false,
+  });
+  m.sync(0);
+  const h = m.cue({ patch: sender() });
+  m.probe('a');
+  m.sync(20);
+  h.seek(50);
+  m.probe('a');
+  const rebuilt = m.seq;
+  const read = (t: number) => {
+    m.sync(t);
+    m.probe('a');
+    m.drain();
+  };
+  for (let t = 30; t <= 200; t += 10) read(t);
+  const count = () =>
+    [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === rebuilt)?.data;
+  const original = count();
+  expect(original).toMatchObject({ value: { n: 5 } });
+  from = 30;
+  await m.prepare(30);
+  m.seek(30);
+  for (let t = 210; t <= 400; t += 10) read(t);
+  expect(count()).toEqual(original);
+  from = -Infinity;
+  await m.prepare(20);
+  m.seek(20);
+  expect(m.probe('a').x).toBe(5);
+  expect(m.drain()).toHaveLength(0);
+});

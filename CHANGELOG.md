@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Paged rebuilds** preserve the original send count when a later record carries only the rebuild’s metadata.
+
 - **Fixed-step snapshots** preserve the order of later batches and rebuilds from the same frame, including after paging.
 
 - **Fixed-step send logs** release expired paused frames even while probes reuse a cached pose.
