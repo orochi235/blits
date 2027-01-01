@@ -133,3 +133,38 @@ it.each([false, true])('gives its times to a spread, with a step: %s', (steps) =
   ]);
   m.close();
 });
+
+it('rolls back nested keeps when their initializer fails', () => {
+  const outer = {};
+  const inner = {};
+  const fallback = {};
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<string, { x: number }>(
+      0,
+      (_p, _s, setting) => {
+        try {
+          setting.keep(outer, () => {
+            setting.keep(inner, () => 3);
+            throw new Error('no optional state');
+          });
+        } catch {
+          return { x: setting.keep(fallback, () => 7) };
+        }
+        return { x: 0 };
+      },
+      { writes: ['x'] },
+    ),
+  }) as VoiceHandle<string, { x: number }>;
+  expect(m.probe('part').x).toBe(7);
+  const voice = VoiceHandle.voiceOf(h);
+  const held = voice?.subjects.get('part');
+  if (!voice || !held) throw new Error('missing subject record');
+  const packed = packHeld(voice, held);
+  expect(packed.kept).toEqual([7]);
+  delete packed.keepScope;
+  voice.keepOn = unpackHeld(voice, packed);
+  expect(voice.setting.keep({}, () => 0)).toBe(7);
+  m.close();
+});

@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed `setting.keep` initializer rolls back the entries it initialized, preserving saved state order.
+
 - A reentrant `keyOf` keeps the first registered key for the subject.
 
 - A replacement on a shared motion keeps its borrowed velocity when the donor parts that subject.
