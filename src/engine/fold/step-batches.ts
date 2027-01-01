@@ -1,8 +1,8 @@
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 
-// Flat rows keep the log to six numbers per batch, without allocating per step.
-export const BATCH_WIDTH = 6;
+// Flat rows keep the log to seven numbers per batch, without allocating per step.
+export const BATCH_WIDTH = 7;
 export enum Batch {
   Seq,
   At,
@@ -12,6 +12,8 @@ export enum Batch {
   Weight,
   /** Zero for fixed ticks, one for a reduced read, two for its catch-up frame. */
   Reduced,
+  /** Timestamp given to a reduced callback. Its cursor can be at a frozen edge. */
+  Stamp,
 }
 
 export interface StepBatches {
@@ -119,6 +121,7 @@ export function noteBatch<I, O>(
   last: number,
   weight: number,
   reduced: 0 | 1 | 2 = 0,
+  stamp = mix.sampled,
 ): void {
   log.weight = reduced || (log.weight !== undefined && log.weight !== weight) ? null : weight;
   const { rows } = log;
@@ -132,7 +135,7 @@ export function noteBatch<I, O>(
     rows[prev + Batch.Weight] === weight
   )
     rows[prev + Batch.Last] = last;
-  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced);
+  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced, stamp);
 }
 
 interface PackedGeneration {
@@ -147,7 +150,7 @@ interface PackedGeneration {
 export interface PackedBatches {
   covered: number;
   rows: number[];
-  version?: 2;
+  version?: 2 | 3;
   seq?: number;
   other?: PackedGeneration[];
 }
@@ -183,7 +186,7 @@ export function packBatchesAfter<I, O>(
   const known = own !== undefined && (live === copy || own.covered <= copy.ticks);
   if (!known && other.length === 0) return undefined;
   return {
-    version: 2,
+    version: 3,
     covered: known && live === copy ? own.covered : copy.ticks,
     rows: known ? between(own, seq, to) : [],
     seq: known ? own.seq : undefined,
@@ -207,12 +210,8 @@ export function unpackBatches<I, O>(
 ): void {
   const { covered, rows, version, seq, other } = packed;
   const logs: StepBatches[] =
-    other?.map((log) => ({ ...log, head: 0, rows: log.rows.slice() })) ?? [];
-  if (version !== 2 || seq !== undefined) {
-    const expanded: number[] = [];
-    if (version !== 2)
-      for (let i = 0; i < rows.length; i += 3)
-        expanded.push(rows[i] as number, rows[i + 1] as number, 0, rows[i + 2] as number, 0, 0);
+    other?.map((log) => ({ ...log, head: 0, rows: expandedRows(log.rows, version) })) ?? [];
+  if (version === undefined || seq !== undefined) {
     logs.push({
       since: held.since,
       rebuilt: held.rebuilt,
@@ -220,12 +219,34 @@ export function unpackBatches<I, O>(
       covered,
       head: 0,
       seq: seq ?? Number.NEGATIVE_INFINITY,
-      rows: version === 2 ? rows.slice() : expanded,
+      rows: expandedRows(rows, version),
     });
   }
   logs.sort((a, b) => a.seq - b.seq);
   mix.stepBatches ??= new WeakMap();
   mix.stepBatches.set(held, logs);
+}
+
+function expandedRows(rows: readonly number[], version: PackedBatches['version']): number[] {
+  if (version === 3) return rows.slice();
+  const expanded: number[] = [];
+  if (version === 2) {
+    for (let i = 0; i < rows.length; i += 6) {
+      const stamp = rows[i + Batch.Reduced] === 2 ? rows[i + Batch.First] : rows[i + Batch.At];
+      expanded.push(...rows.slice(i, i + 6), stamp as number);
+    }
+  } else
+    for (let i = 0; i < rows.length; i += 3)
+      expanded.push(
+        rows[i] as number,
+        rows[i + 1] as number,
+        0,
+        rows[i + 2] as number,
+        0,
+        0,
+        rows[i + 1] as number,
+      );
+  return expanded;
 }
 
 /** Gives a live record the reads that were paged with its older copies. */

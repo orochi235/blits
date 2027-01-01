@@ -1885,3 +1885,11 @@ A host fade resolves reduction before it changes any voice or records the call. 
 includes a zero-length owner fade whose retirement needs a natural end mark from its
 children. If reduction throws, the fade can be retried from the same state. A rest
 mute uses its duration override only for owners.
+
+
+### Clock and reduction during frame catch-up
+
+Each missed frame uses the clock and reduced-motion setting sampled for that frame.
+A frozen voice steps to its edge once. Fixed ticks and reduced steps can share a
+catch-up. Signal and host values still follow the reading frame unless history
+captured them, since skipped reads did not necessarily sample those inputs.

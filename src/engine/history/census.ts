@@ -334,6 +334,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // A seek or read back asks again. A read ahead takes the last answer.
   // Which frame a change of it is dated from.
   movedTo: { back: 'clock', copy: 'share' },
+  reducedFrames: { back: 'logged', copy: 'own' },
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
   // A host call since the last sync wakes the next frame, which a read ahead plays and one back does not.
   stirred: { back: 'clock', copy: { ahead: 'share', back: 'blank' } },

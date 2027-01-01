@@ -606,3 +606,85 @@ it.each(['frame', 'fixed', 'frames'] as const)(
     expect(nested).toEqual(kind === 'frame' ? [1] : [1, 2]);
   },
 );
+
+it.each([
+  [undefined, true],
+  [undefined, false],
+  [10, true],
+  [10, false],
+] as const)(
+  'uses each missed frame’s reduction, stepMs %s, ends reduced %s',
+  (stepMs, endReduced) => {
+    const run = (every: boolean) => {
+      let reduced = false;
+      const log: [number, number][] = [];
+      const m = mix<Part, Pose>(K, {
+        lanes: false,
+        stepMs,
+        catchUp: 'frames',
+        history: { ms: 5000, tape },
+        reduce: () => reduced,
+      });
+      m.cue({
+        patch: patch<Part, Pose>(1000, () => ({}), {
+          writes: [],
+          step: (_state, dt, _subject, setting) => {
+            log.push([setting.timestamp, dt]);
+          },
+        }),
+      });
+      for (const [at, reduce] of [
+        [0, false],
+        [10, false],
+        [20, false],
+        [30, true],
+        [40, true],
+        [50, endReduced],
+      ] as const) {
+        reduced = reduce;
+        m.sync(at);
+        if (every || at === 0 || at === 50) m.probe(late);
+      }
+      return log;
+    };
+    expect(run(false)).toEqual(run(true));
+  },
+);
+
+it.each([
+  [undefined, false],
+  [undefined, true],
+  [10, false],
+  [10, true],
+] as const)(
+  'steps once to a missed frozen edge before playing back, stepMs %s, owned %s',
+  (stepMs, owned) => {
+    const run = (every: boolean) => {
+      const log: [number, number][] = [];
+      const m = mix<Part, Pose>(K, {
+        lanes: false,
+        stepMs,
+        catchUp: 'frames',
+        history: { ms: 5000, tape },
+      });
+      const owner = owned ? m.owns({}) : undefined;
+      const hold = m.cue({
+        owner,
+        freeze: 'after',
+        patch: patch<Part, Pose>(35, () => ({}), {
+          writes: [],
+          step: (_state, dt, _subject, setting) => {
+            log.push([setting.timestamp, dt]);
+          },
+        }),
+      });
+      for (const at of [0, 20, 40, 50, 60, 90]) {
+        m.sync(at);
+        if (every || at === 0 || at === 20 || at === 90) m.probe(late);
+        if (at === 60) (owner ?? hold).rate = -1;
+      }
+      return log;
+    };
+    expect(run(false)).toEqual(run(true));
+  },
+);

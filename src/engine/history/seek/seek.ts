@@ -44,6 +44,7 @@ import {
   controlsAt,
   copyHeld,
   copyHeldInto,
+  noteFrameReduction,
   restedBy,
   unread,
 } from '../history.js';
@@ -647,6 +648,7 @@ function checkpoint(transport: Transport) {
     mix,
     grid: mix.grids?.checkpoint() ?? null,
     returning: mix.returnGrids?.checkpoint() ?? null,
+    reductions: mix.reducedFrames?.slice() ?? null,
   }));
   const reduced = new Map(mixes.map((mix) => [mix, mix.reducedNow]));
   const restoreStamps = transport.stamps.checkpoint();
@@ -678,9 +680,10 @@ function checkpoint(transport: Transport) {
       transport.frames.set(frames);
       if (end === undefined) delete current.end;
       else current.end = end;
-      for (const { mix, grid, returning } of mixGrids) {
+      for (const { mix, grid, returning, reductions } of mixGrids) {
         mix.grids = grid;
         mix.returnGrids = returning;
+        mix.reducedFrames = reductions;
       }
       restoreStamps();
     },
@@ -761,6 +764,8 @@ function back<I, O>(
   recovering: boolean,
 ): void {
   const { seq } = frame;
+  if (mix.reducedFrames !== null)
+    while ((mix.reducedFrames.at(-1)?.seq ?? -Infinity) > seq) mix.reducedFrames.pop();
   mix.places?.back(seq);
   mix.departed.back(seq, departureReach(mix, asking));
   const all = byId([...mix.cued, ...mix.gone]);
@@ -909,6 +914,7 @@ function back<I, O>(
   else {
     mix.frame = nextFrame();
     mix.reducedNow = reduced;
+    noteFrameReduction(mix, t);
     // A voice history let go of may have placed an anchor then: placed again from what it holds.
     const ms = (mix.opts.history as { ms: number }).ms;
     if (!recovering && mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);

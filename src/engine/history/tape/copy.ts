@@ -206,6 +206,7 @@ export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.poseHost = mix.poseHost;
   c.movedTo = mix.movedTo;
   c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
+  c.reducedFrames = mix.reducedFrames?.slice() ?? null;
 }
 
 /** A voice's record of a subject, the one it shares among those it does not reach included. */

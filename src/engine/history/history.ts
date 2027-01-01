@@ -131,6 +131,31 @@ function sweepControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 
 const pagedControls = (c: Controls) => packControls(c);
 
+export interface ReducedFrame {
+  seq: number;
+  at: number;
+  value: boolean;
+}
+
+/** Keeps only switches in the reducer's frame answers. */
+export function noteFrameReduction<I, O>(mix: Mixer<I, O>, at: number): void {
+  if (
+    (mix.opts.history === undefined && mix.transport.past === undefined) ||
+    typeof mix.opts.reduce !== 'function'
+  )
+    return;
+  let log = mix.reducedFrames;
+  if ((log?.at(-1)?.value ?? false) !== mix.reducedNow) {
+    if (log === null) {
+      log = [];
+      mix.reducedFrames = log;
+    }
+    log.push({ seq: mix.seq, at, value: mix.reducedNow });
+  }
+  const frames = mix.transport.frames;
+  if (log !== null && journalChanged(log, frames)) trimJournal(log, frames, () => {});
+}
+
 type JournalEntry = { seq: number; sync?: boolean };
 const sweptJournal = new WeakMap<object, { cuts: number; limit: number }>();
 

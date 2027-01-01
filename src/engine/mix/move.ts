@@ -1,6 +1,6 @@
 import { warnOnce } from '../../warn.js';
 import { delist, detour } from '../fold/roles/roster.js';
-import { noted, sweepMovedControls } from '../history/history.js';
+import { noted, noteFrameReduction, sweepMovedControls } from '../history/history.js';
 import { pruneHostTouches } from '../history/host-touches.js';
 import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
@@ -145,6 +145,7 @@ function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void
 function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
   // The time the mix samples at, which a grid rounds; the clock itself is set exact.
   const now = sampleOf(mix, clock);
+  noteFrameReduction(mix, now);
   // Its own, not whether the clock reads NaN: a mix moved before it has already set the shared clock.
   if (mix.unmoved) {
     mix.unmoved = false;

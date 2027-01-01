@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Catch-up uses the clock edges and reduced-motion setting of each missed frame, for both frame and fixed-interval steps.
+
 - Fixed-step seeks reuse saved state only when the voice and owner clocks agree over the reused ticks.
 
 - Seeking into an unread gap restores frame catch-up events according to when the read delivered them.

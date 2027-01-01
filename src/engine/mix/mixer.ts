@@ -321,6 +321,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * subject, and one that throws leaves the move to make again.
    */
   reducedNow = false;
+  /** Changes in the frame-sampled reduction setting for catch-up reads. */
+  reducedFrames: import('../history/history.js').ReducedFrame[] | null = null;
   /** The mix time its last frame sampled at; -Infinity before the first. */
   movedTo = Number.NEGATIVE_INFINITY;
   /** Something was changed since the last sync, so the next frame may differ from this one. */
