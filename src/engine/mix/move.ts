@@ -76,7 +76,7 @@ export function moveRestored<I, O>(mix: Mixer<I, O>, clock: number, reduced: boo
   let failed = false;
   try {
     mix.reducedNow = reduced;
-    visitTogether(mixes, clock);
+    visitTogether(mixes, clock, false);
   } catch (error) {
     failed = true;
     throw error;
@@ -100,7 +100,7 @@ export function moveTogether<I, O>(
     // A throwing reduce callback leaves every mix at its previous time.
     for (const mix of mixes) mix.reducedNow = mix.askReduced();
     frame?.tick(clock);
-    visitTogether(mixes, clock);
+    visitTogether(mixes, clock, true);
   } catch (error) {
     failed = true;
     throw error;
@@ -127,8 +127,15 @@ function endMoves<I, O>(mixes: readonly Mixer<I, O>[], failed: boolean): void {
   if (!failed && failure !== undefined) throw failure.error;
 }
 
-function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void {
-  for (const mix of mixes) prepareMove(mix, clock);
+function visitTogether<I, O>(
+  mixes: readonly Mixer<I, O>[],
+  clock: number,
+  recordReduction: boolean,
+): void {
+  for (const mix of mixes) {
+    prepareMove(mix, clock);
+    if (recordReduction) noteFrameReduction(mix, mix.sampled);
+  }
   placeFrame(mixes);
   const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
   let changedMarks = false;
@@ -145,7 +152,6 @@ function visitTogether<I, O>(mixes: readonly Mixer<I, O>[], clock: number): void
 function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
   // The time the mix samples at, which a grid rounds; the clock itself is set exact.
   const now = sampleOf(mix, clock);
-  noteFrameReduction(mix, now);
   // Its own, not whether the clock reads NaN: a mix moved before it has already set the shared clock.
   if (mix.unmoved) {
     mix.unmoved = false;

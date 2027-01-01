@@ -503,45 +503,52 @@ describe("catchUp: 'frames'", () => {
     expect(run(false)).toEqual(run(true));
   });
 
-  it('sends in each frame it steps, stamped by it, and again after a seek back only what was sent since', () => {
-    const run = (read: (t: number) => boolean) => {
-      const m = mix<Part, Pose>(K, keeps());
-      m.cue({
-        patch: patch<Part, Pose, object>(0, () => ({}), {
-          writes: [],
-          state: () => ({}),
-          step: (_s, _dt, _subject, setting) => setting.send('step'),
-        }),
-      });
-      for (const t of FRAMES) {
-        m.sync(t);
-        if (read(t)) m.probe(late);
-      }
-      const at = () => {
-        m.probe(late);
-        return m.drain().map((e) => e.timestamp);
+  it.each([true, false])(
+    'sends in each frame it steps and repeats only undelivered frames after seeking, stateful %s',
+    (stateful) => {
+      const run = (read: (t: number) => boolean) => {
+        const m = mix<Part, Pose>(K, keeps());
+        m.cue({
+          patch: patch<Part, Pose, object>(0, () => ({}), {
+            writes: [],
+            state: stateful ? () => ({}) : undefined,
+            step: (_s, _dt, _subject, setting) => setting.send('step'),
+          }),
+        });
+        for (const t of FRAMES) {
+          m.sync(t);
+          if (read(t)) m.probe(late);
+        }
+        const at = () => {
+          m.probe(late);
+          return m.drain().map((e) => e.timestamp);
+        };
+        const first = m.drain().map((e) => e.timestamp);
+        m.seek(81);
+        const sought = at();
+        m.sync(last + 10);
+        return { first, sought, on: at() };
       };
-      const first = m.drain().map((e) => e.timestamp);
-      m.seek(81);
-      const sought = at();
-      m.sync(last + 10);
-      return { first, sought, on: at() };
-    };
-    const sent = FRAMES.slice(1);
-    expect(run(() => true)).toEqual({ first: sent, sought: [], on: [91] });
-    // First read after the moment sought, so by then it had sent none of them.
-    expect(run((t) => t === last)).toEqual({ first: sent, sought: [16, 33, 48, 70, 81], on: [91] });
-    expect(run((t) => t === 0 || t === last)).toEqual({
-      first: sent,
-      sought: [16, 33, 48, 70, 81],
-      on: [91],
-    });
-    expect(run((t) => t === 0 || t === 48 || t === last)).toEqual({
-      first: sent,
-      sought: [70, 81],
-      on: [91],
-    });
-  });
+      const sent = FRAMES.slice(1);
+      expect(run(() => true)).toEqual({ first: sent, sought: [], on: [91] });
+      // First read after the moment sought, so by then it had sent none of them.
+      expect(run((t) => t === last)).toEqual({
+        first: sent,
+        sought: [16, 33, 48, 70, 81],
+        on: [91],
+      });
+      expect(run((t) => t === 0 || t === last)).toEqual({
+        first: sent,
+        sought: [16, 33, 48, 70, 81],
+        on: [91],
+      });
+      expect(run((t) => t === 0 || t === 48 || t === last)).toEqual({
+        first: sent,
+        sought: [70, 81],
+        on: [91],
+      });
+    },
+  );
 
   it('takes mix time older than its history as one step, and says so', () => {
     const m = mix<Part, Pose>(K, keeps({ history: { ms: 50, tape } }));

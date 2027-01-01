@@ -44,7 +44,6 @@ import {
   controlsAt,
   copyHeld,
   copyHeldInto,
-  noteFrameReduction,
   restedBy,
   unread,
 } from '../history.js';
@@ -925,7 +924,6 @@ function back<I, O>(
   else {
     mix.frame = nextFrame();
     mix.reducedNow = reduced;
-    noteFrameReduction(mix, t);
     // A voice history let go of may have placed an anchor then: placed again from what it holds.
     const ms = (mix.opts.history as { ms: number }).ms;
     if (!recovering && mix.anchored > 0 && mix.transport.forgotTo >= t - ms) place(mix);
