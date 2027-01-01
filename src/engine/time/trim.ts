@@ -525,12 +525,16 @@ function asksOf<I, O>(voice: Voice<I, O>, marks: number[]): Ask[] {
     if (real.length > 0)
       asks.push({ way, zones: apart(real), jumps: false, sinceSeek: false, ...how });
   };
-  // Where its subjects step to: `endReached` and `lastRunBack`.
+  // Where its subjects step to their last frames, as `endReached` reads them.
   const ends = endsOf(voice);
   if (ends !== null) add(1, [ends], { jumps: true });
   const owned = voice.owner !== null;
-  if (voice.holdsFirst && !voice.beginless)
-    add(-1, [[Math.min(0, soonest), latest]], { jumps: owned, sinceSeek: !owned });
+  // `ranBackTo` steps subjects back to their first frames; `leftUnstarted` dates a waiting child's
+  // departure when its owner runs back out of its opening.
+  const back: Zone[] = [];
+  if (!voice.beginless && voice.patch.step !== undefined) back.push([Math.min(0, soonest), latest]);
+  if (voice.holding !== null) back.push([0, 0]);
+  if (back.length > 0) add(-1, back, { jumps: owned, sinceSeek: !owned });
   // Its marks, once it has turned forward from running back, and where it coasts and its arc ends.
   if (marks.length > 0)
     asks.push({

@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clock trimming keeps backward crossings used to reach a staggered first frame or retire a waiting child.
+
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
 
 - Waits omit the old exit anchor once a host fade begins and report it again after a rise.
