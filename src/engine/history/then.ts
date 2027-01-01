@@ -28,22 +28,36 @@ export function sampleThen<I>(
 ): number {
   const prior = loan === undefined ? motions.runThen(subject, cut) : undefined;
   const run = prior ?? motions.freshRun(subject, false, loan);
+  const seg = stretchThen(motions, subject, t, cut, run, prior !== undefined, false, loan);
+  motions.contributeSegment(seg, t, motions.xs, motions.vs, coverage);
+  return run.flags;
+}
+
+/** Chooses the stretch visible at a cut. Direct reads leave unstamped writes waiting. */
+export function stretchThen<I>(
+  motions: Motions<I>,
+  subject: I,
+  t: number,
+  cut: Cut,
+  run: Run,
+  held: boolean,
+  stampedOnly: boolean,
+  loan?: Loan<I>,
+): Segment {
   const by = (change: Change) => madeBy(motions, change, cut);
   const chain = chainThen(motions, subject, run.stretches, by);
   if (chain.length === 0)
     chain.push(motions.freshRun(subject, false, loan).stretches[0] as Segment);
   const due: Due[] = [];
-  const changes =
-    prior === undefined
-      ? (reading.ahead?.get(motions)?.get(subject) as readonly Change[] | undefined)
-      : prior.pending;
+  const changes = !held
+    ? (reading.ahead?.get(motions)?.get(subject) as readonly Change[] | undefined)
+    : run.pending;
   for (const change of changes ?? []) {
+    if (stampedOnly && change.at === undefined) continue;
     const a = change.at ?? t;
     if (a <= t && change.dozing !== true && by(change)) due.push({ a, change });
   }
-  const seg = land(motions, subject, chain, due.sort(dueOrder), 0, t);
-  motions.contributeSegment(seg, t, motions.xs, motions.vs, coverage);
-  return run.flags;
+  return land(motions, subject, chain, due.sort(dueOrder), 0, t);
 }
 
 /** One revived motion life, private to the projection stages that can read it. */
@@ -62,14 +76,23 @@ export function sampleAheadRun<I>(
   coverage: Coverage | null = null,
 ): number {
   const run = ahead.make();
+  const seg = stretchAhead(motions, subject, at, run, ahead.changes);
+  motions.contributeSegment(seg, at, motions.xs, motions.vs, coverage);
+  return run.flags;
+}
+
+export function stretchAhead<I>(
+  motions: Motions<I>,
+  subject: I,
+  at: number,
+  run: Run,
+  changes: readonly Change[],
+): Segment {
   const due: Due[] = [];
-  for (const change of ahead.changes) {
+  for (const change of changes) {
     const a = change.at as number;
     if (a > at) break;
     due.push({ a, change });
   }
-  const chain = [...run.stretches];
-  const seg = land(motions, subject, chain, due, 0, at);
-  motions.contributeSegment(seg, at, motions.xs, motions.vs, coverage);
-  return run.flags;
+  return land(motions, subject, [...run.stretches], due, 0, at);
 }

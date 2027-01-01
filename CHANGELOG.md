@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion patches read by another patch during projection use the projected clock and the changes visible at that frame.
+
 - Packed vector folds honor custom scalar member folds, including with axis weights.
 
 - Uniform axis weights preserve pose ownership when a custom vector merge returns a shared buffer.
