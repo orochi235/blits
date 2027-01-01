@@ -37,6 +37,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An endless loop turned backward while it waits to start, by `rate` or `ramp`, plays from its start where it was read before the turn. On lanes it held its first frame, or showed nothing.
+
 - Motion patches read by another patch during projection use the projected clock and the changes visible at that frame.
 
 - Packed vector folds honor custom scalar member folds, including with axis weights.

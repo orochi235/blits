@@ -18,11 +18,6 @@ Owner tags:
 
 ## Engine
 
-- **[agent] `main` fails hardening** (2027-01-01, measured at `6b83656c4`; the tree of `0067d2175` with the speed branch passed): 16
-  tests in `back`, `callbacks`, `replay-fuzz` and `timing` (`BLITS_HARDENING=1 npx vitest run`). In `back`, a seek back reads values
-  that differ from what was played, as scene 248: 0.1 against 0.38. It came with the scour landings since. Bisect one scene
-  by first parents of `main`. Closes when all of them pass again, with no failure added to a `KNOWN` list.
-
 - **[agent] Keep the pull trail per subject, as probes are kept** (2026-12-21, scour `core.lanes.pull.trail` D36 D37
   D38 D40 D42, one cause). Pull keeps its history per batch and by position, holding subjects strongly: an order is
   stamped on the whole batch as it ends, so an outer pull outranks a read nested in it (`pull.ts` `++mix.sampleOrder`,
@@ -90,7 +85,7 @@ Owner tags:
 - **[agent] A `freeze: 'before'` voice cued while the mix sleeps skips its fade in** (2026-12-16).
   Closes when a test in `test/engine/time/transport/doze.test.ts` cues one with a `fade.in` while
   `inert` and reads it climb from the wake.
-- **[agent] 6 scenes replay differently after a seek back, and 3 read differently under `project`**
+- **[agent] 5 scenes replay differently after a seek back, and 3 read differently under `project`**
   (2026-12-18, measured; 1.11.0 fails every one too), of 4,000 in
   `test/hardening/back.test.ts`, which lists them exactly. Closes when both lists of `KNOWN` there
   are empty and the test passes, a fix taking its seed off. In
@@ -98,7 +93,7 @@ Owner tags:
   that fails.
   - `back` and `project` 166 and 248: a child waiting in a span whose owner is stopped, then sought
     past the child's start. Not traced.
-  - `back` 93, 985, 1790, and 3148, and `project` 3165: not traced. Most turn or stop an owner and then seek.
+  - `back` 93, 1790, and 3148, and `project` 3165: not traced. Most turn or stop an owner and then seek.
 - **[agent] A start passed over as an outer owner goes back is dated by that owner's earlier clock** (2026-12-31, measured, 3 in
   20,000 random programs): the inner owner is sought, then the outer one goes back to where the inner had yet to be, already past a child's
   start. `datedOn` (`src/engine/time/map.ts`) looks for when the outer clock last ran through that time and finds a run before the seek. It

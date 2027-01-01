@@ -1425,3 +1425,46 @@ it.each([undefined, 70])('opens a pending ramp from rest backward with seek %s',
   expect(h.state).toBe('live');
   expect(m.probe(0).x).toBeGreaterThan(0);
 });
+
+it.each(['rate', 'ramp'] as const)(
+  'plays an endless loop turned back by %s while it waits as it does off lanes',
+  (how) => {
+    const read = (lanes: boolean, turned: boolean) => {
+      const m = made({ lanes, history: { ms: 10_000, tape: createHistory } });
+      const h = m.cue({
+        owner: m.owns({ rate: turned ? -0.5 : 1, start: 450, seek: 1375 }),
+        patch: { ...on(100), at: (u) => ({ x: 1 + u }) },
+        loop: true,
+        rate: 0,
+        subjects: [0, 3],
+        start: 225,
+      });
+      const out: number[][] = [];
+      const shows = () => out.push([0, 3].map((s) => m.probe(s).x));
+      m.sync(0);
+      // Read while it waits, as it is decided then whether it can run on a lane.
+      shows();
+      m.sync(100);
+      if (how === 'rate') h.rate = -0.5;
+      else h.ramp(-0.5, 50);
+      for (let at = 110; at < 1000; at += 30) {
+        m.sync(at);
+        shows();
+      }
+      m.seek(50);
+      shows();
+      m.seek(900);
+      shows();
+      return out;
+    };
+    for (const turned of [false, true]) {
+      const off = read(false, turned);
+      expect(off.at(-1)?.[0]).toBeGreaterThan(0);
+      read(true, turned).forEach((row, i) => {
+        row.forEach((x, j) => {
+          expect(x, `read ${i}`).toBeCloseTo(off[i]?.[j] as number);
+        });
+      });
+    }
+  },
+);

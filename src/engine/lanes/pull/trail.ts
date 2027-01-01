@@ -176,6 +176,19 @@ export class Trail<I> {
     return out;
   }
 
+  /** Whether a frame kept here read the subject only after frame `through`, with one before it let go of. */
+  hides(subject: I, through: number): boolean {
+    if (Number.isNaN(this.before.at)) return false;
+    for (const f of [this.now, this.before])
+      if (
+        !Number.isNaN(f.at) &&
+        poseIn(f, subject, false, through) === undefined &&
+        poseIn(f, subject, false, Infinity) !== undefined
+      )
+        return true;
+    return false;
+  }
+
   forget(subject: I): void {
     for (const call of this.reading) {
       call.forgotten ??= new Map();

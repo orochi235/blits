@@ -932,9 +932,18 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
   const host = mix.poseHost;
   const through = mix.backward ? mix.seq : Infinity;
   const all: Sample[] = [];
+  // Each store keeps its last two frames alone, so one whose later frames are past `through` has let
+  // go of what came before its oldest left. Nothing read before that is the frame before it.
+  let known = Number.NEGATIVE_INFINITY;
+  const hid = (from: number): void => {
+    let oldest = Number.POSITIVE_INFINITY;
+    for (let i = from; i < all.length; i++) oldest = Math.min(oldest, readOrder(all[i] as Sample));
+    known = Math.max(known, oldest);
+  };
   const rec = mix.lastPoses.get(subject);
   if (rec !== undefined) {
-    if ((rec.seq ?? -1) <= through)
+    const shows = (rec.seq ?? -1) <= through;
+    if (shows)
       all.push({
         at: rec.at,
         pose: rec.pose as Record<string, unknown>,
@@ -948,10 +957,15 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
         whole: true,
         order: rec.prevOrder ?? 0,
       });
+    if (!shows && rec.prev !== undefined) hid(0);
   }
-  host.probes?.samples(host.chains.get(subject), all, through);
-  if (host.pullTrail !== null)
+  const probed = all.length;
+  if (host.probes?.samples(host.chains.get(subject), all, through) === true) hid(probed);
+  if (host.pullTrail !== null) {
+    const pulled = all.length;
     for (const f of host.pullTrail.frames(subject, true, through)) all.push({ ...f, whole: false });
+    if (through < Infinity && host.pullTrail.hides(subject, through)) hid(pulled);
+  }
   if (speed) {
     // What only a pull read gives a speed where the subject was read in both of the latest pull
     // frames, by a pull or a probe. What a probe read stands whichever of the two came last.
@@ -1005,7 +1019,8 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     }
     one.push({ at, pose, whole, latestOrder });
   }
-  return one.sort((a, b) => readOrder(b) - readOrder(a));
+  const kept = known > -Infinity ? one.filter((sample) => readOrder(sample) >= known) : one;
+  return kept.sort((a, b) => readOrder(b) - readOrder(a));
 }
 
 function readOrder(sample: Sample): number {

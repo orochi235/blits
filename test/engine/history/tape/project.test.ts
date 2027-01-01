@@ -2703,3 +2703,33 @@ it('reads stagger answers across a deep chain of saved branches', () => {
     on = { next, up: on, parting: place, start: place, own: empty, stretch: empty };
   expect(queuedOn(new Staggers<object>(), {}, on, 0, 0)).toEqual([]);
 });
+
+it('takes no speed for a retarget, looking back, across frames whose poses are gone', () => {
+  const shown = (peek: boolean) => {
+    const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: sum() }), {
+      history: { ms: 1000, tape },
+    });
+    const out = { x: new Float64Array(1) };
+    m.sync(0);
+    const ramp = m.cue({
+      patch: patch(1000, (phase) => ({ x: phase * phase * 1000 }), { writes: ['x'] }),
+    });
+    m.pull([a], out);
+    for (const at of [20, 100, 200]) {
+      m.sync(at);
+      // A pull in a frame also probed says nothing new of it.
+      if (peek && at === 100) m.pull([a], out);
+      m.probe(a);
+    }
+    ramp.fade({ over: 0 });
+    m.cue({
+      patch: keys(400, [{ at: 1, delta: { x: 100 } }]),
+      from: 'current',
+      loop: false,
+    });
+    m.sync(300);
+    m.probe(a);
+    return m.project(240).probe(a).x;
+  };
+  expect(shown(true)).toBe(shown(false));
+});

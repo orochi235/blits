@@ -210,6 +210,7 @@ function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
     forgetEarly(mix);
     stampAnnounced(mix.transport);
   }
+  mix.arriving = now !== mix.movedTo;
   mix.now = clock;
   mix.looked = false;
   if (mix.unshared) {
