@@ -44,6 +44,8 @@ the machine being used.
   sides in a `--kind build` job and runs them interleaved; `bench/places.mjs` times building a
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
+- `bench/ended.mjs` times a frame in which N single-subject tweens end and are dropped, and `bench/wide-motion.mjs` one
+  tween meeting, leaving, and being dropped on 200,000 subjects, each under `AB_BENCH`.
 - `bench/waiting.mjs [shape]...` times a frame while 200 anchored voices wait, each asking its anchor again, under `AB_BENCH`.
   Keeping whose mark each anchor answered with, for `mix.waits`, costs about 4% with history and is within noise without it
   (2026-12-31, four rounds, `runs/2026-12-31-waits-ab.txt`).

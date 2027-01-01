@@ -750,6 +750,10 @@ function join<I, O>(
   listBall(mix, voice);
   regain(voice);
   if (owner !== null) adopt(owner, voice);
+  if (motion !== undefined && !mix.projecting) {
+    mix.owner ??= motionOwner(new WeakRef(mix));
+    motion.cueing(mix.owner);
+  }
   if (taking !== undefined) replace(mix, voice, taking);
   if (voice.blend !== null && !voice.blend.of.members.includes(voice))
     voice.blend.of.members.push(voice);
@@ -789,9 +793,8 @@ function join<I, O>(
   pinVoice(mix, voice);
   if (voice.freezesBefore && !Number.isNaN(voice.opened)) openWaiting(mix, voice);
   // A read ahead's copy leaves the patch asking the live mix for its time.
-  if (motion !== undefined && !mix.projecting) {
+  if (motion !== undefined && mix.owner !== null && !mix.projecting) {
     mix.playing.set(motion, (mix.playing.get(motion) ?? 0) + 1);
-    mix.owner ??= motionOwner(new WeakRef(mix));
     if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id)
       motion.pagedBy?.archive(motion.ownerId);
     motion.playOn(mix.owner, voice.id);

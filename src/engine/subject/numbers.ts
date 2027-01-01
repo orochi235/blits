@@ -52,6 +52,11 @@ export class Numbers<I> {
     return this.next;
   }
 
+  /** How many numbers are in use. */
+  get count(): number {
+    return this.next - (this.free?.length ?? 0);
+  }
+
   take(subject: I): number {
     const slot = this.free?.pop() ?? this.next++;
     const object = isReference(subject) ? subject : null;

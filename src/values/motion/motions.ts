@@ -21,6 +21,7 @@ import {
   unpack,
   unrelease,
 } from '../../engine/voice/gone/lives.js';
+import type { Filing, StrayMotions } from '../../engine/voice/stagger/stray-motions.js';
 import { Loans } from '../../nest.js';
 import type { MotionSpec } from '../../types.js';
 import { type Coverage, cover } from '../color/coverage.js';
@@ -190,7 +191,7 @@ export class Motions<I> {
   prior: (Segment['prior'] | undefined)[] | null = null;
   /**
    * The latest cued of the voices playing the patch, by its mix and id; null where none plays it. The id
-   * stays once it retires, for `pagedBy`. Written only by `playOn`, `playAgain` and `playOff`.
+   * stays once it retires, for `pagedBy`. Written only by `playOn`, `playAgain`, `playOff`, and `ownedBy`.
    */
   owner: MotionOwner | null = null;
   ownerId = -1;
@@ -219,6 +220,14 @@ export class Motions<I> {
    * same frame, which a store keeps one record of: paged again with them. Null until one is.
    */
   paged: Store<I, Map<number, Paging>> | null = null;
+  /**
+   * Its place among the strays of the mix whose drops release it, `owner`'s or else `pagedBy`'s: null
+   * while live voices of that mix cover every subject it keeps state for, and where it keeps none.
+   */
+  filing: Filing<I> | null = null;
+  private filedBy: MotionOwner | null = null;
+  /** Whether it is a debugger's copy, which no mix's drop reaches. */
+  private detached = false;
   /** Whether the channel it was cued on holds a number; undefined where that does not say. */
   private holdsNumber: boolean | undefined = undefined;
   /** The channel it was last cued on; null until it is cued. */
@@ -560,6 +569,7 @@ export class Motions<I> {
   /** The motion history a detached page can extend without writing into the live patch. */
   copyForHistory(withRuns = true): Motions<I> {
     const copy = new Motions(this.shape);
+    copy.detached = withRuns;
     copy.channel = this.channel;
     copy.holdsNumber = this.holdsNumber;
     copy.turns = this.turns;
@@ -677,7 +687,10 @@ export class Motions<I> {
     for (const subject of subjects) {
       const velocity = lent.get(subject);
       if (velocity === undefined) this.lent?.delete(subject);
-      else this.lent?.set(subject, { velocity, rotations });
+      else {
+        this.lent?.set(subject, { velocity, rotations });
+        this.keptApart(subject);
+      }
       this.forgetFirst(subject);
     }
   }
@@ -734,6 +747,7 @@ export class Motions<I> {
       this.firsts ??= new Store();
       this.firsts.set(subject, run);
       this.firstTurns.set(run, this.turns);
+      this.keptApart(subject);
     }
     return run;
   }
@@ -758,6 +772,8 @@ export class Motions<I> {
     }
     if (this.numbers.size > 1) this.slots.set(subject, s);
     this.grow(s + 1);
+    if (this.filing === null) this.uncovered(subject);
+    else this.strays()?.opened(this.filing, subject);
     return s;
   }
 
@@ -777,6 +793,51 @@ export class Motions<I> {
   /** Whether the patch holds a run for `subject`. */
   holds(subject: I): boolean {
     return this.known(subject) !== undefined;
+  }
+
+  /** Whether a release of `subject` would let go of anything. */
+  keeps(subject: I): boolean {
+    return (
+      this.known(subject) !== undefined ||
+      this.firsts?.has(subject) === true ||
+      this.lent?.has(subject) === true
+    );
+  }
+
+  /** Whether it has a run, or may have a first stretch or a loan. */
+  private get keepsAny(): boolean {
+    return this.numbers.count > 0 || this.firsts !== null || this.lent !== null;
+  }
+
+  private strays(): StrayMotions<I> | undefined {
+    return this.filedBy?.strays<I>();
+  }
+
+  /** Files it among the strays of `by`'s mix, unless it is there; `opaque` as `StrayMotions.file` takes it. */
+  private stray(by: MotionOwner | null, opaque: boolean): void {
+    if (this.detached || (this.filing !== null && this.filedBy === by)) return;
+    this.filing = null;
+    this.filedBy = by;
+    this.strays()?.file(this, opaque);
+  }
+
+  /** Files it where a run was opened, or a first stretch or loan made, for a subject the latest voice does not cover. */
+  private uncovered(subject: I): void {
+    const { owner } = this;
+    if (owner === null ? this.pagedBy !== null : !owner.covers(this.ownerId, subject))
+      this.stray(owner ?? this.pagedBy, false);
+  }
+
+  /** Notes a first stretch or loan, which cannot be listed later as a run can. */
+  private keptApart(subject: I): void {
+    if (this.filing === null) this.uncovered(subject);
+    if (this.filing !== null) this.strays()?.add(this.filing, subject);
+  }
+
+  /** Before a voice of `owner`'s mix is cued with it: files it where it keeps state from before. */
+  cueing(owner: MotionOwner): void {
+    if (this.filing === null && this.keepsAny && (this.owner === null || this.owner !== owner))
+      this.stray(owner, this.firsts !== null || this.lent !== null);
   }
 
   /** Lane representations on each mix, held weakly because the patch can outlive them. */
@@ -828,6 +889,8 @@ export class Motions<I> {
 
   /** Notes a voice cued with the patch, the latest there is. */
   playOn(owner: MotionOwner, id: number): void {
+    const apart =
+      this.filing === null ? this.owner !== null && this.owner !== owner : this.filedBy !== owner;
     if (this.owner !== null) {
       this.others ??= [];
       if (this.others.length >= this.crowded) {
@@ -841,11 +904,21 @@ export class Motions<I> {
     this.owner = owner;
     this.pagedBy = owner;
     this.ownerId = id;
+    if (apart) this.stray(owner, this.firsts !== null || this.lent !== null);
+  }
+
+  /** Gives it to a voice a store brought back as it had left, where no voice plays it. */
+  ownedBy(owner: MotionOwner, id: number): void {
+    this.pagedBy = owner;
+    this.ownerId = id;
+    if (this.filing === null) this.cueing(owner);
+    else this.stray(owner, this.firsts !== null || this.lent !== null);
   }
 
   /** Notes a voice a seek has playing, in its place among its mix's where it had left. */
   playAgain(owner: MotionOwner, id: number): void {
     this.passOut(owner, id);
+    if (this.owner === null) this.cueing(owner);
     if (this.owner === null || (this.owner === owner && this.ownerId < id)) {
       this.playOn(owner, id);
       return;
@@ -863,8 +936,11 @@ export class Motions<I> {
     this.others = others;
   }
 
-  /** Notes a voice that no longer plays the patch, leaving its clock to the latest cued of the rest. */
-  playOff(owner: MotionOwner, id: number): void {
+  /**
+   * Notes a voice that no longer plays the patch, leaving its clock to the latest cued of the rest. What
+   * it keeps for the subjects the voice `named`, null for every one, no longer has the voice to cover it.
+   */
+  playOff(owner: MotionOwner, id: number, named: readonly I[] | null): void {
     const others = this.others;
     if (this.owner !== owner || this.ownerId !== id) {
       const at = others?.findIndex((p) => p.owner === owner && p.id === id) ?? -1;
@@ -879,6 +955,24 @@ export class Motions<I> {
       }
     }
     if (others?.length === 0) this.others = null;
+    this.leftWith(named);
+  }
+
+  private leftWith(named: readonly I[] | null): void {
+    if (this.filing === null && !this.keepsAny) return;
+    const apart = this.firsts !== null || this.lent !== null;
+    const moved = this.filing !== null;
+    this.stray(this.owner ?? this.pagedBy, apart && moved);
+    const { filing } = this;
+    if (!apart || filing === null) return;
+    const strays = this.strays();
+    if (named === null) {
+      // A loan is only ever made for a subject its voice names.
+      if (this.firsts !== null) strays?.veil(filing);
+    } else
+      for (const subject of named)
+        if (this.firsts?.has(subject) === true || this.lent?.has(subject) === true)
+          strays?.add(filing, subject);
   }
 
   /** Throws where a mix playing the patch is being read: a host's set, retarget or push changes it. */

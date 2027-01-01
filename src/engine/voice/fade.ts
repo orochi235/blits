@@ -697,7 +697,7 @@ export function retire<I, O>(
   end(voice);
   mix.gpuRetired?.(voice);
   if (motion !== undefined && mix.owner !== null) {
-    motion.playOff(mix.owner, voice.id);
+    motion.playOff(mix.owner, voice.id, voice.named?.list ?? null);
     if (mix.opts.history !== undefined) motion.leftBehind(mix.owner, voice.id);
   }
   scoreTouched(mix, voice);

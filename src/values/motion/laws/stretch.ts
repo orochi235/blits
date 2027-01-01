@@ -1,3 +1,4 @@
+import type { StrayMotions } from '../../../engine/voice/stagger/stray-motions.js';
 import type { MotionSpec, Value } from '../../../types.js';
 import type { Curve } from '../easing/easing.js';
 import type { Motions } from '../motions.js';
@@ -298,6 +299,10 @@ export interface MotionOwner {
   playing(motion: object): number;
   /** Whether a voice of the mix cued with `replaces` plays `motion` on `subject`. */
   replaced(motion: object, subject: unknown): boolean;
+  /** Whether the voice is in the mix's list and takes in the subject, so that a drop of it comes to the voice. */
+  covers(id: number, subject: unknown): boolean;
+  /** Where the mix files motions its voices do not cover; undefined once it is gone, or for a copy. */
+  strays<I>(): StrayMotions<I> | undefined;
 }
 
 /** What a mix keeping copies of a patch's stretches is told, with the subject's number. */

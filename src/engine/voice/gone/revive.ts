@@ -595,8 +595,7 @@ export function reviveVoice<I, O>(
       const motion = voice.motion;
       if (motion !== undefined && motion.owner === null) {
         mix.owner ??= motionOwner(new WeakRef(mix));
-        motion.pagedBy = mix.owner;
-        motion.ownerId = voice.id;
+        motion.ownedBy(mix.owner, voice.id);
       }
       if (motion !== undefined) {
         mix.playedMotions.add(motion);

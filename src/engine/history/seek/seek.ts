@@ -311,7 +311,7 @@ function park<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   }
   const motion = voice.motion;
   if (motion !== undefined && mix.owner !== null) {
-    motion.playOff(mix.owner, voice.id);
+    motion.playOff(mix.owner, voice.id, voice.named?.list ?? null);
     motion.passOut(mix.owner, voice.id);
   }
   parkVoice(mix.transport, voice);

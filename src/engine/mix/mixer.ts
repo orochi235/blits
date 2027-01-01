@@ -151,6 +151,7 @@ import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
 import { IdleSweep } from '../voice/records/idle.js';
 import { Steps } from '../voice/records/relink.js';
 import type { Staggers } from '../voice/stagger/staggers.js';
+import { StrayMotions } from '../voice/stagger/stray-motions.js';
 import { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { PlayedMotions } from '../voice/stagger/strays.js';
 import { none, type Voice } from '../voice/voice.js';
@@ -554,6 +555,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly playing = new Map<Motions<I>, number>();
   /** The motion patches it has played, whose runs can outlive their voices. */
   playedMotions = new PlayedMotions<I>(this.playing);
+  /** Those of them that may hold state no voice's drop would find. */
+  readonly strays = new StrayMotions<I>();
   /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
   anyCalls = false;
   /** How many voices in the list carry `subjects`. */
