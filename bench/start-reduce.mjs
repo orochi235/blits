@@ -14,7 +14,10 @@ for (const l of readFileSync(process.argv[2], 'utf8').split('\n')) {
   const m = l.match(
     /\d+\/\d+\s+(\w+)\s+N=\d+\s+cue\s+([\d.]+) ms\s+first frame\s+([\d.]+) ms\s+second\s+([\d.]+)/,
   );
-  if (m) ((got[m[1]] ??= {})[rev] ??= []).push(m.slice(2).map(Number));
+  if (!m) continue;
+  got[m[1]] ??= {};
+  got[m[1]][rev] ??= [];
+  got[m[1]][rev].push(m.slice(2).map(Number));
 }
 for (const f in got)
   for (const r in got[f]) {
