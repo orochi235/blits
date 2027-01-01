@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Rewinding within history restores an earlier stagger origin after a later seek resets it.
+
 - Clock compaction preserves stagger timing after an owner closes on a seek and opens again.
 
 - Projecting a recorded drop preserves the live finished voices’ subject records and index membership.

@@ -116,10 +116,10 @@ export function trimmed<I, O>(
   const rebuiltAt = (voice.log?.[0] ?? voice).rebuiltAt ?? Number.NEGATIVE_INFINITY;
   const ending = new Set<number>();
   const legs = legsOf(voice, stints, opened, ending);
-  const { answers, reached } = dating(legs, rebuiltAt);
   // What it reads now, and what it read when the last of these was in force, where a seek back can go.
   const later = legs.findIndex((leg) => leg.in >= count);
   const played = later < 0 ? legs.length : later;
+  const { answers, reached } = dating(legs, rebuiltAt, played);
   const marks = marksOf(voice);
   const asked = asksOf(voice, marks.at).map((ask): Asked => {
     const cut = passes(legs, played, stints, ask, rebuiltAt, ending);
@@ -435,15 +435,27 @@ interface Reached {
 }
 
 /** Which stints date which elapsed times: the first to read each, of all or since a seek back to before it. */
-function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; reached: Reached } {
+function dating(
+  legs: readonly Leg[],
+  rebuiltAt: number,
+  played: number,
+): { answers: Answer[]; reached: Reached } {
   const reached: Reached = { most: [], since: [] };
   const first: Answer[] = [];
   let since: Answer[] = [];
+  // Any retained control can still read the answers in force at its time.
+  let retained: Answer[] | undefined;
+  const date = (answer: Answer) => {
+    since.push(answer);
+    retained?.push(answer);
+  };
   let most = Number.NEGATIVE_INFINITY;
   let reach = Number.NEGATIVE_INFINITY;
   // Of several seeks made as it was rebuilt, those from the one that did it on count.
   const known = legs.some((leg) => leg.at === rebuiltAt && leg.rebuilt);
-  for (const leg of legs) {
+  for (let i = 0; i < legs.length; i++) {
+    if (i === played) retained = boundedResets(since);
+    const leg = legs[i] as Leg;
     const { on, peak } = leg;
     reached.most.push(most);
     if (peak > most) {
@@ -456,28 +468,34 @@ function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; r
     }
     if (leg.hiddenSeek !== undefined) {
       reach = Number.NEGATIVE_INFINITY;
-      since = leg.hiddenSeek ? [] : [{ on, base: reach, peak: Infinity, reset: true }];
+      since = [];
+      if (!leg.hiddenSeek) date({ on, base: reach, peak: Infinity, reset: true });
     }
     if (leg.landed && leg.first < reach) {
       // It reads what lies past here again, so nothing before this dates that.
       while (since.length > 0 && (since[since.length - 1] as Answer).base >= leg.first) since.pop();
       reach = leg.first;
-      since.push({ on, base: reach, peak: Infinity, reset: true });
+      date({ on, base: reach, peak: Infinity, reset: true });
     }
     reached.since.push(reach);
     if (!counts(leg, rebuiltAt) || !(peak > reach)) continue;
-    since.push({ on, base: reach, peak });
+    date({ on, base: reach, peak });
     reach = peak;
   }
-  // A time past a later one's landing starts over from that one instead.
+  return { answers: first.concat(retained ?? boundedResets(since)), reached };
+}
+
+/** The times each reset still dates after the later resets that already stood. */
+function boundedResets(since: readonly Answer[]): Answer[] {
   let next = Infinity;
+  const answers = since.slice();
   for (let i = since.length - 1; i >= 0; i--) {
     const answer = since[i] as Answer;
     if (answer.reset !== true) continue;
-    answer.peak = next;
+    answers[i] = { ...answer, peak: next };
     next = answer.base;
   }
-  return { answers: [...first, ...since], reached };
+  return answers;
 }
 
 /** Whether a leg was played since the records were rebuilt. */

@@ -827,3 +827,37 @@ it.each(['keep', 'rebuild'] as const)(
     expect(originOf(child, 50, true)).toBeCloseTo(730, 6);
   },
 );
+
+it('preserves a stagger origin needed before a later keep seek within history', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 300, every: 50, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const h = m.cue({ patch: counted(), stagger: (s) => s.delay });
+  const subject = { delay: 100 };
+  const v = m.cued.find((voice) => voice.handle === h) as Voice<Part, Pose>;
+  m.probe(subject);
+  m.sync(200);
+  h.rate = -1;
+  m.sync(350);
+  h.rate = 0;
+  m.sync(800);
+  h.seek(60, { state: 'keep' });
+  h.rate = 1;
+  m.sync(870);
+  m.probe(subject);
+  h.rate = 0;
+  m.sync(1499);
+  m.probe(subject);
+  const seq = m.seq;
+  const met = originOf(v, 100, true);
+  const shown = m.probe(subject).x;
+  expect(met).toBeCloseTo(840, 6);
+  m.sync(1500);
+  h.seek(0, { state: 'keep' });
+  for (let i = 1; i <= 4 * MOST; i++) {
+    m.sync(1500 + i / 32);
+    h.rate = i % 2 === 0 ? 0.02 : 0.01;
+  }
+  expect(m.project({ frame: seq }).probe(subject).x).toBeCloseTo(shown, 6);
+  m.seek({ frame: seq });
+  expect(originOf(v, 100, true)).toBeCloseTo(met, 6);
+});
