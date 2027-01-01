@@ -36,6 +36,7 @@ import {
   spanOf,
 } from '../time/clock.js';
 import { boundsCue } from '../time/cue-layer.js';
+import type { Claim } from '../time/fit.js';
 import { lastRunBack, nextReach } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import { hasStarted } from '../time/origin.js';
@@ -102,6 +103,7 @@ export interface Controls extends Clock {
   floorSeen?: number | null;
   floorSeenAt?: number;
   fitBounds?: Bounds;
+  fitLimit?: Claim['limit'];
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -491,6 +493,7 @@ export class Voice<I, O> {
   boundsHistory: readonly BoundsChange[] | null = null;
   /** Bounds used in its span's last successful fit. */
   fitBounds: Bounds | null = null;
+  fitLimit: Claim['limit'];
   restedCount = 0;
   followersMoving = 0;
   followersRebuilt = 0;
@@ -819,6 +822,7 @@ export class Voice<I, O> {
     if (this.stopChanges !== (c.stopChanges ?? null)) stopChanged();
     this.stopChanges = c.stopChanges ?? null;
     this.fitBounds = c.fitBounds ?? null;
+    this.fitLimit = c.fitLimit;
     this.stopsAt = c.stopsAt ?? Number.POSITIVE_INFINITY;
     this.released = c.released ?? null;
     this.stilled = c.stilled ?? null;
@@ -1311,6 +1315,7 @@ export class Voice<I, O> {
       ...(this.stopsAt < Infinity ? { stopsAt: this.stopsAt } : {}),
       ...(this.stopChanges === null ? {} : { stopChanges: this.stopChanges }),
       ...(this.fitBounds === null ? {} : { fitBounds: this.fitBounds }),
+      ...(this.fitLimit === undefined ? {} : { fitLimit: this.fitLimit }),
       ...(this.released === null ? {} : { released: this.released }),
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)

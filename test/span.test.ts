@@ -4,6 +4,7 @@ import { kit, sum } from '../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { conclude, type Fit, lax, pipe } from '../src/engine/time/fit.js';
 import { MOST } from '../src/engine/time/limits.js';
+import { endLength } from '../src/engine/time/place.js';
 import { refit } from '../src/engine/time/spans.js';
 import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { Mix } from '../src/types.js';
@@ -1133,4 +1134,78 @@ it('refits a queue after learning a longer stagger while the mix is paused', () 
   m.rate = 1;
   m.sync(125);
   expect(startOf(m, 'next')).toEqual([175]);
+});
+it.each(['queue', 'stagger', 'together'] as const)(
+  'fits a child’s authored end under %s',
+  (order) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 500, order });
+    const child = m.cue({ owner: s, patch: write(700), anchor: { end: 400 } });
+    m.cue({ owner: s, patch: write(100), name: 'next' });
+    expect(s.result.fell).toBe(false);
+    expect(s.result.skipped).toBe(0);
+    expect(startOf(m, 'next')).toEqual([order === 'queue' ? 400 : order === 'stagger' ? 200 : 0]);
+    m.sync(200);
+    expect(child.elapsed).toBeCloseTo(200);
+  },
+);
+
+it('keeps a queue successor behind an authored fade when refitted mid-fade', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 500 });
+  m.cue({ owner: s, patch: write(700), anchor: { out: 250 }, fade: { out: 100 } });
+  m.cue({ owner: s, patch: write(100), name: 'next' });
+  expect(s.result.fell).toBe(false);
+  expect(startOf(m, 'next')).toEqual([350]);
+  m.sync(300);
+  m.cue({ owner: s, patch: write(25) });
+  expect(startOf(m, 'next')).toEqual([350]);
+});
+
+it('refits after a handle schedules an early fade without an anchored child', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const s = m.span({ duration: 1000 });
+  const first = m.cue({ owner: s, patch: write(700) });
+  m.cue({ owner: s, patch: write(100), name: 'next' });
+  m.sync(50);
+  first.fade({ at: 250, over: 100 });
+  m.sync(100);
+  expect(startOf(m, 'next')).toEqual([350]);
+  const at = 375;
+  const ahead = m.project(at).probe({ id: 'a' }).x;
+  m.sync(at);
+  expect(m.probe({ id: 'a' }).x).toBe(ahead);
+  m.seek(0);
+  m.seek(at);
+  expect(m.probe({ id: 'a' }).x).toBe(ahead);
+});
+
+it('uses a show cue end relative to the start selected by the span', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 500 });
+  m.cue({ owner: s, patch: write(100) });
+  m.cue({ owner: s, patch: write(700), anchor: endLength({ end: 800 }, 250) });
+  m.cue({ owner: s, patch: write(100), name: 'next' });
+  expect(s.result.fell).toBe(false);
+  expect(startOf(m, 'next')).toEqual([350]);
+});
+
+it('refits a pending successor when its predecessor’s end anchor answers', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({});
+  m.cue({
+    owner: s,
+    patch: write(700),
+    anchor: { end: { with: { name: 'early-end', score: 'exits' } } },
+  });
+  m.cue({ owner: s, patch: write(100), name: 'next' });
+  expect(startOf(m, 'next')).toEqual([700]);
+  m.cue({ patch: write(50), name: 'early-end', score: 'exits', start: 400 });
+  m.sync(100);
+  expect(startOf(m, 'next')).toEqual([400]);
 });

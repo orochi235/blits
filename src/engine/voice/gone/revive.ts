@@ -29,6 +29,7 @@ import { checkWithin, confine } from '../../mix/signals/bound.js';
 import { Named } from '../../subject/named.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
+import type { Claim } from '../../time/fit.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time/reduced.js';
 import type { Bounds, BoundsChange } from '../../time/span-staggers.js';
@@ -128,6 +129,7 @@ interface PackedVoice {
   /** Absent for none, and from a store written before a voice kept them. */
   boundsHistory?: readonly BoundsChange[];
   fitBounds?: Bounds;
+  fitLimit?: Claim['limit'];
   cueStaggers?: Bounds;
   fitStaggers?: Bounds;
   keeping: boolean;
@@ -392,6 +394,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     soonest: voice.soonest,
     ...(voice.boundsHistory !== null && { boundsHistory: voice.boundsHistory }),
     ...(voice.fitBounds !== null && { fitBounds: voice.fitBounds }),
+    ...(voice.fitLimit !== undefined && { fitLimit: voice.fitLimit }),
     keeping: voice.keeping,
     first: voice.first && packControls(voice.first, voice),
     log: voice.log?.map((c) => packControls(c, voice)) ?? null,

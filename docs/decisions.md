@@ -1985,3 +1985,9 @@ A span fits with the stagger bounds known at that tape position. A rehearsal see
 bounds as its live cue. When a subject reveals a longer stagger, the next placement refits
 the span so a queued child can follow the predecessor’s new end. Children that have already
 started keep their place.
+
+### Authored exits inside spans
+
+A span budgets a child through its authored end, including a fade where one was scheduled.
+The cap belongs to the span’s clock and applies at the start the layout selects. A queue
+successor follows the end of an authored fade even if the span refits while it is underway.

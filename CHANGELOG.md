@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Spans fit children to authored ends, including scheduled fades and ends relative to a show cue’s placed start.
+
 - History stores page expired versions of a repeatedly corrected live motion stretch and restore them for older reads.
 
 - Span fits use the stagger bounds known at the time of each cue and refit pending children after a probe changes those bounds.

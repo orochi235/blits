@@ -170,6 +170,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   // Those met by the end of its cue frame, which a replay places it by.
   boundsHistory: { back: 'host', copy: 'share' },
   fitBounds: { back: 'logged', copy: 'share' },
+  fitLimit: { back: 'logged', copy: 'share' },
   restedCount: { back: 'derived', copy: 'share' },
   followersMoving: { back: 'scratch', copy: 'blank' },
   followersRebuilt: { back: 'scratch', copy: 'blank' },
@@ -459,6 +460,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   ownerMarks: { back: 'count', copy: 'blank' },
   owesFit: { back: 'derived', copy: 'share' },
   staggerFits: { back: 'derived', copy: 'own' },
+  endFits: { back: 'derived', copy: 'own' },
   pausedSample: { back: 'scratch', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },
   outs: { back: 'host', copy: 'blank' },

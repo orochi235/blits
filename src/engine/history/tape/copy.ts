@@ -9,6 +9,7 @@ import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
 import { trackBounds } from '../../time/span-staggers.js';
+import { trackEndFit } from '../../time/spans.js';
 import { copyStart } from '../../time/started.js';
 import { carryProjectedWakes } from '../../time/transport/doze.js';
 import { copyJoin } from '../../time/transport/joined.js';
@@ -200,6 +201,7 @@ export function ownCopy<I, O>(
   if (v.bound !== null) copy.bound = copyBound(c, copy, v.bound, current);
   copyStart(v, copy);
   trackBounds(c, copy);
+  if (copy.outSet) trackEndFit(c, copy);
 }
 
 /** Gives a projection's copy what it reads of the live mix as it is, before its voices are copied. */
