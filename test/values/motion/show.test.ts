@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { type Kind, play, type Show } from '../../../src/show.js';
 import type { Handle, Mix, MixOptions } from '../../../src/types.js';
 import { curve } from '../../../src/values/motion/easing/easing.js';
@@ -1112,3 +1112,25 @@ it.each([false, true])('answers arc piece names within a show (history %s)', (hi
   });
   expect(m.timing(late).plays?.from).toBe(50);
 });
+
+it.each([false, true])(
+  'bounds scored departures across repeated layered shows (history %s)',
+  (history) => {
+    const m = make(history ? { history: { ms: 30, tape } } : {}) as Mixer<Row, Pose>;
+    const scene = { cues: [{ name: 'title', kind: 'layers' }] };
+    const kinds = {
+      layers: () => [
+        { name: 'short', patch: patch<Row, Pose>(10, () => ({ a: 1 }), { writes: ['a'] }) },
+        { name: 'long', patch: patch<Row, Pose>(50, () => ({ b: 1 }), { writes: ['b'] }) },
+      ],
+    };
+    for (let t = 0; t < 2000; t += 100) {
+      play(m, scene, kinds, { score: 'shared' });
+      at(m, t + 30);
+      expect(marksOf(m, 'title').end).toBe(t + 50);
+      at(m, t + 85);
+      at(m, t + 100);
+    }
+    expect(m.departed.all.size).toBeLessThan(12);
+  },
+);

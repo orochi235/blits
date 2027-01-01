@@ -5,6 +5,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import {
   type CueLayer,
   cueLayer,
+  cueLayersOf,
   cueOwner,
   cueSelectors,
   matchesQuery,
@@ -101,6 +102,7 @@ export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
   /** Buckets holding departures with a mark still ahead. */
+  private readonly retiredLayers = new WeakSet<symbol>();
   private readonly waiting = new Set<Bucket>();
   readonly all = new Set<Departed>();
   private readonly scores = new Map<string, number>();
@@ -145,7 +147,7 @@ export class DepartedIndex {
         scope: gone ? (show ?? shared) : (owner?.id ?? -1),
         name: voice.spec.name,
         tags: voice.spec.tags ?? none,
-        [cueLayer]: spec[cueLayer],
+        [cueLayer]: this.retiredLayers.has(spec[cueLayer] as symbol) ? undefined : spec[cueLayer],
         [cueSelectors]: spec[cueSelectors],
         [cueOwner]: show,
         writes: voice.patch.writes,
@@ -156,12 +158,45 @@ export class DepartedIndex {
       };
       this.put(this.scopeOf(d.score, d.scope), d, Math.min(reach, this.nextFrom));
     }
+    if (transport.pager === null) {
+      const layers = cueLayersOf(voice.spec.anchor?.end);
+      if (layers !== undefined) {
+        const scopes = this.scopes.get(spec.score);
+        this.retireLayers(layers, scopes?.get(owner?.id ?? -1), Math.min(reach, this.nextFrom));
+        this.retireLayers(layers, scopes?.get(shared), Math.min(reach, this.nextFrom));
+      }
+    }
     if (voice.holding !== null)
       this.dropOwner(
         voice.id,
         Math.min(reach, this.nextFrom),
         owner?.state === 'done' ? undefined : owner?.id,
       );
+  }
+
+  /** A boundary that can no longer come back has already fixed its layer marks. */
+  private retireLayers(layers: readonly symbol[], scope: Scope | undefined, now: number): void {
+    for (const layer of layers) this.retiredLayers.add(layer);
+    if (scope === undefined) return;
+    const refile: Departed[] = [];
+    for (const [key, buckets] of scope) {
+      let kept = 0;
+      for (const bucket of buckets) {
+        const layer = bucket[cueLayer];
+        if (layer === undefined || !layers.includes(layer)) {
+          buckets[kept++] = bucket;
+          continue;
+        }
+        this.waiting.delete(bucket);
+        for (const d of membersOf(bucket)) {
+          this.remove(d);
+          refile.push({ ...d, [cueLayer]: undefined, held: 0 });
+        }
+      }
+      buckets.length = kept;
+      if (kept === 0) scope.delete(key);
+    }
+    for (const d of refile) this.put(scope, d, now);
   }
 
   /**
