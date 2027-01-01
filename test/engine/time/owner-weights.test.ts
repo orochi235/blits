@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, test } from 'vitest';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { expect, test, vi } from 'vitest';
+import type { Lanes } from '../../../src/engine/lanes/lanes.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { OwnerHandle } from '../../../src/types.js';
 import { K, type Part, type Pose, ten } from '../../owner-fixtures.js';
 
@@ -67,3 +68,32 @@ test.each([false, true])(
     ]);
   },
 );
+
+// Asking every voice under an owner, or every lane, about each subject read is the walk of the whole mix this replaced.
+test.each([1, 2])('a read asks only the voices on its subject, each naming %i', (names) => {
+  const asked = (n: number) => {
+    const many: Part[] = Array.from({ length: n }, (_, i) => ({ id: `q${i}` }));
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({ owner: m.owns({}), weight: 0.5 });
+    for (let i = 0; i < n; i++)
+      m.cue({
+        patch: ten,
+        owner,
+        subjects: Array.from({ length: names }, (_, k) => many[(i + k) % n] as Part),
+      });
+    for (const at of [10, 20]) {
+      m.sync(at);
+      for (const p of many) m.probe(p);
+    }
+    const ask = vi.spyOn((m as Mixer<Part, Pose>).lanes as Lanes<Part, Pose>, 'weightOf');
+    m.sync(30);
+    for (const p of many) m.probe(p);
+    const calls = ask.mock.calls.length;
+    expect(owner.weightOf(many[0] as Part)).toBe(0.5);
+    m.close();
+    return calls / n;
+  };
+  expect(asked(40)).toBe(names);
+  expect(asked(80)).toBe(names);
+});
