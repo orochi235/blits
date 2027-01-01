@@ -1523,7 +1523,9 @@ or individual base or slope channel that needs a reference that session no longe
 
 While a transport is restoring an archive, its callbacks can read frames already in memory.
 A read that needs the archive throws until the restore finishes. If a callback throws during
-staging, the preparation remains available for retry.
+staging, the preparation remains available for retry. Staging decodes only the rows missing for
+each subject life. Installing the archive runs no callbacks and merges records into lazy subjects
+without materializing them.
 
 ### Numbered archive loads follow frame order
 
