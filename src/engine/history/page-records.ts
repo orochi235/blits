@@ -77,6 +77,8 @@ export class Keys {
         'blits: a mix whose history has a store pages its subjects by key; give it keyOf for subjects that are not strings or numbers',
       );
     const key = of(subject as never);
+    const registered = this.known(subject);
+    if (registered !== undefined) return registered;
     if (isObjectSubject(subject)) {
       this.objects.set(subject, key);
       this.refer(key, subject);

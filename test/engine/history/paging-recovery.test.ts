@@ -1355,3 +1355,25 @@ it.each([false, true])(
     expect(m.project(80).probe('a')).toEqual(wanted);
   },
 );
+
+it('keeps the first registered key when keyOf probes its own subject', () => {
+  const subject = {};
+  let nested = false;
+  const m = mix<typeof subject, { x: number }>(K, {
+    history: { ms: 30, tape, store: memoryStore() },
+    keyOf: () => {
+      if (nested) return 'inner';
+      nested = true;
+      m.probe(subject);
+      return 'outer';
+    },
+  }) as Mixer<typeof subject, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }) });
+  expect(m.keys?.key(subject)).toBe('inner');
+  expect(m.keys?.known(subject)).toBe('inner');
+  expect([...(m.cued[0]?.keyed ?? [])]).toEqual(['inner']);
+  m.drop(subject);
+  expect(m.cued[0]?.keyed?.size).toBe(0);
+  m.close();
+});
