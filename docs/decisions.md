@@ -1987,3 +1987,7 @@ using each change object's identity to deliver it only once.
 A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
 Playback and projection place dependent anchors again after the ended voice enters history or the
 departed index, then visit placements that became due before finishing the frame.
+
+A replacement's borrowed velocity is a host answer the tape keeps. Both live replay and read ahead
+reuse the original cue's loan, including when there was no velocity to borrow. A cue made inside a
+replayed `Mix.call` is a new cue and reads the donor then.

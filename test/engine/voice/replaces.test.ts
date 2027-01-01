@@ -725,3 +725,30 @@ it('reads both replacement velocities before replaying an arc takeover', () => {
   expect(m.probe(b).x).toBeCloseTo(want, 9);
   m.close();
 });
+
+it('replays a single cue with the velocity its donor originally lent', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const a = { id: 'a' };
+  let velocity = 100;
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose>(500, () => ({ x: 1 }), {
+      writes: ['x'],
+      velocity: () => ({ x: velocity }),
+    }),
+    subjects: [a],
+    tags: ['moving'],
+  });
+  frame(m, 50, a);
+  const next = spring<Part, Pose>('x', { from: 0, to: 0 });
+  m.cue({ patch: next, replaces: 'moving', subjects: [a] });
+  frame(m, 70, a);
+  const want = m.probe(a).x;
+  expect(want).toBeGreaterThan(0);
+  velocity = 200;
+  m.seek(0);
+  expect(m.project(70).probe(a).x).toBeCloseTo(want, 9);
+  m.sync(140);
+  expect(m.probe(a).x).toBeCloseTo(want, 9);
+  m.close();
+});
