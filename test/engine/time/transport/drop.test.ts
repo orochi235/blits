@@ -311,3 +311,15 @@ it('uses the original transport listeners when a mix wake drops the last mix', (
   a.touch();
   expect(heard).toEqual(['original']);
 });
+
+it('keeps the arrival timestamp for a paused position after dropping a mix', () => {
+  const t = transport();
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  t.rate = 0;
+  t.sync(200);
+  expect(a.when(100)).toBe(100);
+  t.drop(a);
+  expect(a.when(100)).toBe(100);
+});

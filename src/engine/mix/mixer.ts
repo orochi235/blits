@@ -1160,11 +1160,10 @@ export class Mixer<I, O> implements Mix<I, O> {
   when(time: number): number {
     if (!this.dropped) return this.transport.when(time);
     const clock = this.clock;
-    if (time === clock.now) return clock.last;
     if (Number.isNaN(clock.now)) return Number.POSITIVE_INFINITY;
     // It may have stood at a later time before it ran back; one it never reached stays unreached.
     const timestamp = hostOf(clock, time);
-    return timestamp <= clock.last ? timestamp : Number.POSITIVE_INFINITY;
+    return timestamp <= clock.last ? timestamp : time === clock.now ? clock.last : Infinity;
   }
 
   announce(
