@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import run from './frame-loop-grid';
 
@@ -164,4 +165,18 @@ it('does not count a seek paint as playback at rate zero', () => {
   hold.free();
   vi.advanceTimersByTime(32);
   expect(counts().raw).toBe(0);
+});
+
+it('keeps the capped pose when a paused rate change lines up the clocks', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(80);
+  const raw = entry('grid-raw').mix;
+  const capped = entry('grid-fps').mix;
+  expect(raw.now).toBeGreaterThan(capped.now);
+  setHeld(root, true);
+  const bar = root.querySelectorAll<HTMLElement>('.lane .bar')[1];
+  const was = bar?.style.left;
+  setRate(0.5);
+  expect(capped.now).toBeCloseTo(raw.now);
+  expect(bar?.style.left).toBe(was);
 });

@@ -174,6 +174,7 @@ const keepReasons: Record<string, string[]> = {
   "the capped lane's next frame, taken by the sync it was asked in": [
     'live/guides/frame-loop-grid.ts: queued',
     'live/guides/frame-loop-grid.ts: cappedTicked',
+    'live/guides/frame-loop-grid.ts: cappedSeek',
     'live/guides/frame-loop-grid.ts: playback',
   ],
 };
