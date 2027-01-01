@@ -1,0 +1,440 @@
+{
+ "run": 1024,
+ "areas": [
+  {
+   "area": "core.time.fit",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/fit.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Paused stagger predecessor produced NaN, scour | fixed 9f6b3cd76",
+       "sha": "9f6b3cd76"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] Unbounded speed caused an avoidable spill, scour | fixed ed75d17d3. Additional rate probes lay out all claims when overlap can make the span fit.",
+       "sha": "ed75d17d3"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Shedding repeated a full layout for every child, scour | fixed be13275d4. Candidate ordering uses temporary memory proportional to eligible ballast.",
+       "sha": "be13275d4"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Shedding ignored actual start order, scour | fixed be13275d4. Candidate ordering uses temporary memory proportional to eligible ballast.",
+       "sha": "be13275d4"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Shedding marked protected ballast as skipped, scour | fixed be13275d4. Candidate ordering uses temporary memory proportional to eligible ballast.",
+       "sha": "be13275d4"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] Spill delayed an immediate jump, scour | fixed 3c9dbe712",
+       "sha": "3c9dbe712"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1024-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.1442451142857142,
+     "minutes": 10.49288571428571
+    }
+   ]
+  },
+  {
+   "area": "core.mix.refuse",
+   "ledgerCommit": "e21c7f6941c175b738bd764c9b394a619635f0f0",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/plot.ts",
+        "src/engine/history/seek/places.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/refuse.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Grouped plot replay replaced a newer plot, scour | fixed 141e7ddc0. The tape keeps one record per grouped placement operation, and replacement plots scan the mix’s live records.",
+       "sha": "141e7ddc0"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Grouped lookup resurrected a removed subject, scour | fixed 141e7ddc0. The placement ledger carries the same per-operation storage and replacement scan cost.",
+       "sha": "141e7ddc0"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Superseded placement returned a different index, scour | fixed 141e7ddc0. The placement ledger carries the same per-operation storage and replacement scan cost.",
+       "sha": "141e7ddc0"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Grouped replay lost its index after a reservation was removed, scour | fixed 141e7ddc0. A single replacement already preserved the reservation. The reproduced failure required two replacements. The placement ledger carries the same storage and scan cost.",
+       "sha": "141e7ddc0"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Replayed put overwrote replacement coordinates, scour | fixed 141e7ddc0. The placement ledger carries the same per-operation storage and replacement scan cost.",
+       "sha": "141e7ddc0"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Stateless seek overstated certainty with host inputs, scour | fixed 3fc59b5a7",
+       "sha": "3fc59b5a7"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Owner writes changed a retired child’s reported rate, scour | fixed a1a4e9252",
+       "sha": "a1a4e9252"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Projection published a live sibling sample, scour | fixed 37313e9b3",
+       "sha": "37313e9b3"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Deferred wake ran before sibling reads ended, scour | fixed 37313e9b3",
+       "sha": "37313e9b3"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1024-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.7163676714285714,
+     "minutes": 15.739328571428569
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.changes",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/engine/voice/gone/lives.ts",
+        "src/engine/history/unpage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] A live stretch kept expired versions in memory, scour | fixed 2e5ce5012. Store writes and prepared reads grow with the expired versions they handle. Shared motions still use the existing cross-clock retention.",
+       "sha": "2e5ce5012"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1024-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.19070751904761907,
+     "minutes": 1.7488142857142859
+    }
+   ]
+  },
+  {
+   "area": "core.time.clock",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts",
+        "src/engine/marks/course.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Opening an arc enter pruned its held pose, scour | fixed de4872417. Retained stop changes add control snapshots and clock-course cuts for affected voices.",
+       "sha": "de4872417"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1024-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.19070751904761907,
+     "minutes": 1.7488142857142859
+    }
+   ]
+  },
+  {
+   "area": "core.time.spans",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/voice/gone/revive.ts",
+        "src/engine/history/census.ts",
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/span-plan.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/spans.ts",
+        "src/engine/time/place.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Earlier replayed fits saw later stagger bounds, scour | fixed 443e215b9, with paging in e30d8dc6b. Storage and prepared-read work grow with recorded bounds changes.",
+       "sha": "443e215b9"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Cue rehearsal missed a fit refusal, scour | fixed 443e215b9. Rehearsal reads the same retained bounds as the live cue.",
+       "sha": "443e215b9"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Queue kept a successor at the predecessor’s old end, scour | fixed 443e215b9, with paging in e30d8dc6b. Bounds growth adds placement work for affected spans and can add read-ahead stops.",
+       "sha": "443e215b9"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Fit ignored authored child exits, scour | fixed 9361353e3 and 96567960f. Fits resolve authored exits and check the duration cap at candidate placements.",
+       "sha": "9361353e3"
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1024-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 49,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7628300761904763,
+     "minutes": 6.9952571428571435
+    }
+   ]
+  }
+ ],
+ "commit": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T17:24:14.238Z"
+}

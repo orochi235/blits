@@ -3,8 +3,7 @@
  "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
  "files": [
   "src/values/motion/laws/chain.ts",
-  "src/values/motion/laws/changes.ts",
-  "src/values/motion/laws/stretch.ts"
+  "src/values/motion/laws/changes.ts"
  ],
  "occasions": [
   {
@@ -1506,7 +1505,7 @@
   "after": 0
  },
  "lines": 610,
- "reviewAt": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+ "reviewAt": "8817e2de41e667ee07205d68f1118b88576a128f",
  "fixMoves": [
   {
    "run": 131,
@@ -1541,6 +1540,13 @@
    "after": 10,
    "from": "4fc8aa7e0df940b6e928ac69a477ae097e8ed173",
    "to": "9fa882a1ed2c1afa917d31087f54c60a00be24ab",
+   "changed": true
+  },
+  {
+   "run": 1018,
+   "after": 16,
+   "from": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "to": "8817e2de41e667ee07205d68f1118b88576a128f",
    "changed": true
   }
  ],
@@ -1582,6 +1588,15 @@
    "after": 10,
    "from": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
    "to": "4fc8aa7e0df940b6e928ac69a477ae097e8ed173",
+   "changed": false
+  },
+  {
+   "id": "D40",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 16,
+   "from": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+   "to": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
    "changed": false
   }
  ],
