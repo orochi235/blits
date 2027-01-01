@@ -327,18 +327,6 @@ export function trialFit<I, O>(
   }
 }
 
-/** Asks a span its own cue is making, not yet in the mix and holding nothing, for its first fit. */
-export function trialOwn<I, O>(mix: Mixer<I, O>, span: Voice<I, O>): Trial {
-  const local = clockOf(span, mix.sampled);
-  const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
-  return { span: span.id, planned: planned as Planned<unknown, unknown> };
-}
-
-/** Has the next fit take `trial` where it asks the same. */
-export function takeTrial(trial: Trial): void {
-  tried.push(trial);
-}
-
 /** Lets go of a trial no fit took. */
 export function dropTrial(): void {
   tried = [];

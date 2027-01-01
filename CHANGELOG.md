@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- If a nested span’s first placed fit throws, the cue leaves the mix as it was before the call.
+
 - Repeatedly seeking and reading a paused fixed-step voice in one frame keeps its history bounded.
 
 - Seeking to a frozen voice restores the reduced step at the frame that delivered it.
