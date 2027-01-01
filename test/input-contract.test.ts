@@ -1102,3 +1102,23 @@ it('places motion ends under inherited freeze and refuses an end on a held patch
     /cue 0.*takes no end/,
   );
 });
+
+it.each([false, true])('refuses a promise-returning recorded call (tape %s)', (taped) => {
+  const m = mix(kit<{ x: number }>({ x: sum() }), {
+    history: taped ? { ms: 1000, tape: createHistory } : undefined,
+  });
+  m.sync(0);
+  expect(() => {
+    // @ts-expect-error A recorded call must finish synchronously.
+    m.call('async', async () => {
+      throw new Error('rejected');
+    });
+  }).toThrow(/synchronous/);
+  expect(() => m.call('sync', () => 1)).not.toThrow();
+  expect(() =>
+    m.call('outer', () => {
+      // @ts-expect-error A nested recorded call must finish synchronously too.
+      m.call('async nested', async () => {});
+    }),
+  ).toThrow(/synchronous/);
+});

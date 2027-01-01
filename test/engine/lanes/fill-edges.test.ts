@@ -1,12 +1,14 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
-import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import { Per, Row } from '../../../src/engine/lanes/lane.js';
+import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
+import { Lane, Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { wholeRecord } from '../../../src/engine/voice/records/record.js';
+import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix } from '../../../src/types.js';
-import { color } from '../../../src/values/color/color.js';
+import { color, oklab } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -1550,4 +1552,151 @@ it.each([false, true])('keeps a delivered weight through a nested dry read, lane
   expect(called).toBe(true);
   if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
   expect(h.weightOf(a)).toBe(0.75);
+});
+
+it('keeps the outer keyed delta through a nested subject read', () => {
+  type Two = { x: number; y: number; position: [number, number] };
+  const poses = [false, true].map((lanes) => {
+    const a = { id: 0 };
+    const b = { id: 1 };
+    const c = { id: 2 };
+    let nested = false;
+    let armed = false;
+    const y = Object.assign(sum(), {
+      lerp(from: number, to: number, u: number) {
+        if (armed && !nested) {
+          nested = true;
+          m.probe(b);
+        }
+        return from + (to - from) * u;
+      },
+    });
+    const m = mix<Part, Two>(kit({ x: sum(), y, position: vec([sum(), sum()]) }), { lanes });
+    m.cue({ patch: keys<Part, Two>(100, [{ at: 0, delta: { x: 1 } }]) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const p of [a, b, c]) m.probe(p);
+    }
+    m.cue({
+      subjects: [a, b, c],
+      stagger: (part) => (part === b ? 10 : 0),
+      seek: 50,
+      patch: keys<Part, Two>(100, [
+        { at: 0, delta: { x: 0, position: [0, 0], y: 0 } },
+        { at: 1, delta: { x: 100, position: [100, -100], y: 100 } },
+      ]),
+    });
+    armed = true;
+    const first = m.probe(a);
+    expect(nested).toBe(true);
+    return [first, m.probe(b), m.probe(c)];
+  });
+  expect(poses[1]).toEqual(poses[0]);
+});
+
+it('keeps the outer subject in its band after a nested first fold', () => {
+  const tint = oklab(0x40e020);
+  type Tint = { x?: number[] };
+  for (const lanes of [false, true]) {
+    const m = mix<Part, Tint>(kit({ x: color(last()) }), {
+      lanes,
+      band: { on: 0.6, off: 0.4 },
+    }) as Mixer<Part, Tint>;
+    const [a, b, c] = [{ id: 0 }, { id: 1 }, { id: 2 }] as const;
+    m.cue({
+      weight: 0,
+      patch: keys<Part, Tint>(100, [{ at: 0, delta: { x: tint } }]),
+    });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const part of [a, b, c]) m.probe(part);
+    }
+    let nested = false;
+    const h = m.cue({
+      weight: 0.8,
+      stagger: () => 0,
+      patch: patch<Part, Tint>(
+        100,
+        (_phase, part) => {
+          if (part === a && !nested) {
+            if (lanes) expect(m.lanes?.meeting).toBe(true);
+            nested = true;
+            expect(m.probe(b).x).toEqual(tint);
+          }
+          return { x: tint };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe(a).x).toEqual(tint);
+    expect(nested).toBe(true);
+    h.weight = 0.5;
+    expect(m.probe(a).x).toEqual(tint);
+    h.weight = 0.3;
+    expect(m.probe(a).x).toBeUndefined();
+  }
+});
+
+it('bounds both lane indexes when named subjects have high numbers', () => {
+  const { m, parts } = scene(true);
+  m.sync(0);
+  m.cue({
+    subjects: parts.slice(0, 2),
+    patch: tween<Part, Pose>('x', { from: 0, to: 1, ms: 100 }),
+  });
+  const lane = new Lane(m.cued[0] as Voice<Part, Pose>);
+  const held = wholeRecord(null, true, undefined);
+  lane.add(99_999, held);
+  lane.add(50_000, held);
+  lane.numbered(0, 70_000);
+  lane.data[Row.MSLOT] = 70_000;
+  lane.numbered(1, 90_000);
+  lane.data[Row.STRIDE + Row.MSLOT] = 90_000;
+  const indexes = lane as unknown as { at: { capacity: number }; byMotion: { capacity: number } };
+  expect(indexes.at.capacity).toBe(2);
+  expect(indexes.byMotion.capacity).toBe(2);
+  lane.renumber(99_999, 3);
+  expect(lane.positionOf(99_999)).toBe(-1);
+  expect(lane.positionOf(3)).toBe(0);
+  lane.remove(3);
+  expect(lane.positionOf(50_000)).toBe(0);
+  expect(lane.positionOfMotion(70_000)).toBe(-1);
+  expect(lane.positionOfMotion(90_000)).toBe(0);
+  lane.reserve(50_001, 50_001);
+  expect(lane.positionOf(50_000)).toBe(0);
+  expect(indexes.at.capacity).toBe(50_001);
+});
+
+it('keeps a nested subject’s record apart from the outer first fold', () => {
+  const { m, parts } = scene(true);
+  const [a, c, d] = parts as [Part, Part, Part];
+  const b = { id: 3 };
+  const idle = { id: 4 };
+  const owner = {};
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    for (const part of [a, c, d]) m.probe(part);
+    if (t === 0) m.probe(idle);
+  }
+  let nested = false;
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_phase, subject, setting) => {
+        if (subject === a && !nested) {
+          expect(m.lanes?.meeting).toBe(true);
+          expect(m.cued.at(-1)?.sharing).toBe(true);
+          nested = true;
+          expect(m.probe(b).x).toBe(21);
+        }
+        if (subject === b) return { x: setting.keep(owner, () => ({ x: 20 })).x };
+        return { x: 10 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(11);
+  expect(nested).toBe(true);
+  expect(m.probe(b).x).toBe(21);
 });

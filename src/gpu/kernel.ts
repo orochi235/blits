@@ -4,7 +4,7 @@ import type { Runner } from './runner.js';
 import { prefixed, unused } from './wgsl/authored.js';
 import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
 import { type Diagnostic, SEVERITIES } from './wgsl/directives.js';
-import { EASING_WGSL } from './wgsl/easing.js';
+import { EASING_WGSL, MOTION_EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
 import { memberOf } from './wgsl/members.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
@@ -156,6 +156,7 @@ export function kernel(
   );
   const helpers = [
     EASING_WGSL,
+    MOTION_EASING_WGSL,
     CLOCK_WGSL,
     FADE_WGSL,
     TAKE_WGSL,

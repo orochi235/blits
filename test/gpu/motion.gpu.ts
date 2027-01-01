@@ -739,18 +739,59 @@ for (const bounds of [undefined, [99990, 100010] as const]) {
   });
 }
 
-test('motion: the release retains a length just beyond settle', (device) =>
+for (const [settleBy, name] of [
+  ['length', 'p'],
+  ['axis', 'x'],
+] as const)
+  for (const damping of [0, 2])
+    test(`motion: a ${settleBy} settle follows a spring without nudging its release (damping ${damping})`, (device) =>
+      agree(
+        device,
+        name,
+        () => {
+          const value = (cell: C) => (cell.id % 2 === 0 ? 1.00000003 : 0.99999997);
+          const law = { stiffness: 1, damping, settle: 1, settleBy };
+          return name === 'p'
+            ? spring<C, P, number[]>('p', { ...law, from: (cell) => [value(cell), 0], to: [0, 0] })
+            : spring<C, P>('x', { ...law, from: value, to: 0 });
+        },
+        [0, 0.1, 0.3, 10],
+      ));
+
+test('motion: a drift retains its length speed margin for the whole run', (device) =>
   agree(
     device,
     'p',
     () =>
       spring<C, P, number[]>('p', {
-        from: (cell) => [cell.id % 2 === 0 ? 1.00000003 : 1, 0],
+        from: [0, 0],
         to: [0, 0],
+        stiffness: 0,
+        damping: 0,
+        velocity: (cell) => [3, cell.id % 2 === 0 ? 4.00000001 : 3.99999999],
+        settle: 5,
+        settleBy: 'length',
+      }),
+    [0, 0.1, 500, 1500],
+  ));
+
+test('motion: a bounded coast carries the release length margin through settling', (device) =>
+  agree(
+    device,
+    'p',
+    () =>
+      glide<C, P, number[]>('p', {
+        from: [0, 0],
+        velocity: (cell) => [1.00000003 - (cell.id % 2) * 0.00000006, 0],
+        bounds: [
+          [-2, -2],
+          [2, 2],
+        ],
+        ms: 1000,
         settle: 1,
         settleBy: 'length',
       }),
-    [0],
+    [0, 0.00001, 0.0001, 10],
   ));
 
 test('motion: a fractional release clock preserves a tween step', (device) =>

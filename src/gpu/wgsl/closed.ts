@@ -10,7 +10,9 @@ import {
 } from '../../values/motion/laws/closed.js';
 import { type Form, REFLECT } from '../../values/motion/laws/forms.js';
 import { MOTION_CURVE } from '../anchors.js';
+import { KEY_ANGLE_WGSL } from './angle.js';
 import { EASING_WGSL, MOTION_EASING_WGSL } from './easing.js';
+import { literal } from './literal.js';
 
 /**
  * What a law has moved by, in terms that never subtract one number from another near it, which would
@@ -47,22 +49,24 @@ fn blits_sag(x: f32) -> f32 {
 
 /** A critically damped spring of `w0`, for the law and for a bounded glide past its edge. */
 const SPRUNG_WGSL = /* wgsl */ `
-fn blits_sprung(w0: f32, y0: f32, v0: f32, t: f32) -> vec3f {
+fn blits_sprung(w0: f32, y0: f32, v0: f32, t: f32) -> vec4f {
   let z = w0 * t;
   let e = exp(-z);
   let b = v0 + w0 * y0;
   let y = e * (y0 + b * t);
-  return vec3f(y, e * b - w0 * y, v0 * t * e - y0 * z * z * blits_psi(z));
+  let moved = v0 * t * e - y0 * z * z * blits_psi(z);
+  let slowed = v0 * blits_decay(z) - e * z * b;
+  return vec4f(y, e * b - w0 * y, moved, slowed);
 }`;
 
 /**
  * Each law of `closed()` in `src/values/motion/laws/closed.ts` on one axis, as a WGSL function of `t` seconds since
- * release giving `vec3f(y, dy, moved)`: the distance still to go, its rate, and `y - y0`, how far it
- * has come, which `y` alone has rounded away early on. Each reads the law's
+ * release giving `vec4f(y, dy, moved, slowed)`: distance, speed, and their changes since release.
+ * The changes keep the progress the absolute values round away early on. Each reads the law's
  * constants at `values[k + 2u .. k + 4u]`, as `k1, k2, k3` sit in `[form, settle, k1, k2, k3]`.
  */
 const UNDER_WGSL = /* wgsl */ `
-fn blits_closed_under(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
+fn blits_closed_under(k: u32, y0: f32, v0: f32, t: f32) -> vec4f {
   let zeta = values[k + 2u];
   let w0 = values[k + 3u];
   let wd = values[k + 4u];
@@ -76,16 +80,18 @@ fn blits_closed_under(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
   let half = sin(0.5 * wd * t);
   let lost = z * z * blits_psi(z) + e * (2.0 * half * half + z * blits_sag(wd * t));
   let moved = v0 / wd * e * s - y0 * lost;
-  return vec3f(y, -zeta * w0 * y + e * wd * (b * c - y0 * s), moved);
+  let slowed = v0 * (blits_decay(z) - 2.0 * e * half * half) -
+    e * (wd * y0 + zeta * w0 * b) * s;
+  return vec4f(y, -zeta * w0 * y + e * wd * (b * c - y0 * s), moved, slowed);
 }`;
 
 const CRITICAL_WGSL = /* wgsl */ `
-fn blits_closed_critical(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
+fn blits_closed_critical(k: u32, y0: f32, v0: f32, t: f32) -> vec4f {
   return blits_sprung(values[k + 3u], y0, v0, t);
 }`;
 
 const OVER_WGSL = /* wgsl */ `
-fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
+fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec4f {
   let r1 = values[k + 2u];
   let r2 = values[k + 3u];
   let a = -r1 * t;
@@ -95,23 +101,23 @@ fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
   let c = v0 - r1 * y0;
   let y = e * (y0 + c * t * phi);
   let lost = a * a * blits_psi(a) + e * a * z * (phi - blits_psi(z));
-  return vec3f(y, r1 * y + c * exp(r2 * t), v0 * t * phi * e - y0 * lost);
+  let moved = v0 * t * phi * e - y0 * lost;
+  let slowed = r1 * moved + c * blits_decay(-r2 * t);
+  return vec4f(y, r1 * y + c * exp(r2 * t), moved, slowed);
 }`;
 
 const COAST_WGSL = /* wgsl */ `
-fn blits_closed_coast(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
+fn blits_closed_coast(k: u32, y0: f32, v0: f32, t: f32) -> vec4f {
   let z = t / values[k + 2u];
   let e = exp(-z);
-  return vec3f(y0 * e, v0 * e, y0 * blits_decay(z));
+  let decay = blits_decay(z);
+  return vec4f(y0 * e, v0 * e, y0 * decay, v0 * decay);
 }`;
 
 const DRIFT_WGSL = /* wgsl */ `
-fn blits_closed_drift(k: u32, y0: f32, v0: f32, t: f32) -> vec3f {
-  return vec3f(y0 + v0 * t, v0, v0 * t);
+fn blits_closed_drift(k: u32, y0: f32, v0: f32, t: f32) -> vec4f {
+  return vec4f(y0 + v0 * t, v0, v0 * t, 0.0);
 }`;
-
-/** A length-settled run is already at rest on release according to the CPU law. */
-export const LENGTH_SETTLED = 2 ** 21;
 
 /** Where a row's flags word carries each axis's `Branch`, two bits an axis from this bit. */
 export const BRANCH_SHIFT = 4;
@@ -129,30 +135,39 @@ export const enum Branch {
 
 /** `solveBound`, from `y0` off its goal, on the branch and with the crossing time the row gives. */
 const BOUND_WGSL = /* wgsl */ `
-fn blits_closed_bound(k: u32, branch: u32, cross: vec2f, y0: f32, v0: f32, t: f32, elapsed: vec2f, flags: u32) -> vec3f {
+fn blits_closed_bound(k: u32, branch: u32, cross: vec2f, y0: f32, v0: f32, t: f32, elapsed: vec2f, flags: u32) -> vec4f {
   let tau = values[k + 2u];
-  let e = exp(-t / tau);
-  if (branch == ${Branch.COAST}u) { return vec3f(y0 * e, v0 * e, y0 * blits_decay(t / tau)); }
+  let z = t / tau;
+  let e = exp(-z);
+  if (branch == ${Branch.COAST}u) {
+    let decay = blits_decay(z);
+    return vec4f(y0 * e, v0 * e, y0 * decay, v0 * decay);
+  }
   let w0 = values[k + 3u];
   if (branch == ${Branch.BACK}u) { return blits_sprung(w0, y0, v0, t); }
   let since = blits_apart(elapsed.x, elapsed.y, cross.x, cross.y, flags);
   if (since < 0.0) {
-    let moved = -v0 * tau * blits_decay(t / tau);
-    return vec3f(y0 + moved, v0 * e, moved);
+    let decay = blits_decay(z);
+    let moved = -v0 * tau * decay;
+    return vec4f(y0 + moved, v0 * e, moved, v0 * decay);
   }
-  if (values[k + 4u] == ${STOP}.0) { return vec3f(0.0, 0.0, -y0); }
-  let past = blits_sprung(w0, 0.0, v0 * exp(-(cross.x / 1000.0) / tau), since / 1000.0);
-  return vec3f(past.xy, past.x - y0);
+  if (values[k + 4u] == ${STOP}.0) { return vec4f(0.0, 0.0, -y0, -v0); }
+  let coasting = (cross.x / 1000.0) / tau;
+  let past = blits_sprung(w0, 0.0, v0 * exp(-coasting), since / 1000.0);
+  return vec4f(past.xy, past.x - y0, past.w + v0 * blits_decay(coasting));
 }`;
 
 /** A law's WGSL for a stretch of `n` axes, or why the GPU leaves the law on the CPU. */
 type LawCode =
-  | { readonly code: (n: number) => { helpers: string[]; body: string } }
+  | { readonly code: (n: number, turn?: number) => { helpers: string[]; body: string } }
   | { readonly why: string };
 
-/** Row offset of the release residual, after the per-axis values. */
-export const releaseLowAt = (form: Form, n: number): number =>
-  3 + (form === EASED ? 3 : form === BOUND ? 5 : 4) * n;
+/** Row offset of the distance and speed margins, after distances and crossing times. */
+export const marginsAt = (form: Form, n: number): number => 3 + (form === BOUND ? 5 : 4) * n;
+
+/** Row offset of the release residual, after the per-axis values and the settle data. */
+export const releaseLowAt = (form: Form, n: number, turned = false): number =>
+  form === EASED ? 3 + (turned ? 6 : 3) * n : marginsAt(form, n) + Math.max(4, 2 * n);
 
 /**
  * A stretch's numbers on axis `a`, as `putRun` lays them, `persub[r ..]` holding its release time,
@@ -166,69 +181,123 @@ const placesOf = (n: number) => ({
   cross: `vec2f(persub[r + ${3 + 4 * n}u + a], persub[r + ${releaseLowAt(BOUND, n) + 1}u + a])`,
 });
 
-const easedLaw = (n: number) => {
-  const { x0, to } = placesOf(n);
+const easedLaw = (n: number, turn?: number) => {
+  const { x0, v0, to } = placesOf(n);
+  const turned = turn !== undefined;
   return {
-    helpers: [EASING_WGSL, MOTION_EASING_WGSL],
+    helpers: [EASING_WGSL, MOTION_EASING_WGSL, ...(turned ? [KEY_ANGLE_WGSL] : [])],
     body: [
-      `let ms = vec2f(persub[r + 2u], persub[r + ${releaseLowAt(EASED, n) + 1}u]);`,
+      `let ms = vec2f(persub[r + 2u], persub[r + ${releaseLowAt(EASED, n, turned) + 1}u]);`,
       'let u = elapsed.x / ms.x;',
       'var eased = 1.0;',
       // Before its release it stands at its start, whatever the easing gives at 0.
       `if (elapsed.x < 0.0) { eased = 0.0; } else if (blits_apart(elapsed.x, elapsed.y, ms.x, ms.y, motion_flags) < 0.0) { eased = blits_motion_ease(k + ${MOTION_CURVE}u, u, elapsed, ms, motion_flags); }`,
       `for (var a = 0u; a < ${n}u; a++) {`,
-      `  let goal = ${to}; let origin = ${x0};`,
-      '  if (eased == 0.0) { x[a] = origin; }',
-      '  else if (eased == 1.0) { x[a] = goal; }',
-      '  else if ((origin < 0.0) != (goal < 0.0)) {',
-      '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
-      '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
-      '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
+      ...(turned
+        ? [
+            `if (eased == 0.0) { x[a] = persub[r + ${3 + 4 * n}u + a]; }`,
+            `else if (eased == 1.0) { x[a] = persub[r + ${3 + 5 * n}u + a]; }`,
+            'else {',
+            `  let turn = vec2f(${literal(turn)}, ${literal(turn - Math.fround(turn))});`,
+            `  let origin = vec2f(${x0}, ${v0});`,
+            `  let to = vec2f(${to}, persub[r + ${3 + 3 * n}u + a]);`,
+            '  let travel = blits_diff(to, origin, motion_flags);',
+            '  let offset = blits_diff(origin, -blits_scale_time(travel, vec2f(eased, 0.0), motion_flags), motion_flags);',
+            '  let times = floor(offset.x / turn.x + 0.5);',
+            '  let local = blits_diff(offset, blits_scale_time(turn, vec2f(times, 0.0), motion_flags), motion_flags);',
+            '  x[a] = blits_keys_angle(local.x + local.y, turn.x);',
+            '}',
+          ]
+        : [
+            `  let goal = ${to}; let origin = ${x0};`,
+            '  if (eased == 0.0) { x[a] = origin; }',
+            '  else if (eased == 1.0) { x[a] = goal; }',
+            '  else if ((origin < 0.0) != (goal < 0.0)) {',
+            '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
+            '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
+            '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
+          ]),
       '}',
     ].join(' '),
   };
 };
 
-/**
- * A law solved as a distance, its rate and how far it has come, `solve` setting `yd` from them at
- * release. A place is taken from whichever end of the stretch is nearer, so neither end's own size
- * rounds away a small step from it.
- */
+// The moving solver's release values stay untouched. Use its change near the release
+// threshold; when the release is far outside it, use the current absolute value to avoid
+// cancellation between a large initial margin and a large return toward the goal.
+const SETTLE_WGSL = /* wgsl */ `
+fn blits_axis_margin(origin: f32, at: f32, moved: f32, margin: f32, settle: f32) -> bool {
+  if (abs(origin) > 2.0 * settle || abs(origin) < 0.5 * settle) { return abs(at) <= settle; }
+  let signed = select(-moved, moved, origin >= 0.0);
+  let change = select(-signed - 2.0 * abs(origin), signed, (origin >= 0.0) == (at >= 0.0));
+  return margin + change <= 0.0;
+}
+
+fn blits_length_change(origin: f32, at: f32, moved: f32, scale: f32, relative: bool) -> f32 {
+  if (relative) {
+    let change = moved / scale;
+    return change * (2.0 * (origin / scale) + change);
+  }
+  let value = at / scale;
+  return value * value;
+}
+`;
+
+/** A law solved as distance and speed plus their changes from the authored release. */
 const solved =
-  (helper: string, solve: (at: ReturnType<typeof placesOf>) => string) => (n: number) => {
+  (form: Form, helper: string, solve: (at: ReturnType<typeof placesOf>) => string) =>
+  (n: number) => {
     const at = placesOf(n);
     return {
-      helpers: [DECAY_WGSL, SPRUNG_WGSL, helper],
+      helpers: [DECAY_WGSL, SPRUNG_WGSL, SETTLE_WGSL, helper],
       body: [
         'let dt = max(0.0, elapsed.x) / 1000.0;',
         'let by = values[k + 1u];',
         'let length = by < 0.0;',
         'let settle = abs(by);',
+        `let margins = r + ${marginsAt(form, n)}u;`,
         'var still = settle > 0.0;',
         'var far = 0.0;',
         'var fast = 0.0;',
+        'var distance_margin = 0.0; var speed_margin = 0.0;',
+        'var distance_scale = settle; var speed_scale = settle;',
+        'var distance_relative = false; var speed_relative = false;',
+        'if (length) {',
+        '  distance_margin = persub[margins]; speed_margin = persub[margins + 1u];',
+        '  distance_scale = persub[margins + 2u]; speed_scale = persub[margins + 3u];',
+        '  let ds = settle / distance_scale; let vs = settle / speed_scale;',
+        '  distance_relative = distance_margin <= 3.0 * ds * ds;',
+        '  speed_relative = speed_margin <= 3.0 * vs * vs;',
+        '  distance_scale = select(settle, distance_scale, distance_relative);',
+        '  speed_scale = select(settle, speed_scale, speed_relative);',
+        '}',
         `for (var a = 0u; a < ${n}u; a++) {`,
         `let goal = ${at.to};`,
         `let origin = ${at.x0};`,
-        `var yd = vec3f(${at.y0}, ${at.v0}, 0.0);`,
+        `var release = vec2f(${at.y0}, ${at.v0});`,
+        'var yd = vec4f(release, 0.0, 0.0);',
         'x[a] = origin;',
         solve(at),
         'if (dt > 0.0) { x[a] = select(goal + yd.x, origin + yd.z, abs(yd.z) < abs(yd.x)); }',
-        'far += yd.x * yd.x;',
-        'fast += yd.y * yd.y;',
-        'if (!length && (abs(yd.x) > settle || abs(yd.y) > settle)) { still = false; }',
+        'if (length) {',
+        '  far += blits_length_change(release.x, yd.x, yd.z, distance_scale, distance_relative);',
+        '  fast += blits_length_change(release.y, yd.y, yd.w, speed_scale, speed_relative);',
+        '} else if (still &&',
+        `  (!blits_axis_margin(release.x, yd.x, yd.z, persub[margins + a], settle) ||
+            !blits_axis_margin(release.y, yd.y, yd.w, persub[margins + ${n}u + a], settle))) { still = false; }`,
         '}',
-        `if (length) {
-          if (dt == 0.0) { still = (u32(persub[r + 1u]) & ${LENGTH_SETTLED}u) != 0u; }
-          else if (sqrt(far) > settle || sqrt(fast) > settle) { still = false; }
-        }`,
+        'if (length) {',
+        '  still = select(far <= 1.0, distance_margin + far <= 0.0, distance_relative) &&',
+        '          select(fast <= 1.0, speed_margin + fast <= 0.0, speed_relative);',
+        '}',
         `if (still) { for (var a = 0u; a < ${n}u; a++) { x[a] = ${at.to}; } }`,
       ].join(' '),
     };
   };
 
-const sprung = (name: string, helper: string) => ({
+const sprung = (form: Form, name: string, helper: string) => ({
   code: solved(
+    form,
     helper,
     ({ y0, v0 }) => `if (dt > 0.0) { yd = blits_closed_${name}(k, ${y0}, ${v0}, dt); }`,
   ),
@@ -236,17 +305,28 @@ const sprung = (name: string, helper: string) => ({
 
 /** What the GPU does with each law the CPU has: one added there has no entry here until it is answered for. */
 const LAWS: Record<Form, LawCode> = {
-  [UNDER]: sprung('under', UNDER_WGSL),
-  [CRITICAL]: sprung('critical', CRITICAL_WGSL),
-  [OVER]: sprung('over', OVER_WGSL),
-  [COAST]: sprung('coast', COAST_WGSL),
-  [DRIFT]: sprung('drift', DRIFT_WGSL),
+  [UNDER]: sprung(UNDER, 'under', UNDER_WGSL),
+  [CRITICAL]: sprung(CRITICAL, 'critical', CRITICAL_WGSL),
+  [OVER]: sprung(OVER, 'over', OVER_WGSL),
+  [COAST]: sprung(COAST, 'coast', COAST_WGSL),
+  [DRIFT]: sprung(DRIFT, 'drift', DRIFT_WGSL),
   [EASED]: { code: easedLaw },
   [BOUND]: {
     code: solved(
+      BOUND,
       BOUND_WGSL,
-      ({ y0, v0, cross }) =>
-        `yd = blits_closed_bound(k, (u32(persub[r + 1u]) >> (${BRANCH_SHIFT}u + 2u * a)) & 3u, ${cross}, ${y0}, ${v0}, dt, select(elapsed, vec2f(0.0), elapsed.x < 0.0), motion_flags); `,
+      ({ cross }) => `
+        let branch = (u32(persub[r + 1u]) >> (${BRANCH_SHIFT}u + 2u * a)) & 3u;
+        let crossing = ${cross};
+        if (branch == ${Branch.CROSS}u && all(crossing == vec2f(0.0)) && values[k + 4u] == ${STOP}.0) {
+          release = vec2f(0.0);
+          yd = vec4f(0.0);
+          x[a] = goal;
+        } else {
+          yd = blits_closed_bound(k, branch, crossing, release.x, release.y, dt,
+            select(elapsed, vec2f(0.0), elapsed.x < 0.0), motion_flags);
+        }
+      `,
     ),
   },
   [REFLECT]: { why: 'its bounds reflect a coast, which the GPU does not' },

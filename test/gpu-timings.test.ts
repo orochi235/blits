@@ -152,11 +152,17 @@ describe('Timings', () => {
     const slots = timings.place(mixer, voices, answers, from);
     const [a, none, b, c] = slots as [TimingSlot, undefined, TimingSlot, TimingSlot];
     expect(none).toBeUndefined();
-    // a: 4 levels (subject 2, unreached, holds delay 0), a mask word, 4 delay errors, 4 origins, 3 words of codes.
-    expect([a.delays, a.mask, a.shown, a.codes]).toEqual([from, from + 4, from + 9, from + 13]);
-    expect([b.delays, b.mask, b.shown, b.codes]).toEqual([NONE, from + 16, NONE, NONE]);
-    expect([c.delays, c.mask, c.shown, c.codes]).toEqual([from + 17, NONE, NONE, from + 27]);
-    expect(timings.length).toBe(16 + 1 + 13);
+    // a: 4 levels (subject 2, unreached, holds delay 0), a mask word, 4 delay errors, 4 origins and their residuals, 3 words of codes.
+    expect([a.delays, a.mask, a.shown, a.shownError, a.codes]).toEqual([
+      from,
+      from + 4,
+      from + 9,
+      from + 13,
+      from + 17,
+    ]);
+    expect([b.delays, b.mask, b.shown, b.codes]).toEqual([NONE, from + 20, NONE, NONE]);
+    expect([c.delays, c.mask, c.shown, c.codes]).toEqual([from + 21, NONE, NONE, from + 31]);
+    expect(timings.length).toBe(20 + 1 + 13);
 
     const r = recording(from + timings.length);
     timings.upload(r.device, r.enc, r.buffer, true);
@@ -460,6 +466,22 @@ describe('Timings', () => {
     timings.upload(r.device, r.enc, r.buffer, false);
     expect(r.writes).toEqual([]);
   });
+  it('anchors a newly placed fade at its held fade-in time', () => {
+    const list = cells(1);
+    const { m, mixer, handles, voices, answers, timings } = setup(list, {
+      subjects: list,
+      stagger: () => 0,
+      fade: { in: 4 },
+    });
+    m.sync(1);
+    handles[0]?.fade({ over: 43_200_000 });
+    m.sync(21_600_000);
+    const [slot] = timings.place(mixer, voices, answers, 0) as [TimingSlot];
+    const r = uploaded(timings);
+    expect(slot.anchor).toBe(1);
+    expect(shownAt(r.u32, r.f32, slot, 0)).toBe(-1);
+  });
+
   it('reanchors origins near a short fade after a long delay', () => {
     const delay = 21_600_000;
     const list = cells(1);
@@ -476,7 +498,7 @@ describe('Timings', () => {
     timings.upload(r.device, r.enc, r.buffer, false);
     expect(slot.anchor).toBe(delay + 1);
     expect(shownAt(r.u32, r.f32, slot, 0)).toBe(-1);
-    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 }]);
+    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 8 }]);
   });
 
   it('prunes retired staging buffers even when no timing blocks were placed', () => {
@@ -554,7 +576,7 @@ describe('Timings', () => {
       fade: { in: 300 },
     });
     const slot = timings.place(mixer, voices, answers, 0)[0] as TimingSlot;
-    expect(timings.length).toBe(4 + 4 + 4 + 500);
+    expect(timings.length).toBe(4 + 4 + 8 + 500);
     const r = uploaded(timings);
     expect([0, 1, 2, 3, 4, 999].map((i) => delayAt(r.u32, r.f32, slot, i))).toEqual([
       0, 100, 200, 300, 0, 300,
@@ -564,6 +586,6 @@ describe('Timings', () => {
     timings.place(mixer, voices, answers, 0);
     r.writes.length = 0;
     timings.upload(r.device, r.enc, r.buffer, false);
-    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 * 4 }]);
+    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 * 8 }]);
   });
 });

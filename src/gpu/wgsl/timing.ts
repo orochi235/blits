@@ -146,16 +146,17 @@ fn blits_clock(raw: f32, raw_low: f32, slack: f32, flags: u32, start: f32, start
 /**
  * `blits_fade_in(end, shown, fade_in, ease_at)`: `fadeInAt` with no stalls and no stop, `end` and
  * `shown` less the same anchor; `ease_at` is the curve's offset in `values`, `NONE` for linear.
- * Needs `EASING_WGSL`, and so `values`, in scope.
+ * Needs the split clock and easing helpers, and `values`, in scope.
  */
 export const FADE_WGSL = /* wgsl */ `
-fn blits_fade_in(end: f32, shown: f32, fade_in: f32, ease_at: u32) -> f32 {
-  if (!(fade_in > 0.0)) { return 1.0; }
-  let u = (end - shown) / fade_in;
-  if (u >= 1.0) { return 1.0; }
-  let c = max(0.0, u);
-  if (ease_at == ${NONE}u) { return c; }
-  return blits_ease(ease_at, c);
+fn blits_fade_in(end: vec2f, shown: vec2f, fade_in: vec2f, ease_at: u32, flags: u32) -> f32 {
+  if (!(fade_in.x > 0.0)) { return 1.0; }
+  var elapsed = blits_diff(end, shown, flags);
+  if (blits_apart(elapsed.x, elapsed.y, fade_in.x, fade_in.y, flags) >= 0.0) { return 1.0; }
+  if (elapsed.x < 0.0) { elapsed = vec2f(0.0); }
+  let u = elapsed.x / fade_in.x;
+  if (ease_at == ${NONE}u) { return u; }
+  return blits_motion_ease(ease_at, u, elapsed, fade_in, flags);
 }
 `;
 
@@ -207,7 +208,10 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
   var held = false;
   if ((flags & ${Flag.FADE}u) != 0u) {
     let shown = ${u32At(Col.SHOWN)};
-    w = w * blits_fade_in(${col(Col.FADE_END)}, persub[shown + at], ${col(Col.FADE_IN)}, ${u32At(Col.EASE)});
+    let origin = vec2f(persub[shown + at], persub[${u32At(Col.SHOWN_ERROR)} + at]);
+    let end = vec2f(${col(Col.FADE_END)}, ${col(Col.FADE_END_ERROR)});
+    let fade_in = vec2f(${col(Col.FADE_IN)}, ${col(Col.FADE_IN_ERROR)});
+    w = w * blits_fade_in(end, origin, fade_in, ${u32At(Col.EASE)}, flags);
     held = true;
   }
   if (weights != ${NONE}u) {

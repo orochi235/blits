@@ -355,6 +355,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * ahead of the frame it starts. Null with no gpu engine attached.
    */
   delayed: ((voice: Voice<I, O>) => void) | null = null;
+  /** Releases staged GPU timing data when a voice leaves or a tape branch passes it over. */
+  gpuRetired: ((voice?: Voice<I, O>) => void) | null = null;
   /**
    * The gpu side's: whether a voice may still move where `restful` cannot see it, a motion the GPU
    * alone folds having met no subject on the CPU. Null with no gpu engine attached.

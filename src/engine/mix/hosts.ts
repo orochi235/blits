@@ -359,7 +359,9 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
   };
   return {
     mixNow: () => mix.sampled,
-    settleParked: (voice) => settleParked(mix.transport, voice),
+    settleParked: (voice) => {
+      if (settleParked(mix.transport, voice)) mix.gpuRetired?.(voice);
+    },
     restoreClock,
     prepareClock: (voice) => {
       const sleep = slept.get(voice);

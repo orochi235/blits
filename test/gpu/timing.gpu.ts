@@ -4,7 +4,7 @@ import { Col, passBits, ROW } from '../../src/gpu/columns.js';
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
-import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
+import { EASING_WGSL, MOTION_EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
 import { literal, MAX_F32 } from '../../src/gpu/wgsl/literal.js';
 import { CLOCK_WGSL, FADE_WGSL, Flag, NONE, TAKE_WGSL } from '../../src/gpu/wgsl/timing.js';
 import { type Easing, kit, mix, sum } from '../../src/index.js';
@@ -351,9 +351,9 @@ test('blits_fade_in matches fadeInAt', async (device) => {
     buf,
     IN,
     1,
-    'outs[o] = blits_fade_in(ins[b], ins[b + 1u], ins[b + 2u], bitcast<u32>(ins[b + 3u]));',
+    'outs[o] = blits_fade_in(vec2f(ins[b], 0.0), vec2f(ins[b + 1u], 0.0), vec2f(ins[b + 2u], 0.0), bitcast<u32>(ins[b + 3u]), bitcast<u32>(ins[b + 3u]) & 511u);',
     values,
-    EASING_WGSL + FADE_WGSL,
+    EASING_WGSL + CLOCK_WGSL + MOTION_EASING_WGSL + FADE_WGSL,
   );
 
   samples.forEach((s, i) => {
@@ -383,8 +383,63 @@ test('blits_take shows a voice with no delays only where its row says it shows',
     width: ROW,
     name: 'table',
     out: 3,
-    lib: `var<private> persub: array<f32, 1>;\n${EASING_WGSL}${CLOCK_WGSL}${FADE_WGSL}${TAKE_WGSL}`,
+    lib: `var<private> persub: array<f32, 1>;\n${EASING_WGSL}${CLOCK_WGSL}${MOTION_EASING_WGSL}${FADE_WGSL}${TAKE_WGSL}`,
     call: 'let t = blits_take(b, 0u); outs[o] = select(0.0, 1.0, t.shows); outs[o + 1u] = t.w; outs[o + 2u] = t.phase;',
   });
   if ([...got].join() !== '0,0,0,1,0.5,0.25') throw new Error(`GPU ${[...got]}`);
+});
+
+test('staggered fades use the split clock at steps and jumping points', async (device) => {
+  const authored = shaderPatch<{ delay: number }, { x: number }>(1000, {
+    wgsl: 'out.x = 1.0;',
+    at: () => ({ x: 1 }),
+    writes: ['x'],
+  });
+  const delays = [{ delay: 5.0000001 }, { delay: 5 }, { delay: 4.9999999 }];
+  for (const ease of [
+    { steps: 2 },
+    {
+      linear: [
+        [0, 0],
+        [0, 0.5],
+        [0.5, 0.5],
+        [1, 1],
+      ],
+    },
+  ] satisfies Easing[]) {
+    for (const hold of [false, true]) {
+      const make = (engine?: ReturnType<typeof gpu>) => {
+        const m = mix<{ delay: number }, { x: number }>(kit({ x: sum() }), { engine });
+        m.sync(0);
+        const voice = m.cue({
+          patch: authored,
+          subjects: delays,
+          stagger: ({ delay }) => delay,
+          fade: { in: 50, ease },
+          loop: true,
+        });
+        m.sync(30);
+        if (hold) voice.fade({ over: 1e6 });
+        return m;
+      };
+      const cpu = make();
+      const m = make(gpu({ device }));
+      const side = gpuOf(m);
+      side.subjects(delays, () => ({}));
+      side.channel('x');
+      await side.ready;
+      if (hold) {
+        cpu.sync(40);
+        m.sync(40);
+      }
+      const ch = side.channel('x');
+      if (ch === null) throw new Error('staggered fade did not fold on the GPU');
+      const got = await readBack(device, ch.buffer, ch.offset, delays.length * 4);
+      delays.forEach((subject, i) => {
+        close(got[i] as number, cpu.probe(subject).x, `delay ${subject.delay}, held ${hold}`);
+      });
+      cpu.close();
+      m.close();
+    }
+  }
 });

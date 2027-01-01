@@ -135,6 +135,12 @@ test('a channel named with a hyphen leaves the kernel folding the others', async
 for (const [name, rule, values, want] of [
   ['large rest', min({ bounds: [0, 1e9] }), [1], 1],
   ['high power', norm({ power: 128 }), [2, 2], 2 * 2 ** (1 / 128)],
+  [
+    'high power growing past a zero',
+    norm({ power: 128 }),
+    [0, 1.99, 2],
+    2 * (1 + 0.995 ** 128) ** (1 / 128),
+  ],
 ] as const) {
   test(`numeric gpu folds preserve a representable result with a ${name}`, async (device) => {
     const subjects = [{}];
@@ -285,5 +291,57 @@ test('norm preserves weak scalar and vector contributions across cancellation', 
       }
       m.close();
     }
+  }
+});
+
+test('norm keeps weighted product residuals and cancels fractional powers across scales', async (device) => {
+  type Pose = { v: number; axes: [number, number] };
+  const cell = { x: 0 };
+  const near = 2 ** -13;
+  const cases = [
+    ...[2, 3, 7, 8].map((power) => ({
+      power,
+      voices: [
+        [1 + near, 1 - near],
+        [-1, 1],
+      ],
+      want: -((-Math.expm1(power * Math.log1p(-(near * near)))) ** (1 / power)),
+    })),
+    ...[1.5, 2.5, 5.5, 7.5].flatMap((power) =>
+      [
+        [1.25, 2, -2, -1.25],
+        [-1.25, 2, 1.25, -2],
+        [2, 1.25, -2, -1.25],
+      ].map((values) => ({
+        power,
+        voices: values.map((v) => [v, 1]),
+        want: 0,
+      })),
+    ),
+  ];
+  for (const { power, voices, want } of cases) {
+    const rule = norm({ power });
+    const m = mix<C, Pose>(kit({ v: rule, axes: vec([rule, rule]) }), { engine: gpu({ device }) });
+    const side = gpuOf(m);
+    side.subjects([cell], () => ({}));
+    m.sync(0);
+    for (const [v = 0, weight = 1] of voices) {
+      const delta: Pose = { v, axes: [-v, v] };
+      m.cue({ patch: keys<C, Pose>(100, [{ at: 0, delta }]), weight, subjects: [cell] });
+    }
+    side.channel('v');
+    await side.ready;
+    for (const [name, expected] of [
+      ['v', [want]],
+      ['axes', [-want, want]],
+    ] as const) {
+      const ch = side.channel(name);
+      if (ch === null) throw new Error(`${name} did not fold on the GPU`);
+      const got = await readBack(device, ch.buffer, ch.offset, expected.length * 4);
+      expected.forEach((v, i) => {
+        close(got[i] as number, v, `power ${power}, ${name} ${i}`);
+      });
+    }
+    m.close();
   }
 });

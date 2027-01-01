@@ -121,6 +121,9 @@ export class GpuSide<I> {
         this.timings.stage(device, voice);
     };
     mix.delayed = delayed;
+    const retired = (voice?: Voice<I, unknown>) =>
+      this.timings.retire(voice as Voice<unknown, unknown> | undefined);
+    mix.gpuRetired = retired;
     // For a motion the GPU alone folds, the CPU has met no subject, so it cannot tell a staggered or
     // owned one has yet to move.
     const unseen = (v: Voice<I, unknown>) =>
@@ -136,6 +139,7 @@ export class GpuSide<I> {
       if (mix.gpuBack === back) mix.gpuBack = null;
       if (mix.gpuAnswered === answered) mix.gpuAnswered = null;
       if (mix.delayed === delayed) mix.delayed = null;
+      if (mix.gpuRetired === retired) mix.gpuRetired = null;
       if (mix.unseen === unseen) mix.unseen = null;
       if (mix.folds === folds) mix.folds = null;
       if (mix.foldDelay === this.met.delay) mix.foldDelay = null;

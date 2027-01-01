@@ -13,6 +13,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Shader callbacks see read-only scalar numbers and table lookups. Scalar samples can be rounded or zero before binding. The input type for `with` still accepts the declared literals.
 
 - When you give `shaderPatch` explicit subject and pose types, name any tables in its fourth type argument so `at` and `with` can use them.
+- **`Mix.call` requires synchronous callbacks.** Promise-returning callbacks could let cues escape their recorded call and run twice after replay. Finish async work before making the call.
 
 - **`kit` refuses a channel with no rest for a field the pose always holds.** `kit<{ x: number }>({ x })` took a channel typed
   `Channel<number>` that had none, and `color(last())` and `ink(last())`, and a probe with no voice on the field then gave a pose
@@ -81,6 +82,46 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Pull releases the previous array of subjects when the next batch uses an iterator.
 - Pull preserves row write order and remembered samples across cloned shared buffers.
 - Role probes of dropped mixes isolate nested reads from the original mix.
+- GPU springs, glides and drifts retain release precision in settle comparisons without changing their trajectories.
+
+- GPU color blends distinguish a target inside the gamut from one that must give up chroma.
+
+- Staggered GPU fades cross step and point edges at the same time as CPU fades, including when fade-in is held.
+
+- Partially weighted GPU angle tweens keep the same side of the half-turn cut as CPU tweens.
+
+- GPU angle folds treat an f32-rounded odd half-turn as on the cut for radian and other custom turns.
+
+- GPU norms preserve near-cancelling weighted contributions and cancel equal opposite fractional powers across scales.
+
+- Staged GPU stagger buffers are released when their voices end or leave the tape’s path, even if GPU channels are no longer read.
+
+- A patch that keeps state during a nested read retains its own subject’s sample and state.
+
+- Numbered history reads load paged subject records once those records leave a gridded mix’s memory.
+
+- Small named lanes use index storage proportional to their subjects, even when mix or motion numbers are high.
+
+- Opaque GPU color blends preserve the selected color, including dark components used by later layers.
+
+- Nested reads during a first lane fold preserve the outer subject’s keyed pose and hysteresis state.
+
+- Archived poses preserve class instances, opaque values, enumerable symbol keys, and cycles back to a sample root.
+
+- Debugger archive revival preserves inherited voice options and keeps runs separate when voices reuse a motion patch.
+
+- Debugger inspection keeps revived motion patches out of the live mix’s motion registry.
+
+- Revive callbacks during debugger inspection cannot consume the live transport’s prepared archive.
+
+- Archived exact-frame samples retain the signal weight read before stepping.
+
+- Frame catch-up includes a branched landing frame when a separate sync opens its new successor.
+
+- GPU timing preserves held fade-in progress when a staggered voice first folds late in its fade-out.
+
+- GPU values staging reuses space at its placement limit and releases excess capacity when tables retire.
+
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
 
 - Fixed-step frame catch-up after a seek includes retained unread frames beyond the last recorded batch.

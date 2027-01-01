@@ -43,7 +43,7 @@ export class Frames {
     const last = list[list.length - 1];
     if (last !== undefined) {
       last.end = frame.k;
-      if (passes) last.passed = true;
+      if (passes || last.passed === true) last.passed = passes;
     }
     list.push(frame);
     if (last === undefined || last.at !== frame.at) {

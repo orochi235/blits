@@ -86,7 +86,10 @@ export function rowClock<I, O>(
   rows[o + Col.FADE_IN] = fadeIn;
   if (fading) {
     flags |= Flag.FADE;
-    rows[o + Col.FADE_END] = end - timing.anchor;
+    const held = end - timing.anchor;
+    rows[o + Col.FADE_END] = held;
+    rows[o + Col.FADE_END_ERROR] = lost(held);
+    rows[o + Col.FADE_IN_ERROR] = lost(fadeIn);
   }
   rows[o + Col.WEIGHT] = fading || slot.weights !== undefined ? w : clampWeight(w) * mix.gained;
   bits[o + Col.FLAGS] = flags;

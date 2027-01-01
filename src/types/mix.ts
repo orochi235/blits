@@ -734,12 +734,16 @@ export interface Mix<I, O, H = unknown> {
    * microtask, and the seek or sync playing it goes on. A debugger holding the clock defers the
    * entire call until it frees the hold.
    *
-   * `fn` runs between reads, so it may change the mix. A callback the mix runs inside a read (a
+   * `fn` is synchronous and runs between reads, so it may change the mix.
+   * Finish async work before calling `call`. A callback the mix runs inside a read (a
    * patch, channel function, easing, motion parameter, weight signal, `within`, `target`, `stagger`
    * or `reduce`) may only read it: `probe`, `pull`, `atRest`, `velocity`. A call from one that
    * changes the mix or its transport throws.
    */
-  call(label: string, fn: () => void): void;
+  call<R>(
+    label: string,
+    fn: (() => R) & (Extract<R, PromiseLike<unknown>> extends never ? unknown : never),
+  ): void;
   /**
    * Takes the mix off the list debuggers read (see `watched`). It is for a host done with it, where
    * it would otherwise stay until collected. Stops every watcher, and frees a hold no other listed

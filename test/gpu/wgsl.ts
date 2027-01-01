@@ -518,6 +518,8 @@ const RUNTIME = {
   dot,
   length: (v: Nums) => (Array.isArray(v) ? f(Math.sqrt(dot(v, v))) : Math.abs(v)),
   builtins: Object.fromEntries(Object.entries(BUILTINS).map(([k, b]) => [k, b.run])),
+  /** An exponent past 128 is open in WGSL, whatever it scales. */
+  ldexp: (x: number, e: number) => (e > 128 ? open : f(x * 2 ** e)),
   over: (a: number, b: number) => (b === 0 ? open : f(a / b)),
   bits: {
     f32: (x: number) => {
@@ -824,6 +826,15 @@ export function compile(src: string, seen: Coverage = coverage()): Program {
         return { t: F32, js: `R.length(${binary('-', x, y).js})` };
       case 'dot':
         return { t: F32, js: `R.dot(${shaped(x, F32).js},${shaped(y, F32).js})` };
+      case 'ldexp': {
+        if (args.length !== 2) fail(`ldexp of ${args.length}`);
+        const on = shaped(x, F32);
+        const by = shaped(y, I32);
+        const widths = [on, by].map(({ t }) => (t.k === 'vec' ? t.n : 1));
+        if (widths[0] !== widths[1]) fail(`ldexp of ${show(on.t)} by ${show(by.t)}`);
+        if (on.t.k !== 'vec') return { t: F32, js: `R.ldexp(${on.js},${by.js})` };
+        return { t: on.t, js: `R.each(R.ldexp,${on.js},${by.js})`, fresh: true };
+      }
       case 'bitcast': {
         const t = typeOf(to.args[0] as TypeName);
         const from = settled(x);

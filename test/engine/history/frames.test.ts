@@ -1,5 +1,9 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { Frames } from '../../../src/engine/history/frames.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { patch } from '../../../src/values/motion/patch.js';
 
 describe('the frames a transport keeps', () => {
   it('finds the last frame at or before a time, as frames leave the front', () => {
@@ -15,6 +19,21 @@ describe('the frames a transport keeps', () => {
     }
     expect(frames.all().map((f) => f.seq)).toEqual(Array.from({ length: 101 }, (_, i) => 4900 + i));
   });
+
+  it.each([false, true])(
+    'dates a landing by its new successor after a branch (packed %s)',
+    (packed) => {
+      const frames = new Frames();
+      const landing = { seq: 1, at: 10, u: 10, k: 0 };
+      const next = { seq: 2, at: 20, u: 20, k: 0 };
+      frames.push(landing);
+      frames.push(next, Infinity, true);
+      expect(frames.between(0, 20)).toEqual([]);
+      frames.set([packed ? { ...landing } : landing]);
+      frames.push(next);
+      expect(frames.between(0, 20)).toEqual([10]);
+    },
+  );
 
   it('hands each frame it lets go of to the caller, oldest first', () => {
     const frames = new Frames();
@@ -74,4 +93,59 @@ it('distinguishes frames shed to a store from frames discarded during a pause', 
   expect(frames.reaches(5, 6, true)).toBe(false);
   expect(frames.reaches(100, 101, false)).toBe(true);
   expect(frames.reaches(100, 100, true)).toBe(false);
+});
+
+it('catches up through a replay landing retained by a host branch', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), {
+    catchUp: 'frames',
+    history: { ms: 1000, tape },
+  }) as Mixer<string, { x: number }>;
+  const ticks: number[] = [];
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, object>(0, () => ({ x: 0 }), {
+      writes: ['x'],
+      state: () => ({}),
+      step: (_state, dt, subject) => {
+        if (subject === 'late') ticks.push(dt);
+      },
+    }),
+  });
+  m.sync(10);
+  m.call('first replay stamp', () => {});
+  m.sync(20);
+  m.call('second replay stamp', () => {});
+  m.sync(30);
+  m.seek(0);
+  m.sync(60);
+  const landing = m.transport.frames.at(10);
+  expect(landing?.passed).toBe(true);
+  m.seek({ frame: landing?.seq as number });
+  m.call('branch', () => {});
+  m.sync(80);
+  m.probe('late');
+  expect(ticks).toEqual([10, 20]);
+});
+
+it('restores a retained frame’s successor flag if a forward seek rolls back', () => {
+  let refuse = false;
+  const m = mix<string, { x: number }>(kit({ x: sum() }), {
+    history: { ms: 1000, tape },
+    reduce: () => {
+      if (refuse) {
+        refuse = false;
+        throw new Error('refuse a forward seek');
+      }
+      return false;
+    },
+  }) as Mixer<string, { x: number }>;
+  m.sync(0);
+  m.sync(10);
+  const current = m.transport.frames.numbered(m.seq);
+  if (current === undefined) throw new Error('missing current frame');
+  current.passed = true;
+  refuse = true;
+  expect(() => m.seek(15)).toThrow('refuse a forward seek');
+  expect(m.now).toBe(10);
+  expect(current.passed).toBe(true);
 });

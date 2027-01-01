@@ -9,6 +9,7 @@ import {
   queuedOn,
 } from '../../../../src/engine/history/tape/stagger-branches.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
+import { copySample } from '../../../../src/engine/mix/debug/clone.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { moveTogether } from '../../../../src/engine/mix/move.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
@@ -295,6 +296,98 @@ describe('project back', () => {
       expect(restored.count).toBe(live.count);
     },
   );
+
+  it('keeps the state-reading signal’s weight when an exact sample pages out', async () => {
+    const store = memoryStore();
+    const m = mix<string, { x: number }>(kit({ x: sum() }), {
+      history: { ms: 30, every: 0, tape, store },
+    });
+    let samples = 0;
+    const owner = {};
+    m.sync(0);
+    m.cue({
+      patch: patch<string, { x: number }, { steps: number }>(
+        1000,
+        (_phase, _subject, settings) => {
+          samples++;
+          const kept = settings.keep(owner, () => ({ reads: 0 }));
+          return { x: 10 * ++kept.reads };
+        },
+        {
+          writes: ['x'],
+          state: () => ({ steps: 0 }),
+          step: (state) => {
+            state.steps++;
+          },
+          pack: (state) => state,
+          unpack: (state) => state as { steps: number },
+        },
+      ),
+      weight: (_subject, setting) => ((setting.state as { steps: number }).steps === 0 ? 1 : 0.5),
+    });
+    m.sync(20);
+    const frame = m.seq;
+    expect(m.probe('a').x).toBe(10);
+    m.sync(25);
+    expect(m.project({ frame }).probe('a').x).toBe(10);
+    m.drop('a');
+    m.sync(100);
+    await m.prepare({ frame });
+    const before = samples;
+    expect(m.project({ frame }).probe('a').x).toBe(10);
+    expect(samples).toBe(before);
+  });
+
+  const callback = () => 'retry';
+  const tag = Symbol('tag');
+  const cycle = { callback, self: undefined as unknown };
+  cycle.self = cycle;
+  class Delta {
+    count = 1;
+  }
+  it.each([
+    ['class root', new Delta(), (value: unknown) => expect(value).toBeInstanceOf(Delta)],
+    [
+      'symbol keys',
+      { nested: { [tag]: 2 }, array: Object.assign([], { [tag]: 3 }) },
+      (value: unknown) => {
+        const pose = value as { nested: { [tag]: number }; array: { [tag]: number } };
+        expect([pose.nested[tag], pose.array[tag]]).toEqual([2, 3]);
+      },
+    ],
+    [
+      'opaque native',
+      { value: new WeakMap() },
+      (value: unknown) => expect((value as { value: unknown }).value).toBeInstanceOf(WeakMap),
+    ],
+    [
+      'error cause',
+      { value: new Error('retry', { cause: callback }) },
+      (value: unknown) => expect((value as { value: Error }).value.cause).toBe(callback),
+    ],
+    ['root cycle', cycle, (value: unknown) => expect((value as typeof cycle).self).toBe(value)],
+  ] as const)('archives a sample with %s using the resident copy rules', (_kind, sample, check) => {
+    const poses = new ArchivePoses();
+    const pose = poses.pack({ sample: sample as unknown as Record<string, unknown> });
+    poses.paged({
+      mix: '',
+      stream: 'snap',
+      voice: 1,
+      subject: 'a',
+      at: 10,
+      seq: 2,
+      data: { pose },
+    });
+    const saved = structuredClone(pose);
+    const expected = copySample(sample);
+    const actual = poses.unpack(saved).sample;
+    check(expected);
+    check(actual);
+    if (_kind === 'class root') expect(actual).toBe(sample);
+    if (_kind === 'opaque native' || _kind === 'error cause')
+      expect(actual?.value).toBe(sample.value);
+    expect(new ArchivePoses().unpack(saved).sample).toBeUndefined();
+  });
 
   it('releases pose references when their row is replaced or cut', () => {
     const poses = new ArchivePoses();

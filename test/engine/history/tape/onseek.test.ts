@@ -1265,3 +1265,41 @@ it.each(['empty', 'next', 'limited'] as const)(
     expect(wakes.on(t)?.value).toBe('wake');
   },
 );
+
+it('refuses a promise returned only when a recorded call is replayed', () => {
+  const { m } = played(100);
+  let first = true;
+  // As with a callback supplied by JavaScript, the return type is not known to the caller.
+  const run = (): unknown => {
+    if (!first) return Promise.reject(new Error('rejected'));
+    first = false;
+  };
+  m.call('changes result', run);
+  m.sync(300);
+  const errors = thrownLater(() => {
+    m.seek(50);
+    m.seek(300);
+  });
+  expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
+  expect(m.now).toBe(300);
+});
+
+it('refuses a promise-returning call when a debugger hold releases it', () => {
+  const { m } = played(100);
+  const hold = watched()
+    .entries()
+    .find(({ mix }) => mix === m)
+    ?.hold();
+  if (hold === undefined) throw new Error('missing watched mix');
+  let ran = false;
+  const run = (): unknown => {
+    ran = true;
+    return Promise.resolve();
+  };
+  m.call('async from a hold', run);
+  expect(ran).toBe(false);
+  const errors = thrownLater(() => hold.free());
+  expect(ran).toBe(true);
+  expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
+  m.close();
+});

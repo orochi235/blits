@@ -56,6 +56,8 @@ export interface PackedRecord {
   /** Session references shared by the archived sample, base and slope. */
   pose?: ArchivedPose;
   sampleWeight?: number;
+  stepWeight?: number;
+  stepWeightAt?: number;
   sampleFrom?: number;
   sampleFromAt?: number;
   sampleFromSeq?: number;
@@ -153,6 +155,10 @@ export function packHeld<I, O>(
   }
   if (delta !== undefined) {
     if (known(h.deltaWeight)) p.sampleWeight = h.deltaWeight;
+    if (known(h.stepWeight) && known(h.stepWeightAt)) {
+      p.stepWeight = h.stepWeight;
+      p.stepWeightAt = h.stepWeightAt;
+    }
     if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
     if (known(h.steppedFromAt)) p.sampleFromAt = h.steppedFromAt;
     if (h.steppedFromSeq !== undefined && h.steppedFromSeq >= 0) p.sampleFromSeq = h.steppedFromSeq;
@@ -199,6 +205,8 @@ export function unpackHeld<I, O>(
   if (channels?.sample !== undefined) {
     h.delta = channels.sample;
     h.deltaWeight = p.sampleWeight ?? p.weight;
+    h.stepWeight = p.stepWeight ?? Number.NaN;
+    h.stepWeightAt = p.stepWeightAt ?? Number.NaN;
     h.steppedFrom = p.sampleFrom ?? Number.NaN;
     h.steppedFromAt = p.sampleFromAt ?? Number.NaN;
     h.steppedFromSeq = p.sampleFromSeq ?? -1;

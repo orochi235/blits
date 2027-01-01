@@ -1224,3 +1224,134 @@ it('loads scoped host rows at the checkpoint time for a numbered preparation', a
   await t.prepare({ frame: 4 });
   expect(load).toHaveBeenLastCalledWith(100);
 });
+
+it('blocks a revive callback from installing the live page during inspection', async () => {
+  const finite = patch<string, { x: number }>(100, () => ({ x: 2 }), { writes: ['x'] });
+  const refused: unknown[] = [];
+  let calls = 0;
+  const t = transport({
+    history: {
+      ms: 100,
+      tape,
+      store: memoryStore(),
+      revive: () => {
+        if (++calls === 1) {
+          try {
+            b.project(50);
+          } catch (error) {
+            refused.push(error);
+          }
+        }
+        return { patch: finite, subjects: ['a'] };
+      },
+    },
+  });
+  const a = mix<string, { x: number }>(K, { transport: t, name: 'a' });
+  const b = mix<string, { x: number }>(K, { transport: t, name: 'b' });
+  t.sync(0);
+  a.cue({ patch: finite, subjects: ['a'], as: { kind: 'finite', data: null } });
+  t.sync(50);
+  expect(a.probe('a').x).toBe(2);
+  t.sync(150);
+  t.sync(300);
+  await t.prepare(50);
+  expect(inspectPage(a as never, 'a', 50)?.pose).toEqual({ x: 2 });
+  expect(calls).toBe(1);
+  expect(refused).toEqual([
+    expect.objectContaining({ message: expect.stringContaining('being restored') }),
+  ]);
+  expect(a.project(50).probe('a').x).toBe(2);
+});
+
+it('leaves the live motion registry alone when inspecting an archived voice', async () => {
+  const moving = tween<string, { x: number }>('x', { from: 0, to: 100, ms: 100 });
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: () => ({ patch: moving }) },
+  });
+  const mixer = m as Mixer<string, { x: number }>;
+  m.sync(0);
+  const voice = m.cue({ patch: moving, as: { kind: 'motion', data: null } });
+  m.sync(50);
+  const pose = m.probe('a');
+  m.sync(150);
+  voice.fade({ over: 0 });
+  m.sync(300);
+  await m.prepare(50);
+  const registry = [...mixer.playedMotions];
+  expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
+  expect([...mixer.playedMotions]).toEqual(registry);
+});
+it('inspects an archived motion with inherited voice options', async () => {
+  const moving = tween<string, { x: number }>('x', { from: 0, to: 100, ms: 100 });
+  class Spec {
+    patch = moving;
+    get weight() {
+      return 0.5;
+    }
+    get subjects() {
+      return ['a'];
+    }
+  }
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: () => new Spec() },
+  });
+  m.sync(0);
+  const voice = m.cue({
+    ...new Spec(),
+    weight: 0.5,
+    subjects: ['a'],
+    as: { kind: 'motion', data: null },
+  });
+  m.sync(50);
+  const pose = m.probe('a');
+  m.sync(150);
+  voice.fade({ over: 0 });
+  m.sync(300);
+  await m.prepare(50);
+  expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
+  expect(inspectPage(m as never, 'b', 50)?.pose).toEqual({ x: 0 });
+  expect(m.project(50).probe('a')).toEqual(pose);
+});
+
+it.each([false, true])(
+  'inspects reused motion runs without mixing archived owners (later also archived %s)',
+  async (archived) => {
+    const store = memoryStore();
+    const motion = tween<string, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const m = mix<string, { x: number }>(K, {
+      history: {
+        ms: 100,
+        every: 0,
+        tape,
+        store,
+        revive: () => ({ patch: motion, subjects: ['a'] }),
+      },
+    });
+    m.sync(0);
+    const first = m.cue({ patch: motion, subjects: ['a'], as: { kind: 'first', data: null } });
+    m.probe('a');
+    first.to('a', 20);
+    m.sync(30);
+    m.probe('a');
+    first.fade({ over: 0 });
+    m.sync(40);
+    const later = m.cue({ patch: motion, subjects: ['a'], as: { kind: 'later', data: null } });
+    m.probe('a');
+    later.to('a', 100);
+    m.sync(80);
+    const wanted = m.probe('a');
+    for (const at of [100, 140, 180, 220, 260]) {
+      m.sync(at);
+      later.to('a', at);
+      m.probe('a');
+    }
+    if (archived) {
+      later.fade({ over: 0 });
+      m.sync(500);
+    }
+    expect([...store.held.values()].some((row) => row.stream === 'stretch')).toBe(true);
+    await m.prepare(80);
+    expect(inspectPage(m as never, 'a', 80)?.pose).toEqual(wanted);
+    expect(m.project(80).probe('a')).toEqual(wanted);
+  },
+);

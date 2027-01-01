@@ -4,7 +4,7 @@ import { meanTurn, shortWay } from '../values/geometry/turns.js';
 import { builtOf } from '../values/motion/patch.js';
 import { widthOf } from './runners/keys.js';
 import { hueStop, stopOf } from './runners/keys-pack.js';
-import { angleStop, shortWay32 } from './turns.js';
+import { angleStop, foldAngle32, shortWay32 } from './turns.js';
 import { differs, RELATIVE } from './twins.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -119,7 +119,7 @@ function angleFacing(a: number, b: number, turn: number): Facing {
     weights[0] = wx;
     weights[1] = wy;
     const cpu = shortWay(meanTurn(values, weights, 0, 2, turn), turn);
-    const gpu = shortWay32(roleTurn32(x, y, f32(wx), f32(wy), packed), packed);
+    const gpu = foldAngle32(roleTurn32(x, y, f32(wx), f32(wy), packed), turn);
     return differs(gpu, cpu) || (crossesCut && nearCut(gpu, packed));
   };
 }

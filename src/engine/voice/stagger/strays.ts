@@ -225,7 +225,8 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       const m = mix.deref();
       const ms = m?.opts.history?.ms;
       if (m === undefined || m.keys === null || ms === undefined) return;
-      pageOut(m, stream, id, m.keys.key(subject), out, (e) => e.data, m.sampled - ms);
+      const from = Number.isNaN(m.sampled) ? m.sampled : m.transport.memoryFrom();
+      pageOut(m, stream, id, m.keys.key(subject), out, (e) => e.data, from);
     },
     writable(motion, what) {
       const m = mix.deref();

@@ -507,13 +507,18 @@ runs at the precision of its runtime.
   before applying the OKLab lightness weights. Equal colors keep the base. RGB packing can still
   change the ordering before the comparison sees it.
 - **GPU norms keep a scaled two-part sum of signed powers until the last contribution.** Each norm
-  axis takes its root once before bounds. Integer powers can rescale by an exact binary shift at
-  ordinary powers. Fractional powers still use WGSL's rounded `pow`, and very high powers use
+  axis takes its root once before bounds. Powers through 64 retain the weighted product error
+  and scale the powered sum by a binary exponent. Rescaling uses a binary shift, so equal and
+  opposite fractional powers cancel regardless of when the scale changes. Higher powers use
   the largest magnitude as their scale so normalization cannot overflow the power.
 - **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
   plus and minus 2^-26 pack to that pair too, and do add up to 1.
+- **A GPU angle contribution within half an f32 step of an odd half-turn reads on the cut.**
+  The fold uses both parts of the authored turn to measure the gap. A value on the cut
+  contributes the negative half-turn, including a shader value whose precision cannot distinguish it
+  from that edge. Packed keys keep an authored positive-side value outside this band.
 - **Two role members that face each other across the wheel run on the CPU where f32 would turn them the other way round**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.channels` D32 and D34). Held there, they would stay half a turn wrong
   for as long as the voices last, and the kernel cannot get back the side that packing lost. It is asked of each pair of
@@ -523,6 +528,8 @@ runs at the precision of its runtime.
   A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
   Smooth angle keys interpolate a signed offset from the cut, so the partial-weight fold sees
   the same side even when the angle itself would round across the cut. Each vector axis carries its own offset.
+  Angle tweens use the same reconstruction with split offsets from a cut, retaining whole turns
+  through interpolation and separate canonical values for both endpoints.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
@@ -549,14 +556,17 @@ runs at the precision of its runtime.
   including an edge snap. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
   moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
-- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
-  (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
-  axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
-  be off by more than `settle`, or by the whole way left to an edge. A distance or speed an axis settles by is also kept on
-  its side of `settle` when it is packed. An exact answer is worth the wider row. For a length settle, the CPU solver decides at release and the packed row carries that decision.
+- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge.**
+  Both are worked out in f64, since packing the release and goal first can change the distance by
+  more than `settle` or the distance left to an edge. Separate f64 release margins preserve
+  which side of the distance and speed thresholds the run starts on, without changing the
+  solver's distance or velocity. Axis margins are absolute differences and length margins are
+  scaled squared differences. Near the release threshold the shader adds the changes since
+  release, including zero speed change for a drift. An exact answer is worth the wider row.
 - **Each GPU law gives how far an axis has come as well as how far it has left** (2026-12-22, same scour, D49, D51 and D55),
   and the place is taken from the nearer end. `y - y0` has a form of its own in each law, with no subtraction of near
-  numbers, rather than a wider float for all of it.
+  numbers, rather than a wider float for all of it. The speed change uses the same approach
+  for the settle comparison.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
@@ -1318,7 +1328,9 @@ Motion rows also carry a release residual, plus a duration residual for tweens o
 crossing residual per axis for bounded glides. Both anchor clocks and held-clock offsets
 retain their residuals. The shader subtracts the release as a pair and uses both parts
 to classify a tween jump or glide crossing. Tween ramps interpolate relative to split point times,
-and a Bézier tween carries the quotient residual into its solve.
+and a Bézier tween carries the quotient residual into its solve. Staggered fade-in origins, held
+end times and durations also retain residuals. Fade envelopes and tweens share the step and
+point comparisons on the split clock.
 
 ## Capped fixed steps on seek
 
@@ -1546,10 +1558,19 @@ and each probe and pull carries its own. The panel combines reads for a subject 
 ### Archived poses keep session references
 
 A pose's emitted sample, base and slope follow the same copying rules in an archive as in a
-resident snapshot. The store receives plain placeholders for callable values and class instances.
+resident snapshot. The engine copier decides which values it keeps by reference, and the store
+receives plain placeholders for them. Enumerable symbol keys are stored as entries that name
+their copied container and carry the key as a session reference.
 The transport retains the exact references strongly until the archived rows are replaced or cut, or the
 transport goes away. A row from another session can restore its plain data, but drops a sample
 or individual base or slope channel that needs a reference that session no longer holds.
+
+### Recorded mix calls are synchronous
+
+A `Mix.call` callback finishes before its recorded context closes, both live and on replay.
+Callers finish asynchronous work first and make a call for the changes that work produces.
+A returned thenable is refused. The usual thrown-callback rule still applies to changes
+the callback made before returning.
 
 ### Archive callbacks read resident history
 
