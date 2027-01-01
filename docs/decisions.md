@@ -917,6 +917,10 @@ runs at the precision of its runtime.
   factor each half-period, so the solver searches for the first half-period with a window by index
   and then finds the first still time between its turns.
 
+- **A solved spring checks each call's output capacity**. A caller can reuse a run with different
+  buffers between samples. Both buffers must hold every axis, and a short buffer is refused before
+  either is written. Larger buffers keep their remaining entries.
+
 - **A voice with a fade in keeps every stretch its fade in stood still through** (2026-12-27): three numbers for each fade out turned
   around, for the voice's life. A fade out can be backdated to any time since the voice started, and it holds the fade in at what it had
   climbed to by then, which counts the stretches before it. They were let go of once the climb was over, and such a fade read too high.
