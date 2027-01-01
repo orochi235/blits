@@ -46,6 +46,8 @@ interface Leg {
   readonly landed: boolean;
   /** Whether that seek rebuilt its state. */
   readonly rebuilt: boolean;
+  /** A seek landed while an owner was closed. True if it rebuilt the state. */
+  readonly hiddenSeek?: boolean | undefined;
 }
 
 /** The elapsed times a stint dates: past `base`, up to `peak`. */
@@ -222,11 +224,24 @@ function legsOf<I, O>(
   const legs: Leg[] = [];
   const breaks = breaksOf(voice, opened, (stints[stints.length - 1] as Stint).since);
   let next = 0;
+  let hiddenSeek: boolean | undefined;
+  const remember = (at: number, landed: boolean, rebuilt: boolean) => {
+    if (at === Number.NEGATIVE_INFINITY && landed) hiddenSeek = (hiddenSeek ?? false) || rebuilt;
+  };
+  const reopen = (first: number) => {
+    if (hiddenSeek === undefined || first >= legs.length) return;
+    legs[first] = { ...(legs[first] as Leg), hiddenSeek };
+    hiddenSeek = undefined;
+  };
   // Where the write of `order` left it, which another made at the same mix time took it on from.
   const moment = (i: number, at: number, order: number, landed: boolean, rebuilt: boolean) => {
     const t = localAt(voice, at, order);
-    if (Number.isFinite(t))
+    remember(t, landed, rebuilt);
+    if (Number.isFinite(t)) {
+      const first = legs.length;
       legs.push(legOn(stints, covering(stints, i, t), i, at, at, t, t, landed, rebuilt));
+      reopen(first);
+    }
   };
   for (let i = 0; i < stints.length; i++) {
     const { since, from } = stints[i] as Stint;
@@ -249,8 +264,12 @@ function legsOf<I, O>(
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
       const t = localAt(voice, since, order);
-      if (Number.isFinite(t) && from <= t)
+      remember(t, sought, rebuilt);
+      if (Number.isFinite(t) && from <= t) {
+        const first = legs.length;
         legs.push(legOn(stints, i, i, since, since, t, t, sought, rebuilt));
+        reopen(first);
+      }
       continue;
     }
     // An owner's seek made as it begins puts it there as well as its own does.
@@ -265,6 +284,8 @@ function legsOf<I, O>(
       for (const seek of seeks.slice(0, -1)) moment(i, at, seek.order, true, seek.rebuilt);
       const a = beside(voice, breaks, next, at, true);
       const then = localAt(voice, at, false);
+      remember(then, landed, fresh);
+      const first = legs.length;
       if (landed && Number.isFinite(then) && then !== a) {
         // It landed there for that moment, and was taken on from it at once.
         legs.push(legOn(stints, covering(stints, i, then), i, at, at, then, then, true, fresh));
@@ -282,6 +303,7 @@ function legsOf<I, O>(
         if (voice.holding !== null && a > b && b <= past(voice.start))
           closing.add((legs[legs.length - 1] as Leg).on);
       }
+      reopen(first);
       if (until === to) break;
       at = until;
       seeks = seeksAt(breaks, next, at);
@@ -431,6 +453,10 @@ function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; r
     if (leg.at === rebuiltAt && (leg.rebuilt || !known)) {
       since = [];
       reach = Number.NEGATIVE_INFINITY;
+    }
+    if (leg.hiddenSeek !== undefined) {
+      reach = Number.NEGATIVE_INFINITY;
+      since = leg.hiddenSeek ? [] : [{ on, base: reach, peak: Infinity, reset: true }];
     }
     if (leg.landed && leg.first < reach) {
       // It reads what lies past here again, so nothing before this dates that.

@@ -799,3 +799,31 @@ describe('a child whose owner takes it back onto older clocks within history', (
       }
     });
 });
+
+it.each(['keep', 'rebuild'] as const)(
+  'keeps the first stagger crossing after a %s seek closes an owner',
+  (state) => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const root = m.owns({});
+    const owner = m.owns({ owner: root, start: 100 });
+    const h = m.cue({ owner, patch: counted(), loop: true, stagger: (s) => s.delay });
+    const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+    const subject = { delay: 50 };
+    m.sync(600);
+    m.probe(subject);
+    root.seek(0, { state });
+    m.sync(710);
+    h.rate = 2;
+    m.sync(760);
+    h.rate = 0;
+    root.rate = 0.01;
+    expect(originOf(child, 50, true)).toBeCloseTo(730, 6);
+    for (let i = 1; i <= 6 * MOST; i++) {
+      m.sync(760 + i * 10);
+      h.rate = i % 2 === 0 ? 0.02 : 0.01;
+    }
+    expect(child.stints?.length).toBeLessThan(3 * MOST);
+    expect(originOf(child, 50, true)).toBeCloseTo(730, 6);
+  },
+);
