@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Packed vector folds honor custom scalar member folds, including with axis weights.
+
 - Uniform axis weights preserve pose ownership when a custom vector merge returns a shared buffer.
 
 - Packed vectors recognize matching infinite numeric rests, including alongside angle and quaternion members.

@@ -1315,3 +1315,33 @@ it('gives a uniformly weighted vector its own merge result', () => {
   expect(fold([6, 8])).toEqual([3, 4]);
   expect(first).toEqual([1, 2]);
 });
+
+it('uses the current scalar member fold in every vector layout', () => {
+  const scalar = sum();
+  const repeated = vec(2, scalar);
+  const narrow = vec([scalar, sum()]);
+  const wide = vec([scalar, quat()]);
+  scalar.fold = (into, value, weight) => into + value * weight * 2;
+  for (const channel of [repeated, narrow, wide]) {
+    const input = channel.rest.slice();
+    input[0] = 4;
+    const packed = channel as unknown as Resting<number[]>;
+    expect(
+      packed.fold?.(
+        input.map((value, i) => (i === 0 ? 0 : value)),
+        input,
+        0.5,
+      )?.[0],
+    ).toBe(4);
+    expect(
+      foldAxesApart(
+        packed as Channel<unknown>,
+        [...packed.rest],
+        input,
+        1,
+        input.map(() => 0.5),
+        'v',
+      )[0],
+    ).toBe(4);
+  }
+});

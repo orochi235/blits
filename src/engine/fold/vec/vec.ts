@@ -20,6 +20,7 @@ import {
   widen,
 } from '../channels.js';
 import { isMean, markMean, type WidthlessMean } from '../mean.js';
+import { foldMemberValue } from './member-value.js';
 import { arrayMember, boundsOf, membersOf, remember } from './members.js';
 import { vecWide } from './vecwide.js';
 
@@ -78,10 +79,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
         ? undefined
         : (into, v, w) => {
             for (let i = 0; i < n; i++)
-              into[i] = of.merge(
-                into[i] ?? fill,
-                (of as Required<Channel<number>>).scale(v[i] ?? fill, w),
-              );
+              into[i] = foldMemberValue(of, into[i] ?? fill, v[i] ?? fill, w);
             return into;
           },
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
@@ -288,8 +286,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
           for (let i = 0; i < n; i++) {
             const of = list[i] as Channel<number>;
             const f = fills[i] as number;
-            const s = (of.scale as (v: number, w: number) => number).call(of, v[i] ?? f, w);
-            into[i] = of.merge(into[i] ?? f, s);
+            into[i] = foldMemberValue(of, into[i] ?? f, v[i] ?? f, w);
           }
           return into;
         },
