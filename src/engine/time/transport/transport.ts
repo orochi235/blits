@@ -163,6 +163,8 @@ export class Transport implements TransportApi {
   holders: ScoreHolders = new Map();
   /** Who `onWake` tells. */
   wakeFns: (() => void)[] = [];
+  /** Transport listeners captured by an in-progress mix wake. */
+  waking: readonly (() => void)[] | null = null;
   /** Whether it has woken since the last sync, so it wakes once. */
   woken = false;
   /** The mix clock at the last sync or seek. */
@@ -545,7 +547,7 @@ export class Transport implements TransportApi {
       return;
     }
     this.woken = true;
-    for (const fn of fns ?? [...this.wakeFns])
+    for (const fn of this.waking ?? fns ?? [...this.wakeFns])
       try {
         fn();
       } catch (err) {

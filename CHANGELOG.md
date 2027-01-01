@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping the last mix during a wake uses the transport listeners registered at the start of that wake.
+
 - A wake listener that drops its mix ends delivery to that mix’s remaining listeners.
 
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.

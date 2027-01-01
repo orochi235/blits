@@ -297,3 +297,17 @@ it('stops a mix wake when the first listener drops that mix', () => {
   a.touch();
   expect(heard).toEqual(['transport']);
 });
+
+it('uses the original transport listeners when a mix wake drops the last mix', () => {
+  const t = transport();
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  const heard: string[] = [];
+  t.onWake(() => heard.push('original'));
+  a.onWake(() => {
+    t.onWake(() => heard.push('added'));
+    t.drop(a);
+  });
+  a.touch();
+  expect(heard).toEqual(['original']);
+});
