@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { cuedEarly } from '../../../../src/engine/history/seek/cut.js';
+import { replayPosition } from '../../../../src/engine/history/tape/tape.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
@@ -1151,4 +1152,33 @@ it('retargets a reverse drive started in the same call', () => {
   });
   t.sync(110);
   expect(t.now).toBe(110);
+});
+
+it('finds the enclosing tape position while another transport is replaying', () => {
+  const outer = transport({ history }) as Transport;
+  const inner = transport({ history }) as Transport;
+  const a = mix(K, { transport: outer });
+  const b = mix(K, { transport: inner });
+  let enclosing: ReturnType<typeof replayPosition>;
+  let nested: ReturnType<typeof replayPosition>;
+  outer.sync(0);
+  inner.sync(0);
+  inner.sync(50);
+  b.call('inner', () => {
+    if (inner.replaying) nested = replayPosition(outer);
+  });
+  inner.sync(100);
+  inner.seek(0);
+  outer.sync(100);
+  a.call('outer', () => {
+    if (outer.replaying) {
+      enclosing = replayPosition(outer);
+      inner.sync(inner.timestamp + 100);
+    }
+  });
+  outer.sync(200);
+  outer.seek(0);
+  outer.sync(outer.timestamp + 200);
+  expect(enclosing).toBeDefined();
+  expect(nested).toBe(enclosing);
 });

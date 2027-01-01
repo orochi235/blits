@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix dropped during nested replay keeps the drop position from its own transport.
 - Projection can read stagger answers through deeply nested saved branches.
 - History records a host read only after a probe delivers a pose or a pull delivers a row. Callback probes of other mixes leave their history phase alone.
 - Lane folds release their temporary voice and subject references when the fold ends.

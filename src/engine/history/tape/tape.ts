@@ -50,6 +50,8 @@ const live: Stage = {
 };
 
 interface ReplayCall {
+  transport: Transport;
+  outer: ReplayCall | undefined;
   stage: Stage;
   at: number;
   before: number;
@@ -64,7 +66,10 @@ const playing = new Ambient<ReplayCall | undefined>(undefined);
 export function replayPosition(
   transport: Transport,
 ): Pick<ReplayCall, 'before' | 'stamp'> | undefined {
-  return transport.replaying ? playing.now : undefined;
+  if (!transport.replaying) return undefined;
+  for (let call = playing.now; call !== undefined; call = call.outer)
+    if (call.transport === transport) return call;
+  return undefined;
 }
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
@@ -513,7 +518,15 @@ export function replay(
         }
       }
       const beforeReplay = transport.replaying;
-      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), stamp: k, reads };
+      const call: ReplayCall = {
+        transport,
+        outer: playing.now,
+        stage: on,
+        at: s.at,
+        before: madeTo(tape),
+        stamp: k,
+        reads,
+      };
       transport.replaying = true;
       if (onto.projecting) onto.projectedCall = above(onto.projectedCall);
       try {
