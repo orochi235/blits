@@ -1087,3 +1087,26 @@ it.each([true, false])(
     }
   },
 );
+
+it.each(['state', 'step'] as const)('reports a blank saved %s expression on its field', (field) => {
+  const built = compile(
+    comp([
+      voice({
+        patch: {
+          kind: 'fn',
+          period: 300,
+          writes: ['glow'],
+          at: '() => ({ glow: 1 })',
+          [field]: '',
+        },
+      }),
+    ]),
+    subjects,
+    { listed: false },
+  );
+  try {
+    expect(built.errors).toEqual(expect.arrayContaining([expect.objectContaining({ field })]));
+  } finally {
+    close(built);
+  }
+});

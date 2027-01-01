@@ -252,13 +252,16 @@ function patchOf(
       { code: p.at },
       {},
     );
-    const state = p.state
-      ? fn<(s: Subject) => unknown>('state', { code: p.state }, undefined)
-      : undefined;
-    const step = p.step
-      ? fn<(st: unknown, dt: number) => void>('step', { code: p.step }, undefined)
-      : undefined;
-    if (!at || (p.state && !state) || (p.step && !step)) return undefined;
+    const state =
+      p.state !== undefined
+        ? fn<(s: Subject) => unknown>('state', { code: p.state }, undefined)
+        : undefined;
+    const step =
+      p.step !== undefined
+        ? fn<(st: unknown, dt: number) => void>('step', { code: p.step }, undefined)
+        : undefined;
+    if (!at || (p.state !== undefined && !state) || (p.step !== undefined && !step))
+      return undefined;
     try {
       const authored = at as unknown as (...a: unknown[]) => Partial<Pose>;
       const writes = [...new Set(p.writes)];
