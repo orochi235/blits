@@ -47,8 +47,8 @@ function posed(ms: number, store?: HistoryStore) {
 it('samples both hold velocities from the last completed frame when a probe throws', () => {
   const bodies = [0, 1].map((key) => ({
     key,
-    simulated: { id: key, state: 'playing' } as Handle<object>,
-    voice: { id: key + 2, state: 'playing' } as Handle<object>,
+    simulated: { id: key, state: 'playing' } as unknown as Handle<object>,
+    voice: { id: key + 2, state: 'playing' } as unknown as Handle<object>,
   }));
   let x = 0;
   let fail = false;
