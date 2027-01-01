@@ -1997,3 +1997,7 @@ starting velocity with any loan already calculated for it, as if the parts had b
 A binding remains closed to new host cues after a drop. When a taped call replays before the drop,
 its bound cue can play again. The drop's recorded position also determines whether a repeated
 drop must remove a subject restored by a seek.
+
+A target's first answer is kept through a seek to before that subject was met. This applies to
+acceptances and refusals. A stateful patch starts fresh at such a cut, with its saved reach and
+delay. A departure only takes effect at its own cut, and dropping a subject lets it be asked again.

@@ -211,7 +211,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   private sort(went: Went<I>, cut: Cut, ref?: WeakRef<Went<I>>): void {
     const { subject, held } = went;
     if (!(held.metSeq > cut.seq)) this.standing.push(ref ?? new WeakRef(went));
-    else if (held.reaches && this.outlasts(held)) this.later.push(ref ?? new WeakRef(went));
+    else if (this.outlasts(held)) this.later.push(ref ?? new WeakRef(went));
     else this.went.delete(subject);
   }
 

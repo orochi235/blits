@@ -123,12 +123,14 @@ export function held<I, O>(
     // number the subject, a bit by its number says so, where a map entry each grew with voices
     // times subjects.
     const none = voice.unreached ?? this.unreachedOf(voice, now);
-    // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
+    // A target answer stands through seek. A departure only refuses at cuts after it.
     if (this.opts.history !== undefined) {
       const key = keys?.key(subject);
       if (keys !== null) held = standing(voice, subject, slot);
       if (held !== undefined) return held;
-      const rejected = { ...none, metSeq: this.transport.seq };
+      const left = voice.parted?.get(subject);
+      const metSeq = left !== undefined && !(now < left.at) ? -1 : this.transport.seq;
+      const rejected = { ...none, metSeq };
       voice.subjects.set(subject, rejected);
       this.cpuMeetings++;
       if (keys !== null) rememberKey(voice, subject, key);

@@ -73,7 +73,7 @@ describe('voice records', () => {
       m.seek(32);
       expect(m.probe(a).x).toBe(0);
       m.seek(0);
-      expect(m.probe(a).x).toBe(1);
+      expect(m.probe(a).x).toBe(0);
     },
   );
 
@@ -311,5 +311,39 @@ it('keeps a borrowed subject slot stable across a nested pull', () => {
   m.sync(20);
   exercise = true;
   m.probe('a');
+  m.close();
+});
+
+it('keeps both target answers before first sight, with fresh patch state', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const a = { enabled: true };
+  const b = { enabled: false };
+  let calls = 0;
+  m.sync(0);
+  m.cue({
+    target: (subject) => {
+      calls++;
+      return subject.enabled === true;
+    },
+    patch: patch<Part, Pose, { count: number }>(
+      100,
+      (_phase, _subject, setting) => ({ x: ++setting.state.count }),
+      { writes: ['x'], state: () => ({ count: 0 }) },
+    ),
+  });
+  m.sync(16);
+  m.sync(32);
+  expect(m.probe(a).x).toBe(1);
+  expect(m.probe(b).x).toBe(0);
+  m.sync(48);
+  expect(m.probe(a).x).toBe(2);
+  a.enabled = false;
+  b.enabled = true;
+  expect(m.project(16).probe(a).x).toBe(1);
+  expect(m.project(16).probe(b).x).toBe(0);
+  m.seek(16);
+  expect(m.probe(a).x).toBe(1);
+  expect(m.probe(b).x).toBe(0);
+  expect(calls).toBe(2);
   m.close();
 });

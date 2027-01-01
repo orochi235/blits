@@ -33,7 +33,14 @@ import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
-import { listEarly, meet, origin, rememberKey } from '../../voice/records/held.js';
+import {
+  freshOf,
+  listEarly,
+  meet,
+  origin,
+  originate,
+  rememberKey,
+} from '../../voice/records/held.js';
 import { resweep, unchain } from '../../voice/records/idle.js';
 import { isRested } from '../../voice/records/record.js';
 import { writesStaggers } from '../../voice/stagger/ledger.js';
@@ -99,13 +106,21 @@ function restore<I, O>(
   const inputs = live.inputs?.filter((e) => e.at <= t && e.seq <= at.seq);
   const bandLog = live.bandLog;
   const snaps = live.snaps;
+  if (live.metSeq > at.seq) {
+    // Where the GPU met the subject by this cut, its earlier answer stands.
+    if (mix.gpuAnswered?.(voice, subject) === true) return undefined;
+    if (live.reaches && voice.patch.state !== undefined) {
+      if (voice.spec.target === undefined && voice.spec.stagger === undefined) return undefined;
+      const h = freshOf(voice, subject, true);
+      h.delay = live.delay;
+      h.metSeq = Infinity;
+      h.inputs = inputs;
+      originate(mix, voice, h);
+      meet(mix, voice, h, t);
+      return h;
+    }
+  }
   if (snaps === undefined) {
-    // Where a gpu side's fold had met the subject by then, that answer stands, not this later one.
-    if (
-      live.metSeq > at.seq &&
-      (voice.patch.state !== undefined || mix.gpuAnswered?.(voice, subject) === true)
-    )
-      return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
     const wasStepped = live.stepped;
@@ -397,7 +412,12 @@ function restoreVoice<I, O>(
         if (!(h.since <= restored.top) && listEarly(voice, subject, h)) refile(mix, voice);
         return h;
       },
-      (h) => voice.patch.state === undefined && h.snaps === undefined,
+      (h) =>
+        h.reaches
+          ? h.snaps === undefined ||
+            voice.spec.target !== undefined ||
+            voice.spec.stagger !== undefined
+          : h.metSeq >= 0,
     );
     records = restored;
     voice.subjects = records;

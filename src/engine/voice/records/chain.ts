@@ -254,7 +254,7 @@ export function heldAt<I, O>(
   seq: number,
 ): Subject<unknown> | undefined {
   if (held === undefined || held.reaches) return held;
-  if (held.metSeq >= 0) return held.metSeq <= seq ? held : undefined;
+  if (held.metSeq >= 0) return held;
   const left = voice.parted?.get(subject);
   return left !== undefined && !(now < left.at) && left.seq <= seq ? held : undefined;
 }
