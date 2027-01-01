@@ -1617,3 +1617,19 @@ it('dates a child from the seek that opened it, under an owner that stands still
   expect(m.project(280).probe(a).y).toBeCloseTo(4);
   m.close();
 });
+
+it('places a sought child’s fade on the restored paused clock', () => {
+  const m = mix<Part, Pose>(K);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: clock, loop: true, name: 'child', anchor: { out: 500 } });
+  m.sync(0);
+  m.sync(50);
+  owner.rate = 0;
+  owner.seek(100);
+  m.sync(50);
+  const out = () => m.marks(0, 1000).find((mark) => mark.voice === child.id && mark.mark === 'out');
+  expect(out()).toBeUndefined();
+  owner.rate = 1;
+  m.sync(50);
+  expect(out()?.timestamp).toBeCloseTo(450);
+});

@@ -343,6 +343,7 @@ function ahead<I, O>(
   }
   // What was worked out in mix time from the clocks run forward is worked out again on their own.
   mix.frame = nextFrame();
+  if (mix.anchored > 0) place(mix);
   for (const o of back) {
     if (o.state !== 'done') schedule(mix, o);
     descendants(o, (v) => {
