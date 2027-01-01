@@ -17,7 +17,7 @@ import {
   shareClock,
 } from '../seek/cut.js';
 import { Leavings } from '../seek/leavings.js';
-import { pageForRead, restore } from '../unpage.js';
+import { pageForRead, restore, whileRestoring } from '../unpage.js';
 import { copyMix, recordOf } from './copy.js';
 import { projectAll } from './project.js';
 
@@ -27,7 +27,8 @@ type Member = Mixer<unknown, unknown>;
 export function inspectPage(mix: Member, subject: unknown, at: number): { pose: unknown } | null {
   const live = mix.transport;
   const loaded = pageForRead(live, at);
-  if (loaded === null) return null;
+  const pager = live.pager;
+  if (loaded === null || pager === null) return null;
   const history = live.history as NonNullable<Transport['history']>;
   const revive = history.revive;
   const motions = new Map<Motions<unknown>, Motions<unknown>>();
@@ -106,7 +107,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
       if (motion.owner !== null) motion.owner = claims.get(motion.owner) ?? motion.owner;
     past.members = live.members.map((m) => originals.get(m) as Member);
     past.dropped = live.dropped.map((d) => ({ ...d, mix: originals.get(d.mix) as Member }));
-    restore(past, loaded);
+    whileRestoring(pager, () => restore(past, loaded));
     const source = originals.get(mix) as Member;
     return { pose: projectAll(past, at, undefined, originals).of(source).probe(subject) };
   } finally {

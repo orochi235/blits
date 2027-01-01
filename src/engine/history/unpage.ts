@@ -26,19 +26,24 @@ export function restore(
   loaded: Pick<NonNullable<Pager['loaded']>, 't' | 'records'>,
 ): void {
   const pager = transport.pager as Pager;
-  checkRestoring(pager);
-  pager.restoring = true;
-  try {
-    unpage(transport, clone(loaded.records));
-  } finally {
-    pager.restoring = false;
-  }
+  whileRestoring(pager, () => unpage(transport, clone(loaded.records)));
   pager.loaded = null;
   // Each announcement has its own archive key, so a full preparation restores the whole gap.
   pager.markGaps.scored.clear();
   pager.markGaps.own.clear();
   const first = transport.frames.first?.at ?? loaded.t;
   transport.floor = Math.min(transport.floor, Math.max(first, loaded.t));
+}
+
+/** Keeps archive reads from entering a restore while its callbacks run. */
+export function whileRestoring(pager: Pager, run: () => void): void {
+  checkRestoring(pager);
+  pager.restoring = true;
+  try {
+    run();
+  } finally {
+    pager.restoring = false;
+  }
 }
 
 /** The earliest time already prepared for a reverse drive. */

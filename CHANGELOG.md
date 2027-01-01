@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Revive callbacks during debugger inspection cannot consume the live transport’s prepared archive.
+
 - Archived exact-frame samples retain the signal weight read before stepping.
 
 - Frame catch-up includes a branched landing frame when a separate sync opens its new successor.

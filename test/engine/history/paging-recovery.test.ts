@@ -1224,3 +1224,41 @@ it('loads scoped host rows at the checkpoint time for a numbered preparation', a
   await t.prepare({ frame: 4 });
   expect(load).toHaveBeenLastCalledWith(100);
 });
+
+it('blocks a revive callback from installing the live page during inspection', async () => {
+  const finite = patch<string, { x: number }>(100, () => ({ x: 2 }), { writes: ['x'] });
+  const refused: unknown[] = [];
+  let calls = 0;
+  const t = transport({
+    history: {
+      ms: 100,
+      tape,
+      store: memoryStore(),
+      revive: () => {
+        if (++calls === 1) {
+          try {
+            b.project(50);
+          } catch (error) {
+            refused.push(error);
+          }
+        }
+        return { patch: finite, subjects: ['a'] };
+      },
+    },
+  });
+  const a = mix<string, { x: number }>(K, { transport: t, name: 'a' });
+  const b = mix<string, { x: number }>(K, { transport: t, name: 'b' });
+  t.sync(0);
+  a.cue({ patch: finite, subjects: ['a'], as: { kind: 'finite', data: null } });
+  t.sync(50);
+  expect(a.probe('a').x).toBe(2);
+  t.sync(150);
+  t.sync(300);
+  await t.prepare(50);
+  expect(inspectPage(a as never, 'a', 50)?.pose).toEqual({ x: 2 });
+  expect(calls).toBe(1);
+  expect(refused).toEqual([
+    expect.objectContaining({ message: expect.stringContaining('being restored') }),
+  ]);
+  expect(a.project(50).probe('a').x).toBe(2);
+});
