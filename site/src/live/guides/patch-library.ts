@@ -105,7 +105,7 @@ export default demo((d) => {
   const controls = recordedControls(d, m);
   const positions = new WeakMap<Handle<Bulb>, { x: number; y: number }>();
 
-  let pointer: { x: number; y: number } | null = null;
+  let pointer: { id: number; x: number; y: number } | null = null;
   // Keep client coordinates so a layout change can update the distance without a pointer move.
   // A cue owns its pointer coordinates, so an old glow plays on the same fixed lamp positions.
   const measure = () => {
@@ -158,13 +158,31 @@ export default demo((d) => {
   d.on(window, 'resize', measure);
   d.on(window, 'scroll', measure);
   measure();
-  d.on(stage, 'pointermove', (e) => {
-    pointer = { x: e.clientX, y: e.clientY };
-    measure();
-  });
-  d.on(stage, 'pointerleave', () => {
+  d.on(
+    window,
+    'pointermove',
+    (e) => {
+      if (pointer === null) pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      else {
+        pointer.id = e.pointerId;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+      }
+      measure();
+    },
+    { capture: true },
+  );
+  const leave = (e: PointerEvent) => {
+    if (pointer?.id !== e.pointerId) return;
     pointer = null;
     measure();
+  };
+  d.on(window, 'pointerout', (e) => {
+    if (e.relatedTarget === null) leave(e);
+  });
+  d.on(window, 'pointercancel', leave);
+  d.on(window, 'pointerup', (e) => {
+    if (e.pointerType === 'touch') leave(e);
   });
 
   const check = (faults: ReadonlySet<Fault>): string => {

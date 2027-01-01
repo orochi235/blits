@@ -156,7 +156,7 @@ it('reconciles a pointer leave after playing through a held recording', async ()
     hold.seek(during);
     expect(hasFuture(entry.mix)).toBe(true);
     expect(entry.mix.voices('near')).toHaveLength(1);
-    stage?.dispatchEvent(new PointerEvent('pointerleave'));
+    stage?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
     expect(entry.mix.voices('near')).toHaveLength(1);
     hold.rate = 1;
     await vi.advanceTimersByTimeAsync(500);
@@ -165,4 +165,32 @@ it('reconciles a pointer leave after playing through a held recording', async ()
   } finally {
     hold.free();
   }
+});
+
+it('restores the glow when the lamps scroll back under an unmoved pointer', () => {
+  let top = 0;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, top, 400, 300),
+  );
+  stop = run(root);
+  vi.advanceTimersByTime(100);
+  const stage = root.querySelector('.glow-lamps');
+  const near = () =>
+    lamps()
+      .voices('near')
+      .some((voice) => voice.state === 'live');
+  stage?.dispatchEvent(
+    new PointerEvent('pointermove', { clientX: 200, clientY: 150, bubbles: true }),
+  );
+  vi.advanceTimersByTime(32);
+  expect(near()).toBe(true);
+  top = 500;
+  stage?.dispatchEvent(new PointerEvent('pointerleave'));
+  window.dispatchEvent(new Event('scroll'));
+  vi.advanceTimersByTime(32);
+  expect(near()).toBe(false);
+  top = 0;
+  window.dispatchEvent(new Event('scroll'));
+  vi.advanceTimersByTime(32);
+  expect(near()).toBe(true);
 });
