@@ -589,3 +589,22 @@ it('places the signal stops over the members captured before staggering', () => 
   expect(voices).toHaveLength(2);
   expect(m.probe(subject).crawl).toBe(30);
 });
+
+it.each([true, false])(
+  'uses one frame cutoff when a blend ball moves onto a subject, lanes %s',
+  (lanes) => {
+    const m = mix<Part, Pose>(K, { lanes });
+    const subject = { id: 'outside' };
+    m.plot([subject], Float64Array.of(0, 0));
+    const ball = { x: 4, r: 1 };
+    m.blend([holds(4), holds(9)], m.around(ball));
+    m.sync(0);
+    expect(m.probe(subject).crawl).toBe(4);
+    ball.x = 0;
+    expect(m.probe(subject).crawl).toBe(4);
+    m.sync(16);
+    expect(m.probe(subject).crawl).toBe(9);
+    ball.x = 4;
+    expect(m.probe(subject).crawl).toBe(4);
+  },
+);

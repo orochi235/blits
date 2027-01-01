@@ -9,6 +9,7 @@ import { cloneApart } from '../debug/clone.js';
 import { stateful } from '../hosts.js';
 import type { Mixer } from '../mixer.js';
 import { watchBalls } from './around.js';
+import { type Bound, inBound } from './bound.js';
 import { reading } from './reading.js';
 import { reporterChangedSince, shareOf } from './signals.js';
 import type { Reads } from './taps.js';
@@ -30,6 +31,7 @@ export interface Blend<I, O> {
   followersMoving: number;
   readMoving: number;
   members: Voice<I, O>[];
+  ballBound: Bound<I, O> | undefined;
   /** The general path's last read: its frame, selector revision then, its subject, and the value. */
   frame: number;
   heard: number;
@@ -87,6 +89,7 @@ export function blendOf<I, O>(
     followersMoving: 0,
     readMoving: 0,
     members: [],
+    ballBound: undefined,
     frame: 0,
     heard: 0,
     subject: undefined,
@@ -149,6 +152,7 @@ export function ownBlend<I, O>(
     own.set(live, of);
   }
   v.blend = { ...v.blend, of };
+  if (v.bound !== null && v.spec.within === undefined) of.ballBound ??= v.bound;
   return of;
 }
 
@@ -169,6 +173,10 @@ export function unjoin<I, O>(voice: Voice<I, O>): void {
   const i = members.indexOf(voice);
   if (i < 0) return;
   members.splice(i, 1);
+  if (of.ballBound?.voice === voice)
+    of.ballBound =
+      members.find((member) => member.bound !== null && member.spec.within === undefined)?.bound ??
+      undefined;
   if (members.length === 0) clearReads(of);
 }
 
@@ -185,8 +193,14 @@ export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
     clearReads(of);
     of.restoring = true;
     of.members = [];
+    of.ballBound = undefined;
   }
-  for (const voice of kept) voice.blend?.of.members.push(voice);
+  for (const voice of kept) {
+    const of = voice.blend?.of;
+    if (of === undefined) continue;
+    of.members.push(voice);
+    if (voice.bound !== null && voice.spec.within === undefined) of.ballBound ??= voice.bound;
+  }
 }
 
 /** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
@@ -249,6 +263,11 @@ function confirmedRead<I, O>(mix: Mixer<I, O>, cell: Read, subject: I, slot: num
     : cell.timestamp;
 }
 
+/** The live selector can move inside the frame’s ball, whose cutoff all members share. */
+function insideSelector<I, O>(mix: Mixer<I, O>, of: Blend<I, O>, subject: I): boolean {
+  return of.ballBound === undefined || inBound(mix, of.ballBound, subject);
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -303,7 +322,9 @@ export function blended<I, O>(
   let moving = previousMoving;
   try {
     try {
-      k = of.by(subject, new SelectorSetting(timestamp, dt, from, from.selectorKeep));
+      k = insideSelector(this, of, subject)
+        ? of.by(subject, new SelectorSetting(timestamp, dt, from, from.selectorKeep))
+        : 0;
     } finally {
       moving = of.readMoving;
       of.readMoving = outerMoving;
@@ -385,7 +406,10 @@ export function blendedAhead<I, O>(
   const cell = of.reads.get(subject);
   if (cell !== undefined && fresh(cell.frame, cell.heard, mix.frame, revision(of)))
     return shareOf(cell.value, i, of.stops);
-  return shareOf(of.by(subject, selectorAside(mix, voice, subject, setting)), i, of.stops);
+  const value = insideSelector(mix, of, subject)
+    ? of.by(subject, selectorAside(mix, voice, subject, setting))
+    : 0;
+  return shareOf(value, i, of.stops);
 }
 
 /** The setting a blend's selector is called with aside, from a member's. */

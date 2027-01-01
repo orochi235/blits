@@ -132,7 +132,10 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const implied = spec.within === undefined;
   if (area === undefined || (implied && mix.places === null)) return;
   voice.bound = new Bound(mix, voice, area, implied);
-  if (implied) voice.bound.checks = false;
+  if (implied) {
+    voice.bound.checks = false;
+    if (voice.blend !== null) voice.blend.of.ballBound ??= voice.bound;
+  }
   listBall(mix, voice);
   // Outside, a read writes weight 0 and nothing else only without these.
   if (

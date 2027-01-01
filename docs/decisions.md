@@ -1737,6 +1737,9 @@ Store-backed mixes page stagger answers and departures on the `stagger` stream a
 
 ### A blend selector owns separate kept state
 
+When a selector’s ball implies a bound for some members, the frame’s ball limits same-frame
+refreshes for all members. Outside that cutoff the shared selector reads zero.
+
 A blend selector keeps state per blend and subject. A patch keeps state per voice and subject.
 The same owner object can identify a helper in both callbacks, so the blend gives selector entries
 private keys. Projection copies share the key namespace so history can restore those entries with
