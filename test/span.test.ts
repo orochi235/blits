@@ -991,7 +991,7 @@ describe('a stagger met in the frame a span’s child was cued in', () => {
   for (const stored of [false, true])
     it.each(cases)(
       `places the next, ${stored ? 'paged to a store, ' : ''}%s`,
-      async (_, now, later, start) => {
+      async (_, now, later, initialStart) => {
         const history = stored ? { ms: 30, store: memoryStore() } : { ms: 5000 };
         const m = mix<Row, Pose>(K, {
           history: { ...history, every: 50, tape },
@@ -1001,7 +1001,8 @@ describe('a stagger met in the frame a span’s child was cued in', () => {
         const s = m.span({ duration: 2000 });
         m.sync(100);
         for (const act of now) act(m, s);
-        expect(startOf(m, 'next')).toEqual([100 + start]);
+        expect(startOf(m, 'next')).toEqual([100 + initialStart]);
+        const start = 450;
         m.sync(150);
         for (const act of later) act(m, s);
         let host = 700;
@@ -1091,4 +1092,45 @@ it('keeps an explicit waiting seek when a later fit takes back a skip', () => {
   m.sync(510);
   m.seek(490);
   expect(child.elapsed).toBe(10);
+});
+
+it('replays each same-frame fit with the stagger bounds known at that cue', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+  const seen: number[][] = [];
+  m.sync(0);
+  const s = m.span({
+    fit: (_span, claims, plan) => {
+      seen.push(claims.map((c) => c.natural));
+      return plan;
+    },
+  });
+  m.sync(100);
+  m.cue({ owner: s, patch: write(300), stagger: (r) => Number(r.id) });
+  m.probe({ id: '150' });
+  m.cue({ owner: s, patch: write(100) });
+  m.probe({ id: '250' });
+  m.cue({ owner: s, patch: write(100) });
+  m.sync(120);
+  expect(seen.filter((c) => c.length === 2).at(-1)?.[0]).toBe(450);
+  seen.length = 0;
+  m.seek(0);
+  m.seek(120);
+  expect(seen.find((c) => c.length === 2)?.[0]).toBe(450);
+  expect(seen.find((c) => c.length === 3)?.[0]).toBe(550);
+});
+
+it('refits a queue after learning a longer stagger while the mix is paused', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({});
+  m.cue({ owner: s, patch: write(100), stagger: () => 50 });
+  m.cue({ owner: s, patch: write(100), name: 'next' });
+  m.sync(25);
+  m.rate = 0;
+  m.probe({ id: 'late' });
+  m.sync(50);
+  expect(startOf(m, 'next')).toEqual([]);
+  m.rate = 1;
+  m.sync(125);
+  expect(startOf(m, 'next')).toEqual([175]);
 });

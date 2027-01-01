@@ -99,7 +99,7 @@ function runsBack<I, O>(child: Voice<I, O>, local: number, playing: boolean): bo
  */
 function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by: number): number {
   const playing = begun(child, by);
-  const { latest, soonest } = playing ? child : staggersOf(mix, child);
+  const { latest, soonest } = staggersOf(mix, child);
   const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
   const top = length + latest;
   if (!child.rateWritten && !goingBack(child)) {

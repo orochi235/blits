@@ -6,6 +6,7 @@ import { latestFrame } from '../../mix/move.js';
 import { nextBoundary, sampleOf } from '../../time/grid.js';
 import { commitGrids } from '../../time/grid-set.js';
 import { placeFrame, repin } from '../../time/place.js';
+import { staggerFitAt } from '../../time/span-staggers.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, jumpFrom, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
@@ -209,6 +210,7 @@ function nextEvent(transport: Transport, c: Transport, t: number, from: number):
   let e = Number.POSITIVE_INFINITY;
   const call = nextStamp(transport);
   if (call !== undefined) e = call.at;
+  for (const m of c.members) e = Math.min(e, staggerFitAt(m, now));
   if (from === Number.POSITIVE_INFINITY) return e < t ? e : Number.POSITIVE_INFINITY;
   // Play never reaches the mix time a jump passes over: an event there, a start pinned to host time
   // before the jump moves it, comes after the jump plays again.

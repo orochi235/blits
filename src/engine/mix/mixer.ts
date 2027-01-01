@@ -709,6 +709,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** How many reads have marked the owners above what they read: see `laneOwnerWeights`. */
   ownerMarks = 0;
   owesFit = false;
+  staggerFits: Set<Voice<I, O>> | null = null;
   private readonly pausedSample = { at: 0, seq: 0, before: 0 };
 
   /** The current paused run on this mix's sampling clock, bounded by retained frame numbers. */

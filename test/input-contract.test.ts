@@ -1122,3 +1122,23 @@ it.each([false, true])('refuses a promise-returning recorded call (tape %s)', (t
     }),
   ).toThrow(/synchronous/);
 });
+
+it('refuses a cue whole when a rehearsed span fit sees a newly discovered stagger', () => {
+  const m = mix<Part, Pose>(K);
+  const s = m.span({
+    duration: 2000,
+    order: 'together',
+    fit: (_span, claims, plan) => {
+      if (claims.length === 2 && claims.some((c) => c.natural === 450))
+        throw new Error('cannot fit stagger');
+      return plan;
+    },
+  });
+  m.sync(0);
+  m.cue({ owner: s, patch: one, earliest: { with: 'later' } });
+  m.cue({ owner: s, patch: patch(300, fn, writes), stagger: () => 150 });
+  m.probe({ id: 'a' });
+  const before = m.cued.length;
+  expect(() => m.cue({ owner: s, patch: one })).toThrow('cannot fit stagger');
+  expect(m.cued).toHaveLength(before);
+});

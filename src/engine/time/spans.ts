@@ -32,7 +32,7 @@ import {
   planFit,
   ranBackOver,
 } from './span-plan.js';
-import { placedBy, staggersOf } from './span-staggers.js';
+import { sameBounds, staggersOf } from './span-staggers.js';
 import { entered, type Standing, standing, unlisted } from './stints.js';
 
 interface OwedFit {
@@ -210,7 +210,6 @@ function fit<I, O>(
         relaid.add(c);
       const start = local + time;
       const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
-      placedBy(mix, c);
       const startFloor =
         after !== undefined && !after.jumped && at[after.i] === time
           ? Math.max(c.floorSeenAt, (kids[after.i] as Voice<I, O>).startFloor)
@@ -238,7 +237,7 @@ function fit<I, O>(
       if (skipped || c.rate !== rate || c.ramp !== ramp) c.clockSince = local;
       if (skipped) {
         c.rebase(local);
-        c.anchorElapsed = c.span + c.latest;
+        c.anchorElapsed = c.span + staggersOf(mix, c).latest;
         c.seeks++;
         moved = true;
       }
@@ -277,8 +276,8 @@ function fit<I, O>(
     replaced(mix, c);
   }
   for (const c of relaid) noteControls(mix, c);
-  for (const c of kids) noteFloor(mix, c);
-  for (const c of waiting) noteFloor(mix, c);
+  for (const c of kids) noteFit(mix, c);
+  for (const c of waiting) noteFit(mix, c);
   if (kids.length > 0) mix.lanes?.refill();
   const reach = kids.length > 0 ? local + length : reached(span, local, mix.sampled);
   const over = Number.isFinite(fitting.budget) ? Math.max(0, reach - fitting.budget) : 0;
@@ -391,7 +390,15 @@ function replaced<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
  * Records what a child's `earliest` answered at a fit that did not move it, so a seek back puts back
  * the answer `refloor` compares the next with.
  */
-function noteFloor<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+function noteFit<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+  if (c.boundsHistory !== null) {
+    const bounds = staggersOf(mix, c);
+    if (!sameBounds(c.fitBounds, bounds)) {
+      c.fitBounds = { latest: bounds.latest, soonest: bounds.soonest };
+      noteControls(mix, c);
+      return;
+    }
+  }
   const last = anchoredEarliest(c.spec) ? c.log?.at(-1) : undefined;
   if (
     last !== undefined &&
@@ -445,7 +452,43 @@ export function floorsMayMove<I, O>(mix: Mixer<I, O>, cued: readonly Voice<I, O>
 
 /** Whether the next sync would fit a span again for a child's `earliest`. Asking changes nothing. */
 export function misfitted<I, O>(mix: Mixer<I, O>): boolean {
-  return (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
+  if (mix.staggerFits !== null)
+    for (const child of mix.staggerFits) if (staggerMoved(mix, child)) return true;
+  return mix.anchored > 0 && (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
+}
+
+function staggerMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
+  return (
+    child.state !== 'done' &&
+    child.owner?.state !== 'done' &&
+    !sameBounds(child.fitBounds, staggersOf(mix, child))
+  );
+}
+
+/** Apply newly known stagger bounds before any successor starts this frame. */
+export function restagger<I, O>(mix: Mixer<I, O>): void {
+  const pending = mix.staggerFits;
+  if (pending === null) return;
+  for (const child of pending) {
+    if (staggerMoved(mix, child) && child.owner !== null)
+      refit(
+        mix,
+        child.owner,
+        mix.sampled,
+        false,
+        false,
+        mix.sampled,
+        mix.projecting ? Number.NaN : mix.transport.seq,
+      );
+    const latest = child.boundsHistory?.at(-1);
+    if (
+      child.state === 'done' ||
+      child.owner?.state === 'done' ||
+      (latest !== undefined && sameBounds(child.fitBounds, latest))
+    )
+      pending.delete(child);
+  }
+  if (pending.size === 0) mix.staggerFits = null;
 }
 
 /** Fits again each span `floorMoved` finds. Whether it fit any. */

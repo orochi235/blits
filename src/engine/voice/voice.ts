@@ -53,7 +53,7 @@ import {
 } from '../time/owner.js';
 import type { ReducedSwitches } from '../time/reduced.js';
 import type { NextAnnouncement, NextReading, ResolvedTime, Source } from '../time/resolve.js';
-import type { Bounds } from '../time/span-staggers.js';
+import type { Bounds, BoundsChange } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
 import { forgetStart } from '../time/started.js';
@@ -101,6 +101,7 @@ export interface Controls extends Clock {
    */
   floorSeen?: number | null;
   floorSeenAt?: number;
+  fitBounds?: Bounds;
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -486,10 +487,10 @@ export class Voice<I, O> {
   latest = 0;
   /** The least stagger of any subject seen, 0 or below, which a voice running back ends at. */
   soonest = 0;
-  /** Under a span, the staggers known by the end of the frame it was cued in; null for only those named. */
-  cueStaggers: Bounds | null = null;
-  /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
-  fitStaggers: Bounds | null = null;
+  /** Every growth of this child's known stagger bounds, shared immutably with copies. */
+  boundsHistory: readonly BoundsChange[] | null = null;
+  /** Bounds used in its span's last successful fit. */
+  fitBounds: Bounds | null = null;
   restedCount = 0;
   followersMoving = 0;
   followersRebuilt = 0;
@@ -817,6 +818,7 @@ export class Voice<I, O> {
     this.hold = c.hold;
     if (this.stopChanges !== (c.stopChanges ?? null)) stopChanged();
     this.stopChanges = c.stopChanges ?? null;
+    this.fitBounds = c.fitBounds ?? null;
     this.stopsAt = c.stopsAt ?? Number.POSITIVE_INFINITY;
     this.released = c.released ?? null;
     this.stilled = c.stilled ?? null;
@@ -1308,6 +1310,7 @@ export class Voice<I, O> {
       hold: this.hold,
       ...(this.stopsAt < Infinity ? { stopsAt: this.stopsAt } : {}),
       ...(this.stopChanges === null ? {} : { stopChanges: this.stopChanges }),
+      ...(this.fitBounds === null ? {} : { fitBounds: this.fitBounds }),
       ...(this.released === null ? {} : { released: this.released }),
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)

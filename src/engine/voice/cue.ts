@@ -51,6 +51,7 @@ import {
 import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, trialFit } from '../time/span-plan.js';
+import { trackBounds } from '../time/span-staggers.js';
 import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
 import { forgetStart, startedAt } from '../time/started.js';
 import { lastOrder } from '../time/stints.js';
@@ -750,6 +751,7 @@ function join<I, O>(
   listBall(mix, voice);
   regain(voice);
   if (owner !== null) adopt(owner, voice);
+  trackBounds(mix, voice);
   if (taking !== undefined) replace(mix, voice, taking);
   if (voice.blend !== null && !voice.blend.of.members.includes(voice))
     voice.blend.of.members.push(voice);

@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Span fits use the stagger bounds known at the time of each cue and refit pending children after a probe changes those bounds.
+
 - Motion history keeps the poses an arc’s enter held before a fade opened it.
 
 - Transport projections and page restores isolate probes from live poses and deliver deferred wakes after all members finish reading.

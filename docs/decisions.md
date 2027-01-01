@@ -1978,3 +1978,10 @@ spilling. A custom fit that does not condense may receive a higher rate than it 
 
 A handle seek reports held when the output depends on host fields or an input weight the
 rebuild cannot recover. A stateless patch can still read a newer external value.
+
+### Stagger bounds and span placement
+
+A span fits with the stagger bounds known at that tape position. A rehearsal sees the same
+bounds as its live cue. When a subject reveals a longer stagger, the next placement refits
+the span so a queued child can follow the predecessor’s new end. Children that have already
+started keep their place.
