@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **GPU answer history** releases unregistered object subjects once the host lets them go.
+
 - **Layered show cues** report the last layer’s end in mix time, even while the show clock is paused.
 
 - **Fixed-step replay** preserves a rebuild’s restored send count if paging fails during the first probe.

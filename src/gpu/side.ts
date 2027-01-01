@@ -39,14 +39,14 @@ export interface GpuChannel {
   readonly axes: number;
 }
 
+const superseded = Symbol('GPU registration replaced during a callback');
+
 /**
  * The GPU half of a mix the `gpu` engine made: folds the channels its voices write into a buffer,
  * once a frame, for the subjects the host registered.
  *
  * @category gpu
  */
-const superseded = Symbol('GPU registration replaced during a callback');
-
 export class GpuSide<I> {
   private list: readonly I[] = [];
   private fieldsOf: (subject: I) => Record<string, number> = () => ({});

@@ -1,7 +1,9 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { objectPage } from '../src/engine/history/page-records.js';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import type { Voice } from '../src/engine/voice/voice.js';
+import { Answers } from '../src/gpu/answers.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { kit, mix, patch, sum } from '../src/index.js';
 import { spring } from '../src/values/motion/motion.js';
@@ -278,5 +280,46 @@ it.skipIf(globalThis.gc === undefined)(
     }
     expect(gone.deref()).toBeUndefined();
     expect(m.probe(kept).x).toBe(0);
+  },
+);
+
+it.skipIf(globalThis.gc === undefined)(
+  'lets an unregistered GPU subject go with history active',
+  async () => {
+    const m = mix<Dot, P>(kit({ x: sum() }), { history: { ms: 100, tape: createHistory } });
+    const live = mixerOf(m) as unknown as Mixer<Dot, unknown>;
+    const answers = new Answers(live);
+    const kept: Dot = { id: 'kept' };
+    let asked = 0;
+    m.sync(0);
+    m.cue({
+      patch: patch<Dot, P>(100, () => ({ x: 1 }), { writes: ['x'] }),
+      loop: true,
+      target: () => {
+        asked++;
+        return true;
+      },
+    });
+    const voice = live.cued[0];
+    if (!voice) throw new Error('missing voice');
+    const fold = (dot: Dot) => {
+      answers.register([dot, kept]);
+      answers.install(voice);
+      answers.register([]);
+      return new WeakRef(dot);
+    };
+    const stood = m.seq;
+    const old = fold({ id: 'old' });
+    for (let t = 10; t <= 100; t += 10) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      globalThis.gc?.();
+      m.sync(t);
+    }
+    expect(old.deref()).toBeUndefined();
+    answers.back(m.seq);
+    answers.back(stood);
+    answers.register([kept]);
+    expect(answers.of(voice).reach).toBeNull();
+    expect(asked).toBe(2);
   },
 );

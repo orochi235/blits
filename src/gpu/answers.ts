@@ -8,6 +8,7 @@ import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js
 import { delayAheadUnmet, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
 import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Voice } from '../engine/voice/voice.js';
+import { SubjectHistory } from './subject-history.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */
 export interface Answer {
@@ -92,8 +93,8 @@ interface Known<I> {
   backs: number;
   sought: boolean;
   /** Dated answers are needed only with history. */
-  readonly runs: Map<I, DatedAnswer[]> | null;
-  readonly closed: Set<I>;
+  readonly runs: SubjectHistory<I, DatedAnswer[]> | null;
+  readonly closed: SubjectHistory<I, true>;
   untilSweep: number;
 }
 
@@ -238,7 +239,7 @@ export class Answers<I> {
       if (prior.from === seq) run.pop();
       else {
         prior.to = seq;
-        known.closed.add(subject);
+        known.closed.set(subject, true);
       }
     }
     if (delay !== undefined) run.push({ delay, from: seq, to: Infinity });
@@ -247,11 +248,11 @@ export class Answers<I> {
   }
 
   /** Spend a sweep only after enough closed entries accumulated to pay for visiting them. */
-  private sweep(known: Known<I>, runs: Map<I, DatedAnswer[]>): void {
+  private sweep(known: Known<I>, runs: SubjectHistory<I, DatedAnswer[]>): void {
     const first = oldestFrame(this.mix);
     const { frames } = this.mix.transport;
     let closed = 0;
-    for (const subject of known.closed) {
+    for (const [subject] of known.closed) {
       const run = runs.get(subject);
       if (run === undefined) {
         known.closed.delete(subject);
@@ -386,8 +387,8 @@ export class Answers<I> {
       cuedSeq: voice.cuedSeq,
       backs: this.backs,
       sought: false,
-      runs: this.mix.transport.history === undefined ? null : new Map(),
-      closed: new Set(),
+      runs: this.mix.transport.history === undefined ? null : new SubjectHistory(),
+      closed: new SubjectHistory(),
       untilSweep: 32,
     };
     if (before === undefined) this.known.set(voice, known);
