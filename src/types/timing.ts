@@ -35,7 +35,8 @@ export interface Stretch {
 }
 
 /**
- * When one subject plays a voice's passes: all of them, as if nothing cut them. It is not all the
+ * When one subject plays the passes its clock reaches, as if nothing cut them. See
+ * {@link Timing.plays} for the empty stretch convention. This does not cover all the
  * time the subject is on screen: past its passes it holds its last frame until the voice's last
  * subject ends, and a freeze holds it longer.
  *
@@ -76,6 +77,8 @@ export interface Timing<I> {
   /**
    * All its passes from its start on, the entry of the first subject asked about to the end of the
    * last, as if no owner, anchor or fade cut them. For an owner, span or arc, when its clock runs what it holds.
+   * Passes the clocks as they stand never reach are omitted. If none is reached, or the voice
+   * reaches none of the requested subjects, both endpoints are the voice’s start, marking no entry.
    * Undefined while waiting.
    */
   readonly plays: Stretch | undefined;

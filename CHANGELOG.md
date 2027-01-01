@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Timing describes the empty stretch returned when no pass is reached.
+
 - Timing documents that loop overrides apply only to leaf voices.
 
 - Timing documents when its default subject selection can return a nominal interval.
