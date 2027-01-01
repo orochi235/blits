@@ -108,9 +108,13 @@ function restore<I, O>(
   const snaps = live.snaps;
   if (live.metSeq > at.seq) {
     // Where the GPU met the subject by this cut, its earlier answer stands.
-    if (mix.gpuAnswered?.(voice, subject) === true) return undefined;
-    if (live.reaches && voice.patch.state !== undefined) {
-      if (voice.spec.target === undefined && voice.spec.stagger === undefined) return undefined;
+    if (
+      snaps === undefined &&
+      (mix.gpuAnswered?.(voice, subject) === true ||
+        (live.reaches && voice.patch.state !== undefined && voice.spec.target === undefined))
+    )
+      return undefined;
+    if (live.reaches && voice.patch.state !== undefined && voice.spec.target !== undefined) {
       const h = freshOf(voice, subject, true);
       h.delay = live.delay;
       h.metSeq = Infinity;
@@ -414,9 +418,8 @@ function restoreVoice<I, O>(
       },
       (h) =>
         h.reaches
-          ? h.snaps === undefined ||
-            voice.spec.target !== undefined ||
-            voice.spec.stagger !== undefined
+          ? (voice.patch.state === undefined && h.snaps === undefined) ||
+            voice.spec.target !== undefined
           : h.metSeq >= 0,
     );
     records = restored;
