@@ -45,8 +45,8 @@ it.each([
     on(s, x);
     near(s, x);
     calls++;
-    return nothing;
-  }) as Signal<string>;
+    return nothing as unknown as number;
+  }) satisfies Signal<string>;
   m.cue({ patch: one, loop: true, weight: input(weight, [near, on]) });
   for (const t of [0, 10, 20]) {
     m.sync(t);
