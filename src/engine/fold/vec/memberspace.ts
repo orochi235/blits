@@ -46,11 +46,9 @@ function sameSolver(x: Space | null, y: Space | null): boolean {
 export function sameSpace(x: Space | null, y: Space | null): boolean {
   if (sameSolver(x, y)) return true;
   if (x === null || y === null) return false;
-  const a = stretches.get(x);
-  const b = stretches.get(y);
+  const a = stretches.get(x) ?? [{ at: 0, axes: x.axes, space: x }];
+  const b = stretches.get(y) ?? [{ at: 0, axes: y.axes, space: y }];
   return (
-    a !== undefined &&
-    b !== undefined &&
     a.length === b.length &&
     a.every((p, i) => {
       const q = b[i] as Stretch;
@@ -72,6 +70,7 @@ export function spaceOfMembers(
   let widest = 0;
   let any = false;
   const append = (at: number, axes: number, space: Space | null) => {
+    if (axes === 0) return;
     any ||= space !== null;
     const last = parts[parts.length - 1];
     if (space === null && last !== undefined && last.space === null) last.axes += axes;

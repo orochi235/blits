@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Empty vector members no longer disrupt landing estimates or motion space compatibility. A vector with one full-width solver can share a motion with its bare member.
+
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
 
 - Waits omit the old exit anchor once a host fade begins and report it again after a rise.

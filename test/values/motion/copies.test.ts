@@ -132,6 +132,10 @@ it('cues the same motion on equivalent stock spaces from two copies', async () =
     [ink(), other.ink()],
     [vec([ink(), sum()]), other.vec([other.ink(), other.sum()])],
     [quat(), other.quat()],
+    [quat(), other.vec([other.quat()])],
+    [vec([vec([]), quat(), vec(0, sum())]), other.quat()],
+    [vec([quat(), vec([]), affine()]), other.vec([other.quat(), other.affine()])],
+    [affine(), other.vec([other.affine()])],
     [affine(), other.affine()],
   ] as const;
   type Shape = { x: readonly number[] };

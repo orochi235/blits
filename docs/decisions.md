@@ -1973,6 +1973,7 @@ captured them, since skipped reads did not necessarily sample those inputs.
 
 A stock motion solver has an identity shared by copies of the same release. A vector
 compares its member solvers by that same identity, along with their widths and layout.
+Empty members occupy no solver stretch, and a single full-width solver moves as it does alone.
 
 ### Registry notifications follow the order of changes across releases
 
