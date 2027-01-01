@@ -201,7 +201,8 @@ it.each([false, true])(
     try {
       if (legacyOuter) {
         outer = mix<object, Pose>(K, { name: 'legacy outer source' });
-        const entry = entryOf(outer);
+        const entry = r.entries().find((entry) => entry.name === 'legacy outer source');
+        if (entry === undefined) throw new Error('missing legacy outer entry');
         heard.length = 0;
         legacy({ kind: 'add', entry: { ...entry, name: 'legacy outer' } });
         expect(heard).toEqual(['legacy outer', 'gone']);

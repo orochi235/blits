@@ -19,11 +19,19 @@ import {
 import { Leavings } from '../seek/leavings.js';
 import { pageForRead, restore, whileRestoring } from '../unpage.js';
 import { copyMix, recordOf } from './copy.js';
+import { projectAll } from './project.js';
 
 type Member = Mixer<unknown, unknown>;
 
 /** Reads a prepared archive without installing its records on the watched transport. */
-export function inspectPage<T>(
+export function inspectPage(mix: Member, subject: unknown, at: number): { pose: unknown } | null {
+  return inspectPreparedPage(mix, at, (past, originals) => ({
+    pose: projectAll(past, at, undefined, originals).of(mix).probe(subject),
+  }));
+}
+
+/** Uses a prepared archive on a detached transport for the duration of an inspection. */
+export function inspectPreparedPage<T>(
   mix: Member,
   at: number,
   inspect: (past: Transport, originals: ReadonlyMap<Member, Member>) => T,

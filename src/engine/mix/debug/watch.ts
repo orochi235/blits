@@ -3,7 +3,7 @@ import type { MixOptions, Registry, Watched } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
 import { reachOf } from '../../history/seek/entry.js';
-import { inspectPage } from '../../history/tape/inspect-page.js';
+import { inspectPreparedPage } from '../../history/tape/inspect-page.js';
 import { projectAll } from '../../history/tape/project.js';
 import { marksWithin } from '../../marks/within.js';
 import { canSetHostGrid } from '../../time/grid-set.js';
@@ -61,7 +61,7 @@ function inspect(mix: Any, at: number, sampled: (time: number) => void = () => {
       (copies) => sampled(copies.get(mix)?.sampled ?? NaN),
     );
   if (stopped) return project(mix.clock);
-  return (live ? null : inspectPage(mix, at, project)) ?? project(mix.transport);
+  return (live ? null : inspectPreparedPage(mix, at, project)) ?? project(mix.transport);
 }
 
 function registry(): Shared {
