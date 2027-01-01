@@ -7,7 +7,6 @@ import {
   shadowField,
   writeField,
 } from '../../fold/blank.js';
-import { reusesHeld } from '../../fold/channels.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { written } from './written.js';
@@ -33,7 +32,7 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
   const base = slot * axes;
   if (
     Array.isArray(held) &&
-    reusesHeld(ch.channel) &&
+    ch.reuse.now &&
     held !== start &&
     held.length === (start.length > axes ? start.length : axes)
   ) {
@@ -81,7 +80,7 @@ export function copier(
       `try { ${key} = ${value}; } catch (e) { shadow(o, ${name}, ${value}, e); }`;
     const write = ch.scalar
       ? store('v')
-      : reusesHeld(ch.channel)
+      : ch.reuse.now
         ? `{ const h = ${key}, a = f(c${c}, s, Array.isArray(h)${restTests(arrayRests.size)}${apart} && Object.hasOwn(o, ${name}) ? h : undefined); if (a !== h) { ${store('a')} } }`
         : `{ const a = f(c${c}, s, undefined); ${store('a')} }`;
     lines.push(`{ const v = c${c}.values[${at}];`);

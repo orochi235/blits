@@ -11,6 +11,7 @@ import {
   lerpNumber,
   type Numeric,
   numericOf,
+  Reuse,
 } from '../fold/channels.js';
 import { roleTravelOf } from '../fold/roles/first.js';
 import { turnsOf } from '../fold/vec/axes.js';
@@ -264,6 +265,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
       rawStack: blends.get(channel)?.kind === 'stack',
       role: roleTravelOf(channel),
       channel,
+      reuse: new Reuse(channel),
       foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
       scalar,
       rest: typeof rest === 'number' ? rest : (rest[0] as number),

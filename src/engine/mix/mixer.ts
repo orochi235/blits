@@ -45,6 +45,7 @@ import {
   lerpInto,
   namesOf,
   numericOf,
+  Reuse,
   reusesHeld,
   STOCK_BAND,
   type StockScalar,
@@ -651,8 +652,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly roleStoredWidths: (number | undefined)[];
   /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
   readonly roleTravels: (RoleTravel | undefined)[];
-  /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
-  readonly reuses: boolean[];
+  /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest; null for never. */
+  readonly reuses: (Reuse | null)[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -720,7 +721,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       return last === undefined ? undefined : last.at + last.axes;
     });
     this.roleTravels = this.channels.map(roleTravelOf);
-    this.reuses = this.channels.map((c) => reusesHeld(c));
+    this.reuses = this.channels.map((c) => (reusesHeld(c) ? new Reuse(c) : null));
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
