@@ -351,6 +351,8 @@ function readAll<I, O>(
   // trail has them until one asks for poses. A column of no width holds no number to leave from.
   const keeps = mix.wantsPose && live && !mix.projecting && columns.some((c) => c.axes > 0);
   let lanePose: Values | undefined;
+  const staging =
+    staged ?? (overlapping ? columns.map((c) => new Float64Array(c.axes)) : undefined);
   for (let n = 0; n < size; n++) {
     const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
     if (ready) {
@@ -443,12 +445,23 @@ function readAll<I, O>(
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     // Before the pose is kept: a column that cannot hold its value throws, and the host never has it.
-    for (const c of columns) writeValue(c, pose[c.key], n);
-    if (staged !== undefined)
+    if (staging === undefined) {
+      for (const c of columns) writeValue(c, pose[c.key], n);
+    } else {
+      // A failing row must leave the completed prefix intact when the host's columns alias.
+      const row = staged === undefined ? 0 : n;
       for (let c = 0; c < columns.length; c++) {
         const col = columns[c] as Column;
-        writeValue(col, pose[col.key], n, staged[c]);
+        writeValue(col, pose[col.key], row, staging[c]);
       }
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c] as Column;
+        const saved = staging[c] as Float64Array;
+        const from = row * col.axes;
+        const into = n * col.axes;
+        for (let a = 0; a < col.axes; a++) col.out[into + a] = saved[from + a] as number;
+      }
+    }
     batch.read = n + 1;
     trail?.readThrough(n + 1);
     if (!inside) {
