@@ -43,6 +43,13 @@ function futureSharedGrid(t: Transport, grid: number, joining: boolean): number 
   }
 }
 
+/** Whether a host write of any grid to this mix is free of shared-clock conflicts. */
+export function canSetHostGrid(mix: Any): boolean {
+  const t = mix.transport;
+  return !t.shared ||
+    (gridForWrite(t.grids, t.now, false) === 0 && futureSharedGrid(t, 0, false) === undefined);
+}
+
 /** The first incompatible grid at the other level, if any. */
 function gridConflict(
   t: Transport,

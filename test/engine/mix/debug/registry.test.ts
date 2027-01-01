@@ -1,3 +1,5 @@
+import { createHistory as tape } from "@weasel-js/history";
+
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
@@ -119,4 +121,33 @@ it('wakes siblings when one of the held mixes drops itself in a wake callback', 
   hold.free();
   one.close();
   two.close();
+});
+
+it.each([0, 25])('checks the host grid of %s beneath the debugger edit', (grid) => {
+  const t = transport({ grid });
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  const entry = entryOf(m);
+  const hold = entry.hold();
+  hold.grid = grid === 0 ? 25 : 0;
+  hold.free();
+  expect(entry.canSetGrid).toBe(grid === 0);
+  const write = () => { m.grid = 16; };
+  if (grid === 0) expect(write).not.toThrow();
+  else expect(write).toThrow(/grid/);
+  m.close();
+});
+
+it('checks a held grid ahead of the current transport time', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  t.sync(500);
+  t.rate = -1;
+  t.grid = 40;
+  t.sync(550);
+  expect(t.grid).toBe(0);
+  expect(entryOf(m).canSetGrid).toBe(false);
+  expect(() => { m.grid = 25; }).toThrow(/grid/);
+  m.close();
 });

@@ -6,6 +6,7 @@ import { reachOf } from '../../history/seek/entry.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
 import { projectAll } from '../../history/tape/project.js';
 import { marksWithin } from '../../marks/within.js';
+import { canSetHostGrid } from '../../time/grid-set.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { readingEach, refuseInAnyRead } from '../refuse.js';
@@ -277,7 +278,7 @@ export function register(mix: Any): void {
       return !mix.dropped && transport.plays;
     },
     get canSetGrid() {
-      return !mix.dropped && (!transport.shared || transport.grid === 0);
+      return !mix.dropped && canSetHostGrid(mix);
     },
     get held() {
       return !mix.dropped && ctlOf(transport).held !== null;
