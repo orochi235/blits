@@ -1,4 +1,5 @@
 import {
+  anchorsFault,
   cuedIn,
   heldEnd,
   heldVoiceEnd,
@@ -289,4 +290,15 @@ it('settles joins before using a cut or the marks it places', () => {
   ]);
   expect(heldVoiceEnd(c, clip, end)).toBe(500);
   expect(settledMarks(c).get('follow')?.start).toBe(500);
+});
+
+it('gives both ends of a clip the same speculative beat', () => {
+  const clip = v('clip', { anchor: { start: { with: 'beat' } } });
+  const follower = v('follow', { anchor: { start: { of: 'clip', mark: 'coast' } } });
+  const c = comp([clip, follower]);
+  const edited = comp([
+    { ...clip, anchor: { ...clip.anchor, end: { with: 'beat', by: 100 } } },
+    follower,
+  ]);
+  expect(anchorsFault(c, edited)).toContain('would lose');
 });

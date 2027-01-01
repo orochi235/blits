@@ -33,22 +33,32 @@ function settle(c: Composition): Settled {
   const known = settledBy.get(c);
   if (known !== undefined) return known;
   const all = orderedItems(c);
-  const played = withStandIns(c, all);
-  const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'anchor check' });
-  try {
-    const items = all.filter((x) => built.handles.has(x.id) || built.groupHandles.has(x.id));
-    const refused = built.errors.flatMap((e) =>
-      e.voice !== null && e.field === 'cue' && e.error.endsWith('waits on itself') ? [e.voice] : [],
-    );
-    const made = {
-      items,
-      marks: marksIn(built, items, played.announced ?? []),
-      refused: new Set(refused),
-    };
-    settledBy.set(c, made);
-    return made;
-  } finally {
-    close(built);
+  const [early, late] = withStandIns(c, all);
+  const made = play(early);
+  if (late !== undefined) {
+    const other = play(late);
+    for (const [id, marks] of other.marks) made.marks.set(id, { ...marks, ...made.marks.get(id) });
+  }
+  settledBy.set(c, made);
+  return made;
+
+  function play(played: Composition) {
+    const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'anchor check' });
+    try {
+      const items = all.filter((x) => built.handles.has(x.id) || built.groupHandles.has(x.id));
+      const refused = built.errors.flatMap((e) =>
+        e.voice !== null && e.field === 'cue' && e.error.endsWith('waits on itself')
+          ? [e.voice]
+          : [],
+      );
+      return {
+        items,
+        marks: marksIn(built, items, played.announced ?? []),
+        refused: new Set(refused),
+      };
+    } finally {
+      close(built);
+    }
   }
 }
 
@@ -152,7 +162,7 @@ function marksIn(
   built: Built,
   items: readonly Item[],
   announcements: readonly Announced[],
-): Settled['marks'] {
+): Map<string, Placed> {
   const anchors: Anchor[] = [];
   const waits = items.flatMap((x) => {
     const handle = built.handles.get(x.id) ?? built.groupHandles.get(x.id);
@@ -180,7 +190,7 @@ function playUntil(
   anchors: readonly Anchor[],
   settled: (at: number, consider: (t: number) => void) => boolean,
   limit = Infinity,
-): Settled['marks'] {
+): Map<string, Placed> {
   const marks = new Map<string, Placed>();
   let minShift = 0;
   let maxShift = 0;
@@ -227,11 +237,11 @@ function shiftOf(anchor: Parameters<typeof queried>[0]): number {
 }
 
 /** Give each speculative host answer a private query in the checker’s build. */
-function withStandIns(c: Composition, items: readonly Item[]): Composition {
+function withStandIns(c: Composition, items: readonly Item[]): [Composition, Composition?] {
   const scores = scoreNamesOf(c);
   let score = 'anchor check';
   for (let n = 2; scores.has(score); n++) score = `anchor check ${n}`;
-  const standIns = new Map<string, Announced>();
+  const standIns = new Map<string, { mark: Announced; starts: boolean; ends: boolean }>();
   const shared = new Map<string, Placement>();
   const divergent = new Set<string>();
   for (const voice of c.voices) {
@@ -246,22 +256,18 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
     const { query, mark } = queried(anchor);
     if (!hears(x, query) || announced(c, x, query) || ownName(x, query)) return anchor;
     if (items.some((y) => matches(x, y, query))) return anchor;
-    const key = JSON.stringify([
-      late,
-      query.score ?? x.score,
-      query.name,
-      query.tag,
-      query.resolver,
-    ]);
+    const key = JSON.stringify([query.score ?? x.score, query.name, query.tag]);
     let standIn = standIns.get(key);
     if (standIn === undefined) {
-      standIn = { name: String(standIns.size), score, at: late ? LATE : 0 };
+      standIn = { mark: { name: String(standIns.size), score, at: 0 }, starts: false, ends: false };
       standIns.set(key, standIn);
     }
+    if (late) standIn.ends = true;
+    else standIn.starts = true;
     return {
       of: {
         score,
-        name: standIn.name,
+        name: standIn.mark.name,
         ...(query.resolver !== undefined ? { resolver: query.resolver } : {}),
       },
       mark,
@@ -285,12 +291,21 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
   };
   const voices = c.voices.map(item);
   const groups = c.groups?.map(item);
-  return {
+  const build = (late: boolean): Composition => ({
     ...c,
     voices,
     ...(groups !== undefined ? { groups } : {}),
-    announced: [...(c.announced ?? []), ...standIns.values()],
-  };
+    announced: [
+      ...(c.announced ?? []),
+      ...Array.from(standIns.values(), ({ mark, starts, ends }) => ({
+        ...mark,
+        at: ends && (!starts || late) ? LATE : 0,
+      })),
+    ],
+  });
+  return [...standIns.values()].some(({ starts, ends }) => starts && ends)
+    ? [build(false), build(true)]
+    : [build(false)];
 }
 
 /** Whether `q` describes `asker` by its own name. blits never matches the asker, so that is a wait on itself. */
