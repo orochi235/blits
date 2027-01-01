@@ -297,7 +297,10 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   keepsEnds(channel.lerp, () => list.every((of) => endsKept(of.lerp)));
-  discreteLerp(channel.lerp, (axis) => lerpIsDiscrete((list[axis] as Channel<number>).lerp, 0));
+  discreteLerp(channel.lerp, (axis) => {
+    const member = list[axis];
+    return member !== undefined && lerpIsDiscrete(member.lerp, 0);
+  });
   perAxis.set(channel, list);
   widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);

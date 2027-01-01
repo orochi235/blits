@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Inspecting interpolation beyond a narrow vector’s declared axes no longer crashes keyframe facing.
+
 - Empty axis weight maps no longer take voices off lanes.
 
 - Retargeting a packed affine spring preserves an overshot member’s form while the vector is still moving under per-axis settling.
