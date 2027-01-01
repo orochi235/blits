@@ -1,10 +1,12 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import { Per, Row } from '../../../src/engine/lanes/lane.js';
+import { Lane, Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { wholeRecord } from '../../../src/engine/voice/records/record.js';
+import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
@@ -1380,4 +1382,34 @@ it('keeps the outer subject in its band after a nested first fold', () => {
     h.weight = 0.3;
     expect(m.probe(a).x).toBeUndefined();
   }
+});
+
+it('bounds both lane indexes when named subjects have high numbers', () => {
+  const { m, parts } = scene(true);
+  m.sync(0);
+  m.cue({
+    subjects: parts.slice(0, 2),
+    patch: tween<Part, Pose>('x', { from: 0, to: 1, ms: 100 }),
+  });
+  const lane = new Lane(m.cued[0] as Voice<Part, Pose>);
+  const held = wholeRecord(null, true, undefined);
+  lane.add(99_999, held);
+  lane.add(50_000, held);
+  lane.numbered(0, 70_000);
+  lane.data[Row.MSLOT] = 70_000;
+  lane.numbered(1, 90_000);
+  lane.data[Row.STRIDE + Row.MSLOT] = 90_000;
+  const indexes = lane as unknown as { at: { capacity: number }; byMotion: { capacity: number } };
+  expect(indexes.at.capacity).toBe(2);
+  expect(indexes.byMotion.capacity).toBe(2);
+  lane.renumber(99_999, 3);
+  expect(lane.positionOf(99_999)).toBe(-1);
+  expect(lane.positionOf(3)).toBe(0);
+  lane.remove(3);
+  expect(lane.positionOf(50_000)).toBe(0);
+  expect(lane.positionOfMotion(70_000)).toBe(-1);
+  expect(lane.positionOfMotion(90_000)).toBe(0);
+  lane.reserve(50_001, 50_001);
+  expect(lane.positionOf(50_000)).toBe(0);
+  expect(indexes.at.capacity).toBe(50_001);
 });
