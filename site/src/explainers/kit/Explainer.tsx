@@ -34,14 +34,15 @@ import { onIn } from './voice-switches';
 
 type Schema<C> = { defaults(): C } & Parameters<typeof resolveConfigSchema>[0];
 
-export interface ExplainerProps<I, O, C> {
+type ControlSchema<C> =
+  | { schema?: Schema<C>; schemaFor?: never }
+  | { schema: Schema<C>; schemaFor(config: C): Schema<C> };
+
+export type ExplainerProps<I, O, C> = ControlSchema<C> & {
   /** Builds the scene from the current config. Called again whenever a control moves. */
   scene: (config: C) => Scene<I, O, C>;
-  schema?: Schema<C>;
   /** A control that changes which subject the ledger reads on the current run. */
   ledgerView?: { key: keyof C; subject(subjects: I[], config: C): I };
-  /** Supplies control limits that depend on the current config. */
-  schemaFor?(config: C): Schema<C>;
   /** Applies constraints shared by several controls after a panel edit. */
   normalize?(config: C, edited: string): C;
   /** Explainer ms one play-through lasts before it repeats, or that worked out from the config. */
@@ -75,7 +76,7 @@ export interface ExplainerProps<I, O, C> {
   pick?(x: number, y: number, size: Size, config: C): Partial<C> | undefined;
   /** Voices the ledger lists playing or not, each switched by a checkbox on its row for a boolean config key. */
   toggles?: readonly Toggle<C>[];
-}
+};
 
 export interface Toggle<C> {
   name: string;
@@ -162,10 +163,8 @@ function ExplainerBody<I, O, C>({
       return { config: changed, run: viewOnly ? run : changed };
     });
   };
-  const resolved = useMemo(() => {
-    const controls = schemaFor?.(config) ?? schema;
-    return controls ? resolveConfigSchema(controls) : null;
-  }, [schemaFor, config, schema]);
+  const controls = schemaFor?.(config) ?? schema;
+  const resolved = useMemo(() => (controls ? resolveConfigSchema(controls) : null), [controls]);
   const { built, preview } = useMemo(() => scenePair(scene, run), [scene, run]);
   const duration = typeof length === 'function' ? length(run) : length;
   const page = document.title.replace(/^blits: /, '');
@@ -409,7 +408,7 @@ function ExplainerBody<I, O, C>({
     };
   }, []);
   const toggled = new Set<string>(toggles?.map((g) => g.key));
-  const panel = resolved && Object.keys(s.defaults() as object).some((k) => !toggled.has(k));
+  const panel = controls && Object.keys(controls.defaults() as object).some((k) => !toggled.has(k));
   return (
     <figure
       className="explainer"
