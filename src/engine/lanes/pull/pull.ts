@@ -280,7 +280,7 @@ function pullBatch<I, O>(
   } finally {
     mix.aside = aside;
     if (nestedRead) leave(mix);
-    mix.endRead();
+    // The wrapper ends the read once it has restored the shared context.
     trail?.end();
   }
   if (!nested) {

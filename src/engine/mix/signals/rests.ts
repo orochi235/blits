@@ -53,13 +53,13 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
       restore();
     }
     if (resume !== null) resume();
-    // As in `probe`: `endRead` only with a wake to give.
-    if (this.readDepth === 1 && this.unwoken) this.endRead();
-    else this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.kept = kept;
     reading.mix = outer;
+    // As in `probe`: `endRead` only with a wake to give.
+    if (this.readDepth === 1 && this.unwoken) this.endRead();
+    else this.readDepth--;
   }
 }
 

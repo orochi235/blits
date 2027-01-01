@@ -1461,3 +1461,35 @@ it('types a copied DataView as a DataView', () => {
   expectTypeOf<Cloned<DataView>>().toEqualTypeOf<DataView>();
   expectTypeOf<Cloned<LabelledView>>().toEqualTypeOf<DataView>();
 });
+
+it.each(['probe', 'pull', 'atRest'] as const)(
+  'restores the watched read context before a wake from %s',
+  (read) => {
+    const m = mix<Part, Pose>(K, { lanes: false });
+    const reads: Part[] = [];
+    const stop = entryOf(m).watch((f) => reads.push(...f.probed.map((p) => p.subject)));
+    const mixer = m as unknown as Mixer<Part, Pose>;
+    let nudge = false;
+    m.cue({
+      patch: patch<Part, Pose>(
+        100,
+        (_, subject) => {
+          if (subject === a && nudge) mixer.nudge();
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    m.sync(0);
+    m.probe(a);
+    m.sync(20);
+    m.onWake(() => m.probe(b));
+    nudge = true;
+    if (read === 'pull') m.pull([a], { x: new Float64Array(1) });
+    else m[read](a);
+    m.sync(40);
+    expect(reads).toContain(b);
+    stop();
+    m.close();
+  },
+);
