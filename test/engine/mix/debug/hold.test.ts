@@ -1231,7 +1231,7 @@ it('starts an equal host grid at the time the queued write takes effect', () => 
   m.sync(100);
   const held = entryOf(m).hold();
   held.setGrid?.(40);
-  held.step(130);
+  held.step(30);
   m.grid = 40;
   held.free();
   expect(m.probe(subject).x).toBe(130);
