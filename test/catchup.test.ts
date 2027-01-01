@@ -279,6 +279,27 @@ it('resumes fixed steps after the time reached under reduced motion', () => {
   ]);
 });
 
+it.each([false, true])(
+  'keeps the fresh fixed grid through a reduced first read (voice grid: %s)',
+  (voiceGrid) => {
+    let reduce = true;
+    const m = mix<Part, Pose>(K, {
+      stepMs: voiceGrid ? 20 : 10,
+      lanes: false,
+      reduce: () => reduce,
+    });
+    const log: { dt: number; at: number; id: string }[] = [];
+    m.sync(0);
+    m.cue({ patch: counting('x', log), catchUp: 'fresh', ...(voiceGrid ? { stepMs: 10 } : {}) });
+    m.sync(100);
+    expect(m.probe(late).x).toBe(0);
+    reduce = false;
+    m.sync(110);
+    expect(m.probe(late).x).toBe(1);
+    expect(log.map(({ at }) => at)).toEqual([110]);
+  },
+);
+
 it('keeps only reachable rebuild markers while scrubbing a paused fixed-step voice', () => {
   const m = mix<Part, Pose>(K, {
     history: { ms: 20, tape },
