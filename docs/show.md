@@ -16,7 +16,7 @@ a weight signal.
 ```ts
 import { play, type Show } from '@msb235/blits/show';
 
-const show: Show = {
+const show = {
   name: 'intro',
   duration: 12000,
   cues: [
@@ -25,7 +25,7 @@ const show: Show = {
     { name: 'title', enter: { kind: 'rise' }, active: [{ kind: 'float' }, { kind: 'shimmer' }],
       exit: { kind: 'sink' }, hold: 3000, blend: 200, start: { after: 'draw' } },
   ],
-};
+} as const satisfies Show;
 
 const handle = play(m, show, {
   'fade-in': () => patch(1, () => ({ parts: 1 }), { writes: ['parts'] }),

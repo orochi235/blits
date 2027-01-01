@@ -192,3 +192,26 @@ it.each([0, 1, 2])('refuses a patch end with after freeze %i owners up', (depth)
     play(m, { cues: [{ kind: 'k', end: 50, freeze: 'before' }] }, { k: kind }, spec),
   ).not.toThrow();
 });
+
+it('keeps arc handles at their show cue positions', () => {
+  const m = make();
+  const { kind } = counting();
+  const kinds = { k: kind };
+  const inline = play(m, { cues: [{ kind: 'k' }, { active: { kind: 'k' }, hold: 'open' }] }, kinds);
+  expectTypeOf(inline.cues[0]).toEqualTypeOf<
+    readonly import('../../../src/types.js').Handle<Row>[]
+  >();
+  expectTypeOf(inline.cues[1]).toEqualTypeOf<
+    readonly [import('../../../src/types.js').ArcHandle<Row>]
+  >();
+  inline.cues[1][0].release();
+  const literal = { cues: [{ active: { kind: 'k' }, hold: 'open' }] } as const satisfies Show;
+  play(m, literal, kinds).cues[0][0].release();
+  const data: Show = literal;
+  expectTypeOf(play(m, data, kinds)).toEqualTypeOf<
+    import('../../../src/show.js').ShowHandle<Row>
+  >();
+  expectTypeOf(play<Row, Pose>(m, literal, kinds)).toEqualTypeOf<
+    import('../../../src/show.js').ShowHandle<Row>
+  >();
+});

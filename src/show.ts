@@ -381,12 +381,12 @@ function playArc<I, O, H>(
  *
  * @category show
  */
-export function play<I, O, H = unknown>(
+export function play<I, O, H = unknown, const S extends Show = Show>(
   mix: Mix<I, O, H>,
-  show: Show,
+  show: S,
   kinds: Kinds<I, O, H>,
   spec: OwnerSpec<I, H> = {},
-): ShowHandle<I> {
+): ShowHandle<I, S['cues']> {
   const label = (cue: Cue, i: number) =>
     `cue ${i}${cue.name === undefined ? '' : ` ("${cue.name}")`} of show${show.name === undefined ? '' : ` "${show.name}"`}`;
   show.cues.forEach((cue, i) => {
@@ -416,7 +416,7 @@ export function play<I, O, H = unknown>(
         );
       });
       if (cues.length === 0) owner.fade({ over: 0 });
-      return played;
+      return played as ShowHandle<I, S['cues']>;
     } catch (e) {
       try {
         owner.rise({ over: 0 });

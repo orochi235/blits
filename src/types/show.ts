@@ -191,15 +191,21 @@ export type Kind<I, O, H = unknown> = (
   input: KindInput,
 ) => PatchFor<I, O, H> | KindVoice<I, O, H> | Each<KindVoice<I, O, H>>;
 
+type CueHandles<I, C extends Cue> = C extends KindCue
+  ? readonly Handle<I>[]
+  : readonly [ArcHandle<I>];
+
 /**
  * A playing show: the owner every cue plays under, and each cue's own handles.
  *
  * @category show
  */
-export interface ShowHandle<I = unknown> extends OwnerHandle<I> {
+export interface ShowHandle<I = unknown, C extends readonly Cue[] = readonly Cue[]>
+  extends OwnerHandle<I> {
   /**
    * Per cue, in show order, the handles of the voices it cued: one, several where its kind layered
-   * them, or an arc cue's `ArcHandle`.
+   * them, or an arc cue's `ArcHandle`. For a show read as data, check whether the input cue’s
+   * `kind` is undefined to identify an arc.
    */
-  readonly cues: readonly (readonly Handle<I>[] | readonly [ArcHandle<I>])[];
+  readonly cues: { readonly [K in keyof C]: CueHandles<I, C[K]> };
 }

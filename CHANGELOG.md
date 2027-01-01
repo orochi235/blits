@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Show handles** preserve each literal cue’s position and handle type, including arc release.
+
 - **GPU spring reads and retargets** use the subject’s established meeting without calling targets for newly registered subjects.
 
 - **Show cues with an inherited after freeze** refuse an explicit end that would cut off a held patch layer.
