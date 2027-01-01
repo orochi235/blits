@@ -222,16 +222,12 @@ function nextStepAt(
   const shared = t.grids;
   // The first sync samples a new time whenever it comes.
   if (Number.isNaN(t.now)) return timestamp;
-  if (own === null && shared === null) return hostFrames ? timestamp : gridlessStepAt(t, timestamp);
+  if (own === null && shared === null) return hostFrames ? timestamp : t.nextGridless(timestamp);
   const now = t.time(timestamp);
   const top = nextBoundary(shared, own, now, 1);
-  if (top === now) return hostFrames ? timestamp : gridlessStepAt(t, timestamp);
+  if (top === now) return hostFrames ? timestamp : t.nextGridless(timestamp);
   const at = t.leaves(timestamp, top, nextBoundary(shared, own, now, -1));
   return at < timestamp ? timestamp : at;
-}
-
-function gridlessStepAt(t: Transport, timestamp: number): number {
-  return t.clockStopped(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
 }
 
 /**

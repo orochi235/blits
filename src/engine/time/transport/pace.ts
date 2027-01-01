@@ -233,6 +233,15 @@ export class Pace {
     return r.to === 0 && !this.waiting && ended(c, u);
   }
 
+  /** The next logged clock that starts moving after a pause at `u`. */
+  resumesAfter(u: number): number {
+    for (let i = this.on(u) + 1; i < this.log.length; i++) {
+      const next = this.log[i] as Paced;
+      if (next.rate !== 0 || next.ramp !== null) return next.anchorNow;
+    }
+    return Infinity;
+  }
+
   /** Whether the clock, short of another change, stands still from before host time `u`, a time ahead. */
   restsBefore(u: number): boolean {
     return !this.waiting && restsBefore(this.clock, u);

@@ -560,3 +560,14 @@ it('replays shared grid writes before a conflicting member joined', () => {
   expect(t.grid).toBe(40);
   expect(x(m)).toBe(380);
 });
+
+it('finds a retained resume when asking for the next gridless sample during a pause', () => {
+  const m = on(undefined, { history });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(200);
+  m.rate = 1;
+  m.sync(250);
+  expect(m.next(150)).toBe(200);
+});
