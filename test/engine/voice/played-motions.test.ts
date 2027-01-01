@@ -1,14 +1,17 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { tween } from '../../../src/values/motion/motion.js';
 
 type P = { x: number };
 const ramp = (ms: number) => tween<string, P>('x', { from: 0, to: 10, ms });
 const mixed = (history: boolean) =>
-  mix<string, P>(kit({ x: sum() }), history ? { history: { ms: 1e4, tape } } : {});
+  mix<string, P>(
+    kit({ x: sum() }),
+    history ? { history: { ms: 1e4, tape } } : {},
+  ) as unknown as Mixer<string, P>;
 const cued = (m: ReturnType<typeof mixed>, ms: number) => {
   const patch = ramp(ms);
   const h = m.cue({ patch, subjects: ['a'] });
