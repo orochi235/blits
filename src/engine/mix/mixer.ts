@@ -152,6 +152,7 @@ import { IdleSweep } from '../voice/records/idle.js';
 import { Steps } from '../voice/records/relink.js';
 import type { Staggers } from '../voice/stagger/staggers.js';
 import { StraySubjects } from '../voice/stagger/stray-subjects.js';
+import { PlayedMotions } from '../voice/stagger/strays.js';
 import { none, type Voice } from '../voice/voice.js';
 import type { Watching } from './debug/tap.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
@@ -525,12 +526,12 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** What an anchor can still find of voices that left without history, or past its reach. */
   readonly departed = new DepartedIndex();
   staggerJournals = new Map<number, Staggers<I>>();
-  /** A weak inventory of motion patches whose runs can outlive their voices. */
-  playedMotions: StraySubjects<Motions<I>> | null = null;
   playedBy: MotionOwner | null = null;
   /** Patches with releases still to expire, including after their voices leave. */
   readonly releasedMotions = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
+  /** The motion patches it has played, whose runs can outlive their voices. */
+  playedMotions = new PlayedMotions<I>(this.playing);
   /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
   anyCalls = false;
   /** How many voices in the list carry `subjects`. */

@@ -1,0 +1,155 @@
+# Cue and first frame since 3.1.1: LINEAGE_BENCH=start.mjs bench/lineage.sh. Medians of each round's median, then cue+first each round.
+
+## msb-uai, 9 rounds, '10000 9 tweens fns'
+tweens   v3.1.1     cue   17.2  first   34.6  both   52.0   each 55 53 52 52 52 51 53 52 51
+tweens   71ba26417  cue   17.7  first   34.7  both   52.4   each 52 52 50 67 51 53 54 51 55
+tweens   6da697d4e  cue   18.0  first   35.1  both   53.0   each 51 52 50 51 62 55 59 60 53
+tweens   48acf4148  cue   19.7  first   36.8  both   56.4   each 53 52 56 56 52 59 61 59 56
+tweens   7fc51c7e8  cue   27.7  first   39.1  both   66.2   each 68 69 65 64 70 66 65 69 64
+tweens   2c852db7c  cue   34.1  first   38.4  both   73.7   each 75 72 74 71 75 76 71 74 71
+tweens   a9f732403  cue   34.8  first   38.7  both   73.8   each 86 75 73 75 75 71 72 74 73
+tweens   f5b76ddd9  cue   22.4  first   43.0  both   66.2   each 67 63 67 61 67 66 67 65 66
+fns      v3.1.1     cue    9.6  first   18.7  both   28.1   each 28 28 28 30 31 30 26 30 28
+fns      71ba26417  cue    9.5  first   18.8  both   28.2   each 29 28 27 32 30 28 28 27 29
+fns      6da697d4e  cue    9.8  first   18.1  both   28.1   each 38 28 29 29 27 27 27 28 27
+fns      48acf4148  cue   10.3  first   19.6  both   30.0   each 27 32 30 30 28 29 31 30 38
+fns      7fc51c7e8  cue   16.5  first   19.3  both   36.0   each 34 35 37 37 36 36 39 35 34
+fns      2c852db7c  cue   26.4  first   20.2  both   47.8   each 56 43 42 43 42 48 48 48 53
+fns      a9f732403  cue   25.2  first   20.0  both   44.6   each 43 46 43 42 42 48 45 55 53
+fns      f5b76ddd9  cue   12.2  first   22.9  both   36.2   each 32 34 37 37 36 34 33 47 38
+
+## keiei, loaded, 7 rounds, Dec 28-29
+tweens   358856179  cue   36.7  first   48.6  both   85.8   each 85 103 81 77 86 86 89
+tweens   48acf4148  cue   25.6  first   47.1  both   73.2   each 71 72 73 67 74 77 78
+tweens   456d5a3bf  cue   26.8  first   47.4  both   76.2   each 76 66 84 65 64 77 95
+tweens   8447ab566  cue   23.8  first   44.2  both   68.2   each 65 66 72 78 68 66 72
+tweens   1cb6cdac0  cue   23.6  first   44.7  both   68.9   each 81 69 72 69 66 67 64
+tweens   eafab2a6a  cue   37.5  first   50.7  both   91.7   each 88 121 92 92 82 80 93
+tweens   b19d0578d  cue   33.3  first   47.5  both   81.4   each 82 102 81 80 78 82 78
+tweens   7fc51c7e8  cue   38.3  first   55.7  both   94.0   each 80 100 107 94 109 79 80
+tweens   69ddd6bb7  cue   34.7  first   46.9  both   82.5   each 77 83 95 81 83 86 81
+tweens   390f43c6d  cue   41.9  first   47.3  both   89.8   each 85 90 96 92 93 86 87
+tweens   d9e4a65d6  cue   42.2  first   48.1  both   91.2   each 83 98 90 97 91 96 82
+fns      358856179  cue   21.8  first   26.5  both   48.5   each 55 48 55 45 49 46 50
+fns      48acf4148  cue   14.3  first   27.1  both   39.1   each 37 48 38 55 52 38 39
+fns      456d5a3bf  cue   12.6  first   25.4  both   37.4   each 40 41 41 36 37 37 36
+fns      8447ab566  cue   13.8  first   24.9  both   38.9   each 36 37 40 35 44 58 39
+fns      1cb6cdac0  cue   12.5  first   25.0  both   37.6   each 38 42 37 36 41 37 38
+fns      eafab2a6a  cue   18.4  first   26.0  both   44.4   each 42 54 44 45 44 43 47
+fns      b19d0578d  cue   20.3  first   24.9  both   44.8   each 46 45 47 44 42 45 46
+fns      7fc51c7e8  cue   21.2  first   25.5  both   46.4   each 46 54 46 47 43 46 50
+fns      69ddd6bb7  cue   21.4  first   25.1  both   45.4   each 45 46 50 51 42 45 45
+fns      390f43c6d  cue   28.2  first   24.9  both   53.0   each 53 57 53 52 51 60 56
+fns      d9e4a65d6  cue   28.6  first   24.9  both   53.1   each 60 53 52 52 51 66 85
+
+## msb-uai, 9 rounds: 9e3074304 has the three cue cuts, f5b76ddd9 is before them
+tweens   v3.1.1     cue   18.2  first   36.0  both   54.2   each 57 54 55 58 52 53 51 53 60
+tweens   f5b76ddd9  cue   22.5  first   42.5  both   66.1   each 76 64 64 64 67 66 66 72 67
+tweens   9e3074304  cue   22.8  first   45.0  both   67.5   each 66 66 70 70 68 66 70 86 62
+fns      v3.1.1     cue   10.3  first   19.0  both   28.5   each 30 27 29 28 30 30 31 29 27
+fns      f5b76ddd9  cue   12.6  first   24.1  both   36.3   each 36 36 34 47 48 34 37 40 36
+fns      9e3074304  cue   10.3  first   22.9  both   33.8   each 35 31 33 33 33 34 37 39 34
+named    v3.1.1     cue   12.2  first   23.9  both   36.2   each 36 36 38 36 35 36 38 36 38
+named    f5b76ddd9  cue   12.4  first   29.3  both   39.9   each 39 42 40 40 40 53 44 43 39
+named    9e3074304  cue   12.3  first   28.0  both   38.5   each 37 39 41 42 37 37 43 45 37
+
+## studio, loaded, 8 rounds: '.' is f5b76ddd9 with the setting's own accessors moved to its prototype (breaks spreads; a ceiling only)
+tweens   v3.1.1     cue   36.0  first   60.2  both   97.6   each 95 101 78 123 102 109 79 69
+tweens   f5b76ddd9  cue   43.5  first   80.6  both  121.7   each 109 136 126 117 118 127 132 118
+tweens   .          cue   44.3  first   78.7  both  123.1   each 104 173 126 106 98 121 152 133
+fns      v3.1.1     cue   17.2  first   33.0  both   50.2   each 51 49 47 55 76 49 60 47
+fns      f5b76ddd9  cue   20.8  first   38.3  both   60.9   each 49 57 61 62 61 56 69 78
+fns      .          cue   25.1  first   36.3  both   61.8   each 56 56 65 73 78 62 52 62
+named    v3.1.1     cue   20.8  first   44.8  both   66.0   each 50 105 69 105 52 67 58 65
+named    f5b76ddd9  cue   18.0  first   45.3  both   63.6   each 59 64 69 63 58 71 85 53
+named    .          cue   19.6  first   42.8  both   63.0   each 46 68 61 65 56 66 88 52
+
+## studio, loaded: bench/start-prof.sh, PROF_CUE=1, 45 rounds, ms a round, v3.1.1 then f5b76ddd9
+tweens v3.1.1 -> f5b76ddd9 (ms a round; ? = not in the top list)
+       ?   3.74  sharesCopiedData .js
+   19.42  22.42  (garbage )
+    2.65   5.11  take .js
+    2.84   4.98  set .js
+       ?   1.30  qualifyLanes .js
+       ?   0.81  roundsHue .js
+    1.37   2.13  get .js
+       ?   0.73  coverageOf .js
+       ?   0.71  openSlot .js
+    4.94   5.56  VoiceSetting .js
+    1.31   1.90  wholeRecord .js
+       ?   0.54  asked .js
+       ?   0.47  linkAll .js
+       ?   0.44  delayOf .js
+       ?   0.43  fresh .js
+       ?   0.42  get mixer.js
+    4.07   4.47  requalify .js
+       ?   0.40  get voice.js
+    2.27   2.67  restale .js
+       ?   0.39  number .js
+       ?   0.37  membersOf .js
+    1.47   1.83  (anonymous) .js
+    0.71   1.05  meet .js
+    0.88   1.19  stockFold .js
+    1.06   1.30  stretchChanged .js
+    0.96   1.18  still .js
+fns v3.1.1 -> f5b76ddd9 (ms a round; ? = not in the top list)
+   76.79  80.64  post 
+       ?   3.34  sharesCopiedData .js
+   10.80  13.97  (garbage )
+       ?   0.90  qualifyLanes .js
+       ?   0.58  checkWrites .js
+    1.24   1.62  wholeRecord .js
+    2.10   2.48  stockFold .js
+    1.73   2.08  take .js
+       ?   0.34  prepareMove .js
+       ?   0.34  get voice.js
+    0.38   0.68  relink .js
+       ?   0.28  settings .js
+       ?   0.27  visitMove .js
+       ?   0.26  delayOf .js
+       ?   0.25  replacing .js
+       ?   0.23  number .js
+    0.60   0.81  (anonymous) .mjs
+    0.76   0.94  markReach .js
+       ?   0.16  popDue .js
+    0.44   0.60  linkAll .js
+    2.22   2.37  requalify .js
+    0.23   0.38  candidates .js
+    1.08   1.22  (program) 
+    0.39   0.50  visitOne .js
+    0.25   0.34  insertById .js
+    0.27   0.34  probe .js
+
+## PROF_CUE=1 ALLOC=1 TOP=60, 3 rounds of tweens, kB a round, v3.1.1 then 3a3c22e37 with the rest check cut
+cues and first frame allocate 107967 kB a round
+cues and first frame allocate 120987 kB a round
+      ?    4439 get setting  voice.js
+   4019    6344 tweens  start.mjs
+  12585   14534 make  cue.js
+      ?    1698 write  motions.js
+      ?    1384 replacing  replaces.js
+      ?    1276 coverageOf  coverage.js
+      ?    1264 VoiceSetting  setting.js
+      ?    1002 register < take  numbers.js
+    821    1726 WeakRef < take  numbers.js
+      ?     621 keys < readSpec  anchor.js
+   5113    5725 wholeRecord  record.js
+      ?     590 getOwnPropertyNames < readSpec  anchor.js
+      ?     587 take  numbers.js
+   1227    1739 enter  cue.js
+    700    1211 set < set  store.js
+    594    1052 fitsKit  cue.js
+   1019    1380 unfit  hosts.js
+    493     784 map < take  cue.js
+   1341    1472 Motions  motions.js
+    776     857 TweenShape  motion.js
+    708     789 next < fitsKit  cue.js
+    753     833 placeSetting  weigh.js
+   1312    1364 (anon)  qualify.js
+    543     583 WeakMap < tweens  start.mjs
+    796     822 push < watchCrowd  rows.js
+   1717    1734 join < keepLaws  rows.js
+   1323    1339 WeakMap < set  store.js
+   1160    1169 next < requalify  qualify.js
+    776     785 next < (anon)  start.mjs
+    535     543 map < join  rows.js

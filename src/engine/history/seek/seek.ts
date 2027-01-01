@@ -729,7 +729,7 @@ function back<I, O>(
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];
   // Every motion patch takes back the changes made after `t`, which the tape makes again.
-  const motions = new Set<Motions<I>>(mix.playedMotions ?? undefined);
+  const motions = new Set<Motions<I>>(mix.playedMotions);
   const voiced = new Set<Motions<I>>();
   for (const voice of all) if (voice.motion !== undefined) voiced.add(voice.motion);
   for (const motion of voiced) motions.add(motion);
@@ -802,6 +802,8 @@ function back<I, O>(
   if (mix.places !== null) mix.placeRevision++;
 
   // Each motion patch hears of the voices that play it again.
+  const again = new Set(kept.map((voice) => voice.motion));
+  for (const motion of mix.playing.keys()) if (!again.has(motion)) mix.playedMotions.add(motion);
   mix.playing.clear();
   for (const voice of kept) {
     listBall(mix, voice);

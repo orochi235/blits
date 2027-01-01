@@ -63,7 +63,7 @@ import { unpark } from './phase.js';
 import { changed } from './records/chain.js';
 import { begin, openWaiting, patchKeeps } from './records/held.js';
 import { checkLoans, checkReplaces, type Replacing, replace, replacing } from './replaces.js';
-import { cuedById, motionOwner, rememberMotion } from './stagger/strays.js';
+import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
 /** What a cue made of several voices, or of one the engine sets up, gives a voice as it is made. */
@@ -462,9 +462,12 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
   }
   // A copy's wave may carry another kit than the copy does, and it is the wave's that it swings by.
   const plan = wavePlanOf(patch);
-  plan?.writes.forEach((channel, i) => {
-    sameKind(channel, plan.channels[i], kit[channel as keyof O] as Channel<unknown>, 'wave');
-  });
+  // A loop, as a closure here would cost every cue a scope, waves or none.
+  if (plan !== undefined)
+    for (let i = 0; i < plan.writes.length; i++) {
+      const channel = plan.writes[i] as string;
+      sameKind(channel, plan.channels[i], kit[channel as keyof O] as Channel<unknown>, 'wave');
+    }
 }
 
 /** Refuses a channel of another kind than `what` was written for, or another object where it has none. */
@@ -801,7 +804,6 @@ function join<I, O>(
     if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id)
       motion.pagedBy?.archive(motion.ownerId);
     motion.playOn(mix.owner, voice.id);
-    rememberMotion(mix, motion);
   }
   // In id order, which a voice cued again after later ones keeps by going in at its place.
   insertById(mix.cued, voice);

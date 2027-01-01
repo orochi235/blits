@@ -42,7 +42,7 @@ import { end } from '../phase.js';
 import { freshOf, rememberKey } from '../records/held.js';
 import { restoreStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
-import { motionOwner, rememberMotion } from '../stagger/strays.js';
+import { motionOwner } from '../stagger/strays.js';
 import { type Ramp, type Release, type Rise, Voice } from '../voice.js';
 import { type PackedControls, packControls, unpackControls } from './controls.js';
 import { pageVoiceReleases, subjectsOf } from './lives.js';
@@ -572,7 +572,7 @@ export function reviveVoice<I, O>(
         motion.ownerId = voice.id;
       }
       if (motion !== undefined) {
-        rememberMotion(mix, motion);
+        mix.playedMotions.add(motion);
         for (const [key, run] of runs) motion.unpack(subjectOf(key), run);
         for (const [key, loan] of loans)
           motion.lend(new Map([[subjectOf(key), loan.velocity]]), loan.rotations);

@@ -84,12 +84,22 @@ export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
   };
 }
 
+/** A stepping voice's `elapsed` and `pass`, and the mix time and delay they are owed for. */
+class Owed {
+  elapsed = 0;
+  pass = 0;
+  /** NaN once they are worked out. */
+  at = Number.NaN;
+  delay = 0;
+}
+
 /**
  * A voice's setting. A host's `{ ...setting }` copies every field its type gives, so each is the
- * setting's own: `keep` and `lag` as plain values, since each own accessor costs a voice about
- * 0.2 µs to define, and `elapsed` and `pass` as accessors.
- * A step defers them (`defer`) and they are worked out on first read: most steps read neither, and
- * working them out every step cost `back` 1000×3 700 kB and 30% of a frame.
+ * setting's own. A step defers `elapsed` and `pass` (`defer`) and they are worked out on first read:
+ * most steps read neither, and working them out every step cost `back` 1000×3 700 kB and 30% of a
+ * frame. Only a voice whose patch steps has them as accessors, since each own accessor costs a voice
+ * about 0.2 µs to define; on any other they are plain values. Which one is settled as it is made,
+ * as turning a plain field into an accessor later leaves V8 a slow object.
  */
 export class VoiceSetting<I, O> implements Setting<unknown> {
   timestamp = 0;
@@ -104,11 +114,8 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
   lag = 0;
   readonly keep: Setting['keep'];
   #selectorKeep: Setting['keep'] | undefined;
-  #elapsed = 0;
-  #pass = 0;
-  /** The mix time and delay `elapsed` and `pass` are owed for; NaN once they are worked out. */
-  #at = Number.NaN;
-  #delay = 0;
+  /** What `elapsed` and `pass` read, where the patch steps; null where they are plain fields. */
+  readonly #owed: Owed | null;
 
   constructor(
     public host: unknown,
@@ -116,7 +123,14 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
     private readonly voice: Voice<I, O>,
   ) {
     this.keep = keeping(voice);
-    Object.defineProperties(this, TIMES);
+    if (voice.patch.step === undefined) {
+      this.#owed = null;
+      this.elapsed = 0;
+      this.pass = 0;
+    } else {
+      this.#owed = new Owed();
+      Object.defineProperties(this, TIMES);
+    }
   }
 
   /** Has it called for `held`'s subject: `keep` keeps on that record, and `lag` is its stagger. */
@@ -134,25 +148,36 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
 
   /** Sets `elapsed` and `pass` together, dropping any owed. */
   setTimes(elapsed: number, pass: number): void {
-    this.#elapsed = elapsed;
-    this.#pass = pass;
-    this.#at = Number.NaN;
+    const owed = this.#owed;
+    if (owed === null) {
+      this.elapsed = elapsed;
+      this.pass = pass;
+      return;
+    }
+    owed.elapsed = elapsed;
+    owed.pass = pass;
+    owed.at = Number.NaN;
   }
 
   /** Sets both from a subject's shown voice time, through the voice's remap. */
   placeAt(elapsed: number): void {
     const voice = this.voice;
     const remap = voice.remap;
-    this.#elapsed =
-      remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, voice.duration, voice.passes));
-    this.#pass = passAt(elapsed, voice.duration, voice.passes);
-    this.#at = Number.NaN;
+    this.setTimes(
+      remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, voice.duration, voice.passes)),
+      passAt(elapsed, voice.duration, voice.passes),
+    );
   }
 
   /** Owes `elapsed` and `pass` for a step at mix time `at` of a subject delayed by `delay`. */
   defer(at: number, delay: number): void {
-    this.#at = at;
-    this.#delay = delay;
+    const owed = this.#owed;
+    if (owed === null) {
+      this.placeFor(at, delay);
+      return;
+    }
+    owed.at = at;
+    owed.delay = delay;
   }
 
   /** Copies another setting's fields, its times worked out. */
@@ -169,10 +194,10 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
   save(): () => void {
     const { timestamp, dt, weight, state, host, mark, lag } = this;
     const { keepOn } = this.voice;
-    const elapsed = this.#elapsed;
-    const pass = this.#pass;
-    const at = this.#at;
-    const delay = this.#delay;
+    const owed = this.#owed;
+    const { elapsed, pass } = owed ?? this;
+    const at = owed === null ? Number.NaN : owed.at;
+    const delay = owed === null ? 0 : owed.delay;
     return () => {
       this.timestamp = timestamp;
       this.dt = dt;
@@ -181,57 +206,44 @@ export class VoiceSetting<I, O> implements Setting<unknown> {
       this.host = host;
       this.mark = mark;
       this.lag = lag;
-      this.#elapsed = elapsed;
-      this.#pass = pass;
-      this.#at = at;
-      this.#delay = delay;
+      this.setTimes(elapsed, pass);
+      if (owed !== null) {
+        owed.at = at;
+        owed.delay = delay;
+      }
       this.voice.keepOn = keepOn;
     };
   }
 
-  static elapsedOf(s: VoiceSetting<unknown, unknown>): number {
-    if (!Number.isNaN(s.#at)) s.settle();
-    return s.#elapsed;
+  /** The times of a setting whose patch steps, worked out if they were owed. */
+  static timesOf(s: VoiceSetting<unknown, unknown>): Owed {
+    const owed = s.#owed as Owed;
+    if (!Number.isNaN(owed.at)) s.placeFor(owed.at, owed.delay);
+    return owed;
   }
 
-  static passOf(s: VoiceSetting<unknown, unknown>): number {
-    if (!Number.isNaN(s.#at)) s.settle();
-    return s.#pass;
-  }
-
-  static setElapsed(s: VoiceSetting<unknown, unknown>, v: number): void {
-    if (!Number.isNaN(s.#at)) s.settle();
-    s.#elapsed = v;
-  }
-
-  static setPass(s: VoiceSetting<unknown, unknown>, v: number): void {
-    if (!Number.isNaN(s.#at)) s.settle();
-    s.#pass = v;
-  }
-
-  private settle(): void {
-    const at = this.#at;
-    this.placeAt(this.voice.shownAt(elapsedAt(this.voice, at) - this.#delay, at));
+  private placeFor(at: number, delay: number): void {
+    this.placeAt(this.voice.shownAt(elapsedAt(this.voice, at) - delay, at));
   }
 }
 
-/** One descriptor for every setting, so they share a map. */
+/** One descriptor for every stepping setting, so they share a map. */
 const TIMES: PropertyDescriptorMap = {
   elapsed: {
     get(this: VoiceSetting<unknown, unknown>) {
-      return VoiceSetting.elapsedOf(this);
+      return VoiceSetting.timesOf(this).elapsed;
     },
     set(this: VoiceSetting<unknown, unknown>, v: number) {
-      VoiceSetting.setElapsed(this, v);
+      VoiceSetting.timesOf(this).elapsed = v;
     },
     enumerable: true,
   },
   pass: {
     get(this: VoiceSetting<unknown, unknown>) {
-      return VoiceSetting.passOf(this);
+      return VoiceSetting.timesOf(this).pass;
     },
     set(this: VoiceSetting<unknown, unknown>, v: number) {
-      VoiceSetting.setPass(this, v);
+      VoiceSetting.timesOf(this).pass = v;
     },
     enumerable: true,
   },

@@ -23,13 +23,64 @@ import { probedSlot } from '../records/everyone.js';
 import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
 import { delayAhead, staggerKept } from './delay.js';
-import { StraySubjects } from './stray-subjects.js';
 
 const askingLeast = new WeakSet<object>();
 
-export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  mix.playedMotions ??= new StraySubjects();
-  mix.playedMotions.add(motion);
+/** The fewest entries of motions that left before they are looked over for ones to let go. */
+const SWEEP = 32;
+
+/**
+ * Every motion patch a mix has played that is still held somewhere, as its runs can outlive its
+ * voices. One a live voice plays is found in `playing`, and is filed here, weakly, only as it leaves.
+ * A plain list of references, lighter than a `StraySubjects`, which adds a table entry and a registry cell
+ * to each. So one that left twice is listed twice, and one collected stays as an empty reference, until
+ * the list doubles or is next iterated.
+ * A read ahead's copy shares the live mix's, its own `playing` being empty.
+ */
+export class PlayedMotions<I> {
+  private left: WeakRef<Motions<I>>[] = [];
+  /** How long `left` was once last swept: it repeats nothing up to there. */
+  private swept = 0;
+
+  constructor(private readonly playing: ReadonlyMap<Motions<I>, number>) {}
+
+  /** Files a motion no live voice plays. */
+  add(motion: Motions<I>): void {
+    this.left.push(new WeakRef(motion));
+    if (this.left.length >= Math.max(SWEEP, this.swept * 2)) this.sweep();
+  }
+
+  /** Lets go of repeats and of motions collected, in a list of its own, as the old one may be being read. */
+  private sweep(): void {
+    const seen = new Set<Motions<I>>();
+    const kept: WeakRef<Motions<I>>[] = [];
+    for (const ref of this.left) {
+      const motion = ref.deref();
+      if (motion === undefined || seen.has(motion)) continue;
+      seen.add(motion);
+      kept.push(ref);
+    }
+    this.left = kept;
+    this.swept = kept.length;
+  }
+
+  /**
+   * Each once, as long as nothing is cued or leaves meanwhile: a motion cued again before its turn would be
+   * missed, and one leaving after its turn given twice. A caller that runs host code in its loop copies this first.
+   */
+  *[Symbol.iterator](): IterableIterator<Motions<I>> {
+    yield* this.playing.keys();
+    if (this.left.length !== this.swept) this.sweep();
+    const left = this.left;
+    const count = left.length;
+    let gone = 0;
+    for (let i = 0; i < count; i++) {
+      const motion = (left[i] as WeakRef<Motions<I>>).deref();
+      if (motion === undefined) gone++;
+      else if (!this.playing.has(motion)) yield motion;
+    }
+    if (gone > count / 2 && this.left === left) this.sweep();
+  }
 }
 
 export function dropFromPlayed<I, O>(
@@ -37,7 +88,6 @@ export function dropFromPlayed<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  if (mix.playedMotions === null) return;
   for (const patch of mix.playedMotions) mix.releaseIn(patch, subject, kept);
 }
 
@@ -48,6 +98,7 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
+    if (!mix.projecting) mix.playedMotions.add(motion);
     return;
   }
   mix.playing.set(motion, left);

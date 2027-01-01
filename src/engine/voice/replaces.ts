@@ -58,7 +58,8 @@ export function replacing<I, O>(
   loans?: readonly (Map<I, number[]> | undefined)[],
 ): Map<Voice<I, O>, Replacing<I, O>> | undefined {
   let all: Map<Voice<I, O>, Replacing<I, O>> | undefined;
-  for (const [i, voice] of voices.entries()) {
+  for (let i = 0; i < voices.length; i++) {
+    const voice = voices[i] as Voice<I, O>;
     if (voice.spec.replaces === undefined) continue;
     // A read of the mix, as `mix.velocity` is: a donor's `velocity`, `at` or signal may not change it.
     const one = askIn(mix, (v) => takeover(mix, v, voices, all, loans?.[i]), voice);

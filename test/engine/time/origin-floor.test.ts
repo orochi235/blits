@@ -427,6 +427,19 @@ describe('a spec with no anchor', () => {
     expect(m.cue(spec).rate).toBe(2);
   });
 
+  it('keeps one where `Object.prototype` holds an enumerable field too', () => {
+    const shared = Object.prototype as unknown as Record<string, unknown>;
+    shared.polluted = 1;
+    try {
+      const m: M = mix(K);
+      m.sync(0);
+      const spec = Object.defineProperty({ patch: counted() }, 'rate', { value: 2 });
+      expect(m.cue(spec).rate).toBe(2);
+    } finally {
+      delete shared.polluted;
+    }
+  });
+
   it('is copied, so the host can use its object again', () => {
     const m: M = mix(K);
     m.sync(0);
