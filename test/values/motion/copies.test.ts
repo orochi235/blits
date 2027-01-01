@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { sameSpace } from '../../../src/engine/fold/vec/memberspace.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { affine, ink, quat, type Resting, vec } from '../../../src/index.js';
 import { release } from '../../../src/shared.js';
 import { play, type Show } from '../../../src/show.js';
+import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -120,4 +123,24 @@ describe('two copies of blits', () => {
     const pkg = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
     expect(release).toBe(pkg.version);
   });
+});
+
+it('cues the same motion on equivalent stock spaces from two copies', async () => {
+  vi.resetModules();
+  const other = await import('../../../src/index.js');
+  const pairs = [
+    [ink(), other.ink()],
+    [vec([ink(), sum()]), other.vec([other.ink(), other.sum()])],
+    [quat(), other.quat()],
+    [affine(), other.affine()],
+  ] as const;
+  type Shape = { x: readonly number[] };
+  for (const [a, b] of pairs) {
+    const first = mix<Part, Shape>(kit({ x: a as Resting<readonly number[]> }));
+    const second = other.mix<Part, Shape>(other.kit({ x: b as Resting<readonly number[]> }));
+    const p = spring<Part, Shape>('x', { from: a.rest, to: a.rest });
+    first.cue({ patch: p, start: 0 });
+    expect(() => second.cue({ patch: p, start: 0 })).not.toThrow();
+  }
+  expect(sameSpace(spaceOf(ink()) ?? null, spaceOf(other.quat()) ?? null)).toBe(false);
 });

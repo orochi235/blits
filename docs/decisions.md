@@ -1904,3 +1904,8 @@ Each missed frame uses the clock and reduced-motion setting sampled for that fra
 A frozen voice steps to its edge once. Fixed ticks and reduced steps can share a
 catch-up. Signal and host values still follow the reading frame unless history
 captured them, since skipped reads did not necessarily sample those inputs.
+
+### Stock motion spaces agree across copies
+
+A stock motion solver has an identity shared by copies of the same release. A vector
+compares its member solvers by that same identity, along with their widths and layout.

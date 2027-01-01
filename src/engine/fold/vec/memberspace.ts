@@ -33,12 +33,16 @@ const stretches = shared<Space, readonly Stretch[]>('member-stretches@1');
 
 /** Whether two stretches of one width solve alike: by one space, or as stacks moving one way. */
 function sameSolver(x: Space | null, y: Space | null): boolean {
-  return x === y || (x?.stack !== undefined && x.stack === y?.stack);
+  return (
+    x === y ||
+    (x?.key !== undefined && x.key === y?.key) ||
+    (x?.stack !== undefined && x.stack === y?.stack)
+  );
 }
 
 /** Stock vector channels can build two equivalent spaces over the same member solvers. */
 export function sameSpace(x: Space | null, y: Space | null): boolean {
-  if (x === y) return true;
+  if (sameSolver(x, y)) return true;
   if (x === null || y === null) return false;
   const a = stretches.get(x);
   const b = stretches.get(y);
