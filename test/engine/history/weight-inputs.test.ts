@@ -10,8 +10,8 @@ import {
   mix,
   patch,
   peak,
-  scale,
   type Signal,
+  scale,
   slew,
   sum,
 } from '../../../src/index.js';
