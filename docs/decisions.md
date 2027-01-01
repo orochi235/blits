@@ -1276,7 +1276,7 @@ reports bookings and jumps in the configured clock’s units.
   name means the last of it and a mark announced live would take it over. One that no lasting query picks gets the
   plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link. Anchor presets use the same
   query picker for the voice they suggest and for authored beats. Moving a voice can change a
-  time-based pick that compares its placed start with an authored announcement.
+  time-based pick. The engine compares the requested marks of voices, groups and authored announcements.
 - **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
   `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
   voices-only form, and naming today's first voice instead would stop showing a tag query.

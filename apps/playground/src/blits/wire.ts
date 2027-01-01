@@ -95,7 +95,9 @@ function placed(
   if (!item || !cuedIn(c).some((x) => x.id === id) || (slot === 'start' && underSpan(c, id)))
     return c;
   const q =
-    typeof from === 'string' ? queryForMark(c, item, from, slot) : queryPicking(c, item, from);
+    typeof from === 'string'
+      ? queryForMark(c, item, from, slot)
+      : queryPicking(c, item, from, slot, edge);
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;

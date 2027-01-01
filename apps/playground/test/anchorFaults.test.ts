@@ -302,3 +302,10 @@ it('gives both ends of a clip the same speculative beat', () => {
   ]);
   expect(anchorsFault(c, edited)).toContain('would lose');
 });
+
+it('keeps the first scanned of two tied announcements', () => {
+  const asker = v('asker');
+  const announced = [300, 100, 100].map((at) => ({ name: 'beat', at }));
+  const c = { ...comp([asker]), announced };
+  expect(queryPicking(c, asker, announced[1]!)).toEqual({ name: 'beat', resolver: 'earliest' });
+});

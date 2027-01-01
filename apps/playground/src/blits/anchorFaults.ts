@@ -1,4 +1,4 @@
-import type { Anchor, Placement } from '@msb235/blits';
+import type { Anchor, Placement, Wait } from '@msb235/blits';
 import { Mixer } from '../../../../src/engine/mix/mixer';
 import { readAnchor } from '../../../../src/engine/time/anchor';
 import { resolve } from '../../../../src/engine/time/resolve';
@@ -221,6 +221,33 @@ function playUntil(
     built.transport.sync(at);
   }
   return marks;
+}
+
+/** The source the engine picks for this edge of each asker in a placement probe. */
+export function pickedSources(
+  c: Composition,
+  askers: readonly Item[],
+  edge: Edge,
+): (Item | Announced | undefined)[] {
+  const items = orderedItems(c);
+  const [played] = withStandIns(c, items);
+  const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'wire check' });
+  try {
+    marksIn(built, items, played.announced ?? []);
+    const sourceOf = (wait: Wait | undefined) => {
+      if (wait?.state !== 'known') return undefined;
+      if (wait.announced !== undefined) return built.announcements.get(wait.announced.tags);
+      if (wait.voice === undefined) return undefined;
+      return items.find((item) => handleOf(item)?.id === wait.voice);
+    };
+    const handleOf = (item: Item) => built.handles.get(item.id) ?? built.groupHandles.get(item.id);
+    return askers.map((asker) => {
+      const handle = handleOf(asker);
+      return handle === undefined ? undefined : sourceOf(built.mix.waits(handle)[edge]);
+    });
+  } finally {
+    close(built);
+  }
 }
 
 /** Every one-voice anchor under `a`, itself where it is one. */
