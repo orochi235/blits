@@ -303,7 +303,7 @@ export class Lane<I, O> implements Positions<I, O> {
   axes = 0;
   /** What a keys read writes into, reused across subjects. */
   readonly delta: Record<string, unknown> = {};
-  /** The arrays keyed reads interpolate into: the lane's own, so a probe mid-fill cannot move them. */
+  /** The arrays keyed reads interpolate into. Reads reentering a lane fold use general scratch. */
   readonly scratch: Scratch = [];
   /** The laned channel of each channel the voice writes, in `writes` order. */
   chans: Laned[] = [];

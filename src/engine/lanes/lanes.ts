@@ -347,11 +347,11 @@ export class Lanes<I, O> implements Watcher<I> {
       return this.general(slot);
     if (slot < 0) return false;
     if (!this.probedThisFrame(slot)) this.distinct++;
-    const probe = ++this.probes;
     const per = this.per;
     const o = slot * Per.SLOT;
     let lane = (per[o + Per.FILLED] as number) < this.busyFill && per[o + Per.IDLE] === 0;
     if ((per[o + Per.SEEN] as number) < this.wide) lane = meet(this, slot, subject, head, lane);
+    const probe = ++this.probes;
     if (lane) {
       this.per[o + Per.LANE_PROBE] = probe;
       this.per[o + Per.LANE_FILL] = this.fills;
@@ -375,6 +375,7 @@ export class Lanes<I, O> implements Watcher<I> {
       this.qualifiedVersion === version &&
       this.touched.length === 0 &&
       !this.filling &&
+      !this.meeting &&
       this.current(now, version)
     );
   }

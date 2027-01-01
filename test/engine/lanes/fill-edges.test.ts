@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
-import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
+import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
@@ -1303,4 +1303,81 @@ it('keeps a skipped signal clock through projection and seek', () => {
   });
   expect(runs[1]).toEqual(runs[0]);
   expect(runs[0]?.[0]).toBe(20);
+});
+
+it('keeps the outer keyed delta through a nested subject read', () => {
+  type Two = { x: number; y: number };
+  const poses = [false, true].map((lanes) => {
+    const a = { id: 0 };
+    const b = { id: 1 };
+    const c = { id: 2 };
+    let nested = false;
+    let armed = false;
+    const y = Object.assign(sum(), {
+      lerp(from: number, to: number, u: number) {
+        if (armed && !nested) {
+          nested = true;
+          m.probe(b);
+        }
+        return from + (to - from) * u;
+      },
+    });
+    const m = mix<Part, Two>(kit({ x: sum(), y }), { lanes });
+    m.cue({ patch: keys<Part, Two>(100, [{ at: 0, delta: { x: 1 } }]) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const p of [a, b, c]) m.probe(p);
+    }
+    m.cue({
+      subjects: [a, b, c],
+      stagger: (part) => (part === b ? 10 : 0),
+      seek: 50,
+      patch: keys<Part, Two>(100, [
+        { at: 0, delta: { x: 0, y: 0 } },
+        { at: 1, delta: { x: 100, y: 100 } },
+      ]),
+    });
+    armed = true;
+    const first = m.probe(a);
+    expect(nested).toBe(true);
+    return [first, m.probe(b), m.probe(c)];
+  });
+  expect(poses[1]).toEqual(poses[0]);
+});
+
+it('keeps the outer subject in its band after a nested first fold', () => {
+  for (const lanes of [false, true]) {
+    const m = mix<Part, { x?: number }>(kit({ x: last() }), {
+      lanes,
+      band: { on: 0.6, off: 0.4 },
+    });
+    const [a, b, c] = [{ id: 0 }, { id: 1 }, { id: 2 }] as const;
+    m.cue({ weight: 0, patch: keys<Part, { x?: number }>(100, [{ at: 0, delta: { x: 1 } }]) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const part of [a, b, c]) m.probe(part);
+    }
+    let nested = false;
+    const h = m.cue({
+      weight: 0.8,
+      stagger: () => 0,
+      patch: patch<Part, { x?: number }>(
+        100,
+        (_phase, part) => {
+          if (part === a && !nested) {
+            nested = true;
+            expect(m.probe(b).x).toBe(2);
+          }
+          return { x: 2 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe(a).x).toBe(2);
+    expect(nested).toBe(true);
+    h.weight = 0.5;
+    expect(m.probe(a).x).toBe(2);
+    h.weight = 0.3;
+    expect(m.probe(a).x).toBeUndefined();
+  }
 });
