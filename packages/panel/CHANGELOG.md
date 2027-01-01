@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Open the plan’s marks disclosure to read full labels, voice spans and times.
+
 - Preserve circle stroke and fill on pages with SVG path styles.
 
 - Backfill the first eligible grid sample in short plot histories.

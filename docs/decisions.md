@@ -1080,6 +1080,9 @@ runs at the precision of its runtime.
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
   The page asks `Watched.marks` for those starts too, so a paged-out announcement cannot hide them.
+- **The plan exposes full labels in a native marks disclosure** (scour `panel.ui.Plan` D28).
+  The closed disclosure keeps the chart compact and gives keyboard and touch users the same mark text and
+  span ends as the SVG tooltips, including lanes beyond the chart's display limit.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
   Each arc samples down to the stroke width on screen, with at most eight halvings before local edge refinement begins.

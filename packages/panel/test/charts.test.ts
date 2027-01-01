@@ -489,3 +489,51 @@ it('fits lane and tick labels using the actual SVG text advances when available'
     else Object.defineProperty(proto, 'getComputedTextLength', old);
   }
 });
+
+it('exposes full plan marks and spans in a disclosure that stays open as time moves', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const name = 'A long lane name that cannot fit across the plan';
+  const marks: MarkInfo[] = [
+    mark(0, 1, 'start', 'Open voice', name),
+    mark(50, 1, 'first', 'Open voice', name),
+    mark(50.1, 1, 'second', 'Open voice', name),
+    { ...mark(60, 2, 'end', 'Canceled voice', name), unplayed: true },
+    ...Array.from({ length: 12 }, (_, i) =>
+      mark(100 + i, i + 3, 'start', `Voice ${i + 3}`, `Lane ${i + 2}`),
+    ),
+    { at: 320, voice: null, mark: null, name: 'Announcement at the edge', track: null, tags: [] },
+  ];
+  const render = (playhead: number) =>
+    act(async () =>
+      root.render(createElement(Plan, { marks, voices: [], range: [0, 320], playhead })),
+    );
+  try {
+    await render(0);
+    expect(host.querySelector('svg')?.textContent).not.toContain('Lane 13');
+    const details = host.querySelector('details') as HTMLDetailsElement;
+    expect(details?.open).toBe(false);
+    expect(details.querySelector('ul')).toBeNull();
+    await act(async () => {
+      details.open = true;
+      details.dispatchEvent(new Event('toggle'));
+    });
+    for (const label of [
+      'Announcement at the edge',
+      name,
+      'Open voice first at',
+      'Open voice second at',
+      'no end known',
+      'Canceled voice end at',
+      'Lane 13',
+    ])
+      expect(details.textContent).toContain(label);
+    await render(100);
+    expect(host.querySelector('details')).toBe(details);
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain('Lane 13');
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
