@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Keep circle and outline overlays consistent when popover listeners redraw or dispose the panel.
+
 - Plot numeric values under primitive map keys as well as string keys.
 
 - Preserve the adapter receiver for callbacks registered with `offer()`, including inherited methods.

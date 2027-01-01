@@ -153,6 +153,9 @@ export class Circles {
     }
     paths.length = rings.length;
     if (this.svg === null) {
+      // An svg cannot be a popover itself.
+      const el = this.overlay.open();
+      if (el === null || revision !== this.revision) return;
       this.svg = document.createElementNS(SVG, 'svg');
       Object.assign(this.svg.style, {
         display: 'block',
@@ -160,8 +163,6 @@ export class Circles {
         height: '100vh',
         overflow: 'visible',
       });
-      // An svg cannot be a popover itself.
-      const el = this.overlay.open();
       Object.assign(el.style, { left: '0', top: '0' });
       el.appendChild(this.svg);
     }

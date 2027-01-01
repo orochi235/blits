@@ -39,10 +39,11 @@ export class Overlay {
   constructor(
     private readonly name: string,
     private readonly level: number,
+    private readonly style?: Partial<CSSStyleDeclaration>,
   ) {}
 
-  /** Its element, put on the page if it is not there. */
-  open(): HTMLDivElement {
+  /** Its element, unless opening it closed or replaced it from a popover listener. */
+  open(): HTMLDivElement | null {
     if (this.el !== null) return this.el;
     const el = document.createElement('div');
     el.setAttribute('data-blits-panel', this.name);
@@ -54,13 +55,17 @@ export class Overlay {
       pointerEvents: 'none',
       zIndex: String(2147483646 + this.level),
     });
+    Object.assign(el.style, this.style);
     el.setAttribute('popover', 'manual');
     document.documentElement.appendChild(el);
     this.el = el;
     shown = [...shown, this].sort((a, b) => a.level - b.level);
     stopWatching ??= watch();
-    for (const over of shown) if (over.level >= this.level) over.raise();
-    return el;
+    for (const over of shown) {
+      if (this.el !== el || !el.isConnected) return null;
+      if (over.level >= this.level) over.raise();
+    }
+    return this.el === el && el.isConnected ? el : null;
   }
 
   close(): void {
@@ -78,7 +83,10 @@ export class Overlay {
     const { el } = this;
     if (el === null || typeof el.showPopover !== 'function' || !el.isConnected) return;
     // Not open the first time, or after the page took it out and put it back.
-    if (el.matches(':popover-open')) el.hidePopover();
+    if (el.matches(':popover-open')) {
+      el.hidePopover();
+      if (this.el !== el || !el.isConnected || el.matches(':popover-open')) return;
+    }
     el.showPopover();
   }
 }
