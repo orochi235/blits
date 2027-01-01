@@ -22,11 +22,11 @@ export type Screen = (x: number, y: number) => Point;
 const same: Screen = (x, y) => ({ x, y });
 
 const STROKE = 1.5;
-/** The arcs a circle starts as, each halved until it cannot be told from its chord. */
+/** The arcs a circle starts as, each sampled down to the stroke scale where possible. */
 const ARCS = 16;
 /**
  * How often one arc is halved at most, so a mapping that jumps still ends. What shows of a circle and is
- * narrower than an arc halved this often can stay undrawn.
+ * narrower than an arc halved this often can stay undrawn, and gaps or seam excursions can be missed.
  */
 const HALVINGS = 8;
 /**
@@ -70,7 +70,7 @@ function outlineOf(ring: Ring, screen: Screen): string {
   };
   let d = '';
   let pen = false;
-  let broken = false;
+  let breaks = 0;
   const line = (a: Point, b: Point) => {
     if (a === b) return;
     if (!pen) d += `M${a.x} ${a.y}`;
@@ -79,45 +79,80 @@ function outlineOf(ring: Ring, screen: Screen): string {
   };
   const lift = () => {
     pen = false;
-    broken = true;
+    breaks++;
   };
-  /**
-   * Draws from `a` to `b`, too far apart at the last halving to tell a jump from a long arc by. Going on
-   * into the longer half, a continuous mapping brings its ends together; one that jumps, or hides
-   * what is between them, never does, and the path is broken there.
-   */
-  const across = (t0: number, a: Point, t1: number, b: Point): void => {
-    let [from, to, p, q] = [t0, t1, a, b];
-    while (apart(p, q) > STROKE) {
-      const tm = (from + to) / 2;
-      const m = tm > from && tm < to ? at(tm) : undefined;
-      if (m === undefined || !drawn(m)) {
-        line(a, p);
-        lift();
-        line(q, b);
-        return;
-      }
-      if (apart(p, m) > apart(m, q)) [to, q] = [tm, m];
-      else [from, p] = [tm, m];
+  // Refine a suspected jump locally. A continuous large arc quickly has two balanced halves.
+  // A jump keeps one half unbalanced down to floating-point resolution.
+  let budget = 0;
+  let edgeStart: Point | undefined;
+  let edgeEnd: Point | undefined;
+  const flushEdge = () => {
+    if (edgeStart !== undefined && edgeEnd !== undefined) line(edgeStart, edgeEnd);
+    edgeStart = edgeEnd = undefined;
+  };
+  const edge = (a: Point, b: Point) => {
+    if (edgeStart !== undefined && edgeEnd === a && offChord(a, edgeStart, b) <= STROKE / 2) {
+      edgeEnd = b;
+      return;
     }
-    line(a, b);
+    flushEdge();
+    edgeStart = a;
+    edgeEnd = b;
   };
-  const arc = (t0: number, a: Point, t1: number, b: Point, halvings: number): void => {
+  const gap = () => {
+    flushEdge();
+    lift();
+  };
+  const across = (t0: number, a: Point, t1: number, b: Point): void => {
+    const tm = (t0 + t1) / 2;
+    const aVisible = drawn(a);
+    const bVisible = drawn(b);
+    if (!aVisible && !bVisible) {
+      gap();
+      return;
+    }
+    if (budget <= 0 || tm <= t0 || tm >= t1) {
+      if (aVisible && bVisible && apart(a, b) <= STROKE) edge(a, b);
+      else gap();
+      return;
+    }
+    budget--;
+    const m = at(tm);
+    if (aVisible && bVisible && drawn(m) && flat(a, m, b)) edge(a, b);
+    else {
+      across(t0, a, tm, m);
+      across(tm, m, t1, b);
+    }
+  };
+  // Return the upper bound on the distance from sampled points to this interval's chord.
+  // Infinity keeps a discontinuity or an interval whose refinement could not be merged.
+  const arc = (t0: number, a: Point, t1: number, b: Point, halvings: number): number => {
     const tm = (t0 + t1) / 2;
     const m = at(tm);
     const whole = drawn(a) && drawn(m) && drawn(b);
-    if (whole && flat(a, m, b)) line(a, b);
-    else if (halvings > 0) {
-      arc(t0, a, tm, m, halvings - 1);
-      arc(tm, m, t1, b, halvings - 1);
-    } else if (!whole) lift();
-    else if (apart(a, m) > apart(m, b)) {
-      across(t0, a, tm, m);
-      line(m, b);
-    } else {
-      line(a, m);
-      across(tm, m, t1, b);
+    if (whole && Math.max(apart(a, m), apart(m, b), apart(a, b)) <= STROKE) {
+      line(a, b);
+      return offChord(m, a, b);
     }
+    if (halvings === 0) {
+      budget = HALVINGS ** 2 * 2;
+      across(t0, a, tm, m);
+      budget = HALVINGS ** 2 * 2;
+      across(tm, m, t1, b);
+      flushEdge();
+      return Infinity;
+    }
+    const length = d.length;
+    const wasDown = pen;
+    const left = arc(t0, a, tm, m, halvings - 1);
+    const right = arc(tm, m, t1, b, halvings - 1);
+    if (!whole) return Infinity;
+    const error = offChord(m, a, b) + Math.max(left, right);
+    if (error > STROKE / 2) return Infinity;
+    d = d.slice(0, length);
+    pen = wasDown;
+    line(a, b);
+    return error;
   };
   const start = at(0);
   let from = start;
@@ -126,7 +161,7 @@ function outlineOf(ring: Ring, screen: Screen): string {
     arc((i - 1) / ARCS, from, i / ARCS, to, HALVINGS);
     from = to;
   }
-  return broken ? d : `${d}Z`;
+  return breaks > 0 ? d : `${d}Z`;
 }
 
 /** Draws each bounded voice's circle over the page, in the voice's hue. */

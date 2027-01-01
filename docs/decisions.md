@@ -1082,12 +1082,10 @@ runs at the precision of its runtime.
   The page asks `Watched.marks` for those starts too, so a paged-out announcement cannot hide them.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
-  An arc is halved until its middle is within half the stroke's width of its chord and neither half is much the longer,
-  eight times at most so a mapping that jumps still ends. Affine mappings take the same path. The path breaks where
-  `screen` gives no finite point, and an arc hidden at its ends and middle is halved as far as any other (2026-12-27,
-  scour `panel.agent~b1` D72): three hidden points say nothing of what lies between, and a ring all hidden costs 8192
-  calls of `screen` a draw. At the last halving, an arc whose ends are still apart is followed into its longer half (D76):
-  ends that come together are a long arc, which is drawn, and ends that never do are a jump, where the path breaks.
+  Each arc samples down to the stroke width on screen, with at most eight halvings before local edge refinement begins.
+  Flat pieces merge only after sampling. The path breaks at nonfinite points and at jumps. Beyond the last halving,
+  both halves use bounded refinement so a jump in one half cannot put a stroke across another. Gaps and visible
+  excursions narrower than the sample spacing may escape detection. A hidden ring takes 8192 calls of `screen`.
 - **The panel keeps a hold only while its clock has the selected mix** (2026-12-27, scour `panel.agent~b2` D70, D74, D78,
   D79, D89). A mix switch installs the new selection before it lets the old clock go, so what the app does from `onWake`
   acts on the new mix. Nothing tells of a drop, so the agent checks at each command, frame, and timer tick, and not at the
