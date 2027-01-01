@@ -413,3 +413,14 @@ describe('a span’s turns', () => {
     expect(m.waits(c).turn).toEqual({ voice: b.id, at: 230, jumped: false });
   });
 });
+
+it('reports an earliest anchor only for children placed by a span', () => {
+  const m = made();
+  const cue = cuing(m);
+  const earliest = { with: 'beat' };
+  const plain = m.owns({});
+  const span = m.span({ duration: 500 });
+  expect(m.waits(cue({ earliest })).earliest).toBeUndefined();
+  expect(m.waits(cue({ owner: plain, earliest })).earliest).toBeUndefined();
+  expect(m.waits(cue({ owner: span, earliest })).earliest?.state).toBe('waiting');
+});

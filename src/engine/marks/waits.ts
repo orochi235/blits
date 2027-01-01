@@ -64,7 +64,7 @@ class Asking<I, O> {
       const settled = path === 'start' ? begun : voice.state === 'fading' || voice.state === 'done';
       out[side] = settled ? this.settled(a, path, side) : this.open(a, path, undefined, resolve);
     }
-    if (earliest !== undefined && typeof earliest !== 'number')
+    if (voice.owner?.fitting != null && earliest !== undefined && typeof earliest !== 'number')
       out.earliest = begun
         ? this.settled(earliest, 'earliest')
         : this.open(earliest, 'earliest', Number.NEGATIVE_INFINITY, resolve);

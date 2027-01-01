@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Waits omit earliest anchors on voices whose placement does not use them.
+
 - Span documentation describes which child kinds a span accepts.
 
 - Catch-up documents how fixed steps replay each missed frame.
