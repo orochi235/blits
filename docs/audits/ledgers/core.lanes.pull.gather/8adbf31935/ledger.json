@@ -1,0 +1,604 @@
+{
+ "area": "core.lanes.pull.gather",
+ "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+ "files": [
+  "src/engine/lanes/pull/gather.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4659987,
+   "minutes": 2.89915,
+   "at": "2026-12-27T04:02:35.214Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.49824789999999997,
+   "minutes": 3.09425,
+   "at": "2026-12-27T04:05:46.615Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4308438,
+   "minutes": 2.4897166666666664,
+   "at": "2026-12-27T04:08:20.994Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.48738669999999995,
+   "minutes": 3.6130666666666666,
+   "at": "2026-12-28T00:05:36.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5195970000000001,
+   "minutes": 3.4997,
+   "at": "2026-12-28T00:09:28.028Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.42383190000000004,
+   "minutes": 3.172816666666667,
+   "at": "2026-12-28T00:12:52.287Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An empty column can disable pull history by appearing to overlap another column.",
+   "where": "src/engine/lanes/pull/layout.ts:81 (overlaps)",
+   "severity": "low",
+   "scenario": "Extend the zero-width column pull in test/engine/lanes/pull/history.test.ts by using a zero-length view at byte offset 8 inside the two-element scalar column's buffer. Both strict inequalities succeed even though the empty column writes no bytes. pullBatch then suppresses trail.record for the entire batch, so a later from-current cue can lose the scalar pull sample that the identical pull with a separately allocated empty column retains.",
+   "size": "line",
+   "cause": "overlap predicate assumes both ranges have positive width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.columns",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D13",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.probes",
+    "id": "D37"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Roles lerp an angle axis in a mixed-operation vector instead of taking its mean direction",
+   "where": "src/engine/lanes/pull/gather.ts:153 (gatherInto)",
+   "severity": "medium",
+   "scenario": "Cue equal-weight keys members in one role writing vec([mul(), angle({ turn: 360 })]) with headings 0, 200 and 150 in that order. The mixed vector is classified as own with no turns, so the heading follows two sequential short-way lerps and ends at about -123.33 degrees. The documented angle-role mean gives about 116.67 degrees, a different direction.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "design",
+   "cause": "angle metadata is lost for mixed-operation vectors and the mean path assumes a sum fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "core.lanes.pull.copyout",
+       "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+       "id": "D2",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Lane copyout returns a one-axis replacement vector as a number.",
+   "where": "src/engine/lanes/pull/gather.ts:398 (foldInto), src/engine/lanes/pull/copyout.ts:49 (copier), src/engine/lanes/pull/copyout.ts:69 (loop)",
+   "severity": "medium",
+   "scenario": "A keys patch writes [7] to vec(1, last<number>()) at weight 1. The vector has no rest, so lane qualification substitutes a numeric NaN rest and marks it scalar. The gather code coerces [7] to 7 and copyout returns 7. The general path returns [7], as the channel's type requires.",
+   "fix": [
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "function",
+   "cause": "lane classification treats the absence sentinel as the channel's rest type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.lanes.pull.copyout",
+       "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+       "id": "D5",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Replacement color lanes pad short winning arrays with NaN.",
+   "where": "src/engine/lanes/pull/gather.ts:407 (foldInto), src/engine/lanes/pull/copyout.ts:18 (filled)",
+   "severity": "low",
+   "scenario": "A full-weight color(last()) fn patch returns a three-component array such as [0.6, 0.1, 0.2]. This is a number[] and the general replacement fold preserves its length. The lane fold instead fills the missing component from its NaN rest and returns [0.6, 0.1, 0.2, NaN].",
+   "fix": [
+    "src/engine/lanes/lane.ts",
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "design",
+   "cause": "replacement writes use fixed-width numeric padding rather than preserving the winning value",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.lanes.pull.copyout",
+       "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+       "id": "D6",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A repeated angle write increases the role weight without contributing its vote to the angle mean.",
+   "where": "src/engine/lanes/pull/gather.ts:148 (gatherInto)",
+   "severity": "low",
+   "scenario": "One fn patch lists heading twice in writes and contributes 0 degrees at weight 0.25. Another member of the role writes heading once and contributes 90 degrees at weight 0.25. The general fold collects three picks and folds 30 degrees at weight 0.75, for 22.5 degrees. The lane stores only one sample per member and folds 45 degrees at weight 0.75, for 33.75 degrees.",
+   "fix": [
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "function",
+   "cause": "the angle sample is overwritten at the same member index while its weight is accumulated twice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.lanes.pull.copyout",
+       "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+       "id": "D7",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A role collapses a larger color stack into one layer before folding it",
+   "where": "src/engine/lanes/pull/gather.ts:153 (gatherInto)",
+   "severity": "low",
+   "scenario": "Feed a pose containing three visible layers from a four-slot overlay channel into a full-weight role on `color(overlay({ layers: 2 }))`. With one active member, the general path keeps the first two layers and drops the third at the destination's capacity. The lane sends the value through `turnToward` at u=1 because the width differs. The stack's lerp packs its average into one layer before the fold, so the lane shows an averaged layer instead of the two separately composited layers. A second active member also interpolates from this prematurely repacked value.",
+   "fix": [
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "design",
+   "cause": "role scratch normalizes the first stack before it needs interpolation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D8",
+      "sightings": [
+       4
+      ],
+      "from": {
+       "area": "core.lanes.pull.copyout",
+       "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+       "id": "D8",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A bounded role leader loses its position in the lane fold.",
+   "where": "src/engine/lanes/pull/gather.ts:67 (gatherRole)",
+   "severity": "medium",
+   "scenario": "Cue a bounded quaternion voice in a role, an independent X-axis rotation, and then an unbounded Y-axis rotation in the same role. For a probed subject outside the first voice's bound, keep all three voices active on lanes. The bounds branch skips marking the first member, so `foldRole` applies the Y rotation after the X rotation. The general path counts the out-of-bound member at zero weight and applies Y before X. These products differ.",
+   "size": "function",
+   "cause": "bound rejection skips marking the first role member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D12",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A role fills a member's omitted heading axis with the value of the vector's first axis",
+   "where": "src/engine/lanes/pull/gather.ts:153 (gatherInto)",
+   "severity": "medium",
+   "scenario": "Use `vec([mul(), color(), angle()])` for scale, tint, and heading. On a populated lane, a role's keys member holds a single stop of `[1, ...oklab(0xff0000)]`, leaving the trailing heading at its rest under the wide vector's rules. With one contributing member at full weight, lanes fold a heading of 1 degree because the angle gather fills an omitted axis from the first rest component, which is the scale's 1. The general path uses the heading's own rest of 0.",
+   "fix": [
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "line",
+   "cause": "a per-axis fallback uses the first axis's rest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D17",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Lanes truncate an ink pose when it is used as a replacement color",
+   "where": "src/engine/lanes/pull/gather.ts:435 (foldInto)",
+   "severity": "medium",
+   "scenario": "Probe an `ink()` mix showing opaque gray and use its five-number tint as the sole key of an `ink(last())` voice. Both channels expose `number[]`, and the source mix produces `[L, 0, 0, 0, 1]`. The general fold keeps the replacement intact. On a filled lane, foldInto copies four axes and copyout returns `[L, 0, 0, 0]`. `toHex` then shows the background because it interprets the fourth number as coverage. Selecting lanes should preserve the replacement value and its visible color.",
+   "fix": [
+    "src/engine/lanes/qualify.ts",
+    "src/values/color/color.ts"
+   ],
+   "size": "design",
+   "cause": "replacement values are stored at a fixed width that cannot preserve both color layouts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.probes",
+      "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+      "id": "D20",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Lane roles ignore custom interpolators on stock numeric channels.",
+   "where": "src/engine/lanes/pull/gather.ts:126 (gatherScalar), src/engine/lanes/pull/gather.ts:171 (gatherInto)",
+   "severity": "medium",
+   "scenario": "Customize sum().lerp to interpolate with u * u, as in test/engine/fold/channels.test.ts. Cue two looping keys voices with constant deltas 0 and 8 and equal weight 0.5 in the same role over multiple subjects. The general role path calls the supplied lerp at u = 0.5 and folds 2 at total weight 1. The lane role uses lerpNumber and folds 4. The same discrepancy affects vec(2, axis) when the scalar member's lerp is customized after constructing the vector, as in test/engine/lanes/fill-edges.test.ts, because gatherStraight also interpolates the axes itself.",
+   "size": "function",
+   "cause": "role travel selects linear interpolation from fold arithmetic",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.probes",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D14",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A role on lanes calls a vector's angle interpolator even though the angle axis is folded by circular mean",
+   "where": "src/engine/lanes/pull/gather.ts:163 (gatherInto)",
+   "severity": "medium",
+   "scenario": "Build `vec([angleAxis, sum()])` with `angleAxis = angle()`, then replace `angleAxis.lerp` with a host interpolator that rejects segments crossing the wrap seam. Cue two equal-weight members of one role with single-stop keys at `[350, 2]` and `[10, 4]` over several subjects. Single-stop keys need no interpolation. Once those subjects read from lanes, gathering the second value calls the vector’s lerp and throws on the 350-to-10 segment, although `foldTurns` would discard that interpolated angle. The general role path skips the angle lerp and returns the circular mean with a straight-axis value of 3. Changing a vector member’s lerp after construction is exercised in `test/engine/lanes/fill-edges.test.ts`.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "design",
+   "cause": "whole-vector interpolation before angle axes are replaced",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A channel callback that probes another mix can corrupt a lane role's interpolation",
+   "where": "src/engine/lanes/pull/gather.ts:186 (gatherInto)",
+   "severity": "medium",
+   "scenario": "Warm two mixes with two looping keys voices in a role in each. Use a three-axis wide vec made from a two-axis vector member and a scalar. In the outer mix, use a custom lerp on the two-axis member, as in the wide vector callback test in test/engine/fold/vec-members.test.ts, and have it probe the other mix after both mixes advance. With equal weights and outer scalar contributions of 0 and 8, the scalar should be 4. The nested fill can overwrite the same three-axis `held` array in `turnToward` with its own first member's scalar, say 100. The outer vec lerp already copied the two-axis operands, but reads the scalar from that overwritten array when it resumes, producing 54.",
+   "fix": [
+    "src/values/geometry/turns.ts"
+   ],
+   "size": "function",
+   "cause": "shared interpolation operand is live across a reentrant channel call",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A NaN weight on one role member suppresses the healthy members on lanes",
+   "where": "src/engine/lanes/pull/gather.ts:77 (gatherRole), src/engine/lanes/pull/gather.ts:312 (runRole)",
+   "severity": "low",
+   "scenario": "Run the two-member numeric role from test/engine/mix/role-silent.test.ts's “a role ignores a NaN weight when folding its healthy member” with lanes enabled and enough regularly probed subjects to keep both lanes active. The NaN member's delta is skipped, but its row weight still enters the role-wide sum. The positive-sum guard then skips folding the healthy member's gathered x = 10, leaving x at rest. The general fold excludes the NaN member and returns x = 10.",
+   "size": "line",
+   "cause": "role-wide sum includes weights rejected by per-channel gathering",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An active lane role keeps using linear interpolation after its channel's lerp changes",
+   "where": "src/engine/lanes/pull/gather.ts:118 (gatherScalar)",
+   "severity": "medium",
+   "scenario": "Fill a two-member role over several subjects on a stock sum channel, with constant patches returning 0 and 8 at weight 0.5 each. Between frames, assign the channel the quadratic lerp used in test/engine/lanes/fill-edges.test.ts, then sync and read the same subjects. The lane role still returns 4 because its cached linear flag bypasses the current callback here and in gatherInto. The same role on the general path reads the current callback and returns 2.",
+   "fix": [
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "function",
+   "cause": "lane role trusts a cached lerp identity after channel arithmetic changes",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.lanes.pull.columns",
+  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+  "reviewAt": "fb55086d0c7fcf4673c51865520072f7c22fd785",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.221981,
+    "minutes": 1.4166333333333334,
+    "at": "2026-12-20T01:05:46.689Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 2
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.22900030000000002,
+    "minutes": 1.3272333333333333,
+    "at": "2026-12-20T01:07:07.252Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2954315,
+    "minutes": 2.031483333333333,
+    "at": "2026-12-20T01:09:10.056Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 1
+   }
+  ],
+  "after": 3,
+  "lines": 872
+ },
+ "reviewAt": "415416b7cb74c9e45d6dd273941a3151425054f1",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+   "to": "c94507513d6de0fc5ffea9d1555d8a043b2695f4",
+   "kept": 1
+  },
+  {
+   "after": 3,
+   "from": "c94507513d6de0fc5ffea9d1555d8a043b2695f4",
+   "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
+   "kept": 1
+  }
+ ],
+ "lines": 498
+}

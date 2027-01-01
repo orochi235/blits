@@ -1,0 +1,648 @@
+{
+ "run": 1017,
+ "areas": [
+  {
+   "area": "core.history.tape.tape",
+   "ledgerCommit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/time/transport/stamps.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/doze.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/time/transport/stamps.ts",
+        "src/engine/time/transport/doze.ts"
+       ]
+      },
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/stagger/strays.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/stagger-branches.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/ahead.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] Evicted branches retain stagger answers (scour) | fixed `9fccdfcb9`",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] Replayed wakes accumulate on one entry (scour) | fixed `bd6f6f7e7` | Resource cost: Recording a wake on a fork checks saved continuation starts against existing wakes.",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Pruning a call loses a retained wake (scour) | fixed `06b779a57` | Resource cost: The root stretch retains wakes until their recorded times leave the seek window.",
+       "sha": null
+      },
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] An earlier fork loses shared stagger answers (scour) | fixed `637500ebc`",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Deep branch lookup overflows the stack (scour) | fixed `98a8eb9bb` | Resource cost: Lookup uses a temporary heap array proportional to branch depth in place of call-stack frames.",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Nested replay uses another transport’s tape position (scour) | fixed `2afaa89b1`",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] A late call hides a later paused frame’s read (scour) | fixed `a6bcdb1fb`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8235997466666667,
+     "minutes": 7.422512222222221
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.lanes",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/lanes.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/lanes.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/fill.ts",
+        "src/engine/lanes/meet.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/fold.ts",
+        "src/engine/mix/signals/rests.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "not a defect",
+       "line": "[D18] Touch compaction retains retired named events (scour) | not a defect (no longer applies). Compaction already invalidates qualification for every defined off-lane reason, including `none`.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] A nested probe copies an unfinished lane pose (scour) | fixed `8f2f604f9`",
+       "sha": null
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Lane scratch retains retired voices (scour) | fixed `cb384c090`",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Nested `atRest` displaces a delivered weight (scour) | fixed `7b1faf4b5`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4706284266666667,
+     "minutes": 4.241435555555555
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.pull.gather",
+   "ledgerCommit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts",
+        "src/values/geometry/turns.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/values/geometry/turns.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] Mixed roles call angle interpolators (scour) | fixed `261d017df`",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] Nested reads overwrite interpolation scratch (scour) | not a defect (no longer applies). `2bd70f177` gives nested channel callbacks separate scratch.",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "not a defect",
+       "line": "[D14] A scalar role keeps its old interpolation (scour) | not a defect (no longer applies). `5df7bc6c8` makes qualified scalar roles call the current interpolator.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.35297132000000003,
+     "minutes": 3.1810766666666663
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.pull.probes",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts",
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/layout.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Pull remembers a scalar as a one-element array (scour) | not a defect (input the types exclude). The reported pose supplies a scalar for a fixed-width array channel, and repository callers and documented examples preserve that shape.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Pull misses aliasing across shared buffer wrappers (scour) | fixed `e0836691a` | Resource cost: Intersecting views of independent shared buffers can use row-wise writes and staging proportional to pulled rows and columns.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.23531421333333336,
+     "minutes": 2.1207177777777777
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.pull.pull",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/pull.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/sample.ts",
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/trail.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Iterator pulls retain the previous subject array (scour) | fixed `fd169d251`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] A failed pull leaves completed owner weights stale (scour) | fixed `d38d231a9`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] A failing row overwrites completed output (scour) | fixed `f293231d8` | Verified with a throwaway width-mismatch test. Resource cost: Overlapping pulls without trail or watcher staging allocate one scratch row and write it before publishing each row.",
+       "sha": null
+      },
+      {
+       "id": "D53",
+       "verdict": "not a defect",
+       "line": "[D53] Pull recurses from its own rest comparator (scour) | not a defect (no longer applies). A pull invoked by a comparator is a callback read and skips rest stamping. The reported sequence passed before any changes.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] An earlier row sees a later row’s timed change (scour) | fixed `6a078cf9e` | Resource cost: Rows with due motion changes use the general fold for that change.",
+       "sha": null
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Nested output reuse corrupts the enclosing pull’s trail (scour) | fixed `7b65a050c` | Resource cost: Nested pulls check active outputs for overlap and can stage and copy data proportional to the enclosing batch dimensions.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7059426400000001,
+     "minutes": 6.362153333333333
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.qualify",
+   "ledgerCommit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/lanes.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/qualify.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/off.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Lanes retain stale channel arithmetic (scour) | fixed `17502ccf0` | Resource cost: Lane reads compare stock channel and packed-member callback references. Changed callbacks can rebuild crowd key rows.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "not a defect",
+       "line": "[D23] Requalification keeps a stale scalar role shortcut (scour) | not a defect (no longer applies). `5df7bc6c8` makes the scalar role use the current interpolator even when qualification reuses its descriptor.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] A later finder numbers a subject missing from the bound mask (scour) | fixed `477b39b09` | Resource cost: Bound marking can revisit linked bounds for each slot numbered by finder callbacks during the pass.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.35297132000000003,
+     "minutes": 3.1810766666666663
+    }
+   ]
+  },
+  {
+   "area": "core.marks.arcs",
+   "ledgerCommit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D119",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D119",
+       "verdict": "not a defect",
+       "line": "[D119] Anchor caches retain expired scored voices (scour) | not a defect (no longer applies). `688068d5c` empties retired score lists and gives folds releasable voice references.",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.11765710666666668,
+     "minutes": 1.0603588888888889
+    }
+   ]
+  },
+  {
+   "area": "core.mix.probe",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Dropped role probes publish live weights (scour) | fixed `32dbba222`",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Cross-mix callback probes change the history phase (scour) | fixed `741553367`",
+       "sha": null
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] Failed probes count as completed host reads (scour) | fixed `741553367`",
+       "sha": null
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Wake listeners inherit the finished read’s context (scour) | fixed `872fd8921`",
+       "sha": null
+      }
+     ],
+     "commits": 23,
+     "branch": "scour1017-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4706284266666667,
+     "minutes": 4.241435555555555
+    }
+   ]
+  }
+ ],
+ "commit": "d71a23572ed7d5d7c2c6826fdd218778d23633ed",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T04:14:13.729Z"
+}

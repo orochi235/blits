@@ -8,7 +8,8 @@
   "src/engine/mix/hosts.ts",
   "src/engine/mix/probe.ts",
   "src/engine/mix/refuse.ts",
-  "src/engine/mix/touch.ts"
+  "src/engine/mix/touch.ts",
+  "src/engine/mix/turn-exit.ts"
  ],
  "occasions": [
   {
@@ -91,6 +92,54 @@
    "at": "2026-12-27T12:16:20.430Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.9702459,
+   "minutes": 5.589266666666666,
+   "at": "2026-12-29T07:38:45.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5379508,
+   "minutes": 3.0176333333333334,
+   "at": "2026-12-29T07:41:49.940Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.8650307,
+   "minutes": 4.906116666666667,
+   "at": "2026-12-29T07:46:52.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.8412175000000001,
+   "minutes": 4.846566666666666,
+   "at": "2026-12-29T07:51:50.637Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -128,6 +177,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D1"
    }
   },
   {
@@ -160,6 +213,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D2"
    }
   },
   {
@@ -196,6 +253,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D3"
    }
   },
   {
@@ -234,6 +295,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D4"
    }
   },
   {
@@ -271,6 +336,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D5"
    }
   },
   {
@@ -302,6 +371,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D6"
    }
   },
   {
@@ -328,6 +401,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D7"
    }
   },
   {
@@ -359,6 +436,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D8"
    }
   },
   {
@@ -389,6 +470,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D9"
    }
   },
   {
@@ -418,6 +503,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D10"
    }
   },
   {
@@ -447,6 +536,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D11"
    }
   },
   {
@@ -476,6 +569,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D12"
    }
   },
   {
@@ -512,6 +609,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D13"
    }
   },
   {
@@ -547,6 +648,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D14"
    }
   },
   {
@@ -583,6 +688,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D15"
    }
   },
   {
@@ -685,6 +794,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D16"
    }
   },
   {
@@ -737,6 +850,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D17"
    }
   },
   {
@@ -781,6 +898,10 @@
      3,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D18"
    }
   },
   {
@@ -827,6 +948,10 @@
     "sightings": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D19"
    }
   },
   {
@@ -858,6 +983,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D87"
    }
   },
   {
@@ -884,6 +1013,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D88"
    }
   },
   {
@@ -913,6 +1046,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D89"
    }
   },
   {
@@ -943,6 +1080,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D90"
    }
   },
   {
@@ -978,6 +1119,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D91"
    }
   },
   {
@@ -1009,6 +1154,10 @@
       8
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D92"
    }
   },
   {
@@ -1043,6 +1192,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D93"
    }
   },
   {
@@ -1167,6 +1320,10 @@
      5,
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D20"
    }
   },
   {
@@ -1264,6 +1421,10 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D21"
    }
   },
   {
@@ -1328,6 +1489,239 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D22"
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A probe made from another mix's callback changes the target mix's history phase",
+   "where": "src/engine/mix/probe.ts:42 (probe)",
+   "severity": "medium",
+   "scenario": "On a transport with history, sync two mixes A and B, then probe A with a patch that calls B.probe(subject) before the host has read B. Cue a voice on B in that same frame. The callback sets B.looked because B has no read of its own underway. The cue is recorded as an after-read operation through beforeRead even though B has only answered a callback. The equivalent callback using B.pull does not mark B as read.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "line",
+   "cause": "host-read detection ignores the active read on another mix",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A deferred wake runs while other mixes are still marked as reading",
+   "where": "src/engine/mix/refuse.ts:37 (readingEach)",
+   "severity": "medium",
+   "scenario": "Put A before B on a transport, and let A sleep while weighted by a level. Project the transport while B has a previously probed stateful subject in a subject-specific fade. Copying B eagerly clones that subject’s state. If its clone callback sets the level, A’s wake is queued. A’s onWake can legally set B.gain between reads, but here it runs as soon as A’s depth drops, while B’s depth is still positive, so the gain write throws.",
+   "fix": [
+    "src/engine/mix/refuse.ts"
+   ],
+   "size": "function",
+   "cause": "read-depth cleanup dispatches wakes before releasing every reader",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D23"
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A handle seek reports an exact rebuild for a stateless patch that reads unrecorded host fields",
+   "where": "src/engine/mix/hosts.ts:264 (seekDoubt)",
+   "severity": "medium",
+   "scenario": "Cue a stateless patch that declares a host field in reads and uses it to choose its output. Probe it, change that field and touch the mix, then seek the voice back to the old elapsed time. The patch reads the newer field, yet seek returns exact because the voice has no state or step. The declared host dependency is checked only after that return. The handle contract calls this held, and projection assessment checks the host dependency independently of patch state.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "line",
+   "cause": "statelessness short-circuits external dependency checks",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D24"
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A role probe on a dropped mix lets nested probes publish live weights",
+   "where": "src/engine/mix/probe.ts:30 (probe)",
+   "severity": "medium",
+   "scenario": "On a transport, play a role voice whose patch probes a second subject of its mix, guarded to run only for the first subject. Include a separate voice reaching only the second subject, leave that subject unprobed, then drop the mix and request the role pose of the first subject. The stopped projection omits the engine role-copy context. The nested probe runs on the dropped original, and the second voice’s handle now reports the weight that side read published. A role probe of the still-attached mix routes the nested probe to its copy.",
+   "fix": [
+    "src/engine/mix/probe.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "the stopped projection omits live role isolation",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A probe made from an onWake listener is hidden from the watcher",
+   "where": "src/engine/mix/probe.ts:91 (probe)",
+   "severity": "medium",
+   "scenario": "Pause a mix weighted by a level and let it become inert. Probe a fresh subject whose patch changes that level, waking the mix. In onWake, probe a different watched mix. The first probe calls endRead before restoring reading.mix, so the listener’s probe is treated as a nested callback and its delivered pose is omitted from the watcher. The listener is already outside the first mix's read-depth guard and can make host calls.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "line",
+   "cause": "wake dispatch precedes restoration of the ambient read",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A child loses its predicted completion mark while its owner starts a reversal",
+   "where": "src/engine/mix/turn-exit.ts:15 (turnExitAt)",
+   "severity": "medium",
+   "scenario": "Start an owner and its 130 ms child at 0 and sync to 100. Set the owner's rate to -1 and ramp it to +1 over 40 ms. At the same frame ramp the child from +1 to -1 over 400 ms of owner time. The owner dips from 100 to 90 and then passes 100 again. The child's forward ramp leg reaches elapsed 130 shortly afterward, well before either the child's turn or any exit at its start. Asking for the child's out mark at frame 100 yields no predicted mark because the owner's instantaneous heading is negative. Syncing across the crossing finds the natural exit through both clocks.",
+   "fix": [
+    "src/engine/time/map.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "instantaneous owner direction rejects a future crossing after reversal",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D94"
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A projection's state copier can publish a live sample through a nested probe",
+   "where": "src/engine/mix/refuse.ts:32 (readingEach)",
+   "severity": "medium",
+   "scenario": "Give a stateful patch a clone method that reads another subject on a sibling mix, then ask for a transport projection after the stateful subject has been probed. The sibling has synced but its subject has never been probed. During copy construction the sibling has positive read depth, but no current subject, move, or apart flag. Its probe can therefore publish a pose for a later from-current cue on the live sibling. The act of creating a projection should not supply the live mix with a pose that the host never read.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "function",
+   "cause": "the copy phase guards writes but leaves callback reads eligible to keep live poses",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D25"
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A failed probe counts as the frame's first successful host read",
+   "where": "src/engine/mix/probe.ts:42 (probe)",
+   "severity": "medium",
+   "scenario": "With history enabled, a first probe throws from a patch callback. Catch it, fix the input, cue a second voice, and retry the probe in the same frame. The retry shows the new cue, but the failed attempt had already set looked, so the tape marks the cue late and a strict historical read of that frame can omit it. There was no earlier completed pose for that frame.",
+   "size": "function",
+   "cause": "the frame's read flag is committed before the probe returns a pose",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Changing an owner's rate changes the reported rate of a child that already left",
+   "where": "src/engine/mix/hosts.ts:351 (handleHost.nowFor)",
+   "severity": "low",
+   "scenario": "Keep an owner alive with two children in a history-enabled mix. Ramp the first child's rate from 1 to 2 over 200 ms, cut it at owner time 50, and leave the other child playing. The retired child's handle initially reads 1.25. At owner time 100, set the owner's rate to zero. Reading the retired child's rate now uses the owner's new stationary clock to evaluate its old doneAt, so it reports 1.5. The child had already left at 1.25.",
+   "size": "function",
+   "cause": "the completed child's local time is recomputed on the owner's current clock",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.refuse",
+    "id": "D26"
    }
   }
  ],
@@ -1396,13 +1790,20 @@
   "lines": 778
  },
  "lines": 937,
- "reviewAt": "b5f468caed8869646358e2b002a39c62d2523d84",
+ "reviewAt": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
  "fixMoves": [
   {
    "run": 399,
    "after": 3,
    "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
    "to": "f44ac9cc0048fdae38456882a66e1ebce1adfa8b",
+   "changed": true
+  },
+  {
+   "run": 791,
+   "after": 7,
+   "from": "b5f468caed8869646358e2b002a39c62d2523d84",
+   "to": "3657f3a47bc6057f37ce5db25115fed85bf9bfa9",
    "changed": true
   }
  ],
@@ -1413,6 +1814,12 @@
    "to": "b5f468caed8869646358e2b002a39c62d2523d84",
    "kept": 0.953,
    "lost": 1
+  },
+  {
+   "after": 7,
+   "from": "3657f3a47bc6057f37ce5db25115fed85bf9bfa9",
+   "to": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+   "kept": 0.959
   }
  ]
 }

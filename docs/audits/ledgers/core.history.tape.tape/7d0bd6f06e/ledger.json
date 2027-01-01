@@ -2,9 +2,9 @@
  "area": "core.history.tape.tape",
  "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
  "files": [
-  "src/engine/history/tape/onseek.ts",
   "src/engine/history/tape/stagger-branches.ts",
-  "src/engine/history/tape/tape.ts"
+  "src/engine/history/tape/tape.ts",
+  "src/engine/history/tape/wakes.ts"
  ],
  "occasions": [
   {
@@ -283,6 +283,66 @@
    "at": "2026-12-28T04:02:27.339Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.3700967,
+   "minutes": 2.7339166666666666,
+   "at": "2026-12-29T09:06:31.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.3635332,
+   "minutes": 2.5317666666666665,
+   "at": "2026-12-29T09:09:05.327Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.47676110000000005,
+   "minutes": 3.3156166666666667,
+   "at": "2026-12-29T09:12:26.261Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.4337705,
+   "minutes": 2.66365,
+   "at": "2026-12-29T09:15:07.516Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.6510752,
+   "minutes": 4.050983333333333,
+   "at": "2026-12-29T09:19:13.593Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -353,7 +413,11 @@
    "firstOccasion": 2,
    "late": [
     3
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.tape.project",
+    "id": "D78"
+   }
   },
   {
    "id": "D3",
@@ -443,6 +507,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.tape.project",
+    "id": "D79"
    }
   },
   {
@@ -542,7 +610,11 @@
    ],
    "late": [
     4
-   ]
+   ],
+   "movedTo": {
+    "area": "core.history.tape.project",
+    "id": "D80"
+   }
   },
   {
    "id": "D9",
@@ -2120,6 +2192,198 @@
      24
     ]
    }
+  },
+  {
+   "id": "D75",
+   "claim": "A late call in one paused frame suppresses a recorded read in a later frame",
+   "where": "src/engine/history/tape/tape.ts:517 (replay)",
+   "severity": "medium",
+   "scenario": "At rate 0, read a mix and then make a call in that frame. Sync again at a later host timestamp, make an early call, then read the mix and close the frame. Project from before both frames to their shared mix time. After the stop for the first read, one replay pass applies the first frame's late call and the second frame's early call. The first call leaves the mix in `reads.late`, so the second frame's recorded read is ignored and the projection treats its final state as a non-sampling stop.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "read phases keyed by mix across multiple frames",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Pruning a call can erase a wake still inside the retained history window",
+   "where": "src/engine/history/tape/wakes.ts:63 (WakeHistory.on)",
+   "severity": "medium",
+   "scenario": "Start a 4000 ms fade on an inert mix at 1000, wake it at 2000, then seek back into the waiting interval and play through a frame at 1100 with no intervening taped call. Let the history boundary advance to the 1100 frame while the wake and part of the fade are still in range. Pruning drops the fade's tape entry, which also owns the wake record. Seek to the retained sleeping frame and advance to 1500. The restored fade can start at 1500 because the branch lookup can no longer return its 2000 wake.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/stamps.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "wake lifetime tied to the preceding call rather than the retained stretch",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    29
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A retained projection can lose its stagger answer when live replay consumes it",
+   "where": "src/engine/history/tape/stagger-branches.ts:325 (queuedOn)",
+   "severity": "medium",
+   "scenario": "On one tape path, drop and re-probe a subject at 100 with stagger delay 20, then drop and re-probe it at 150 with delay 60. Seek to 40 and keep an unread projection to 125. Replay the same path live, probing the subject at both 100 and 150, then read the projection for the first time. Its live answer view uses the now-consumed queue, so the copy can fall back to the live subject's delay of 60 instead of its projected delay of 20. No branch switch occurs to retain the old queue.",
+   "fix": [
+    "src/engine/history/tape/copy.ts",
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "projection snapshots answers only on journal ownership changes",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "A nested replay supplies another transport's tape position to a mix drop",
+   "where": "src/engine/history/tape/tape.ts:63 (replayPosition)",
+   "severity": "medium",
+   "scenario": "With two history-enabled transports, replay a grouped call on A that syncs B. A grouped call replayed by B drops a mix from A. Both transports are replaying, so A's drop takes the ambient before and after stamps of B's call. A later seek uses B's predecessor to position A's tape around the drop, so it can restore the wrong set of calls. The drop should use A's enclosing replay position.",
+   "size": "design",
+   "cause": "ambient replay position lacks transport identity",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    29
+   ],
+   "sources": {
+    "codex": [
+     26,
+     29
+    ]
+   },
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "Looking up one stagger answer can overflow the stack on a deep saved tape path",
+   "where": "src/engine/history/tape/stagger-branches.ts:327 (queuedOn)",
+   "severity": "low",
+   "scenario": "On a tape with a store and a sufficiently large history limit, make nested forks at distinct entries and leave the saved continuation selected at each fork. Seek behind the forks, project along that path, and probe a subject on a voice with a stagger journal. The projection links one saved answer record per detached continuation. Looking up the subject recursively walks the whole chain, even if the subject has no answer in most of those records. With enough forks the probe throws a stack overflow instead of returning its stagger answer.",
+   "size": "function",
+   "cause": "unbounded recursive walk of saved branch records",
+   "confidence": "likely",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Replaying one sleeping motion change can accumulate unbounded wake records on a single tape entry",
+   "where": "src/engine/history/tape/wakes.ts:35 (WakeHistory.keep)",
+   "severity": "medium",
+   "scenario": "Retarget a sleeping motion, sync to wake it, then repeatedly seek to the frame after the retarget and before its wake and sync forward again without making any taped calls. Each sync wakes the restored motion change and files a new record on the same retarget entry. The new landing frame has a different sequence, so the same-stretch cleanup retains every earlier record. The entry strongly holds them all and each wake lookup scans them, even though there is only one recorded future and only its latest wake is used.",
+   "fix": [
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "superseded wakes are matched by exact frame instead of branch visibility",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29
+   ],
+   "sources": {
+    "codex": [
+     27,
+     28,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "An unrecorded fork can lose shared stagger answers on a second, earlier fork",
+   "where": "src/engine/history/tape/stagger-branches.ts:201 (leaveFor)",
+   "severity": "medium",
+   "scenario": "Record a stagger answer at time 50 and the next host call at 100. Seek to 60 and attempt to retarget a faded subject whose stagger callback throws, as in the unrecorded-fork test. This files the original future while leaving the time-50 answer in the journal. Without probing or replaying, seek back to 40 and record a new call. The old future is still filed, so there is no owner. The second fork detaches the time-50 answer into `off` and discards it. Switch back to the original future and meet the subject again. It asks for a new delay even though the old answer was shared with that future.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "ownerless stretch detachment drops answers left live by an aborted fork",
+   "confidence": "likely",
+   "recurs": "D43",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "codex": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Retained cue handles pin stagger answers from evicted branches, so their memory is never released",
+   "where": "src/engine/history/tape/stagger-branches.ts:49 (detached)",
+   "severity": "medium",
+   "scenario": "Use a bounded tape, cue a voice at the head of a future, and retain its handle. Probe subjects on that future so it records stagger answers for a standing voice. Seek back, record a sibling, and make enough edits to evict the original future. The cue handle still holds the reachability closure from record, which captures the Made and keeps its Stamp alive. The detached WeakMap then keeps the original future's answers, including their subjects, after that branch can no longer play.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/stamps.ts"
+   ],
+   "size": "function",
+   "cause": "detached branch cleanup depends on stamp collection even when the stamp has been explicitly evicted",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
   }
  ],
  "carried": {
@@ -2166,7 +2430,7 @@
   "after": 3
  },
  "lines": 403,
- "reviewAt": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+ "reviewAt": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
  "fixMoves": [
   {
    "run": 111,
@@ -2202,6 +2466,13 @@
    "from": "9f4b72eebbfa5898a67a5d548dbe0c397c8e06dd",
    "to": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
    "changed": true
+  },
+  {
+   "run": 815,
+   "after": 24,
+   "from": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
+   "to": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+   "changed": true
   }
  ],
  "drifts": [
@@ -2222,6 +2493,12 @@
    "from": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
    "to": "a5ed8725344b6b5ff37819e7ae8b038b172d4d28",
    "kept": 1
+  },
+  {
+   "after": 24,
+   "from": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+   "to": "d5dd5201036c036cd113c6c83bdc91c4a8662be5",
+   "kept": 0.974
   }
  ],
  "spotFixes": [
@@ -2232,6 +2509,15 @@
    "after": 17,
    "from": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
    "to": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
+   "changed": false
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 24,
+   "from": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+   "to": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
    "changed": false
   }
  ]

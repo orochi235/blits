@@ -66,6 +66,42 @@
    "at": "2026-12-25T23:11:12.123Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.374142,
+   "minutes": 2.2196999999999996,
+   "at": "2026-12-27T07:11:01.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4666051,
+   "minutes": 2.9872666666666667,
+   "at": "2026-12-27T07:14:05.090Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.45232199999999995,
+   "minutes": 2.8658,
+   "at": "2026-12-27T07:17:00.700Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -999,7 +1035,8 @@
    "severity": "medium",
    "scenario": "Adapt the weight-change example in test/engine/lanes/pull/batch-edges.test.ts. Pull [a, b] with lanes off, so a first reads x = 2. While reading b, its patch changes a's weight to 0.75 and pulls [a] into a separate buffer, reading x = 6. This read is eligible for the trail because a's outer read has finished. Recording the outer batch after the nested call makes x = 2 win at the next retarget from 'current', although x = 6 is the latest read of a.",
    "fix": [
-    "src/engine/lanes/pull/trail.ts"
+    "src/engine/lanes/pull/trail.ts",
+    "src/engine/lanes/pull/pull.ts"
    ],
    "size": "design",
    "cause": "batch completion order substitutes for per-subject read order",
@@ -1007,13 +1044,17 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    6,
+    8
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     6,
+     8
     ]
    },
    "carried": {
@@ -1045,7 +1086,10 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -1053,7 +1097,10 @@
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7,
+     8
     ]
    },
    "carried": {
@@ -1088,7 +1135,9 @@
     2,
     3,
     4,
-    5
+    5,
+    7,
+    8
    ],
    "sources": {
     "codex": [
@@ -1096,7 +1145,9 @@
      2,
      3,
      4,
-     5
+     5,
+     7,
+     8
     ]
    },
    "carried": {
@@ -1293,13 +1344,15 @@
    "sightings": [
     3,
     4,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      3,
      4,
-     5
+     5,
+     7
     ]
    },
    "carried": {
@@ -1518,6 +1571,134 @@
      5
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "A row that fails partway can overwrite an already completed row's output through overlapping columns",
+   "where": "src/engine/lanes/pull/pull.ts:428 (readAll)",
+   "severity": "medium",
+   "scenario": "Pull two subjects into scalar x and y views of the same buffer, with x starting one element after y, followed by a third column declared with last<number[]>() and no width. Let the first subject omit that third channel and the second produce [1, 2]. The second row writes y over the first row's x before the third column throws, so the host loses a completed value from the prefix that the pull keeps for retargeting. The throwing row should leave the completed prefix intact.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "output writes precede row validation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "An earlier row can see a later row's timed motion change already committed before that later row is read",
+   "where": "src/engine/lanes/pull/pull.ts:210 (pullBatch)",
+   "severity": "medium",
+   "scenario": "Warm repeated pulls of [A, B] on a history-free mix with a laned spring from 0 to 100. Queue spring.to(B, 400, 550) after the pull at 516. In an off-lane patch on A, read spring.read(B, 100) during the pull at 600. With lanes off this reads B's original stretch because the change is still pending and is after time 100. With lanes on, markRead lets the fill commit B's change first and discard the original stretch, so A's callback now reads the replacement stretch even at time 100. If A throws, the rollback comes after the callback has already observed the difference.",
+   "fix": [
+    "src/engine/lanes/crowd/sample.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "speculative commit visible to callbacks",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Switching from an array to an iterator retains the old subject list",
+   "where": "src/engine/lanes/pull/pull.ts:157 (pullBatch)",
+   "severity": "medium",
+   "scenario": "Pull a large array of objects, drop those subjects, then use a generator for all subsequent pulls. Subsequent pulls replace the remembered rows but never clear the separate array snapshot in mix.pulling. It keeps all the old objects alive even as syncs and new pulls continue. The public pull contract limits retention of the last array's subjects to the next pull.",
+   "size": "line",
+   "cause": "iterable path bypasses snapshot cleanup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A failed pull leaves completed lane rows with stale owner weights",
+   "where": "src/engine/lanes/pull/pull.ts:263 (pullBatch)",
+   "severity": "medium",
+   "scenario": "Successfully pull A under a numeric-weight owner with a laned child, change the owner's weight, then pull [A, B] where an off-lane patch throws for B. A's new gain reaches the output, but the throw bypasses the owner-weight pass and the owner's weightOf(A) still reports the previous read's weight. The completed row should publish the weight its child actually used.",
+   "size": "function",
+   "cause": "owner weights are published only after a successful batch",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Pulling a subject from its own rest comparator can recurse until the stack overflows",
+   "where": "src/engine/lanes/pull/pull.ts:443 (readAll)",
+   "severity": "medium",
+   "scenario": "Use an object subject a and a numeric channel with a custom equals callback in a synced mix with no voices. Call atRest(a) once with the callback's nested read disabled to enable rest stamps. Then enable the callback to read a with pull([a], separateOutput) and call pull([a], output). The outer fold has no voice to set sending.subject, so the nested pull treats a as an independent read and stamps rest again. The comparator reenters indefinitely instead of getting the aside read that skips rest stamping.",
+   "size": "function",
+   "cause": "rest comparator runs without its row's subject in the read context",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An output view reused by another call can make a pull record that call's value in the trail for its own row",
+   "where": "src/engine/lanes/pull/pull.ts:219 (pullBatch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, pull [a, b] into { x: output }. Row a writes x = 1. In b's patch callback, pull subject c's y = 20 into { y: output.subarray(0, 1) } to reuse that buffer. The outer pull has only one column, so it never stages row a. Its final history copy reads 20 as a's x, and the watched pull also reports that x as 20, although the write of a's x produced 1.",
+   "fix": [
+    "src/engine/lanes/pull/trail.ts"
+   ],
+   "size": "design",
+   "cause": "alias detection only covers columns within one call",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1603,6 +1784,33 @@
    "from": "f19819e02a5624324ed12947b96e546d87205e4b",
    "to": "f19819e02a5624324ed12947b96e546d87205e4b",
    "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "filed",
+   "after": 8,
+   "from": "460504bd0897a0ac6794460678edc7da33ea4d11",
+   "to": "460504bd0897a0ac6794460678edc7da33ea4d11",
+   "changed": false
+  }
+ ],
+ "reviewAt": "460504bd0897a0ac6794460678edc7da33ea4d11",
+ "fixMoves": [
+  {
+   "run": 540,
+   "after": 5,
+   "from": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "to": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
+   "to": "460504bd0897a0ac6794460678edc7da33ea4d11",
+   "kept": 1
   }
  ]
 }
