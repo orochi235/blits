@@ -1,0 +1,2630 @@
+{
+ "area": "core.marks.marks",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "src/engine/marks/listed.ts",
+  "src/engine/marks/marks.ts",
+  "src/engine/marks/within.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6200785,
+   "minutes": 3.5227166666666667,
+   "at": "2027-01-01T03:08:44.485Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5048312,
+   "minutes": 3.2314333333333334,
+   "at": "2027-01-01T03:12:02.141Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5529810000000001,
+   "minutes": 3.4828666666666663,
+   "at": "2027-01-01T03:15:34.112Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6502639000000001,
+   "minutes": 3.729616666666667,
+   "at": "2027-01-01T03:19:22.831Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5771997,
+   "minutes": 3.2809833333333334,
+   "at": "2027-01-01T03:22:41.793Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5126661,
+   "minutes": 3.3128666666666664,
+   "at": "2027-01-01T03:26:05.885Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5201766000000001,
+   "minutes": 3.2064666666666666,
+   "at": "2027-01-01T03:29:32.703Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A mix lists scored announcements from a dropped transport member",
+   "where": "src/engine/marks/listed.ts:11 (listed)",
+   "severity": "medium",
+   "scenario": "On a shared transport, one mix announces a future marker on a named score and is then dropped. Query the window containing it on a surviving mix and on the transport. The mix still lists the dropped member's announcement because the score is named, while the transport excludes it. The dropped member's announcement should leave with it and return if a seek restores the member.",
+   "size": "function",
+   "cause": "mix listing omits announcement membership filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.marks",
+      "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "core.marks",
+       "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+       "id": "D34",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A dropped mix's named announcement still appears in a sibling mix's marks",
+   "where": "src/engine/marks/listed.ts:12 (listed)",
+   "severity": "medium",
+   "scenario": "On a transport with two mixes, have the first announce a future timestamp on a named score and drop it. Query that timestamp on the sibling and on the transport. The sibling still lists the dropped mix's announcement because any named score passes its filter, while the transport correctly hides it.",
+   "size": "line",
+   "cause": "mix-level announcement filtering omits membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.marks",
+      "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "core.marks",
+       "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+       "id": "D42",
+       "sightings": [],
+       "from": {
+        "area": "core.marks.marks",
+        "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+        "id": "D6",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Preparing a later announcement window can still leave it unreadable",
+   "where": "src/engine/marks/listed.ts:72 (announcements)",
+   "severity": "medium",
+   "scenario": "With the paged history setup in test/engine/history/paging-recovery.test.ts, announce the same name at 10, 20, 60, and 100 ms, then advance until the middle announcements are compacted. Prepare at 50 ms and ask for marks from 55 to 65 ms. The test's memory store returns the record at 60 ms, and the requested window is entirely after the prepared time. The query still throws HistoryMiss because it compares that preparation against the unrelated compacted mark at 20 ms.",
+   "fix": [
+    "src/engine/marks/listed.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "a single transport-wide earliest paging time gates every subrange",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.marks",
+      "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+      "id": "D59",
+      "sightings": [
+       2,
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A compacted private announcement can block mark queries on another mix",
+   "where": "src/engine/marks/listed.ts:13 (listed)",
+   "severity": "low",
+   "scenario": "Put two mixes on a transport with an archive. Announce a series of same-name unscored beats on the first mix and advance until a middle beat is compacted. Query that timestamp on the second mix. It throws HistoryMiss even though the private announcement cannot appear in its result and all marks visible to that mix are available.",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "size": "design",
+   "cause": "transport-wide gap checked before announcement visibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.marks",
+      "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+      "id": "D63",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A dropped mix can throw for a mark it still has in its stopped snapshot",
+   "where": "src/engine/marks/listed.ts:86 (announcements)",
+   "severity": "medium",
+   "scenario": "Announce matching scored beats at 10, 20 and 30, then drop a listening mix while all three are resident. Let the still-running transport compact the middle beat. The dropped mix's stopped clock still has a copy of that beat. Calling its marks(20, 20) now throws HistoryMiss because the shared pager has a gap, even though the stopped clock can answer from its own copy.",
+   "size": "function",
+   "cause": "gap check ignores marks resident on the stopped clock",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/listed.ts",
+    "src/engine/history/paging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D21",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An announcement made after a mix is dropped can create a false history miss on that dropped mix",
+   "where": "src/engine/marks/listed.ts:86 (announcements)",
+   "severity": "medium",
+   "scenario": "Drop a mix with a history store and keep another member running. In a later frame, have the remaining member announce several matching scored beats. Once the middle beat compacts, ask the dropped mix for marks at that timestamp. The query throws HistoryMiss for an announcement the stopped clock never heard. Loading it makes the query return empty because withLoaded checks the announcement sequence.",
+   "size": "line",
+   "cause": "gap visibility ignores the stopped clock's sequence",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/listed.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D22",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A prepared announcement made after a drop can appear in the stopped mix's marks",
+   "where": "src/engine/marks/listed.ts:112 (withLoaded)",
+   "severity": "medium",
+   "scenario": "Drop a mix immediately after a sync. Before the next sync, have another member announce three matching scored beats with explicit timestamps just before the drop. Advance until the middle beat compacts and prepare that history. The stopped mix can now list the middle beat, though it never heard any of the three. All three announcements share the stopped clock's frame number, so the sequence filter admits the archived beat. The debugger listing also uses that filter and can plot it as a passed mark.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/marks/listed.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "a frame number cannot distinguish announcements on either side of a drop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D23",
+     "sightings": [
+      1,
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Host-time mark listings predict future voice marks using the clock the drive replaced",
+   "where": "src/engine/marks/listed.ts:128 (marksOf)",
+   "severity": "medium",
+   "scenario": "With a history tape, cue a voice to start at mix time 300, sync to mix time 200 at rate 1, then set the mix rate to -1. Ask for marks in the next 200 host milliseconds before syncing again. The voice is still pending and its start is fixed at 300. The listing converts that start using the retained forward pace, which predicts it 100 host milliseconds ahead. The active reverse drive will not reach it, and the watched mix-time query already omits it using the drive-aware crossing.",
+   "fix": [
+    "src/engine/marks/marked.ts"
+   ],
+   "size": "function",
+   "cause": "host timestamp lookup bypasses the active drive in both listing paths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D24",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A prepared announcement can be plotted against the wrong pace",
+   "where": "src/engine/marks/within.ts:36 (marksWithin)",
+   "severity": "medium",
+   "scenario": "With a history store, run at rate 1, switch to rate 2, and let the rate-1 clock page out. Then announce a buffered beat with an explicit timestamp from the rate-1 stretch, using a name and score with other beats so this interior one can be compacted. Paging leaves its mix time unset because the live pace no longer covers its timestamp. Prepare the old stretch and read watched marks. The prepared records can include both the beat and its original pace, but the watch reads the beat through the live pace alone, assigning the wrong mix time and potentially leaving it outside the requested window.",
+   "size": "function",
+   "cause": "timestamp conversion ignores prepared pace records",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D25",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Announced marks move to later host times during reverse playback",
+   "where": "src/engine/marks/listed.ts:46 (announcedMarks)",
+   "severity": "medium",
+   "scenario": "Sync a taped mix at 0, announce a beat for host time 50, and sync to 100. Set rate to -1 and sync at host time 125, rewinding mix time to 75. The surviving announcement still has at=50, but the seek has moved offset to 50. marks(50, 50) loses the beat and marks(100, 100) reports it alongside the wrong host time. The debugger's marksWithin likewise reports timestamp 100 for the beat at mix time 50.",
+   "fix": [
+    "src/engine/marks/within.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "design",
+   "cause": "historical announcements use the current reverse-seek offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D37",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The debugger moves an announcement after a reversing ramp has played it",
+   "where": "src/engine/marks/within.ts:48 (marksWithin)",
+   "severity": "medium",
+   "scenario": "In a taped mix at rate 1, sync to host and mix time 100, announce a mark for host time 115, and ramp to -1 over 200 ms. The debugger initially plots the mark near mix time 114. Sync at host time 200, then at 295, when the clock has turned and run back below that mark. The moved offset makes the announcement look ahead again. Because 115 is after the drive's starting host time of 100, the debugger treats the announcement as unplayed and projects it onto the descending leg instead of keeping it where the forward leg passed it.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "the announcement check treats only pre-drive host times as already played",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D45",
+     "sightings": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An announcement can disappear when queried at its own returned timestamp",
+   "where": "src/engine/marks/listed.ts:48 (announcedMarks)",
+   "severity": "low",
+   "scenario": "Sync an untaped mix at host time 0.1, announce a mark for host time 0.2, then rebase and sync at 1000. The offset is 999.9 and a broad `marks` query returns the announcement at 1000.1. Querying `marks(1000.1, 1000.1)` then omits it because subtracting the offset yields approximately 0.20000000000004547, which excludes its stored time of 0.2. The inclusive range should contain the timestamp returned by the broad query. The gap search applies the same comparison to archived marks.",
+   "size": "function",
+   "cause": "subtracting the offset to compare bounds fails to invert the rounded addition used for the returned timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D46",
+     "sightings": [
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The debugger reports a future timestamp for an announcement it knows already played",
+   "where": "src/engine/marks/within.ts:45 (marksWithin)",
+   "severity": "low",
+   "scenario": "Announce at host 0 for host time 950, play to 1000, then reverse at rate -1 and sync at host 1300 to mix time 700. Watched.marks identifies the announcement as passed and plots it at mix time 950, but publishes timestamp 1550 because it adds the shifted offset of 600. The Watched.marks contract specifies the timestamp when the mark was passed, which is 950.",
+   "fix": [
+    "src/engine/marks/stamp.ts"
+   ],
+   "size": "function",
+   "cause": "played announcements reuse the current reverse seek offset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.listed",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D49",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The debugger misplots a mark announced as now on the forward leg of a drive",
+   "where": "src/engine/marks/within.ts:39 (marksWithin)",
+   "severity": "medium",
+   "scenario": "Sync a taped 1× transport at 0 and 100, ramp to -1 over 200 ms, and sync at host time 150. The mix reads 137.5. Call `m.announce('beat')` and ask the debugger for marks around mix time 137.5. It dates the mark at host time 150 but computes its mix time by feeding the underlying pace position minus the drive origin (37.5) into the drive as wall time, placing it at about 130.47 and omitting it from the requested window. It should plot the mark at the current mix time, 137.5.",
+   "fix": [
+    "src/engine/time/transport/announce.ts",
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "announcement pace positions and drive wall times share a field",
+   "confidence": "sure",
+   "recurs": "D15",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D43",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The debugger misplaces an announcement backdated into an active reverse drive",
+   "where": "src/engine/marks/within.ts:36 (marksWithin)",
+   "severity": "medium",
+   "scenario": "Sync a taped transport at host 1000 with mix time 1000, set rate to -1, and sync at host 1300, where mix time is 700. Announce a mark explicitly at host 1200. The announcement stores 600 after subtracting the current offset, and marks reports host 1200. The debugger compares the stored 600 with the drive's starting position 1000 and plots mix time 600 using the pre-drive pace. The drive actually read mix time 800 at that host timestamp, so a debugger query for 790 through 810 misses the mark.",
+   "fix": [
+    "src/engine/marks/within.ts"
+   ],
+   "size": "function",
+   "cause": "drive selection compares a shifted host coordinate with the drive origin",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D45",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Announced marks played during a reverse drive move on the debugger plot when the drive ends",
+   "where": "src/engine/marks/within.ts:39 (marksWithin)",
+   "severity": "medium",
+   "scenario": "With a tape, announce a mark for host time 150 at mix time 0. Sync to 100 at rate 1, set rate to -1, and sync to 175. The mark played at mix time 50, so the debugger plots it at 50 using the drive. Set rate to 0 and sync again at host time 175. Ending the drive fills the host gap with a hold at mix time 25, and the debugger now reads host time 150 through that hold and moves the same played mark to 25.",
+   "fix": [
+    "src/engine/time/transport/drive.ts",
+    "src/engine/time/transport/announce.ts"
+   ],
+   "size": "design",
+   "cause": "the played drive clock is discarded before an announcement's mix time is preserved",
+   "confidence": "likely",
+   "recurs": "D15",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.stamp",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D47",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A fade scheduled after a voice naturally ends overrides its earlier out and end marks",
+   "where": "src/engine/marks/marks.ts:178 (markOf)",
+   "severity": "medium",
+   "scenario": "Cue a nonfreezing 100 ms voice with no fade out, then schedule fade({ at: 300 }). Before the next sync its out and end are listed at 300, although the mover lets the voice end naturally at 100. A mark-based anchor or booker can therefore act on the wrong time.",
+   "size": "function",
+   "cause": "scheduled fade takes precedence without comparing the natural end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D6",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D9",
+        "sightings": [
+         1
+        ],
+        "from": {
+         "area": "core.marks",
+         "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+         "id": "D9",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A child playing backward through its owner can advertise a forward-only inner mark",
+   "where": "src/engine/marks/marks.ts:219 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a forward-rate child at owner time 0 with an inner mark at 50. At owner time 80 set the owner rate to -1. A fresh mark computation still lists the child's inner mark, since voice.backs only sees the child's own positive rate. Its computed mark time is then clamped to the future time the owner reaches the child's start, even though the child will not approach the mark while playing forward.",
+   "size": "function",
+   "cause": "direction check ignores owner clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D7",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D10",
+        "sightings": [],
+        "from": {
+         "area": "core.marks",
+         "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+         "id": "D10",
+         "sightings": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A voice can advertise full fade-in after it has already been cut off",
+   "where": "src/engine/marks/marks.ts:170 (markOf)",
+   "severity": "low",
+   "scenario": "Cue a long voice with a 100 ms fade-in and schedule an immediate fade-out at timestamp 25. A mark query before the cutoff reports in at 100, even though the voice will leave at 25 without ever reaching full fade-in. A booker can schedule this unreachable event.",
+   "size": "function",
+   "cause": "the in mark ignores an earlier fade-out",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D9",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D14",
+        "sightings": [],
+        "from": {
+         "area": "core.marks",
+         "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+         "id": "D14",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A wide transport mark query can throw when one mix returns too many marks",
+   "where": "src/engine/marks/marks.ts:54 (listedAll)",
+   "severity": "low",
+   "scenario": "Keep tens of thousands of finite voices in one mix and ask transport.marks for the window covering all their marks. A mix can return enough marks to exceed the engine's argument limit when listedAll spreads the array into push. The transport should return the combined results as the mix does.",
+   "size": "line",
+   "cause": "unbounded spread into a function call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D20",
+        "sightings": [],
+        "from": {
+         "area": "core.marks",
+         "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+         "id": "D20",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An arc part advertises named marks that occur after the part leaves",
+   "where": "src/engine/marks/marks.ts:230 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue an arc with an enter patch lasting 300 ms, an explicit enter duration of 100 ms, a named enter mark at 200, and an active part. With zero blend, settleArcs always retires the enter at 100, but before that happens marks and anchors can see its named mark at 200. The child's forced freeze leaves its predicted end undefined, so insideOf never checks the part's actual cutoff.",
+   "fix": [
+    "src/engine/marks/arcs.ts",
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "mark reachability omits arc part retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D15",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D22",
+        "sightings": [
+         1,
+         2,
+         3
+        ],
+        "from": {
+         "area": "core.marks",
+         "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+         "id": "D22",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Named marks disappear from an infinite-duration patch's first pass",
+   "where": "src/engine/marks/marks.ts:227 (insideOf)",
+   "severity": "low",
+   "scenario": "Cue a patch with duration Infinity and a named mark at 100. Validation accepts that mark and passAt treats the patch as always on pass zero. insideOf computes the elapsed mark time as 0 times Infinity plus 100, which is NaN, and drops the mark.",
+   "size": "line",
+   "cause": "infinite duration multiplied by zero",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D16",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D23",
+        "sightings": [],
+        "from": {
+         "area": "core.marks",
+         "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+         "id": "D23",
+         "sightings": [
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A finite voice predicts a fully-in mark after its natural fade starts",
+   "where": "src/engine/marks/marks.ts:102 (inOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms one-pass voice with fade.in of 300 and no freeze or scheduled fade. Before its first pass ends, marks reports in at start plus 300. The natural fade begins at start plus 100, so the voice never becomes fully in and the prediction disappears as soon as the natural fade is visited.",
+   "size": "function",
+   "cause": "cutoff omits natural pass exhaustion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D21",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D28",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Arc parts with a known cutoff still book hits after it",
+   "where": "src/engine/marks/marks.ts:78 (markOf)",
+   "severity": "medium",
+   "scenario": "Cue a 300 ms enter patch with duration: 100 on the arc part, no blend, and a hit at voice time 200. Before sync reaches 100, a booker looking ahead uses the child's end mark as its cutoff. The child freezes at both ends, so markOf returns no end and the booker can hand out the hit at 200 even though the arc stops the enter at 100. The end mark should expose the known departure when the part is retired at its boundary.",
+   "fix": [
+    "src/engine/marks/arcs.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "the end mark ignores arc part retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D24",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D32",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A forward voice that freezes only before its start predicts a fade it cannot reach",
+   "where": "src/engine/marks/marks.ts:97 (outrunsFade)",
+   "severity": "medium",
+   "scenario": "Cue a forward 100 ms patch with freeze: 'before' and schedule a fade at 250. The query predicts out at 250 because the earlier freeze disables outrunsFade. A sync at 100 lets the patch leave naturally, while the same cue with a first sync across both times can begin the explicitly scheduled fade first. A freeze before the start should not keep a completed forward pass alive.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "fade reachability tests both freeze flags instead of the exiting edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D25",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D33",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A last-frame freeze on the opposite edge makes a scheduled fade start after the voice should have ended",
+   "where": "src/engine/marks/marks.ts:97 (outrunsFade)",
+   "severity": "medium",
+   "scenario": "Cue a forward 100 ms voice with freeze 'before' and a fade scheduled at 200. A sync that jumps from 0 to 250 starts the fade at 200 because outrunsFade requires both freeze flags to be false. Stepping through 100 starts the natural fade at 100, when the forward voice runs out. The predicted out also uses 200, even though the forward voice only freezes at its first frame.",
+   "size": "function",
+   "cause": "cutoff checks both freeze edges instead of the playback edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D30",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D31",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D39",
+        "sightings": [],
+        "from": {
+         "area": "core.marks.marks",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D3",
+         "sightings": [
+          1,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A voice can list full fade-in after its natural fade has already begun",
+   "where": "src/engine/marks/marks.ts:102 (inOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms voice with fade.in 200 and fade.out 200, and query marks before advancing. It lists in at 200, though its natural fade starts at 100 and clamps the fade-in there. The in mark disappears after playback notices the fade, but a booker can already have taken it.",
+   "size": "function",
+   "cause": "fade-in cutoff ignores the natural out before it is materialized",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D32",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D40",
+        "sightings": [],
+        "from": {
+         "area": "core.marks.marks",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D4",
+         "sightings": [
+          1,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A reached inner mark is replaced with a different timestamp after a rate change",
+   "where": "src/engine/marks/marks.ts:135 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a 400 ms voice at time 0 with an inner mark at 60. Sync to 100, then set its rate to 0.5. The mark was reached at 60, but insideOf extrapolates the new clock back to the start, treating it as if it began at voice time 50, and now reports the mark at host time 20. A mark at 40 instead disappears.",
+   "size": "function",
+   "cause": "first-crossing lookup uses only the latest clock segment",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D38",
+       "sightings": [
+        2
+       ],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D48",
+        "sightings": [],
+        "from": {
+         "area": "core.marks.marks",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D12",
+         "sightings": [
+          1
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Arc parts omit known end marks until retirement.",
+   "where": "src/engine/marks/marks.ts:77 (markOf)",
+   "severity": "medium",
+   "scenario": "Cue a named 100 ms enter followed by a 300 ms active with no blend. Before time 100, marks omits the enter child's end because it freezes, although settleArcs is already set to retire it at 100 when history is off. An anchor or booker targeting that end cannot get its known time in advance.",
+   "fix": [
+    "src/engine/marks/arcs.ts"
+   ],
+   "size": "function",
+   "cause": "ordinary end calculation ignores scheduled arc retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D41",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D43",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D53",
+        "sightings": [],
+        "from": {
+         "area": "core.marks.marks",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D17",
+         "sightings": [
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Reversing a fade before full weight leaves the in mark at its original time.",
+   "where": "src/engine/marks/marks.ts:102 (inOf)",
+   "severity": "medium",
+   "scenario": "Start a long-running voice at 0 with a 100 ms fade in. Fade it at 30 over 100 ms, then rise at 50. Its envelope pauses the fade-in climb for 20 ms and cannot be fully in at 100, but marks reports in at 100 again as soon as rise clears the out ramp. A mark reporting full weight should account for the recorded stall.",
+   "size": "function",
+   "cause": "in mark ignores fade-in stalls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D42",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D44",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D54",
+        "sightings": [],
+        "from": {
+         "area": "core.marks.marks",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D18",
+         "sightings": [
+          2
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A nested voice running forward through two reversals reports the wrong custom mark time.",
+   "where": "src/engine/marks/marks.ts:141 (insideOf)",
+   "severity": "medium",
+   "scenario": "Run an owner backward from local time 200 and a child backward from its own elapsed time 100 with a start at owner time 200. As the owner's time goes down, the child's elapsed time goes up and reaches a custom mark at 150 after 50 ms. insideOf accepts the two reversals as forward, but timeAt inverts the child with the forward-only timeWith and answers Infinity for 150, dropping the mark.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "direction check and clock inversion disagree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D39",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D45",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D55",
+        "sightings": [],
+        "from": {
+         "area": "core.marks.marks",
+         "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+         "id": "D19",
+         "sightings": [
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "When a backward voice reverses and then crosses a named mark going forward, that mark is never listed",
+   "where": "src/engine/marks/marks.ts:162 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch with rate -1, seek 80 and a named mark at 50 ms. After 40 ms set its handle rate to 1. The clock now reaches 50 ms running forward at mix time 50 ms, but the mark planner uses 80 from the original backward clock as its lower bound and looks for the mark in a nonexistent second pass.",
+   "fix": [
+    "src/engine/marks/marks.ts",
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "pass selection uses the original clock even after a turnaround",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D43",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D47",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D49",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D59",
+        "sightings": [
+         4,
+         5
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Reduced motion rewrites the in mark of a voice that has already finished",
+   "where": "src/engine/marks/marks.ts:113 (fullIn)",
+   "severity": "medium",
+   "scenario": "Under history, cue a 100 ms voice with a 30 ms fade-in at time zero and let it finish. Its in mark is at 30 ms. Enable reduced motion and sync again. A marks query over the same past interval now reports in at zero, even though the completed voice faded in over 30 ms.",
+   "fix": [
+    "src/engine/marks/marks.ts",
+    "src/engine/marks/marked.ts"
+   ],
+   "size": "design",
+   "cause": "completed fade-in is recomputed with the current motion preference",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D44",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D50",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D60",
+        "sightings": [
+         4
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A child keeps reporting a scheduled out mark after its owner has already removed it",
+   "where": "src/engine/marks/marks.ts:83 (markOf)",
+   "severity": "medium",
+   "scenario": "With history enabled, cue a 500 ms child under a plain owner and schedule the child's fade at 400. At 100, fade out the owner immediately. The child is retired with end at 100, yet marks still reports out at 400 because the scheduled fade wins over doneAt. The pending fade never starts.",
+   "size": "line",
+   "cause": "scheduled out is accepted without checking actual retirement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D52",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D54",
+       "sightings": [],
+       "from": {
+        "area": "core.marks",
+        "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+        "id": "D64",
+        "sightings": [
+         7
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An arc part's end mark shifts to a different time when a single frame crosses the whole arc",
+   "where": "src/engine/marks/marks.ts:94 (markOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms enter and a 300 ms active part with zero blend. The enter’s end mark is initially 100, as limited by partEnd. Sync directly to 450. settleArcs retires the arc at 400 before processing earlier part boundaries, and retire gives the enter the arc’s doneAt of 400. The enter’s end now reports 400 if retained. Syncing through 100 with no history retires the enter at 100 instead. With history even the intermediate sync keeps the enter attached until 400 and the same mark moves.",
+   "fix": [
+    "src/engine/marks/arcs.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "owner teardown stamps retained parts with the owner’s completion time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D53",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D55",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An arc child has a predictable end but no predictable out mark",
+   "where": "src/engine/marks/marks.ts:89 (markOf)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a named 100 ms enter and a longer active part, without a blend. Before playback passes 100 ms, the enter's end is listed at 100 ms through partEnd, but its out mark is missing because the child freezes at its pass end. A voice anchored to the enter's out cannot be placed ahead of the known instant when the arc removes the enter.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "line",
+   "cause": "forced part retirement is used for end only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D57",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D60",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An arc part's end mark moves to its owner's end after retirement under history",
+   "where": "src/engine/marks/marks.ts:94 (markOf)",
+   "severity": "medium",
+   "scenario": "Enable history and cue a named 100 ms enter followed by a 300 ms active, with no blend. The enter's end is listed at 100 while the arc is running. Once the arc retires, it retires the retained enter at 400 and marks starts listing its end there. Keeping the part for replay should preserve the handoff time that was visible to marks and anchors during playback.",
+   "fix": [
+    "src/engine/marks/arcs.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "final retirement overwrites the logical part departure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D61",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D65",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A voice canceled before its cue still advertises a start",
+   "where": "src/engine/marks/marks.ts:57 (markOf)",
+   "severity": "medium",
+   "scenario": "With history enabled, cue a looping voice for 100 ms, then schedule a zero-length fade for 50 ms. Sync at 50 ms. The pending voice retires without starting, but its marks still include start at 100 ms. A mark lookup or booking window should omit the canceled start.",
+   "size": "function",
+   "cause": "start mark unconditionally returns the planned time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D58",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D64",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D68",
+       "sightings": [
+        4
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A custom mark reached after a voice turns forward is dropped from the marks after a later speed change",
+   "where": "src/engine/marks/marks.ts:199 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at rate -1 with `seek: 80` and `marks: { hit: 50 }` on a mix with history. At 40 turn forward at rate 1. At 60 the mark is listed at 50. Set the rate to 2 at 60 and it disappears. The current anchor now reads 60, so pass selection looks for the next pass and exits before checking the already reached crossing.",
+   "size": "function",
+   "cause": "current anchor used as the original forward turn position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D60",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D66",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D70",
+       "sightings": [
+        5,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Pausing a frozen voice after its last pass removes its coast mark",
+   "where": "src/engine/marks/marks.ts:236 (coastOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch with `freeze: 'after'`, sync to 130, and set its handle's rate to zero. The voice already coasted at 100, but `coastOf` now calls `endsAt()` on a paused clock sitting at elapsed 130 and gets infinity, so `marks()` drops the reached mark.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "reached completion recomputed from the current rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D62",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D68",
+      "sightings": [],
+      "from": {
+       "area": "core.marks.marks",
+       "commit": "9130c77a81fcb921db1c785cc3d9da6a5a7419fe",
+       "id": "D72",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Turning a voice backward erases a custom mark it already reached going forward",
+   "where": "src/engine/marks/marks.ts:240 (insideOf)",
+   "severity": "medium",
+   "scenario": "In a mix with history, cue a 300 ms voice at time 0 with `marks: { beat: 50 }`. Sync to 100 ms, then set its rate to -1. A marks query over 0–100 ms loses the beat at 50 ms even though it was reached on the forward leg and remains within the retained history.",
+   "size": "function",
+   "cause": "current direction gates historical mark lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D65",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D65",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D71",
+      "sightings": [
+       1,
+       3,
+       4,
+       6,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Named marks can be listed beyond a scheduled owner fade",
+   "where": "src/engine/marks/marks.ts:249 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a 300 ms child under an ordinary owner and give the child a custom mark at 200. Schedule the owner's zero-length fade for 100. The child's named mark still resolves to 200 before the fade fires, even though the owner retires the child at 100. The booker's ancestor cutoff already treats 100 as the limit.",
+   "size": "function",
+   "cause": "inner mark reachability checks the child and its arc part only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D69",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D69",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D76",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Canceling an unplaced cue hides its recorded end mark",
+   "where": "src/engine/marks/marks.ts:87 (markOf)",
+   "severity": "medium",
+   "scenario": "With history enabled, cue a voice anchored to the out mark of an open arc. While the anchor is unresolved, cancel that voice with fade({ over: 0 }). Cancellation records a finite doneAt and the voice keeps its infinite start. The early return omits its end from marks(), even though canceled cues are supposed to publish their end without a start.",
+   "size": "function",
+   "cause": "the finite-start guard also gates a recorded end",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D75",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D83",
+      "sightings": [
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Marks publish a start for a pending arc whose scheduled fade cancels it before it starts",
+   "where": "src/engine/marks/marks.ts:51 (listedMarkOf)",
+   "severity": "medium",
+   "scenario": "After syncing at 0, cue a named top-level arc to start at 500 ms and schedule its fade at 400 ms over 50 ms. Before the fade, the mark list advertises its start at 500 even though the same list puts its end at 450. The arc retires without beginning, and its advertised start disappears. A pending arc already scheduled to finish before its start should have no listed start.",
+   "size": "function",
+   "cause": "pending-start filter checks owner limits without checking the voice's own scheduled cancellation",
+   "confidence": "sure",
+   "recurs": "D64",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D82",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D91",
+      "sightings": [
+       8,
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A child can date a named mark before its first forward crossing when its owner turns forward",
+   "where": "src/engine/marks/marks.ts:329 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue an owner at rate -1 and seek 100. Give it a 300 ms child at local start 0, rate 1, seek 80 and a custom mark at 150. The child's clock starts at 180 and crosses 150 backward. At mix time 60, turn the owner forward, when the child reads 120. Its first forward crossing of 150 is mix time 90. markStart only detects a forward turn from the child's own initial rate, so insideOf takes the originOf path, which dates a position already passed at opening, instead of finding the forward crossing.",
+   "size": "function",
+   "cause": "initial direction ignores the owner's clock",
+   "confidence": "likely",
+   "recurs": "D43",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D83",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D83",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D92",
+      "sightings": [
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A custom mark reached after a voice turns forward disappears from the marks on the next reversal",
+   "where": "src/engine/marks/marks.ts:353 (markStart)",
+   "severity": "medium",
+   "scenario": "Extend the backward-voice test in test/engine/marks/arcs.test.ts. Cue a single 100 ms pass at rate -1 with seek: 80 and a mark at 50. Sync to 40, set rate to 1, and sync to 60. The mark was reached moving forward at mix time 50. Set rate back to -1 at 60. The current-direction check now selects the original 80 ms starting position and markElapsed rejects the mark as outside the only pass. The published mark should stay at 50.",
+   "fix": [
+    "src/engine/time/trim.ts"
+   ],
+   "size": "function",
+   "cause": "rebuilding the initial forward mark range depends on the current playback direction",
+   "confidence": "sure",
+   "recurs": "D71",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D85",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D85",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D94",
+      "sightings": [
+       10,
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A voice that starts backward can move a custom mark it already reached to a later crossing",
+   "where": "src/engine/marks/marks.ts:330 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at rate -1 with seek 80 and a custom mark at 50. At mix time 40 switch to rate 1, at 60 switch to -1, at 80 switch to 1, and sync to 100, all with history. The clock first crosses 50 going forward at mix time 50, then crosses it going forward again at 90. The turnedForward path uses crossing, which returns the last matching crossing, so the same mark moves to 90.",
+   "size": "function",
+   "cause": "last crossing used for a first-reach mark",
+   "confidence": "sure",
+   "recurs": "D36",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D86",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D86",
+     "sightings": [],
+     "from": {
+      "area": "core.marks.arcs",
+      "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+      "id": "D95",
+      "sightings": [
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A start anchor resolves against a cue that its owner will cancel before it starts",
+   "where": "src/engine/marks/marks.ts:122 (markOf)",
+   "severity": "medium",
+   "scenario": "Schedule an owner to fade out at 100 ms with zero fade duration. Under it, put a named cue on score \"scene\" with a start at 300 ms. Give a top-level cue a start anchor selecting that cue by score and name, with mark \"start\" and by -250. The published marks already suppress the child's start, but the anchor resolver calls markOf directly and gets 300. The dependent cue can start at 50, even though its trigger can never occur under the current plan.",
+   "size": "function",
+   "cause": "start resolution bypasses cancellation limits applied to the published list",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D91",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D91",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A voice that starts paused can miss custom marks on its first forward run",
+   "where": "src/engine/marks/marks.ts:356 (markStart)",
+   "severity": "medium",
+   "scenario": "Cue a single 100 ms pass paused at elapsed 80, with a mark at 50. Set its rate to -1, sync until it reads 40, then set its rate to 1 and sync through 50. The original zero rate makes markStart use 80 as the start of the first forward pass. markElapsed places 50 in a second pass that does not exist. The mark should appear at the forward crossing from 40.",
+   "size": "function",
+   "cause": "initial standstill is classified as a forward opening",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D92",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D92",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A plain owner's scheduled fade hides its earlier natural end",
+   "where": "src/engine/marks/marks.ts:263 (outrunsFade)",
+   "severity": "medium",
+   "scenario": "Cue a plain owner with one 100 ms child that has no freeze or fade. Schedule the owner's fade for 300 ms with a 50 ms ramp. The owner reports `out` at 300 and `end` at 350 because `outrunsFade` checks the owner's durationless placeholder patch. When the child leaves at 100, retirement takes the owner with it. Both marks should predict 100 so a cue anchored to the owner's end can be placed there from the outset.",
+   "size": "function",
+   "cause": "scheduled fade compared with the placeholder patch instead of the owner's children",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D97",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D97",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A fade ending exactly at a pending cue's start still advertises that start",
+   "where": "src/engine/marks/marks.ts:65 (listedMarkOf)",
+   "severity": "low",
+   "scenario": "At time 0, cue a patch for 100 ms and schedule its fade for 50 ms with a 50 ms ramp. Before syncing again, `marks()` lists the cue's start at 100 because it compares the start with the fade end using strict greater-than. Playback takes the pending fade path and retires the cue at 100 without starting it. The prediction should omit the start of the canceled cue.",
+   "size": "line",
+   "cause": "strict comparison admits the canceled start at the fade endpoint",
+   "confidence": "sure",
+   "recurs": "D82",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D99",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D99",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "An exit canceled before release loses its recorded end mark",
+   "where": "src/engine/marks/marks.ts:115 (markOf)",
+   "severity": "low",
+   "scenario": "With history enabled, cue an open arc whose finite exit has a tag. Before releasing the arc, get that exit from `m.voices(tag)` and call `fade({ over: 0 })` at 100 ms. The handle finishes at 100, but `marks()` omits its end because the exit's start is still infinite and all unplaced arc parts bypass `unplacedMark`. The cancellation should supply an end at 100 while leaving the start unknown, as for other unplaced voices.",
+   "size": "function",
+   "cause": "arc-part early return discards independently known cancellation times",
+   "confidence": "sure",
+   "recurs": "D75",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.marks.arcs",
+    "commit": "8b547b47a79247008c98d9cb50056e56ddbb5807",
+    "id": "D101",
+    "sightings": [],
+    "from": {
+     "area": "core.marks.marks",
+     "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+     "id": "D101",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An initial seek hides a circular placement through a custom mark",
+   "where": "src/engine/marks/marks.ts:203 (markNeeds)",
+   "severity": "medium",
+   "scenario": "Use the two-cue placement in test/engine/time/check.test.ts for an inner mark the end may cut off. Give A a 100 ms patch, seek: 20, marks: { hit: 50 }, and out anchored with B. Start B at A.hit with zero offset and give A zero fade out. A would reach hit at 30 ms, but placing B there ends A at that exact instant, which excludes hit. The cycle checker accepts the pair because seek makes the strict end bound unknown. The same contradiction without the initial seek is refused.",
+   "size": "function",
+   "cause": "an explicit initial seek discards the custom mark's fixed offset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Reversing a voice and its owner moves an already played custom mark",
+   "where": "src/engine/marks/marks.ts:495 (insideOf)",
+   "severity": "medium",
+   "scenario": "Start an ordinary owner and its 400 ms child at rate 1 and time 0, with the child's hit at 50. Sync at 80, set the child's rate to -2 and the owner's to -1, then query the hit. The voice opened forward and both clocks now run backward, so insideOf uses voice.reaches. The child's new clock maps elapsed 50 to owner time 95, and the owner's new clock extrapolates owner time 95 to mix time 65. The hit was actually played at 50 and must keep that date.",
+   "size": "function",
+   "cause": "the double-reversal branch uses current-clock inversion for a played mark",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A voice cued at rate zero reports a custom mark without crossing it",
+   "where": "src/engine/marks/marks.ts:494 (insideOf)",
+   "severity": "medium",
+   "scenario": "Sync at 0 and cue a 100 ms patch with rate: 0, seek: 50, and marks: { hit: 50 }. Keep the voice paused and query marks around timestamp 0. markElapsed selects 50, the backward guard does not apply, and originOf dates the opening reading at 0. This reports hit even though the clock has never run forward through 50 and its current controls will never do so.",
+   "size": "function",
+   "cause": "standing on a mark at opening counts as a forward crossing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Seeking within an arc's running exit can erase the exit's played start",
+   "where": "src/engine/marks/marks.ts:245 (markOf)",
+   "severity": "medium",
+   "scenario": "Run an open arc with a 100 ms exit and no blend to local time 200, turn it backward, and release it while it still reads 200. Let it run back to 180, turn it forward, and let the exit start when the clock crosses 200 again. While the exit is still playing, seek the forward-running arc to local time 230. The exit's start at local time 200 was already played, but the release-specific lookup unconditionally replaces markedStart with nextForward. That search starts at the new rebuild, where the arc is already past 200, so the exit's start disappears from marks.",
+   "size": "function",
+   "cause": "release projection overrides played start",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An inherited property can make a cue fail the placement cycle check",
+   "where": "src/engine/marks/marks.ts:200 (markNeeds)",
+   "severity": "low",
+   "scenario": "Cue A to start at B's custom mark constructor, then cue B to start at A's start with marks { beat: 30 }. B has no constructor mark, so A can wait for a later B that defines it. The cycle checker reads Object.prototype.constructor from B's marks and adds a dependency from that nonexistent mark to B's start. It rejects B as waiting on itself. The runtime mark reader already checks own properties.",
+   "size": "line",
+   "cause": "inherited custom mark lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A child scheduled exactly at its owner's removal is reported as starting and fully faded in",
+   "where": "src/engine/marks/marks.ts:330 (canceledStart), src/engine/marks/marks.ts:462 (inOf)",
+   "severity": "medium",
+   "scenario": "Under history, cue a child with start 100 and no fade-in, then schedule its owner to fade at 100 with over 0. Before the frame at 100, the child's projected start and in both pass the strict cutoff check at equality. The frame visits the owner first and retires the pending child without beginning it. Afterward its start is gone, but in still reports 100 because the child's done time equals its fade-in completion. Neither mark should be reported for a child that never begins.",
+   "size": "function",
+   "cause": "cutoff equality treated as successful opening without checking whether the child can begin",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Watching a backdated announcement can move it when history pages it out",
+   "where": "src/engine/marks/within.ts:44 (marksWithin)",
+   "severity": "medium",
+   "scenario": "Use the stored reversing transport from test/engine/marks/driven.test.ts. Reverse at host 400 and sync to 450, when the past pace's offset has advanced by 100. Announce a mark with explicit host timestamp 200 while the drive is active. Its timestamp remains 200 and its past-pace placement coordinate is 100, but the watcher reads the drive-relative coordinate 200 through the old pace. Once the pager fixes the row's mix time from its placement coordinate, watching that same announcement uses 100 instead. The reported mix time should agree with the past-pace placement both before and after paging.",
+   "size": "function",
+   "cause": "unfixed announcements are read using their drive timestamp coordinate instead of their pace placement coordinate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/history/paging.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Reversing a voice during its natural fade erases its reached coast mark",
+   "where": "src/engine/marks/marks.ts:579 (coastOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch with a 200 ms fade-out on a mix with history. Sync through 110 ms so the natural fade has started at 100 ms, then set the still-fading handle's rate to -1 and query the marks. The rate write is allowed while the fade is active. coastOf now searches for a backward crossing of the start edge even though the clock never reached that edge running backward before the fade, and rejects a predicted crossing later than out.at. The already-reached coast at 100 ms disappears while out still reports 100 ms. A natural fade records the edge the voice actually reached and its date in out.",
+   "size": "function",
+   "cause": "reached natural edge recomputed from current direction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The placement checker misses cycles through a layered cue's custom mark",
+   "where": "src/engine/marks/marks.ts:200 (markNeeds)",
+   "severity": "medium",
+   "scenario": "Use show.play's named layered cue pattern. Set layered cue a to start at { after: 'b' } and give one of its layers a custom beat mark. Set a later, single-layer cue b to start at { of: 'a', mark: 'beat' }. The boundary named a has inherited mark names in cueLayerMarks and markOf answers beat through the layer, but markNeeds sees no spec.marks entry on that boundary and returns no prerequisite, allowing the circular show to stay pending. The placement check should follow the layer that supplies beat and refuse the cycle.",
+   "fix": [
+    "src/engine/time/check.ts"
+   ],
+   "size": "design",
+   "cause": "layered mark dependencies omitted from placement checking",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "An owner seek can erase a custom mark already played after an initial reverse run",
+   "where": "src/engine/marks/marks.ts:495 (insideOf)",
+   "severity": "medium",
+   "scenario": "Open an owner at 300 ms running at rate -1, with a long child starting at owner time 100 and a custom mark 250 ms into the child. At host time 250, turn the owner forward from its reading of 50. The mark plays when the owner reaches 350 at host time 550. At host time 600, seek the owner forward to 500. The mark disappears from a query covering its original date because the initial-reverse branch searches for a forward crossing only from the owner's rebuild onward. The seek lands beyond the mark and should leave its played date intact.",
+   "fix": [
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "forward-crossing search is floored at every rebuild",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Custom marks skip negative-numbered passes of a loop cued backward",
+   "where": "src/engine/marks/marks.ts:555 (markElapsed)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at rate -1 with loop: true and marks: { beat: 40 }. Its documented beginless clock starts at 0 and samples negative passes. At host time 180, turn the voice forward from elapsed -180. The first forward crossing of beat is at elapsed -160, host time 200. The pass calculation clamps to pass zero, so it skips that crossing and waits for elapsed 40 at host time 400.",
+   "size": "function",
+   "cause": "pass index is clamped to zero for beginless loops",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A frozen voice's coast mark moves after its passes have already completed",
+   "where": "src/engine/marks/marks.ts:566 (coastOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch with `freeze: 'both'` at time 0, sync through 100 so it coasts and `played` resolves true, then set its handle rate to -1. `coastOf` switches from the forward completion edge to the backward edge and projects a coast at 200. The mark at 100 disappears from a historical window even though no seek undid completion.",
+   "size": "function",
+   "cause": "coast is recomputed from the current direction after completion",
+   "confidence": "sure",
+   "recurs": "D40",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.marks.stamp",
+  "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+  "reviewAt": "fabd7d5c0b00d5b85f8eb87ce296a37f30ad777d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3717362,
+    "minutes": 2.6555833333333334,
+    "at": "2026-12-29T02:19:46.645Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4292428,
+    "minutes": 3.1121166666666666,
+    "at": "2026-12-29T02:23:23.402Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4997872,
+    "minutes": 3.233033333333333,
+    "at": "2026-12-29T02:26:51.840Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.43022879999999997,
+    "minutes": 2.6368,
+    "at": "2026-12-29T02:29:33.979Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.4679753,
+    "minutes": 3.066866666666667,
+    "at": "2026-12-29T02:32:43.521Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 5,
+  "lines": 912,
+  "earlier": [
+   {
+    "area": "core.marks.listed",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3430398,
+      "minutes": 2.1780666666666666,
+      "at": "2026-12-24T01:31:07.588Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 3
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.35018420000000006,
+      "minutes": 2.0797,
+      "at": "2026-12-24T01:33:17.659Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 3
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.3412325,
+      "minutes": 1.9569833333333333,
+      "at": "2026-12-24T01:35:17.819Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 4
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.3342031,
+      "minutes": 2.0068333333333332,
+      "at": "2026-12-24T01:37:26.125Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 2
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.512367,
+      "minutes": 3.614133333333333,
+      "at": "2026-12-27T15:05:52.614Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.46408600000000005,
+      "minutes": 3.3483,
+      "at": "2026-12-27T15:09:32.170Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 3
+     },
+     {
+      "n": 7,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/07-codex.md",
+      "costUsd": 0.5754942000000001,
+      "minutes": 4.0247166666666665,
+      "at": "2026-12-27T15:13:53.736Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 8,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/08-codex.md",
+      "costUsd": 0.6253277,
+      "minutes": 4.677666666666667,
+      "at": "2026-12-27T15:18:55.390Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 9,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/09-codex.md",
+      "costUsd": 0.5208940000000001,
+      "minutes": 3.5381666666666667,
+      "at": "2026-12-27T15:22:44.473Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 10,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/10-codex.md",
+      "costUsd": 0.5574797,
+      "minutes": 3.449933333333333,
+      "at": "2026-12-27T15:26:19.389Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 7
+     }
+    ],
+    "after": 10,
+    "lines": 777
+   }
+  ]
+ },
+ "reviewAt": "631f4dbd7c19f0aad419d33153eb60fc4cb36be5",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "to": "631f4dbd7c19f0aad419d33153eb60fc4cb36be5",
+   "kept": 1
+  }
+ ],
+ "lines": 891
+}

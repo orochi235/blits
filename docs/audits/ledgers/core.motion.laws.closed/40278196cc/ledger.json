@@ -3,9 +3,6 @@
  "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
  "files": [
   "src/values/motion/laws/closed.ts",
-  "src/values/motion/laws/coast.ts",
-  "src/values/motion/laws/forms.ts",
-  "src/values/motion/laws/landing-bound.ts",
   "src/values/motion/laws/spaces.ts"
  ],
  "occasions": [
@@ -219,6 +216,30 @@
    "costUsd": 0.2762365,
    "minutes": 1.94295,
    "at": "2026-12-27T05:35:47.117Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3187112,
+   "minutes": 2.235466666666667,
+   "at": "2026-12-29T17:44:20.582Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.35381670000000004,
+   "minutes": 2.690083333333333,
+   "at": "2026-12-29T17:47:20.356Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
   }
@@ -1342,6 +1363,10 @@
     "codex": [
      14
     ]
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D13"
    }
   },
   {
@@ -1472,6 +1497,10 @@
      18,
      19
     ]
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D14"
    }
   },
   {
@@ -1496,6 +1525,10 @@
      16,
      17
     ]
+   },
+   "movedTo": {
+    "area": "core.motion.laws.solve",
+    "id": "D15"
    }
   },
   {
@@ -1513,12 +1546,72 @@
    "firstOccasion": 17,
    "sightings": [
     17,
-    18
+    18,
+    21
    ],
    "sources": {
     "codex": [
      17,
-     18
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A bounded glide with zero settle reports landed in the interior without touching an edge",
+   "where": "src/values/motion/laws/closed.ts:235 (solveBound), src/values/motion/laws/closed.ts:297 (reflected)",
+   "severity": "low",
+   "scenario": "Cue a scalar glide with `from: 50, velocity: 0, settle: 0` and read the handle's `landed`. Adding `bounds: [0, 100]` changes the answer from false to true, with the default edge, a stop edge, or a reflecting edge. The coast is wholly inside the bounds and has never met a wall. The schema promises the interior coast behaves like the unbounded glide, and the zero-settle exception is for a glide stopped by a hard edge.",
+   "size": "function",
+   "cause": "The bounded solvers classify a stationary release as an edge stop.",
+   "confidence": "sure",
+   "recurs": "D36",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An undamped vector spring can keep the ticker awake forever while every sample has landed",
+   "where": "src/values/motion/laws/closed.ts:500 (closed)",
+   "severity": "low",
+   "scenario": "Cue a spring on two plain axes with `from: [0.8, 0], to: [0, 0], velocity: [0, 0.8], stiffness: 1, mass: 1, damping: 0, settle: 1, settleBy: 'length'`. Its displacement and speed have length 0.8 at every time, so every ordinary sample snaps to the goal and reports landed. The permanent read used by `mix.inert` combines the two lengths into an energy bound of about 1.13. With no damping that bound never falls, so a ticker keeps requesting frames indefinitely for a pose that cannot change on its own.",
+   "size": "function",
+   "cause": "The energy bound loses the phase relationship between displacement and velocity.",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A vector keeps using an obsolete cached hue solver after a member's lerp changes",
+   "where": "src/values/motion/laws/spaces.ts:234 (spaceOf)",
+   "severity": "low",
+   "scenario": "Build vec([ink(last()), sum()]) and cue a tween to populate its motion-space cache. Replace the ink member's lerp with color(last()).lerp, then cue a fresh tween on that vector from red to blue. It still goes round the hue through the cached HUE stretch. A fresh vector assembled from the same updated member and sum channel goes straight through OKLab, as does a standalone cue on the updated member. The new tween's path should agree regardless of which vector was cued earlier.",
+   "size": "function",
+   "cause": "cached composite solver ignores changes to member lerps",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
     ]
    }
   }
@@ -1530,7 +1623,7 @@
   "after": 0
  },
  "lines": 825,
- "reviewAt": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+ "reviewAt": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
  "fixMoves": [
   {
    "run": 84,
@@ -1558,6 +1651,13 @@
    "after": 15,
    "from": "3c7b9d26e7dd05f240b85f48af2afa90cb3f092a",
    "to": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
+   "changed": true
+  },
+  {
+   "run": 694,
+   "after": 19,
+   "from": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "to": "e6856ffd296d0d87570914d072dcdd72d113eac9",
    "changed": true
   }
  ],
@@ -1613,6 +1713,13 @@
    "from": "20d4ffd2664a4b7541cd0bc3c73727b46b816792",
    "to": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
    "kept": 1
+  },
+  {
+   "after": 19,
+   "from": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "to": "2472f8e79adf0c79554d140c8c4828f1bbcc2c93",
+   "kept": 0.865,
+   "lost": 3
   }
  ]
 }
