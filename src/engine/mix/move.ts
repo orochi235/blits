@@ -914,7 +914,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 }
 
 /** Lets go of the voices that have left and that history no longer reaches. */
-export function forget<I, O>(mix: Mixer<I, O>): void {
+export function forget<I, O>(mix: Mixer<I, O>, shortened = false): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
     prunePlaces(mix);
@@ -925,7 +925,7 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
     for (const voice of mix.cued) trimMeetings(mix, voice);
     for (const voice of mix.gone) trimMeetings(mix, voice);
   }
-  forgetGone(mix);
+  forgetGone(mix, shortened);
 }
 
 /** Expires the history a held sync has aged out without moving its mix. */
@@ -938,10 +938,15 @@ export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
 }
 
 /** Expires gone voices even on a held frame that had no work to move. */
-export function forgetGone<I, O>(mix: Mixer<I, O>): void {
+export function forgetGone<I, O>(mix: Mixer<I, O>, shortened = false): void {
   const history = mix.opts.history;
   if (history === undefined || mix.gone.length === 0) return;
-  expireGone(mix, mix.transport.memoryFrom(), mix.transport.pager === null ? undefined : pageVoice);
+  expireGone(
+    mix,
+    mix.transport.memoryFrom(),
+    mix.transport.pager === null ? undefined : pageVoice,
+    shortened,
+  );
 }
 
 /** Warns when the first sync lands past the end of a voice cued before it with no start of its own. */

@@ -131,6 +131,7 @@ export function expireGone<I, O>(
   mix: Mixer<I, O>,
   reach: number,
   page?: (mix: Mixer<I, O>, v: Voice<I, O>, reach: number) => boolean,
+  shortened = false,
 ): void {
   const ix = goneIndex(mix);
   const frames = mix.transport.frames;
@@ -152,7 +153,7 @@ export function expireGone<I, O>(
   const list = mix.gone;
   // In chronological in-memory history, compact once the expired front is a share of the list.
   if (!gaps && page === undefined && ix.slack === 0 && list.length > 0) {
-    const threshold = list[Math.ceil(list.length / 8) - 1] as Voice<I, O>;
+    const threshold = list[shortened ? 0 : Math.ceil(list.length / 8) - 1] as Voice<I, O>;
     if (!expired(threshold)) return;
   }
   const edge = Math.max(first, through) + ix.slack;

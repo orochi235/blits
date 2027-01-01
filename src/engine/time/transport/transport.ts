@@ -1214,7 +1214,7 @@ export class Transport implements TransportApi {
           asking = Math.min(asking, m.sampled);
           m.readDepth++;
           try {
-            forget(m);
+            forget(m, shortened);
             pruneStaggers(m, now - ms);
           } finally {
             m.endRead();
