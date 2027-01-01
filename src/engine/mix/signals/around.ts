@@ -6,7 +6,7 @@ import type { InputEntry } from '../../subject/subject.js';
 import { clampWeight } from '../../time/clock.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
-import { follows, inputRead, partsOf } from './signals.js';
+import { easingParts, follows, inputRead, partsOf } from './signals.js';
 import { alike, isTapped } from './taps.js';
 
 /** Geometry treats signed zeros as one position and repeated NaNs as unchanged. */
@@ -27,12 +27,12 @@ export const carried = (weight: unknown, mix: object): Ball | undefined => {
   return own?.mix === mix ? own.ball : undefined;
 };
 
-function carriedInput(weight: unknown): SpatialInput | undefined {
+function carriedInput(weight: unknown, undeclared = false): SpatialInput | undefined {
   let read: object | undefined = typeof weight === 'function' ? weight : undefined;
   while (read !== undefined) {
     const own = balls.get(read);
     if (own !== undefined) return own;
-    if (partsOf(read) !== undefined) return undefined;
+    if (undeclared && partsOf(read) !== undefined) return undefined;
     read = inputRead(read);
   }
   return undefined;
@@ -111,13 +111,17 @@ function gather(weight: object): readonly object[] | null {
     seen.add(signal);
     if (overBall(signal)) {
       if (follows(signal)) return null;
-      if (carriedInput(signal) !== undefined) continue;
+      if (carriedInput(signal, true) !== undefined) continue;
       const parts = partsOf(signal);
-      if (parts === undefined) return null;
-      pending.push(...parts);
+      const read = inputRead(signal) as { input?: boolean } | undefined;
+      if (parts !== undefined) pending.push(...parts);
+      else if (read?.input === true) pending.push(read);
+      else return null;
     } else if ((signal as { input?: boolean }).input === true) {
-      if (!isTapped(signal)) return null;
-      out.push(signal);
+      const parts = easingParts(signal);
+      if (parts !== undefined) pending.push(...parts);
+      else if (isTapped(signal)) out.push(signal);
+      else return null;
     }
   }
   return out;

@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History skips unread custom easing callbacks and uses recorded inputs if playback needs them.
+
 - A general probe that uses a lane’s cached blend selector now counts toward the selector’s next sampling gap.
 
 - History preserves the played weight when an input returns different values within one weight read.

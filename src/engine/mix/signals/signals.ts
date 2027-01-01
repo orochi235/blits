@@ -122,6 +122,11 @@ function findFollower(signal: object): Visit {
 export const follows = (signal: object): boolean => followers.has(signal);
 
 const quiets = new WeakMap<object, boolean>();
+const customEasing = new WeakSet<object>();
+
+/** Inputs beneath a built-in combinator that can run a custom easing. */
+export const easingParts = (signal: object): readonly object[] | undefined =>
+  customEasing.has(signal) ? parts.get(signal) : undefined;
 
 /**
  * Whether asking `signal` runs none of the host's code: a `level`, or blits' own combinators over them. A
@@ -131,8 +136,9 @@ export function quiet(signal: object): boolean {
   let is = quiets.get(signal);
   if (is === undefined) {
     is =
-      alike.has(signal) ||
-      ((pure.has(signal) || followers.has(signal)) && (parts.get(signal) ?? []).every(quiet));
+      !customEasing.has(signal) &&
+      (alike.has(signal) ||
+        ((pure.has(signal) || followers.has(signal)) && (parts.get(signal) ?? []).every(quiet)));
     quiets.set(signal, is);
   }
   return is;
@@ -216,6 +222,7 @@ function walk<A, B, C>(
 
 const asPure = <S extends object>(signal: S): S => {
   pure.add(signal);
+  if (parts.get(signal)?.some((part) => customEasing.has(part))) customEasing.add(signal);
   return signal;
 };
 
@@ -554,5 +561,6 @@ export function scale<I, H = unknown>(
     [of],
   );
   if (alike.has(of)) alike.add(read);
+  if (typeof curve === 'function') customEasing.add(read);
   return asPure(read);
 }

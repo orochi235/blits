@@ -10,6 +10,7 @@ import {
   mix,
   patch,
   peak,
+  scale,
   type Signal,
   slew,
   sum,
@@ -509,4 +510,32 @@ it('records a weight whole when one input gives different values in the same rea
   s.m.sync(20);
   s.ball.x = 1;
   expect(x(s.m.project(0))).toBeCloseTo(was);
+});
+
+it('does not run custom easing for a weight that stopped at its ball edge', () => {
+  const s = scene({ lanes: false });
+  const curve = scale(s.knob, 0, 1, {
+    curve: () => {
+      throw new Error('unread calibration');
+    },
+  });
+  s.ball.x = 100;
+  const weight = input<Dot>((d, st) => s.near(d, st) && curve(d, st), [s.near, curve]);
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  expect(x(s.m)).toBe(0);
+});
+
+it('uses the recorded level when a moved ball makes custom easing necessary', () => {
+  const s = scene({ lanes: false });
+  const curve = scale(s.knob, 0, 1, { curve: (u) => u * u });
+  s.ball.x = 100;
+  const weight = input<Dot>((d, st) => s.near(d, st) && curve(d, st), [s.near, curve]);
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  expect(x(s.m)).toBe(0);
+  s.m.sync(20);
+  s.knob.set(0.8);
+  s.ball.x = 1;
+  expect(x(s.m.project(0))).toBeCloseTo(0.04);
 });

@@ -937,7 +937,10 @@ runs at the precision of its runtime.
   wherever no ball is under it, and for the largest such signal under a weight that has one: a `slew` over a `level` is replayed, not
   stepped again. A follower over the ball itself is recorded whole too: its state came of where the ball was, and stepping it
   again from a copy read 0.7 where 0.3 was shown. An input the weight left unread, as one that stops at 0 outside the ball does,
-  is read aside if it is a `level` or blits' own signals over one. A host's own input is not, as asking it may probe or
+  is read aside if asking it runs only blits' code. A custom easing is evaluated only when the weight
+  asks for it, using its recorded underlying inputs on playback. Differing samples of the same input
+  in a single weight read require recording the whole weight. An input recorded separately owns its
+  nested reads. A host's own input is not read aside, as asking it may probe or
   move the mix, so a read back that comes to need it reads it live. `assess` calls every such weight `'held'` on a read back, as it
   does the ball by itself: the inputs are known, but the ball can still move (2026-12-30).
 - **A frame passed inside one sync is not one `catchUp: 'frames'` steps in** (2026-12-28, the agent's call; weasel's clock met it). The tape
