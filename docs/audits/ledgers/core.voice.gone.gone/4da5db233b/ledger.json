@@ -1,0 +1,840 @@
+{
+ "area": "core.voice.gone.gone",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "src/engine/voice/gone/filed.ts",
+  "src/engine/voice/gone/gone.ts",
+  "src/engine/voice/gone/release.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.38071030000000006,
+   "minutes": 2.2834000000000003,
+   "at": "2027-01-01T03:05:20.940Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4413303,
+   "minutes": 3.094583333333333,
+   "at": "2027-01-01T03:08:34.356Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.42032020000000003,
+   "minutes": 2.88775,
+   "at": "2027-01-01T03:11:31.925Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Queries for unrelated primitive subjects grow the long-group cache without bound",
+   "where": "src/engine/voice/gone/filed.ts:215 (Filed.ask)",
+   "severity": "medium",
+   "scenario": "Keep one voice naming 5,000 string IDs alive and repeatedly drop distinct unrelated IDs. Each miss stores the ID in the strong side of `seen`, and `off` never visits unrelated IDs. The IDs remain reachable even after the drops, for as long as at least one long group stays live.",
+   "size": "design",
+   "cause": "cached primitive misses have no removal path",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D1",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "core.voice.gone",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone.filed",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Short named lists return gone voices in completion order",
+   "where": "src/engine/voice/gone/filed.ts:236 (Filed.under)",
+   "severity": "low",
+   "scenario": "Cue two voices naming the same subject and let the newer voice finish first. The gone index files the newer voice first and pushes the older voice after it. `get` returns that order directly for the short lists, so the callbacks reached by `drop` process them newest first despite the index's voice-order contract.",
+   "size": "function",
+   "cause": "direct entries are appended without preserving id order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone.filed",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D2",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Rebuilding the gone index leaves voices attached to obsolete groups",
+   "where": "src/engine/voice/gone/gone.ts:57 (goneIndex)",
+   "severity": "medium",
+   "scenario": "Let many voices naming the same 1,024 subjects finish, then seek to a frame at which one of them is live and others are gone. Rebuilding files the still-gone voices into a new group but leaves the now-live voice's `goneGroup` pointing at the old group. Even if the gone siblings subsequently expire, the live voice keeps all the former siblings and their state reachable through that obsolete group.",
+   "size": "function",
+   "cause": "index replacement abandons groups without clearing voice back-references",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D3",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "core.voice.gone",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone.filed",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D3",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A failed store write can duplicate a voice and lose another from the gone list",
+   "where": "src/engine/voice/gone/gone.ts:136 (expireGone)",
+   "severity": "medium",
+   "scenario": "An expired described voice pages successfully, the following undescribed voice stays, and the store throws while paging a third voice. The loop has already overwritten the first slot with the undescribed voice while leaving its original slot intact. The first voice is missing from `mix.gone`, the undescribed voice appears twice, and the auxiliary indexes still describe the original list. Retrying the sync starts from inconsistent state.",
+   "size": "design",
+   "cause": "in-place compaction and handle detachment precede completion of fallible paging",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D4",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "core.voice.gone",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone.filed",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D4",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Retiring a sparsely queried wide group retains its entire subject list across idle syncs",
+   "where": "src/engine/voice/gone/filed.ts:154 (Filed.unfile)",
+   "severity": "medium",
+   "scenario": "Cue a voice naming a million subjects, look up one subject, and retire the voice without history. The dead group holds the entire list and membership map and queues a million store lookups even though it was filed under only one subject. The sweep takes hundreds of syncs to release the group and cannot release it while syncs are stopped. Cleanup should scale with the entries actually filed.",
+   "size": "design",
+   "cause": "sparse registration is discarded when scheduling removal",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D5",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A NaN subject prevents equivalent wide lists from sharing an index group",
+   "where": "src/engine/voice/gone/filed.ts:303 (equal)",
+   "severity": "low",
+   "scenario": "Repeatedly cue voices on the same array of 4,097 numeric keys, one of which is NaN. Named accepts NaN as a key, but each cue has a different list copy and this comparison rejects the matching NaN entries. Each voice gets its own group and the first lookup for each subject tests every group, although equivalent lists should share one.",
+   "size": "line",
+   "cause": "equality differs from subject key equality",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rounding the scan cutoff can skip a voice already outside the history window",
+   "where": "src/engine/voice/gone/gone.ts:128 (expireGone)",
+   "severity": "low",
+   "scenario": "With a 1,000 ms window, seek to a frame after two voices have gone. Arrange for the lower-id voice to have retired at 1,000 ms and the higher-id one at 0.1 ms, so seek restores them in that order. At 1,000.1 ms the reach is slightly above 0.1 ms, but adding it to the stored slack (1,000 minus 0.1) rounds the cutoff to 1,000. The scan stops after the first voice, so the second is neither paged nor removed even though its timestamp is strictly below the reach.",
+   "size": "function",
+   "cause": "rounded time sum used as an exclusive scan bound",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Expiry keeps scanning for out-of-order voices after the disorder is gone",
+   "where": "src/engine/voice/gone/gone.ts:128 (expireGone)",
+   "severity": "medium",
+   "scenario": "With a two-hour history window, seek to a frame after an old low-id voice ended, while a higher-id voice that ended 90 minutes earlier is still in memory. The restored ID order establishes 90 minutes of slack. Let both expire and the gone list empty, then start churning short voices in chronological order. Expiry still scans up to 90 minutes of retained departures on every sync, even though the current list is chronological.",
+   "size": "design",
+   "cause": "expiry never resets or tightens the ordering bound",
+   "confidence": "sure",
+   "late": [
+    4,
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Paging a general voice walks and copies every permanently retained general voice",
+   "where": "src/engine/voice/gone/gone.ts:47 (remove)",
+   "severity": "medium",
+   "scenario": "Use stored history and accumulate thousands of general voices cued without a descriptor. Then regularly cue and page short descriptor-backed general voices. The settled prefix skips the old voices in the expiry scan, but each page-out filters and reallocates the entire general index, including that growing prefix. The removal should cost work proportional to the general voices being removed.",
+   "size": "design",
+   "cause": "general index removal rebuilds the whole array",
+   "confidence": "sure",
+   "late": [
+    6
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Expiring a single named voice shifts the entire retained history",
+   "where": "src/engine/voice/gone/gone.ts:157 (expireGone)",
+   "severity": "medium",
+   "scenario": "Keep a steady stream of short voices on one subject with an in-memory history long enough to hold thousands of departures. When one old voice crosses the window each sync, the scan finds it near the front, but compaction copies every remaining voice one slot earlier. The frame cost grows with the full history size even for ordered departures and a single removal.",
+   "size": "design",
+   "cause": "front expiry compacts a dense array",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/marks/scored.ts"
+   ],
+   "late": [
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D10",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Repeated voices on the fifth wide subject list each create a separate group",
+   "where": "src/engine/voice/gone/filed.ts:239 (Filed.match)",
+   "severity": "medium",
+   "scenario": "Keep four voices active on four different lists of 5,000 subjects, then cue many voices on a fifth list of the same size. Even if these voices share the exact same Named list, its first group is appended after the first four and no subsequent cue can match it. Each new subject lookup then tests and files a separate group for each of those voices, so the index can hold one entry per subject per voice in the repeated cohort.",
+   "size": "design",
+   "cause": "a fixed candidate prefix excludes all later groups",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D11",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Sweeping a group can leave its subject's gone voices out of ID order",
+   "where": "src/engine/voice/gone/filed.ts:259 (Filed.under)",
+   "severity": "medium",
+   "scenario": "For the same subject, let narrow voice 3 leave first, a 1,024-subject voice leave next, and narrow voice 1 leave last. The group splits the raw list into separately sorted runs. When history expires the wide voice and the sweep removes its group, the raw list is [3, 1]. Filed.get returns that order, and Mix.drop visits the gone voices in that order instead of [1, 3].",
+   "size": "function",
+   "cause": "insertion stops at group entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D12",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Seeking to an empty gone list can pin the discarded voices indefinitely",
+   "where": "src/engine/voice/gone/gone.ts:55 (goneIndex)",
+   "severity": "medium",
+   "scenario": "Use a tape-backed mix, let a wave of voices retire, and sync to populate the gone index. Seek back before their cues, branch, and keep syncing without retiring another voice or dropping a subject. The seek replaces mix.gone with an empty array. The expiration caller skips empty arrays, so the old GoneIndex.of, general entries, and live named groups keep the discarded voices and their records. The sweep only processes groups explicitly marked dead.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "replacement invalidation only runs on a later lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D13",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Retired voices are never expired and keep accumulating while the transport stays paused",
+   "where": "src/engine/voice/gone/gone.ts:158 (expireGone)",
+   "severity": "medium",
+   "scenario": "Pause a mix with finite history at rate 0, keep syncing, and repeatedly cue and cut short-lived voices while the clock is held. Each retirement is decided at the same mix time. Its reachedTo never becomes less than the time-based reach, so the voice and its index entries stay in memory even after the frames that can find it playing have aged out by host time. With a store, described voices do not page out either.",
+   "fix": [
+    "src/engine/voice/gone/gone.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "retirement expiry ignores the retained frame sequence",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D32",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Sweeping dead groups that overlap can stall a sync",
+   "where": "src/engine/voice/gone/filed.ts:183 (Filed.sweep)",
+   "severity": "medium",
+   "scenario": "Cue hundreds of layers that name the same 1,023 subjects and one distinct subject each, then retire the layers together. Each layer has its own group and every common subject has an array containing all the groups. Removing each group shifts almost the whole array for each common subject. The sweep charges one unit per subject entry regardless of array length, so even a floor-sized sweep does millions of moves as overlap grows.",
+   "size": "design",
+   "cause": "sweep budgets entries while removal cost grows with overlap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D33",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A history store can reenter expiry while the same gone list is mid-compaction, corrupting it",
+   "where": "src/engine/voice/gone/gone.ts:172 (expireGone)",
+   "severity": "medium",
+   "scenario": "Put two described voices in a transport's gone list and let both age out in the same sync. Have the store's synchronous page adapter write its first voice record, then notify a listener that calls transport.sync at a later host timestamp once. The nested sync can page both voices from the same list, since the outer expiry has yet to remove either. The outer expiry resumes with its original end index and reads the now-empty list, throwing on the missing voice and extending the list with an undefined entry in finally. A nested clock advance should be rejected before it changes history or deferred until the outer advance finishes.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous store callback can mutate the list being compacted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D34",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A held mix strands dead subject groups after its gone voices expire",
+   "where": "src/engine/voice/gone/gone.ts:184 (expireGone)",
+   "severity": "medium",
+   "scenario": "Play a short voice naming at least 1024 object subjects with history enabled, let it finish during a held clock, and continue syncing at rate 0 until its last frame ages out. The held path calls forgetHeld and expires the voice, queuing the empty group in Filed.dead, but only moveTo runs the sweep. Once the mix has no gone voices or leavings, held syncs also stop calling forgetHeld. The retained mix's gone index can keep the entire named subject list indefinitely after history no longer reaches the voice. Held syncs should drain the queued sweep work even after the last gone voice has expired.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/gone/filed.ts"
+   ],
+   "size": "design",
+   "cause": "held expiration queues index cleanup without scheduling a sweep",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D35",
+    "sightings": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Paused expiration removes voices still needed by earlier mix times",
+   "where": "src/engine/voice/gone/gone.ts:134 (expireGone)",
+   "severity": "high",
+   "scenario": "With a 100 ms in-memory history and a tape, play a voice through mix time 90, then let it reach its end at 100 and hold the clock at 100. Keep syncing long enough to trim the first frames of the pause. The voice's reachedTo is 100 and doneSeq precedes the first retained frame at 100, so expiry releases it. A seek to the retained frame at 90 restores from cued and gone, where the voice is now missing, although it was still playing at 90. Expiration needs to account for the earlier retained frames in which the voice was live.",
+   "size": "function",
+   "cause": "the first retained frame at the paused time is treated as the start of reachable history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D36",
+    "sightings": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A gridded mix can expire a voice while frames that showed it remain seekable",
+   "where": "src/engine/voice/gone/gone.ts:134 (expireGone)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid and 65 ms of in-memory history with a tape. Keep a voice live through the transport frame at 140, fade it out immediately at 150, and sync at 151 and 200. The fade and retirement are stamped at the grid's sample time of 100. At 200 the transport's history cutoff is 135, so expiration removes the voice even though the frame at 140 still showed it and remains seekable. The time-based cutoff needs to compare the departure and the history window on the same clock.",
+   "size": "design",
+   "cause": "sampled departure time compared with an unrounded transport history boundary",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D37",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Off-grid pauses prevent pageable voices from leaving memory",
+   "where": "src/engine/voice/gone/gone.ts:132 (expireGone)",
+   "severity": "medium",
+   "scenario": "Give a mix a 20 ms grid and a history store, then stop its transport clock at 55. Keep syncing and cue and cut short described voices during the pause, as a host can do at rate 0. Their departures are stamped at sample time 40. The normal paging cutoff remains below 40, and the paused cutoff asks for the first frame at 40 instead of the retained pause frames at 55. As the pause frames age out, the voices that existed only in them never page, so repeating the sequence grows the gone list. Frame-based expiry needs to follow the transport's held frames and the voice's lifetime by frame number.",
+   "size": "function",
+   "cause": "exact frame lookup uses the rounded sample time",
+   "confidence": "sure",
+   "recurs": "D32",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D38",
+    "sightings": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A store callback that projects while the gone list is mid-compaction sees a duplicate voice",
+   "where": "src/engine/voice/gone/gone.ts:173 (expireGone)",
+   "severity": "medium",
+   "scenario": "Use 100 ms of history with a store. Cue pageable A, B, C in that order and have them finish at mix times 10, 80, and 20 respectively. Seek to 85 from 90 so the restored gone list is in voice ID order, then sync forward to 150. Expiry pages A and copies B over A's slot before paging C, leaving B temporarily in two slots. A synchronous `HistoryStore.page` callback for C that reads `mix.project(60).probe(subject)` builds its projection with two copies of B, so a contributing B can be folded twice. The callback should see one B, as the same projection does outside expiry.",
+   "size": "function",
+   "cause": "in-place compaction exposes partially rewritten state to a host callback",
+   "confidence": "sure",
+   "recurs": "D34",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.filed",
+    "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+    "id": "D39",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A projected drop corrupts the live gone index's group membership",
+   "where": "src/engine/voice/gone/gone.ts:36 (add)",
+   "severity": "medium",
+   "scenario": "With taped history, let an ownerless voice naming 1,024 subjects finish. Save a frame, make a later recorded subject drop, and seek back to the saved frame. Sync to a time before that drop to rebuild the live gone index. Project past the recorded drop. The projection borrows the same gone voice and files it in its own index when replaying the drop, overwriting the voice's `goneGroup`. When the live mix ages the voice out, it removes it from the projection's group and leaves it in the live subject lists. The dead-group sweep can then stall because the queued group has no listings in the index sweeping it.",
+   "fix": [
+    "src/engine/voice/gone/filed.ts",
+    "src/engine/history/tape/copy.ts",
+    "src/engine/voice/gone/gone.ts"
+   ],
+   "size": "design",
+   "cause": "separate indices store their membership on a shared voice",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Shortening history leaves expired voices resident when fewer than one eighth of the gone list qualify for expiry",
+   "where": "src/engine/voice/gone/gone.ts:154 (expireGone)",
+   "severity": "low",
+   "scenario": "With 1,000 ms of in-memory history and advancing frames, let one voice finish at t=50 and eight others at t=450. At t=500 set historyMs to 100 and leave the mix parked. The setter runs expiry with reach 400, but the second voice at the one-eighth threshold survives, so expiry returns without releasing the first voice. The first voice and its records stay indexed for as long as the mix is parked, despite the immediate discard promised by historyMs.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "sync batching also applies to explicit history shortening",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.gone.filed",
+  "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+  "reviewAt": "f0b089ab38164f4bb5ee9b5bda0dff3901f45b60",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.19840040000000003,
+    "minutes": 2.0176833333333333,
+    "at": "2026-12-07T17:13:21.819Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2579436,
+    "minutes": 2.1634166666666665,
+    "at": "2026-12-07T17:15:32.207Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.20423480000000002,
+    "minutes": 1.6300333333333334,
+    "at": "2026-12-07T17:17:10.589Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3672162,
+    "minutes": 1.8023333333333333,
+    "at": "2026-12-09T02:07:55.384Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3689494,
+    "minutes": 1.6429166666666666,
+    "at": "2026-12-09T02:09:34.678Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.37205540000000004,
+    "minutes": 1.85335,
+    "at": "2026-12-09T02:11:26.425Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3704083,
+    "minutes": 2.146716666666667,
+    "at": "2026-12-27T09:06:28.751Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.4130213,
+    "minutes": 2.5873833333333334,
+    "at": "2026-12-27T09:09:06.999Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3682546,
+    "minutes": 2.4383833333333333,
+    "at": "2026-12-27T09:11:35.468Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.3193311,
+    "minutes": 2.2390666666666665,
+    "at": "2026-12-27T09:13:52.624Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 10,
+  "lines": 470,
+  "earlier": [
+   {
+    "area": "core.voice.gone.filed",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.34994080000000005,
+      "minutes": 2.7451833333333333,
+      "at": "2026-12-07T05:27:33.325Z",
+      "findings": 13
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.4715344,
+      "minutes": 3.1523833333333333,
+      "at": "2026-12-07T05:30:45.378Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 13
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.355916,
+      "minutes": 2.8083,
+      "at": "2026-12-07T05:33:34.576Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     }
+    ],
+    "after": 3,
+    "kept": 0.993
+   }
+  ]
+ },
+ "reviewAt": "631f4dbd7c19f0aad419d33153eb60fc4cb36be5",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "to": "631f4dbd7c19f0aad419d33153eb60fc4cb36be5",
+   "kept": 1
+  }
+ ],
+ "lines": 621
+}

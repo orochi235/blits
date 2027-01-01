@@ -4,8 +4,7 @@
  "files": [
   "src/engine/time/transport/doze.ts",
   "src/engine/time/transport/joined.ts",
-  "src/engine/time/transport/stamps.ts",
-  "src/engine/time/transport/ticker.ts"
+  "src/engine/time/transport/stamps.ts"
  ],
  "occasions": [
   {
@@ -2042,5 +2041,15 @@
   ],
   "kept": 0.714
  },
- "lines": 955
+ "lines": 955,
+ "reviewAt": "9e04c645ec580ee46a813a392c9002b47b2b0bc0",
+ "fixMoves": [
+  {
+   "run": 985,
+   "after": 4,
+   "from": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "to": "9e04c645ec580ee46a813a392c9002b47b2b0bc0",
+   "changed": true
+  }
+ ]
 }
