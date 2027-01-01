@@ -1148,7 +1148,6 @@ it('records each read’s sample time when a grid changes within a visit', () =>
   });
 });
 
-
 it('lists the subjects the voice retained when the caller reuses its array', () => {
   const m = mix<Part, Pose>(K);
   const subjects = [a];
@@ -1158,7 +1157,6 @@ it('lists the subjects the voice retained when the caller reuses its array', () 
   expect(entryOf(m).knows(a)).toBe(true);
 });
 
-
 it('forgets a subject dropped before the first sync', () => {
   const m = mix<Part, Pose>(K);
   m.probe(a);
@@ -1166,7 +1164,6 @@ it('forgets a subject dropped before the first sync', () => {
   m.drop(a);
   expect(entryOf(m).knows(a)).toBe(false);
 });
-
 
 it('leaves no retained projection after a resident historical read', () => {
   const m = mix<Part, Pose>(K, taped) as Mixer<Part, Pose>;

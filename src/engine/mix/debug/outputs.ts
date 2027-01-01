@@ -104,6 +104,8 @@ function rendered(v: unknown, room: number, within: Set<object>): string {
 export function apart(got: unknown, want: unknown): [got: string, want: string] {
   const a = show(got);
   const b = show(want);
+  if (a !== b && !a.endsWith('...') && !b.endsWith('...')) return [a, b];
+
   try {
     const at = difference(got, want, '', new Map(), new Map());
     if (at !== undefined) {

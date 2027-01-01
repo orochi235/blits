@@ -1,4 +1,3 @@
-import { forgetEarlySubject } from '../mix/debug/early-reads.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { noteControls, releasing } from '../history/history.js';
 import { beforeRead } from '../history/seek/cut.js';
@@ -13,6 +12,7 @@ import {
   taping,
   unplayable,
 } from '../history/tape/tape.js';
+import { forgetEarlySubject } from '../mix/debug/early-reads.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { prunePlaces } from '../mix/plot.js';

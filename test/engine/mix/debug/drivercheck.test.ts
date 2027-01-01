@@ -1356,14 +1356,12 @@ it('checks outputs containing an application serializer and detached storage', (
   expect(toJSON).not.toHaveBeenCalled();
 });
 
-
 it('points past reordered fields to the changed event', () => {
   const common = Array<number>(90).fill(1);
   const left = { mode: 'on', ready: true, events: [...common, 'sent'] };
   const right = { ready: true, mode: 'on', events: [...common, 'skipped'] };
   expect(apart(left, right)).toEqual(['"sent" at .events[90]', '"skipped" at .events[90]']);
 });
-
 
 it('locates detached storage beyond the preview', () => {
   const detached = new ArrayBuffer(0);
@@ -1374,7 +1372,6 @@ it('locates detached storage beyond the preview', () => {
     'attached storage at [90]',
   ]);
 });
-
 
 it('snapshots symbol-keyed data even without a callable field', () => {
   const key = Symbol('energy');

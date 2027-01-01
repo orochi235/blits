@@ -233,7 +233,9 @@ export function register(mix: Any): void {
         return at;
       // An absent member has no sample at that time.
       let time = NaN;
-      inspect(mix, at, (sample) => { time = sample; });
+      inspect(mix, at, (sample) => {
+        time = sample;
+      });
       return time;
     },
     channels: mix.names as string[],
