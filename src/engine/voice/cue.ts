@@ -36,6 +36,7 @@ import { Named } from '../subject/named.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
+import { boundsCue } from '../time/cue-layer.js';
 import { defaultFit } from '../time/fit.js';
 import { hasStarted } from '../time/origin.js';
 import {
@@ -398,8 +399,8 @@ export function checkCue<I, O>(
   given: VoiceSpec<I, O>,
   blend = false,
 ): Cued<I, O> {
-  mix.checkEngine(given.patch);
   const read = readSpec(given);
+  if (read.patch !== ownerPatch && !boundsCue({ spec: read })) mix.checkEngine(read.patch);
   const spec = blend ? read : roleOf(mix, read);
   checkPatch(mix, spec);
   checkWithin(mix, spec);

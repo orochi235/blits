@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Owners, arcs, and named layered cues** work on engines that support their playing patches, even without function-patch support.
+
 - **Show handles** preserve each literal cue’s position and handle type, including arc release.
 
 - **GPU spring reads and retargets** use the subject’s established meeting without calling targets for newly registered subjects.
