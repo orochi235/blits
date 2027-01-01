@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Timing documents that loop overrides apply only to leaf voices.
+
 - Timing documents when its default subject selection can return a nominal interval.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.

@@ -15,7 +15,7 @@ export interface TimingOptions<I> {
   subjects?: readonly I[];
   /**
    * Answer as if the voice played this many passes, as {@link VoiceSpec.loop | `loop`} counts them.
-   * A voice cued backward with no seek starts from that many passes' end. A span holding the voice
+   * This applies only to leaf voices. A voice cued backward with no seek starts from that many passes' end. A span holding the voice
    * is not fitted again.
    */
   loop?: boolean | number;
