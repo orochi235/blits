@@ -640,10 +640,10 @@ export function reviveVoice<I, O>(
     install() {
       motionChannel(mix.kit, spec.patch, true);
       const motion = voice.motion;
-      if (motion !== undefined && motion.owner === null) {
+      if (motion !== undefined) {
         mix.owner ??= motionOwner(new WeakRef(mix));
-        motion.pagedBy = mix.owner;
-        motion.ownerId = voice.id;
+        if (motion.owner === null) motion.ownedBy(mix.owner, voice.id);
+        else motion.joinedBy(mix.owner);
       }
       if (motion !== undefined) {
         mix.playedMotions.add(motion);

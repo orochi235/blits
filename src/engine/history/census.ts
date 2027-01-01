@@ -399,6 +399,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // Journals with anything kept; one a seek emptied leaves at the next prune.
   staggerJournals: { back: 'host', copy: 'blank' },
   playedMotions: { back: 'host', copy: 'share' },
+  // Weak, and only ever says where a drop has to look.
+  strays: { back: 'host', copy: 'blank' },
   playedBy: { back: 'fixed', copy: 'own' },
   releasedMotions: { back: 'host', copy: 'blank' },
   playing: { back: 'derived', copy: 'blank' },

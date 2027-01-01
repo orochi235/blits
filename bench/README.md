@@ -44,6 +44,11 @@ the machine being used.
   sides in a `--kind build` job and runs them interleaved; `bench/places.mjs` times building a
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
+- `bench/ended.mjs` times a frame in which N single-subject tweens end and are dropped, and `bench/wide-motion.mjs` one
+  tween meeting, leaving, and being dropped on 200,000 subjects, each under `AB_BENCH`.
+  Filing the motions a drop has to ask by subject (2027-01-01, studio, `runs/2027-01-01-drop-strays-*.txt`) took 5,000
+  ending at once from 1,062 to 15 ms, `churn^` to 0.89×, and the wide tween nowhere past noise.
+  Asking a patch several mixes have played at every drop left it at 1,034 to 17.5 ms against the `main` it landed on (same day and node).
 - `bench/waiting.mjs [shape]...` times a frame while 200 anchored voices wait, each asking its anchor again, under `AB_BENCH`.
   Keeping whose mark each anchor answered with, for `mix.waits`, costs about 4% with history and is within noise without it
   (2026-12-31, four rounds, `runs/2026-12-31-waits-ab.txt`).

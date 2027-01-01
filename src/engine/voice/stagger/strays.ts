@@ -24,6 +24,7 @@ import { probedSlot } from '../records/everyone.js';
 import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
 import { delayAhead, staggerKept } from './delay.js';
+import type { StrayMotions } from './stray-motions.js';
 
 const askingLeast = new WeakSet<object>();
 
@@ -47,7 +48,7 @@ export class PlayedMotions<I> {
 
   /** Files a motion no live voice plays. */
   add(motion: Motions<I>): void {
-    this.left.push(new WeakRef(motion));
+    this.left.push(motion.filing?.motion ?? new WeakRef(motion));
     if (this.left.length >= Math.max(SWEEP, this.swept * 2)) this.sweep();
   }
 
@@ -84,11 +85,17 @@ export class PlayedMotions<I> {
   }
 }
 
+/** Lets a dropped subject go from the motions its voices did not lead `drop` to. */
 export function dropFromPlayed<I, O>(
   mix: Mixer<I, O>,
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
+  if (!mix.projecting) {
+    mix.strays.drop(mix, subject, kept);
+    return;
+  }
+  // A read ahead's own voices leave without filing in the live mix's strays, so it asks every motion.
   for (const patch of mix.playedMotions) mix.releaseIn(patch, subject, kept);
 }
 
@@ -256,6 +263,16 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       return (
         mix.deref()?.cued.some((v) => v.motion === motion && startsOver(v, subject as I)) === true
       );
+    },
+    covers(id, subject) {
+      const m = mix.deref();
+      const v = m === undefined ? undefined : cuedById(m, id);
+      return v !== undefined && (v.named === null || v.named.has(subject as I));
+    },
+    strays<S>() {
+      const m = mix.deref();
+      // A motion's subjects are its mix's.
+      return m === undefined || m.projecting ? undefined : (m.strays as unknown as StrayMotions<S>);
     },
     revive(id, subject) {
       const m = mix.deref();
