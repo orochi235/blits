@@ -738,6 +738,7 @@ export function tick<I, O>(
       let end: number;
       let first: number;
       let reduced = false;
+      let reducedEnd = reducedTo;
       let stamp = now;
       if (rows !== undefined && row < rows.length && (rows[row + Batch.At] as number) <= past) {
         end = rows[row + Batch.Last] as number;
@@ -755,7 +756,7 @@ export function tick<I, O>(
           start === 0 && !reduced ? frameWeight : (rows[row + Batch.Weight] as number);
         row += BATCH_WIDTH;
         if (end < held.ticks || (reduced && (seq <= copied || start <= reducedTo))) continue;
-        if (reduced) reducedTo = start;
+        if (reduced) reducedEnd = start;
         first =
           start === 0 ? Math.max(held.ticks + 1, end - most + 1) : Math.max(held.ticks + 1, start);
       } else {
@@ -780,6 +781,7 @@ export function tick<I, O>(
         setting.defer(stamp, held.delay);
         this.heldTo = Number.POSITIVE_INFINITY;
         this.runStep(voice, subject, held, setting.dt);
+        reducedTo = reducedEnd;
         held.ticks = end;
       } else {
         setting.dt = tick;

@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A reduced-motion step that throws during a fixed-step history restore is retried on the next read.
+
 - A fresh subject first probed under reduced motion skips the elapsed fixed steps when motion resumes.
 
 - A probe or `pull` of a mix with many voices under owners or spans no longer walks all of them for each subject.

@@ -1770,6 +1770,30 @@ it('restores one reduced callback in place of its fixed ticks', () => {
   expect(count()).toBe(101);
 });
 
+it('retries a reduced callback that throws while replaying fixed steps', () => {
+  let reduced = false;
+  let fail = false;
+  const { m, count } = countedSteps({ maxDt: 20, reduce: () => reduced }, (_, dt) => {
+    if (dt !== Infinity) return 1;
+    if (fail) {
+      fail = false;
+      throw new Error('reduced step');
+    }
+    return 100;
+  });
+  reduced = true;
+  m.sync(43);
+  expect(count()).toBe(100);
+  reduced = false;
+  m.sync(50);
+  expect(count()).toBe(101);
+  m.sync(60);
+  m.seek(50);
+  fail = true;
+  expect(count).toThrow('reduced step');
+  expect(count()).toBe(101);
+});
+
 it('steps a new branch with its own weight', () => {
   const { m, h, count } = countedSteps({}, (_, __, weight) => weight);
   m.sync(50);
