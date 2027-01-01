@@ -173,7 +173,8 @@ function writeGrid(
         const group = calling.get(t);
         if (group !== undefined && t.tape !== undefined) {
           group.sharedGrids ??= new Set();
-          group.sharedGrids.add(grid);
+          // Two different intervals already conflict with every possible member interval.
+          if (group.sharedGrids.size < 2) group.sharedGrids.add(grid);
         } else if (entry !== undefined) entry.sharedGrids = new Set([grid]);
       }
     } else if (changed && !t.projecting && mix !== null)
