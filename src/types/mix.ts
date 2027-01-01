@@ -346,7 +346,7 @@ export interface Mix<I, O, H = unknown> {
    * so late ones can still join, and its `end` mark is where its children end or its budget does,
    * whichever is later. Its {@link Handle.played | `played`} settles at its `coast`, or as it leaves where a fade cuts it
    * sooner: true where every voice it held finished its passes, false where one did not. A voice
-   * that loops for good cannot join one. Throws for a `rate` below 0: a
+   * that loops for good cannot join one. A span accepts spans and finite arcs but refuses plain owners. Throws for a `rate` below 0: a
    * span lays its children out forward from its start, and its handle's `rate` turns it once it
    * plays. A child cued at a rate below 0 is refused for the same reason, and its handle turns it.
    */

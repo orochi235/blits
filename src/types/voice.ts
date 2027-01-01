@@ -17,7 +17,7 @@ export interface FadeSpec {
 }
 
 /**
- * How a span's child may give way so the span keeps its budget. A child is a voice or owner
+ * How a span's child may give way so the span keeps its budget. A child is a voice, a span, or an arc with a finite hold
  * held by a span, and the span's fit reads this. Anything it does not allow, it will not do. Read only under a span.
  *
  * @category score
@@ -29,7 +29,7 @@ export interface SpanHints {
   slower?: number;
   /** Whether it may start before the one before it ends, even where the span's order would not. */
   overlap?: boolean;
-  /** Whether it may jump to its end instead of playing. A plain owner, arc, or span is never skipped. */
+  /** Whether it may jump to its end instead of playing. An arc or span is never skipped. */
   ballast?: boolean;
   /** How hard its own length holds against the span's budget. Default `weak`. */
   priority?: Strength;
@@ -492,7 +492,7 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   hits?: readonly Hit[];
   /** Named marks at times on its own clock, as a voice's `marks`. */
   marks?: Readonly<Record<string, number>>;
-  /** The owner it plays under, so owners nest. */
+  /** The owner it plays under. A span accepts spans and finite arcs but refuses plain owners. */
   owner?: OwnerHandle<I> & { release?: never };
 }
 
@@ -525,8 +525,8 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
   fit?: Fit;
   /**
    * What happens where the fit leaves the children too long for a span at least `strong`.
-   * `instant` skips children weaker than the span, and `overrun` lets them run long. A plain owner,
-   * arc, or span plays on through a spill. Default `instant`.
+   * `instant` skips children weaker than the span, and `overrun` lets them run long. An arc or span
+   * plays on through a spill. Default `instant`.
    */
   spill?: 'instant' | 'overrun';
 }
