@@ -113,7 +113,12 @@ function sweepControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (log === null || log.length === 0) return;
   const latest = log[log.length - 1] as Controls;
   let keep = log.length - 1;
-  while (keep > 0 && log[keep - 1]?.seq === latest.seq && log[keep - 1]?.sync === latest.sync)
+  while (
+    keep > 0 &&
+    log[keep - 1]?.seq === latest.seq &&
+    log[keep - 1]?.sync === latest.sync &&
+    (log[keep - 1]?.dropOrder ?? 0) === (latest.dropOrder ?? 0)
+  )
     keep--;
   log[keep] = latest;
   log.length = keep + 1;

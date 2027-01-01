@@ -775,8 +775,10 @@ function back<I, O>(
   recovering: boolean,
 ): void {
   const { seq } = frame;
-  if (mix.reducedFrames !== null)
+  if (mix.reducedFrames !== null) {
     while ((mix.reducedFrames.at(-1)?.seq ?? -Infinity) > seq) mix.reducedFrames.pop();
+    if (mix.reducedFrames.length === 0) mix.reducedFrames = null;
+  }
   mix.places?.back(seq, cut.dropOrder);
   mix.departed.back(seq, departureReach(mix, asking), cut.dropOrder);
   const all = byId([...mix.cued, ...mix.gone]);
