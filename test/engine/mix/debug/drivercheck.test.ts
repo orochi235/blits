@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { sameOutput } from '../../../../src/engine/history/host-equal.js';
 import { run } from '../../../../src/engine/mix/debug/driver-run.js';
-import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
+import { apart, Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import type { Transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
@@ -1354,4 +1354,12 @@ it('checks outputs containing an application serializer and detached storage', (
   });
   expect(problems).toEqual([]);
   expect(toJSON).not.toHaveBeenCalled();
+});
+
+
+it('points past reordered fields to the changed event', () => {
+  const common = Array<number>(90).fill(1);
+  const left = { mode: 'on', ready: true, events: [...common, 'sent'] };
+  const right = { ready: true, mode: 'on', events: [...common, 'skipped'] };
+  expect(apart(left, right)).toEqual(['"sent" at .events[90]', '"skipped" at .events[90]']);
 });

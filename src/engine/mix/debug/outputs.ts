@@ -104,13 +104,11 @@ function rendered(v: unknown, room: number, within: Set<object>): string {
 }
 
 /**
- * How two outputs `same` tells apart read in a problem's sentence, `got` first. Where cut short they
- * read alike, each is its value where the two first differ, and where that is.
+ * The first semantic difference between two outputs, with previews as a fallback.
  */
 export function apart(got: unknown, want: unknown): [got: string, want: string] {
   const a = show(got);
   const b = show(want);
-  if (a !== b) return [a, b];
   try {
     const at = difference(got, want, '', new Map(), new Map());
     if (at !== undefined) {
@@ -120,7 +118,7 @@ export function apart(got: unknown, want: unknown): [got: string, want: string] 
   } catch {
     // A value that throws when read has nothing more to show.
   }
-  return [a, `another ${b}`];
+  return [a, a === b ? `another ${b}` : b];
 }
 
 interface Difference {
