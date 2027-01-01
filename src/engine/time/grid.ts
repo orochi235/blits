@@ -367,7 +367,9 @@ function sameCells(mark: GridMark, other: GridMark | undefined): boolean {
 
 /** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */
 function settingAt(line: GridLine | null, t: number): number {
-  return line === null ? Number.NEGATIVE_INFINITY : line.at(t).at;
+  const at = line?.at(t).at ?? Number.NEGATIVE_INFINITY;
+  // Below its first retained mark, the line still reads that mark as its baseline.
+  return at <= t ? at : Number.NEGATIVE_INFINITY;
 }
 
 /**

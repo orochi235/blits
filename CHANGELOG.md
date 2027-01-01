@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Next-frame scheduling advances past a masked member grid after its baseline expires.
+
 - Ramps retain stop values and easings provided by prototype getters.
 
 - Implicit ramp stops round their exact positions once, including between decimal endpoints.

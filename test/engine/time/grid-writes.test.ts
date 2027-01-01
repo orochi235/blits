@@ -483,3 +483,13 @@ it.each([false, true])(
     expect(x(m)).toBe(0);
   },
 );
+
+it('schedules a shared cell boundary after a masked member sheds its baseline', () => {
+  const t = transport({ grid: 100 });
+  const m = on(t);
+  t.sync(0);
+  t.sync(150);
+  m.grid = 100;
+  t.sync(160);
+  expect(m.next(160)).toBe(200);
+});
