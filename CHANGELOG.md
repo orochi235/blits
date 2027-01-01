@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A queued or staggered child sharing a paused start waits for its predecessor’s earliest mark.
+
 - Retargeted keys frozen before a staggered start convert their incoming speed at departure.
 
 - If a nested span’s first placed fit throws, the cue leaves the mix as it was before the call.

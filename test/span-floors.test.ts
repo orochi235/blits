@@ -442,3 +442,30 @@ describe('a child whose anchor answers only after the budget', () => {
       });
     });
 });
+
+it.each(['queue', 'stagger'] as const)(
+  'carries a paused start floor to a %s follower at the same time',
+  (order) => {
+    const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    const span = m.span({ order, share: 0 });
+    m.sync(100);
+    span.rate = 0;
+    m.announce('go', { at: 300, score: 'scene' });
+    const leadSpec = {
+      owner: span,
+      earliest: { with: { name: 'go', score: 'scene' } },
+    };
+    const lead =
+      order === 'queue'
+        ? m.span({ ...leadSpec, duration: 0 })
+        : m.cue({ ...leadSpec, patch: write(100), loop: false });
+    const follower = m.cue({ owner: span, patch: write(100), loop: false });
+    m.sync(250);
+    expect([lead.state, follower.state]).toEqual(['pending', 'pending']);
+    m.sync(310);
+    expect(follower.state).toBe('live');
+    m.seek(250);
+    expect(follower.state).toBe('pending');
+  },
+);

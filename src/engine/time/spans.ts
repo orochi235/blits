@@ -207,7 +207,10 @@ function fit<I, O>(
       const start = local + time;
       const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
       placedBy(mix, c);
-      const startFloor = c.floorSeenAt;
+      const startFloor =
+        after !== undefined && !after.jumped && at[after.i] === time
+          ? Math.max(c.floorSeenAt, (kids[after.i] as Voice<I, O>).startFloor)
+          : c.floorSeenAt;
       if (
         c.startFloor !== startFloor ||
         c.start !== start ||
