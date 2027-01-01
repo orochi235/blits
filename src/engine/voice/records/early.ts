@@ -4,7 +4,10 @@ import type { Subject } from '../../subject/subject.js';
 const FEW = 64;
 
 class WaitingRef extends WeakRef<Subject<unknown>> {
-  constructor(held: Subject<unknown>, public since: number) {
+  constructor(
+    held: Subject<unknown>,
+    public since: number,
+  ) {
     super(held);
   }
 }
