@@ -1,37 +1,50 @@
 import type { Watched, WatchedFrame } from '@msb235/blits';
 import { sameSubject } from './ids.js';
-import { pulledPose, readPose } from './pose.js';
+import { pulledPose, readPose, readsSubject } from './pose.js';
 import type { Sample } from './protocol.js';
 
 /** How far back a newly picked subject's plot is filled from history, ms. */
 export const BACKFILL_MS = 10_000;
 const BACKFILL_STEP_MS = 100;
 
+function lastRead<T>(reads: readonly T[], usable: (read: T) => boolean): T | undefined {
+  for (let i = reads.length - 1; i >= 0; i--) {
+    const read = reads[i] as T;
+    if (usable(read)) return read;
+  }
+  return undefined;
+}
+
 export const sampleOf = (
   e: Watched,
   frame: WatchedFrame<unknown, unknown>,
   subject: unknown,
 ): Sample | null => {
-  let probe: (typeof frame.probed)[number] | undefined;
-  // A probe of one role reads that role alone, not the pose the subject shows.
-  for (const p of frame.probed)
-    if (p.role === undefined && p.pose !== undefined && sameSubject(p.subject, subject)) probe = p;
-  // After a probe, only the pulls made since count, each over the channels it wrote. An older copy
-  // of blits numbers no read, so its probe stands.
-  const since = probe?.order;
-  const pulls =
-    probe === undefined
-      ? frame.pulled
-      : frame.pulled.filter((p) => since !== undefined && (p.order ?? since) > since);
-  const pull = pulledPose(e, pulls, subject, frame.now, probe?.pose);
-  const pulled = pull?.fields;
-  const probeTime = probe?.sampled ?? frame.now;
-  const at = pull?.at ?? probeTime;
+  const wholeProbe = (p: (typeof frame.probed)[number]) =>
+    p.role === undefined && p.pose !== undefined && sameSubject(p.subject, subject);
+  let probe = lastRead(frame.probed, wholeProbe);
+  let at = probe?.sampled ?? frame.now;
+  const order = probe?.order;
+  // An older copy of blits numbers no reads, so its whole probe stands.
+  if (probe === undefined || order !== undefined) {
+    const last = lastRead(
+      frame.pulled,
+      (p) => (order === undefined || (p.order ?? order) > order) && readsSubject(p, subject),
+    );
+    if (last !== undefined) {
+      at = last.sampled ?? frame.now;
+      if (!Object.is(at, probe?.sampled ?? frame.now))
+        probe = lastRead(
+          frame.probed,
+          (p) => Object.is(p.sampled ?? frame.now, at) && wholeProbe(p),
+        );
+    }
+  }
   if (!Number.isFinite(at)) return null;
-  const sameSample = Object.is(at, probeTime);
+  const pulled = pulledPose(e, frame.pulled, subject, frame.now, at, probe);
   const captured = frame.observed?.get(subject);
   const observed = captured?.sampled === at ? captured : undefined;
-  let pose: unknown = sameSample ? probe?.pose : undefined;
+  let pose: unknown = probe?.pose;
   const read =
     probe === undefined &&
     observed?.pose !== undefined &&
@@ -59,17 +72,31 @@ export const backfill = (e: Watched, subject: unknown): Sample[] => {
   const out: Sample[] = [];
   const from = Math.max(e.reach, now - Math.min(BACKFILL_MS, h.ms));
   let prev = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
-    const t = from + i * BACKFILL_STEP_MS;
-    if (!(t < now)) break;
-    // Stamped as a live sample is, by the time it reads at: steps inside one grid cell are one sample.
-    const at = e.sampledAt?.(t) ?? t;
-    // The grid can round the first back past the window, or past what history holds.
-    if (at < from || at <= prev) continue;
+  const sampledAt = (t: number) => e.sampledAt?.(t) ?? t;
+  const add = (t: number, at: number) => {
+    if (at < from || at <= prev) return;
     prev = at;
     try {
       out.push({ now: at, ...readPose(e.read(subject, t), e), weights: {}, read: true });
     } catch {}
+  };
+  const first = sampledAt(from);
+  if (first < from && from < now) {
+    // Find the first eligible cell between the window edge and the first regular stride.
+    let lo = from;
+    let hi = Math.min(now, from + BACKFILL_STEP_MS);
+    if (sampledAt(hi) >= from) {
+      for (let mid = lo + (hi - lo) / 2; lo < mid && mid < hi; mid = lo + (hi - lo) / 2) {
+        if (sampledAt(mid) < from) lo = mid;
+        else hi = mid;
+      }
+      if (hi < now) add(hi, sampledAt(hi));
+    }
+  } else if (from < now) add(from, first);
+  for (let i = 1; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
+    const t = from + i * BACKFILL_STEP_MS;
+    if (!(t < now)) break;
+    add(t, sampledAt(t));
   }
   return out;
 };

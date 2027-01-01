@@ -45,7 +45,7 @@ import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
 import { type Ramp, type Release, type Rise, Voice } from '../voice.js';
 import { type PackedControls, packControls, unpackControls } from './controls.js';
-import { pageVoiceReleases, subjectsOf } from './lives.js';
+import { pageVoiceReleases, subjectsOf, unpageRun } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
 interface PackedVoice {
@@ -600,7 +600,7 @@ export function reviveVoice<I, O>(
       }
       if (motion !== undefined) {
         mix.playedMotions.add(motion);
-        for (const [key, run] of runs) motion.unpack(subjectOf(key), run);
+        for (const [key, run] of runs) motion.unpack(subjectOf(key), unpageRun(run));
         for (const [key, loan] of loans)
           motion.lend(new Map([[subjectOf(key), loan.velocity]]), loan.rotations);
       }

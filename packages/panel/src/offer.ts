@@ -19,7 +19,12 @@ const slot = globalThis as unknown as Record<symbol, Offer | undefined>;
  * bundled apart from the app. A later call replaces an earlier one.
  */
 export function offer(o: Offer): void {
-  slot[KEY] = { ...o };
+  const { pick, outline, screen } = o;
+  slot[KEY] = {
+    ...(pick === undefined ? {} : { pick: pick.bind(o) }),
+    ...(outline === undefined ? {} : { outline: outline.bind(o) }),
+    ...(screen === undefined ? {} : { screen: screen.bind(o) }),
+  };
 }
 
 /** What the app offered, read each time it is needed. */

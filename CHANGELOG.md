@@ -48,6 +48,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Ramps retain stop values and easings provided by prototype getters.
 
 - Implicit ramp stops round their exact positions once, including between decimal endpoints.
+- Preserve the clock and ordering of motion changes restored from a history store.
 
 - Fades and retiring owners preserve the owner-clock readings that dated their exits, including same-frame seeks and subsequent changes to an anchor or rate.
 

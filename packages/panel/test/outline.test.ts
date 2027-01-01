@@ -826,3 +826,45 @@ it.each(['filter', 'leave', 'unmount'])(
     }
   },
 );
+
+it('does not refresh the clicked mix if the row outline disposes the picker', () => {
+  const row = { name: 'standing row' };
+  const target = document.body.appendChild(document.createElement('button'));
+  const labels = vi.fn(() => 'clicked subject');
+  const first = mix<unknown, { x: number }>(kit({ x: sum() }), { name: 'hovered mix' });
+  const second = mix<unknown, { x: number }>(kit({ x: sum() }), {
+    name: 'clicked mix',
+    labelOf: labels,
+  });
+  first.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }), subjects: [row] });
+  second.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }), subjects: [target] });
+  first.sync(0);
+  second.sync(0);
+  let disarm = false;
+  const page = agent({
+    outline: () => {
+      if (disarm) page.dispose();
+      return new DOMRect(1, 1, 10, 10);
+    },
+  });
+  let mixId: number | undefined;
+  let subjectId: number | undefined;
+  const off = page.subscribe((event) => {
+    if (event.kind === 'mixes') mixId = event.mixes.find((m) => m.name === 'hovered mix')?.id;
+    if (event.kind === 'subjects') subjectId = event.subjects[0]?.id;
+  });
+  try {
+    page.send({ kind: 'mix', id: mixId as number });
+    page.send({ kind: 'outline', subject: subjectId as number, viewer: 'hover' });
+    page.send({ kind: 'arm', on: true, viewer: 'pick' });
+    labels.mockClear();
+    disarm = true;
+    target.click();
+    expect(labels).not.toHaveBeenCalled();
+  } finally {
+    off();
+    page.dispose();
+    first.close();
+    second.close();
+  }
+});

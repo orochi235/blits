@@ -80,3 +80,51 @@ it('draws the same through a screen that writes one point each time', () => {
   const reused: Screen = (x, y) => Object.assign(point, { x, y });
   expect(strokes(100, reused)).toEqual(strokes(100, (x, y) => ({ x, y })));
 });
+
+it('breaks a stroke at a clipped span between coarse samples', () => {
+  const drawn = strokes(100, (x, y) =>
+    x > 98.5 && x < 99.5 ? { x: Number.NaN, y: Number.NaN } : { x, y },
+  );
+  for (const stroke of drawn)
+    for (let i = 1; i < stroke.length; i++)
+      expect((stroke[i - 1]?.[0] ?? 0) > 99).toBe((stroke[i]?.[0] ?? 0) > 99);
+});
+
+it('draws a wrap excursion between coarse samples', () => {
+  const angle = Math.PI / 32;
+  const drawn = strokes(30, (x, y) => {
+    const across = x * Math.cos(angle) + y * Math.sin(angle);
+    return { x: across > 29.95 ? across - 200 : across, y };
+  });
+  expect(drawn.some((stroke) => stroke.length > 1 && stroke.every(([x]) => x < -160))).toBe(true);
+});
+
+it('breaks jumps in both halves of a final subdivision', () => {
+  const drawn = strokes(3000, (x, y) => ({
+    x: y >= 0.75 && y < 3.75 ? x + 200 : x,
+    y: y >= 3.75 && y < 6 ? y + 300 : y,
+  }));
+  expect(drawn.flat().some(([x]) => x > 3150)).toBe(true);
+  expect(drawn.flat().some(([, y]) => y > 250)).toBe(true);
+  for (const stroke of drawn)
+    for (const [i, [x, y]] of stroke.slice(1).entries()) {
+      const [px, py] = stroke[i] as XY;
+      expect(Math.hypot(x - px, y - py)).toBeLessThan(40);
+    }
+});
+
+it('owns the circle stroke and fill even on a page that styles SVG paths', () => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = 'svg path { fill: red !important; stroke: none !important; }';
+  try {
+    strokes(10, (x, y) => ({ x, y }));
+    const path = document.querySelector<SVGPathElement>('[data-blits-panel="circles"] path');
+    expect(path?.style.getPropertyValue('fill')).toBe('none');
+    expect(path?.style.getPropertyPriority('fill')).toBe('important');
+    expect(path?.style.getPropertyPriority('stroke')).toBe('important');
+    expect(path?.style.getPropertyValue('stroke')).not.toBe('none');
+    expect(path?.style.getPropertyValue('stroke')).not.toBe('');
+  } finally {
+    style.remove();
+  }
+});

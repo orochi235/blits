@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor, voiceHue } from './hue.js';
 import { aheadOf, hasBar, type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
@@ -14,6 +14,7 @@ const MAX_LANES = 12;
 const CSS = `
 .bp-plan { margin: 0 0 8px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .bp-plan > figcaption { font-family: var(--wzl-font-ui); font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
+.bp-plan details { min-width: 0; overflow-wrap: anywhere; }
 .bp-plan svg { display: block; overflow: visible; }
 .bp-plan-text { font-family: var(--wzl-font-ui); font-size: 9px; fill: var(--wzl-fg-muted); }
 .bp-plan-name { font-family: var(--wzl-font-ui); font-size: 10px; fill: var(--wzl-fg); }
@@ -138,7 +139,62 @@ export function Plan({
           <text ref={widths.lane} className="bp-plan-name" />
         </g>
       </svg>
+      {!empty && <PlanMarks announced={announced} lanes={lanes} xMin={xMin} xMax={xMax} />}
     </figure>
+  );
+}
+
+function PlanMarks({
+  announced,
+  lanes,
+  xMin,
+  xMax,
+}: {
+  announced: readonly MarkInfo[];
+  lanes: readonly Lane[];
+  xMin: number;
+  xMax: number;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>marks</summary>
+      {open && (
+        <>
+          {announced.length > 0 && <MarkList marks={announced} />}
+          {lanes.map((lane) => (
+            <div key={lane.key}>
+              <strong>{lane.label}</strong>
+              <ul>
+                {lane.spans.map((span) => (
+                  <li key={span.voice}>{spanTitle(span)}</li>
+                ))}
+              </ul>
+              <MarkList
+                marks={lane.spans.flatMap(({ marks }) =>
+                  marks.filter((m) => m.at >= xMin && m.at <= xMax),
+                )}
+              />
+            </div>
+          ))}
+        </>
+      )}
+    </details>
+  );
+}
+
+function MarkList({ marks }: { marks: readonly MarkInfo[] }) {
+  if (marks.length === 0) return null;
+  return (
+    <ul>
+      {[...marks]
+        .sort((a, b) => a.at - b.at)
+        .map((mark, i) => (
+          // Several different marks can have the same voice, name and time.
+          // biome-ignore lint/suspicious/noArrayIndexKey: these text entries have no state
+          <li key={i}>{markTitle(mark)}</li>
+        ))}
+    </ul>
   );
 }
 
@@ -223,11 +279,7 @@ function SpanBar({ span, x, xMax }: { span: Span; x: (t: number) => number; xMax
   const right = open ? x(xMax) : x(span.to);
   const arrow = open ? Math.min(6, right - x0) : 0;
   const x1 = right - arrow;
-  const ends =
-    span.to === Number.POSITIVE_INFINITY
-      ? 'no end known: plays on'
-      : `gone at ${clockText(span.to)}`;
-  const title = `${span.label}: ${ends}`;
+  const title = spanTitle(span);
   const color = hueColor(voiceHue(span.voice));
   return (
     <g aria-label={title}>
@@ -278,6 +330,14 @@ export function ticksFor(
     if (show) free = end + 4;
     return { at, voice, text, title: titles.join('\n'), show };
   });
+}
+
+function spanTitle(span: Span): string {
+  const ends =
+    span.to === Number.POSITIVE_INFINITY
+      ? 'no end known: plays on'
+      : `gone at ${clockText(span.to)}`;
+  return `${span.label}: ${ends}`;
 }
 
 function markTitle(m: MarkInfo): string {

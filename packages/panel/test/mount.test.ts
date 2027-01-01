@@ -235,3 +235,68 @@ it('shows why the floating debugger is unavailable while any modal dialog is ope
     selector.mockRestore();
   }
 });
+
+it('tracks open-shadow modals and clears blocking when a moved dialog stops being modal', async () => {
+  const query = document.querySelector.bind(document);
+  const shadowQuery = ShadowRoot.prototype.querySelector;
+  const matches = Element.prototype.matches;
+  const selector = (s: string) => (s === 'dialog:modal' ? 'dialog[data-modal][open]' : s);
+  const mocks = [
+    vi.spyOn(document, 'querySelector').mockImplementation((s) => query(selector(s))),
+    vi.spyOn(ShadowRoot.prototype, 'querySelector').mockImplementation(function (
+      this: ShadowRoot,
+      s,
+    ) {
+      return shadowQuery.call(this, selector(s));
+    }),
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, s) {
+      return matches.call(this, selector(s));
+    }),
+  ];
+  const outer = document.body.appendChild(document.createElement('div'));
+  const shadow = outer.attachShadow({ mode: 'open' });
+  const dialog = shadow.appendChild(document.createElement('dialog'));
+  dialog.open = true;
+  dialog.dataset.modal = '';
+  let unmount = () => {};
+  try {
+    await act(async () => {
+      unmount = mount();
+    });
+    const panel = query('[data-blits-panel]')?.shadowRoot;
+    const status = () => panel?.querySelector('[role="status"]')?.textContent;
+    expect(status()).toContain('modal dialog');
+    await act(async () => {
+      document.body.appendChild(dialog);
+      // A modal loses its top-layer state on removal, even when the open attribute stays.
+      delete dialog.dataset.modal;
+    });
+    expect(status()).toBeUndefined();
+    await act(async () => {
+      dialog.open = false;
+      dialog.dataset.modal = '';
+      dialog.open = true;
+    });
+    expect(status()).toContain('modal dialog');
+    await act(async () => {
+      shadow.appendChild(dialog);
+      delete dialog.dataset.modal;
+    });
+    expect(dialog.isConnected).toBe(true);
+    expect(status()).toBeUndefined();
+    const host = document.body.appendChild(document.createElement('div'));
+    await act(async () => {
+      // Attach to an existing host. Its root creation itself produces no child-list mutation.
+      const fresh = host.attachShadow({ mode: 'open' });
+      fresh.appendChild(dialog);
+      dialog.dataset.modal = '';
+      dialog.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true }));
+    });
+    expect(status()).toContain('modal dialog');
+    await act(async () => host.remove());
+    expect(status()).toBeUndefined();
+  } finally {
+    await act(async () => unmount());
+    for (const mock of mocks) mock.mockRestore();
+  }
+});

@@ -133,3 +133,64 @@ it('measures ancestor layout changes and restores the recorded glow through a re
     vi.unstubAllGlobals();
   }
 });
+
+it('reconciles a pointer leave after playing through a held recording', async () => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 400, 300),
+  );
+  stop = run(root);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'patch-library: lamps');
+  if (!entry) throw new Error('missing lamps');
+  const stage = root.querySelector('.glow-lamps');
+  vi.advanceTimersByTime(100);
+  stage?.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, clientY: 150 }));
+  vi.advanceTimersByTime(100);
+  const during = entry.mix.now;
+  vi.advanceTimersByTime(100);
+  root.querySelector<HTMLButtonElement>('button[aria-pressed]')?.click();
+  vi.advanceTimersByTime(100);
+  const hold = entry.hold();
+  try {
+    hold.seek(during);
+    expect(hasFuture(entry.mix)).toBe(true);
+    expect(entry.mix.voices('near')).toHaveLength(1);
+    stage?.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+    expect(entry.mix.voices('near')).toHaveLength(1);
+    hold.rate = 1;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(hasFuture(entry.mix)).toBe(false);
+    expect(entry.mix.voices('near').some((voice) => voice.state === 'live')).toBe(false);
+  } finally {
+    hold.free();
+  }
+});
+
+it('restores the glow when the lamps scroll back under an unmoved pointer', () => {
+  let top = 0;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, top, 400, 300),
+  );
+  stop = run(root);
+  vi.advanceTimersByTime(100);
+  const stage = root.querySelector('.glow-lamps');
+  const near = () =>
+    lamps()
+      .voices('near')
+      .some((voice) => voice.state === 'live');
+  stage?.dispatchEvent(
+    new PointerEvent('pointermove', { clientX: 200, clientY: 150, bubbles: true }),
+  );
+  vi.advanceTimersByTime(32);
+  expect(near()).toBe(true);
+  top = 500;
+  stage?.dispatchEvent(new PointerEvent('pointerleave'));
+  window.dispatchEvent(new Event('scroll'));
+  vi.advanceTimersByTime(32);
+  expect(near()).toBe(false);
+  top = 0;
+  window.dispatchEvent(new Event('scroll'));
+  vi.advanceTimersByTime(32);
+  expect(near()).toBe(true);
+});

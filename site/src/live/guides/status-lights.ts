@@ -21,6 +21,12 @@ const QUERIES = [
 /** A status in words. It writes no channel, and is cued frozen, so the mix can sleep under it. */
 const status = patch<Light, LightPose>(1, () => ({}), { writes: [] });
 
+interface Request {
+  press: Handle<Light>;
+  reply?: Handle<Light>;
+  delivered: boolean;
+}
+
 function button(label: string): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
@@ -67,28 +73,43 @@ export default demo((d) => {
   });
   d.stops(() => booker.cancel());
   let fails = false;
-  const pending = new Map<Handle<Light>, { name: string; cancel(): Promise<void> | undefined }>();
-  const settleReplies = () => {
-    for (const [reply, request] of pending) if (reply.state === 'done') void request.cancel();
-  };
-
+  const pending = new Map<string, Request>();
   const life = { stopped: false };
   const controls = recordedControls(d, m);
+  const cancel = (name: string, request: Request) => {
+    if (pending.get(name) === request && !request.delivered)
+      return client.cancelQueries({ queryKey: [name], exact: true });
+  };
+  // A new cue may cut off parked presses whose old handles have no further frames.
+  const discard = () => {
+    for (const [name, request] of pending)
+      if (request.press.state === 'done' || request.reply?.state === 'done')
+        void cancel(name, request);
+  };
   const fetchIt = (name: string, wait: number) => {
     if (life.stopped || controls.locked()) return;
-    const present = m.voices('reply');
-    for (const [reply, request] of pending) {
-      if (request.name === name && !present.includes(reply)) {
-        const canceled = request.cancel();
-        if (canceled !== undefined) {
-          void canceled.then(() => {
-            fetchIt(name, wait);
-            d.repaint();
-          });
-          return;
-        }
-      }
+    const older = pending.get(name);
+    if (older !== undefined) {
+      if (m.voices('request').includes(older.press)) return;
+      const canceled = cancel(name, older);
+      if (canceled !== undefined)
+        void canceled.then(() => {
+          fetchIt(name, wait);
+          d.repaint();
+        });
+      return;
     }
+
+    const press = m.cue({
+      patch: status,
+      subjects: [],
+      freeze: 'after',
+      name: `Fetch ${name}`,
+      tags: ['request'],
+    });
+    const request: Request = { press, delivered: false };
+    pending.set(name, request);
+    discard();
     void client
       .fetchQuery({
         queryKey: [name],
@@ -96,48 +117,50 @@ export default demo((d) => {
         gcTime: Number.POSITIVE_INFINITY,
         queryFn: ({ signal }) =>
           new Promise<number>((resolve, reject) => {
-            let reply: Handle<Light>;
-            const finish = () => {
-              if (!pending.delete(reply)) return false;
-              signal.removeEventListener('abort', abort);
-              return true;
-            };
+            let unwait: (() => void) | undefined;
             const abort = () => {
-              if (finish()) reject(signal.reason);
+              unwait?.();
+              reject(signal.reason);
             };
             const send = () => {
-              if (!finish()) {
+              if (pending.get(name) !== request || request.delivered || signal.aborted) {
                 if (!hasFuture(m)) {
-                  queryWatch.refresh();
                   const query = client.getQueryCache().find({ queryKey: [name] });
-                  if (query !== undefined) showStatus(query);
+                  if (query !== undefined) refreshStatus(query);
                 }
                 return;
               }
+              request.delivered = true;
+              signal.removeEventListener('abort', abort);
               if (fails) reject(new Error('the server said no'));
               else resolve(m.now);
             };
-            reply = m.cue({
-              patch: patch<Light, LightPose>(wait + 1, () => ({}), { writes: [] }),
-              subjects: [],
-              start: m.timestamp,
-
-              tags: ['reply'],
-              name: `${name} reply`,
-              hits: [{ at: wait, event: send }],
-            });
-            const cancel = () => {
-              if (pending.has(reply))
-                return client.cancelQueries({ queryKey: [name], exact: true });
-            };
-            pending.set(reply, { name, cancel });
             signal.addEventListener('abort', abort, { once: true });
-            void reply.done.then(cancel);
-            // A cue on a new branch can drop a parked reply without completing its old promise.
-            settleReplies();
+            unwait = controls.whenUnlocked(() => {
+              if (signal.aborted || life.stopped) return;
+              const reply = m.cue({
+                patch: patch<Light, LightPose>(wait + 1, () => ({}), { writes: [] }),
+                subjects: [],
+                start: m.timestamp,
+                tags: ['reply'],
+                name: `${name} reply`,
+                hits: [{ at: wait, event: send }],
+              });
+              request.reply = reply;
+              void reply.done.then(() => cancel(name, request));
+              discard();
+            });
           }),
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (pending.get(name) !== request) return;
+        pending.delete(name);
+        if (!life.stopped)
+          controls.whenUnlocked(() => {
+            if (m.voices('request').includes(press)) press.fade({ over: 0 });
+          });
+      });
   };
 
   for (const { name, wait } of QUERIES) {
@@ -164,8 +187,28 @@ export default demo((d) => {
   }
 
   const lights = statusLights(m);
-  const queryWatch = watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey)));
+  const dirty = new Set<Query>();
+  const mayShow = (query: Query) => {
+    if (!controls.locked()) return true;
+    dirty.add(query);
+    controls.whenUnlocked(flushStatus);
+    return false;
+  };
+  const queryWatch = watchQueries(
+    client,
+    lights,
+    (query) => byQuery.get(hashKey(query.queryKey)),
+    mayShow,
+  );
   d.stops(queryWatch);
+  function refreshStatus(query: Query) {
+    queryWatch.refresh(query);
+    showStatus(query);
+  }
+  function flushStatus() {
+    for (const query of dirty) refreshStatus(query);
+    dirty.clear();
+  }
   // Each status is a voice that draws nothing and plays until the next one, so a seek back puts the
   // text back with the light.
   const said = new WeakMap<Handle<Light>, string>();
@@ -187,7 +230,11 @@ export default demo((d) => {
     });
     said.set(voice, text);
   };
-  d.stops(client.getQueryCache().subscribe(({ query }) => showStatus(query)));
+  d.stops(
+    client.getQueryCache().subscribe(({ query }) => {
+      if (mayShow(query)) showStatus(query);
+    }),
+  );
 
   d.on(failing, 'click', () => {
     fails = !fails;
@@ -226,7 +273,6 @@ export default demo((d) => {
     (now) => m.sync(now),
     () => {
       controls.paint();
-      settleReplies();
       for (const [key, el] of states) {
         const voice = saying(key);
         const text = (voice && said.get(voice)) ?? 'not fetched';

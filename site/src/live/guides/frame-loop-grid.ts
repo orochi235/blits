@@ -115,26 +115,52 @@ export default demo((d) => {
 
   const rawHeld = heldBy(raw.mix);
   const cappedHeld = heldBy(capped.mix);
+  const locked = () => rawHeld() || cappedHeld();
   const catchUp = () => {
-    if (rawHeld() || cappedHeld()) return;
+    if (locked()) return;
     if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
   };
-  const cappedClock: Clock = {
-    sync: (now) => capped.mix.sync(now),
-    rebase: () => {
-      catchUp();
-      capped.mix.rebase();
-    },
+  const showLock = () => {
+    const off = locked();
+    if (rate.disabled !== off) rate.disabled = off;
+  };
+  const clockFor = (
+    clock: Clock,
+    rebase = clock.rebase.bind(clock),
+    onSeek = clock.onSeek.bind(clock),
+  ): Clock => ({
+    sync: clock.sync.bind(clock),
+    rebase,
     get timestamp() {
-      return capped.mix.timestamp;
+      return clock.timestamp;
     },
     get inert() {
-      return capped.mix.inert;
+      return clock.inert;
     },
-    onWake: capped.mix.onWake.bind(capped.mix),
-    onSeek: capped.mix.onSeek.bind(capped.mix),
-  };
+    onWake: (notify) =>
+      clock.onWake(() => {
+        showLock();
+        notify();
+      }),
+    onSeek,
+  });
+  let cappedSeek = false;
+  let cappedRebase = false;
+  const cappedClock = clockFor(
+    capped.mix,
+    () => {
+      catchUp();
+      capped.mix.rebase();
+      cappedRebase = true;
+    },
+    (notify) =>
+      capped.mix.onSeek((sought) => {
+        cappedSeek = true;
+        notify(sought);
+      }),
+  );
   const applyRate = () => {
+    if (locked()) return;
     const next = Number(rate.value);
     if (clocks.every((clock) => clock.rate === next)) return;
     catchUp();
@@ -171,14 +197,17 @@ export default demo((d) => {
     playback = undefined;
     for (const lane of all) {
       if (
-        now === undefined ||
         lane !== capped ||
-        cappedTicked ||
+        Number.isNaN(lane.shown) ||
+        cappedSeek ||
+        (now !== undefined && cappedTicked) ||
         (capped.mix.gain === 0 && lane.shown !== 0)
       )
         draw(lane, now);
       if (now !== undefined) while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
     }
+    cappedSeek = false;
+    showLock();
     // The panel seeks one clock at a time, so their rates can differ.
     const rates = [...new Set(clocks.map((c) => c.rate))];
     rate.value = String(rates[0]);
@@ -191,13 +220,16 @@ export default demo((d) => {
   // At rate 0 frames keep coming until every pose counted is a `WINDOW` old, so the readout ends at 0.
   const sleep = () => all.every((l) => l.changes.length === 0);
   d.frame(
-    [cappedClock, show],
+    [cappedClock, clockFor(show)],
     (now) => {
       show.sync(now);
       const tick = queued;
       queued = null;
       cappedTicked = false;
+      const rebased = cappedRebase;
+      cappedRebase = false;
       tick?.(now);
+      if (rebased && !cappedTicked) capped.mix.sync(now);
       playback = now;
     },
     paint,

@@ -332,6 +332,8 @@ runs at the precision of its runtime.
   clock; a change from another is placed by voice time alone, in a projection and a seek back too. A patch two mixes play keeps
   what the slower of them has yet to reach, however long the other runs ahead. At the same voice
   time, the last write or wake wins across clocks. Replay keeps the order of recorded events.
+  Paged runs and stretches retain plain clock tokens and session-scoped event orders. A clock that
+  cannot be resolved is foreign to every live clock.
 - **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
   `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
   earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused
@@ -1052,8 +1054,10 @@ runs at the precision of its runtime.
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.
 - **A restored status-light reply settles at its recorded reply time.** If a new branch
-  cuts off the recorded status change, the reply refreshes the lights and status text from the
-  live query cache when it lands.
+  cuts off the recorded status change, the reply refreshes its own light and status text from the
+  live query cache when it lands. A fetch owns a recorded press as soon as it is requested,
+  including offline requests. A reconnect waits to cue the reply and publish cache changes while
+  the debugger holds the recording lock.
 - **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix
@@ -1081,14 +1085,15 @@ runs at the precision of its runtime.
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
   The page asks `Watched.marks` for those starts too, so a paged-out announcement cannot hide them.
+- **The plan exposes full labels in a native marks disclosure** (scour `panel.ui.Plan` D28).
+  The closed disclosure keeps the chart compact and gives keyboard and touch users the same mark text and
+  span ends as the SVG tooltips, including lanes beyond the chart's display limit.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
-  An arc is halved until its middle is within half the stroke's width of its chord and neither half is much the longer,
-  eight times at most so a mapping that jumps still ends. Affine mappings take the same path. The path breaks where
-  `screen` gives no finite point, and an arc hidden at its ends and middle is halved as far as any other (2026-12-27,
-  scour `panel.agent~b1` D72): three hidden points say nothing of what lies between, and a ring all hidden costs 8192
-  calls of `screen` a draw. At the last halving, an arc whose ends are still apart is followed into its longer half (D76):
-  ends that come together are a long arc, which is drawn, and ends that never do are a jump, where the path breaks.
+  Each arc samples down to the stroke width on screen, with at most eight halvings before local edge refinement begins.
+  Flat pieces merge only after sampling. The path breaks at nonfinite points and at jumps. Beyond the last halving,
+  both halves use bounded refinement so a jump in one half cannot put a stroke across another. Gaps and visible
+  excursions narrower than the sample spacing may escape detection. A hidden ring takes 8192 calls of `screen`.
 - **The panel keeps a hold only while its clock has the selected mix** (2026-12-27, scour `panel.agent~b2` D70, D74, D78,
   D79, D89). A mix switch installs the new selection before it lets the old clock go, so what the app does from `onWake`
   acts on the new mix. Nothing tells of a drop, so the agent checks at each command, frame, and timer tick, and not at the
@@ -1103,6 +1108,9 @@ runs at the precision of its runtime.
 - **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
   (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
   captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
+- **Page picking follows same-origin frames** (scour `panel.picking` D73, D76).
+  Frame documents take part in the page hit path while picking is armed. Events and subject boxes
+  are mapped into the top-level viewport. A cross-origin frame ends the page hover.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
@@ -1117,6 +1125,9 @@ runs at the precision of its runtime.
   event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
   sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
 - **The host’s bar content owns its pointer presses.** The rest of the panel bar remains draggable.
+- **The mounted panel observes modal dialogs in open shadow roots** (scour `panel.picking` D63, D74).
+  It follows DOM mutations and discovers newly attached roots on focus. Outline and circle restacking
+  continues to use its own top-layer events.
 - **The floating panel is a popover in the top layer too** (2026-12-26, scour `panel.ui.Panel~b1` ids D2, D3), rather
   than worked back to the viewport from what its host does to it. Measuring undid a translation alone, and only when the
   page resized or scrolled; undoing any matrix, and polling for one that moves, would cost more and still trail. The

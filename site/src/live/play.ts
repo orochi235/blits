@@ -120,11 +120,59 @@ export function unrecorded(mix: Pick<Mix<never, never>, 'tape'>): () => boolean 
 }
 
 /** Registers controls whose actions must be recorded, and updates their state after a seek. */
-export function recordedControls(d: Pick<Demo, 'on'>, mix: Pick<Mix<never, never>, 'tape'>) {
+export function recordedControls(
+  d: Pick<Demo, 'on' | 'stops'>,
+  mix: Pick<Mix<never, never>, 'tape' | 'onWake' | 'onSeek'>,
+) {
   const locked = unrecorded(mix);
   const controls = new Set<HTMLElement>();
+  const waiting = new Set<() => void>();
+  let queued = false;
+  let unwatch: (() => void) | undefined;
+  const stopWatching = () => {
+    unwatch?.();
+    unwatch = undefined;
+  };
+  const changed = () => {
+    if (queued || waiting.size === 0) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (waiting.size === 0 || locked()) return;
+      stopWatching();
+      const ready = [...waiting];
+      waiting.clear();
+      for (const fn of ready) fn();
+    });
+  };
+  d.stops(() => {
+    waiting.clear();
+    stopWatching();
+  });
   return {
     locked,
+    /** Runs once when calls can be recorded, even if playback opens the lock without a seek. */
+    whenUnlocked(fn: () => void): () => void {
+      if (!locked()) {
+        fn();
+        return () => {};
+      }
+      waiting.add(fn);
+      if (unwatch === undefined) {
+        const offFrame = watchedOf(mix)?.watch(changed);
+        const offWake = mix.onWake(changed);
+        const offSeek = mix.onSeek(changed);
+        unwatch = () => {
+          offFrame?.();
+          offWake();
+          offSeek();
+        };
+      }
+      return () => {
+        waiting.delete(fn);
+        if (waiting.size === 0) stopWatching();
+      };
+    },
     on<K extends keyof HTMLElementEventMap>(
       control: HTMLElement,
       type: K,

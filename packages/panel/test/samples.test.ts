@@ -254,6 +254,13 @@ describe('the history a pick is plotted from', () => {
     expect(backfill(e, s).map((p) => p.now)[0]).toBe(1000);
   });
 
+  it('fills the first eligible grid cell in a history shorter than the backfill stride', () => {
+    const { m, e } = stage(16, 60);
+    m.sync(0);
+    m.sync(130);
+    expect(filled(e)).toEqual(at(80));
+  });
+
   it('keeps the time asked for from a copy of blits that does not say', () => {
     const { m, e } = stage(0);
     m.sync(0);
@@ -338,4 +345,63 @@ it('omits the untimed visit recorded by a probe before the first sync', () => {
   m.probe(s);
   m.sync(0);
   expect(samples).toEqual([null]);
+});
+
+it.each(['pull', 'probe'] as const)(
+  'keeps earlier columns across a %s at a different time',
+  (kind) => {
+    const { e } = made();
+    const pull = (name: 'x' | 'y', value: number, order: number, sampled: number) => ({
+      subjects: [s],
+      columns: { [name]: new Float64Array([value]) },
+      axes: { [name]: 1 },
+      arrays: { [name]: false },
+      order,
+      sampled,
+    });
+    const frame = {
+      now: 100,
+      timestamp: 130,
+      seq: 1,
+      sent: [],
+      voices: [],
+      pulled: [
+        pull('x', 1, 0, 100),
+        ...(kind === 'pull' ? [pull('y', 9, 1, 130)] : []),
+        pull('y', 2, 2, 100),
+      ],
+      probed:
+        kind === 'probe' ? [{ subject: s, pose: { x: 9, y: 9 }, order: 1, sampled: 130 }] : [],
+    };
+    expect(sampleOf(e, frame, s)?.values).toEqual({ x: 1, y: 2 });
+  },
+);
+
+it('fills missing channels from a capture at the last pull time', () => {
+  const { e } = made();
+  expect(
+    sampleOf(
+      e,
+      {
+        now: 130,
+        timestamp: 130,
+        seq: 1,
+        sent: [],
+        voices: [],
+        probed: [{ subject: s, pose: { x: 9, y: 9 }, order: 0, sampled: 130 }],
+        pulled: [
+          {
+            subjects: [s],
+            columns: { x: new Float64Array([1]) },
+            axes: { x: 1 },
+            arrays: { x: false },
+            order: 1,
+            sampled: 100,
+          },
+        ],
+        observed: new Map([[s, { sampled: 100, pose: { x: 0, y: 2 }, weights: {} }]]),
+      },
+      s,
+    ),
+  ).toMatchObject({ now: 100, values: { x: 1, y: 2 }, readKeys: ['y'] });
 });

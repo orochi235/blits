@@ -100,6 +100,67 @@ export function sameClock(change: Change, copy: Change): Change {
   return copy;
 }
 
+interface MotionStamp {
+  session: string;
+  clock?: number;
+  event?: number;
+  wake?: number;
+}
+
+type PagedChange = Change & { motionStamp?: MotionStamp };
+
+let pageSession: string | undefined;
+let nextClock = 0;
+const clockTokens = new WeakMap<object, number>();
+const liveClocks = new Map<number, WeakRef<object>>();
+const expiredClocks = new FinalizationRegistry<number>((token) => liveClocks.delete(token));
+const detachedClock = {};
+
+function tokenFor(clock: object): number {
+  let token = clockTokens.get(clock);
+  if (token === undefined) {
+    token = ++nextClock;
+    clockTokens.set(clock, token);
+    liveClocks.set(token, new WeakRef(clock));
+    expiredClocks.register(clock, token);
+  }
+  return token;
+}
+
+/** Only paging takes a plain clock token and the event order onto a change. */
+export function stampPage(change: Change, copy: PagedChange): void {
+  const clock = madeOnClock.get(change);
+  const event = eventOrders.get(change);
+  const wake = change.slept === undefined ? undefined : eventOrders.get(change.slept);
+  if (clock === undefined && event === undefined && wake === undefined) return;
+  const crypto = (globalThis as { crypto?: { randomUUID?(): string } }).crypto;
+  pageSession ??= crypto?.randomUUID?.() ?? `${Date.now()}:${Math.random()}`;
+  copy.motionStamp = {
+    session: pageSession,
+    clock: clock === undefined ? undefined : tokenFor(clock),
+    event,
+    wake,
+  };
+}
+
+/** A loaded clock from outside this session can never be the clock of a live read. */
+export function unstampPage(change: PagedChange, copy: PagedChange): void {
+  const stamp = change.motionStamp;
+  if (stamp === undefined) {
+    sameClock(change, copy);
+    return;
+  }
+  delete copy.motionStamp;
+  const local = stamp.session === pageSession;
+  if (stamp.clock !== undefined) {
+    const clock = local ? liveClocks.get(stamp.clock)?.deref() : undefined;
+    madeOnClock.set(copy, clock ?? detachedClock);
+  }
+  if (!local) return;
+  if (stamp.event !== undefined) eventOrders.set(copy, stamp.event);
+  if (stamp.wake !== undefined && copy.slept !== undefined) eventOrders.set(copy.slept, stamp.wake);
+}
+
 /** A change's wait in a sleep, kept past its wake for a seek back to between the two. */
 export interface MotionSleep {
   /** The voice that slept, and its elapsed then. */
