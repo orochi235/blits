@@ -308,7 +308,9 @@ it('finishes settling at the end of a Hide interval while blurred', () => {
 it('disables the trip cue during a held silent gap with a later recorded trip', () => {
   stop = run(root);
   vi.advanceTimersByTime(4500);
-  const entry = watched().entries().find((item) => item.name === 'frame-loop');
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'frame-loop');
   if (entry === undefined) throw new Error('missing frame-loop mix');
   entry.mix.sync(5200);
   press('Cue a trip');
@@ -323,4 +325,35 @@ it('disables the trip cue during a held silent gap with a later recorded trip', 
   } finally {
     hold.free();
   }
+});
+
+it('finishes a focus fade even when the trip ends first', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(3900);
+  const m = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop')?.mix;
+  if (m === undefined) throw new Error('missing frame-loop mix');
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(450);
+  expect(m.gain).toBe(0);
+  const completed = frames();
+  vi.advanceTimersByTime(150);
+  expect(frames()).toBe(completed);
+});
+
+it('starts settling when the page pause is released while the window is still away', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(900);
+  const m = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop')?.mix;
+  if (m === undefined) throw new Error('missing frame-loop mix');
+  setHeld(root, true);
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(500);
+  expect(m.gain).toBe(1);
+  setHeld(root, false);
+  vi.advanceTimersByTime(450);
+  expect(m.gain).toBe(0);
 });
