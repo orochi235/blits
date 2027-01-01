@@ -35,6 +35,7 @@ export function bind<I, O, H = unknown, J extends I = I>(
   mix: Mix<I, O, H>,
   subject: J,
 ): Binding<J, O, H> {
+  const transport = (mix as unknown as Mixer<I, O>).transport;
   let dropped = false;
   let dropping = false;
   // Weak, and never pruned on `done`: a seek back can bring a voice that ended back on its handle.
@@ -46,13 +47,18 @@ export function bind<I, O, H = unknown, J extends I = I>(
         throw new Error('blits: a bound subject names its own subject; cue it without `subjects`');
       if (spec.target !== undefined)
         throw new Error('blits: a bound subject names its own subject; cue it without `target`');
-      const h = mix.cue({ ...spec, subjects: [subject] });
-      cued.add(h);
-      if (dropped) {
-        cut(h);
-        mix.drop(subject);
+      if (transport !== undefined) transport.hushed++;
+      try {
+        const h = mix.cue({ ...spec, subjects: [subject] });
+        cued.add(h);
+        if (dropped) {
+          cut(h);
+          mix.drop(subject);
+        }
+        return h;
+      } finally {
+        transport?.unhush();
       }
-      return h;
     },
     drop() {
       // Refused before anything changes, so the binding stays whole.
@@ -62,7 +68,6 @@ export function bind<I, O, H = unknown, J extends I = I>(
       // The binding stays closed to new cues, but a seek can bring its earlier voices back.
       if (dropped && live.length === 0) return;
       dropping = true;
-      const transport = (mix as unknown as Mixer<I, O>).transport;
       if (transport !== undefined) transport.hushed++;
       try {
         for (const h of live) cut(h);

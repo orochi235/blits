@@ -192,3 +192,20 @@ it('cuts a quiet bound child under an owner so an owner seek cannot revive it', 
   expect(h.state).toBe('done');
   expect(m.probe(subject).x).toBe(0);
 });
+
+it('registers a bound cue before a wake listener can drop it', () => {
+  const m = mix<object, Pose>(K);
+  m.sync(0);
+  expect(m.inert).toBe(true);
+  const self = bind(m, {});
+  const seen: number[] = [];
+  const off = m.onWake(() => {
+    self.drop();
+    seen.push(m.voices().length);
+  });
+  const h = self.cue({ patch: push(2), loop: true });
+  off();
+  expect(seen).toEqual([0]);
+  expect(h.state).toBe('done');
+  m.close();
+});
