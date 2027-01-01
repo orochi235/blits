@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The timed voice queue releases peak reference storage as its workload shrinks.
+
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
 
 - Waits omit the old exit anchor once a host fade begins and report it again after a rise.

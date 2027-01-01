@@ -312,7 +312,7 @@ it('returns a drained timed heap to its small-workload budget', () => {
 
 it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
   const { m, queue } = populatedQueue();
-  const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array };
+  const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array; refs: unknown[] };
   for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
   expect(buffers.at.length).toBeGreaterThan(64);
   if (kind === 'clear') queue.clear();
@@ -321,5 +321,6 @@ it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
     queue.finishEvery();
   }
   expect([buffers.at.length, buffers.tokens.length]).toEqual([64, 64]);
+  expect(buffers.refs.length).toBeLessThanOrEqual(64);
   m.close();
 });

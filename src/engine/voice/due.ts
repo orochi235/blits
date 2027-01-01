@@ -203,6 +203,7 @@ export class DueQueue<I, O> {
     while (next > 64 && 4 * size <= next) next /= 2;
     this.at = this.at.slice(0, next);
     this.tokens = this.tokens.slice(0, next);
+    if (this.refs.length > next) this.refs.length = next;
   }
 
   /** Drops the entries due every frame made stale by a later one. */
