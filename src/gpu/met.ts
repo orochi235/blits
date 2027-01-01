@@ -1,12 +1,21 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, oldestFrame, varies } from './answers.js';
+import { SubjectHistory } from './subject-history.js';
 
 /** The fold that last marked a voice, and the cue it marked: a park and a cue again make another. */
 interface Meeting {
-  readonly fold: number;
+  fold: number;
   readonly seq: number;
   readonly firstSeq?: number;
+}
+
+interface Registration<I> {
+  readonly firstFold: number;
+  readonly left: Meeting[];
+  readonly dropped: Meeting[];
+  revived?: SubjectHistory<Voice<I, unknown>, Meeting[]>;
+  off: number | undefined;
 }
 
 interface Mark {
@@ -44,9 +53,8 @@ function rewind(takes: Meeting[], frame: number): void {
  */
 export class Met<I> {
   private marks = new WeakMap<Voice<I, unknown>, Mark>();
-  /** Registered subjects dropped since a fold, by the count of folds then. */
-  private readonly dropped = new Map<I, Meeting[]>();
-  private readonly joined = new Map<I, number>();
+  private readonly registrations = new SubjectHistory<I, Registration<I>>();
+  private relistsUntilSweep = 32;
   private folds = 0;
   private epoch = 0;
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
@@ -68,14 +76,20 @@ export class Met<I> {
       const mark = this.marks.get(voice);
       const meeting = mark?.takes.at(-1);
       if (meeting === undefined || mark?.cuedSeq !== voice.cuedSeq) return undefined;
-      const gone = this.dropped.get(subject)?.at(-1);
-      if (gone !== undefined && gone.fold >= meeting.fold) return undefined;
-      const joined = this.joined.get(subject);
-      if (joined !== undefined && joined >= meeting.fold) return undefined;
       if (voice.parted?.has(subject)) return undefined;
       const a = answers();
       const row = a.index(subject);
-      return row === undefined ? undefined : a.keptDelay(voice, row);
+      if (row === undefined) return undefined;
+      const registered = this.registrations.get(subject);
+      if (
+        registered !== undefined &&
+        (registered.firstFold >= meeting.fold ||
+          (registered.dropped.at(-1)?.fold ?? -Infinity) >= meeting.fold ||
+          (registered.left.at(-1)?.fold ?? -Infinity) >= meeting.fold ||
+          (registered.revived?.get(voice)?.at(-1)?.fold ?? -Infinity) >= meeting.fold)
+      )
+        return undefined;
+      return a.keptDelay(voice, row);
     };
     this.delay = (voice, subject) => {
       if (voice.parted?.has(subject)) return undefined;
@@ -93,16 +107,22 @@ export class Met<I> {
     this.drop = (subject) => {
       const rows = answers().rowsOf(subject);
       if (rows.length === 0) return;
-      let takes = this.dropped.get(subject);
-      if (takes === undefined) {
-        takes = [];
-        this.dropped.set(subject, takes);
-      }
-      this.epoch++;
-      keep(takes, { fold: this.folds, seq: mix.seq }, oldestFrame(mix));
+      const registered = this.registrations.get(subject);
+      if (registered !== undefined) this.cut(registered.dropped);
       if (dropped !== undefined) for (const row of rows) dropped(row);
     };
-    this.forgot = (voice, subject) => answers().forget(voice, subject);
+    this.forgot = (voice, subject) => {
+      answers().forget(voice, subject);
+      const registered = this.registrations.get(subject);
+      if (registered === undefined || registered.off !== undefined) return;
+      registered.revived ??= new SubjectHistory();
+      let takes = registered.revived.get(voice);
+      if (takes === undefined) {
+        takes = [];
+        registered.revived.set(voice, takes);
+      }
+      this.cut(takes);
+    };
     mix.unheld = this.hook;
     mix.gpuSample = this.sample;
     mix.unmet = this.drop;
@@ -112,9 +132,13 @@ export class Met<I> {
   /** Restores meeting marks to the tape frame. */
   back(frame: number): void {
     this.epoch++;
-    for (const [subject, takes] of this.dropped) {
-      rewind(takes, frame);
-      if (takes.length === 0) this.dropped.delete(subject);
+    for (const [, registered] of this.registrations) {
+      rewind(registered.dropped, frame);
+      rewind(registered.left, frame);
+      for (const [voice, takes] of registered.revived ?? []) {
+        rewind(takes, frame);
+        if (takes.length === 0) registered.revived?.delete(voice);
+      }
     }
     for (const voice of [...this.mix.cued, ...this.mix.gone]) {
       const mark = this.marks.get(voice);
@@ -159,20 +183,45 @@ export class Met<I> {
     }
   }
 
-  /** Remembers when a subject joined, retaining drops of subjects still on the list. */
+  private cut(takes: Meeting[]): void {
+    this.epoch++;
+    keep(takes, { fold: this.folds, seq: this.mix.seq }, oldestFrame(this.mix));
+  }
+
+  /** A gap is dated where the subject left, and ends meetings through its rejoin. */
   relist(was: readonly I[], list: readonly I[]): void {
     const before = new Set(was);
     const now = new Set(list);
-    for (const s of before) {
-      if (now.has(s)) continue;
-      this.dropped.delete(s);
-      this.joined.delete(s);
+    for (const subject of before) {
+      if (now.has(subject)) continue;
+      const registered = this.registrations.get(subject);
+      if (registered === undefined) continue;
+      registered.off = this.mix.seq;
+      this.cut(registered.left);
     }
-    for (const s of now)
-      if (!before.has(s)) {
-        this.joined.set(s, this.folds);
-        this.epoch++;
+    for (const subject of now) {
+      if (before.has(subject)) continue;
+      const registered = this.registrations.get(subject);
+      this.epoch++;
+      if (registered === undefined)
+        this.registrations.set(subject, {
+          firstFold: this.folds,
+          left: [],
+          dropped: [],
+          off: undefined,
+        });
+      else {
+        const gap = registered.left.at(-1);
+        if (gap !== undefined && gap.seq === registered.off) gap.fold = this.folds;
+        registered.off = undefined;
       }
+    }
+    if (this.mix.transport.pager !== null || --this.relistsUntilSweep > 0) return;
+    const first = oldestFrame(this.mix);
+    for (const [subject, registered] of this.registrations.valuesById())
+      if (registered.off !== undefined && registered.off < first)
+        this.registrations.delete(subject);
+    this.relistsUntilSweep = Math.max(32, this.registrations.countById);
   }
 
   close(): void {
@@ -181,7 +230,6 @@ export class Met<I> {
     if (this.mix.unmet === this.drop) this.mix.unmet = null;
     if (this.mix.forgot === this.forgot) this.mix.forgot = null;
     this.marks = new WeakMap();
-    this.dropped.clear();
-    this.joined.clear();
+    this.registrations.clear();
   }
 }

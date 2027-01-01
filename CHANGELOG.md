@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **GPU meetings** rewind across registration gaps and require a fresh fold when a parted subject is revived.
+
 - **GPU answer history** releases unregistered object subjects once the host lets them go.
 
 - **Layered show cues** report the last layer’s end in mix time, even while the show clock is paused.
