@@ -22,9 +22,11 @@ import {
   within,
 } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
+import { Store } from '../../history/seek/store.js';
 import { SentPages } from '../../history/sent-pages.js';
-import { handle } from '../../mix/hosts.js';
+import { handle, readHandle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { askIn } from '../../mix/refuse.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
 import { Named } from '../../subject/named.js';
 import type { Parted, Parting } from '../../subject/subject.js';
@@ -289,9 +291,41 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     rate: h.rate,
     played: voice.settled.played === true,
     takes: takesOf(voice),
+    read: pagedRead(mix, voice, data, keys),
   });
   (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, doneEarly(voice), h);
   return true;
+}
+
+/** Keeps only what a surviving shared motion needs to answer for a paged handle. */
+function pagedRead<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, data: PackedVoice, keys: Keys) {
+  const motion = voice.motion;
+  if (motion === undefined) return undefined;
+  const ref = new WeakRef(motion);
+  const target = voice.spec.target;
+  const named = voice.named !== null;
+  const parted = voice.parted;
+  const back = voice.directionAt(voice.doneAt) < 0;
+  const reach = new Store<I, boolean>();
+  for (const subject of voice.named?.list ?? []) reach.set(subject, true);
+  for (const [key] of data.records) {
+    const subject = keys.subject(key);
+    if (subject !== GONE) reach.set(subject as I, true);
+  }
+  for (const [key] of data.rejected ?? []) {
+    const subject = keys.subject(key);
+    if (subject !== GONE) reach.set(subject as I, false);
+  }
+  return (subject: I, at: number) => {
+    const shared = ref.deref();
+    if (shared === undefined || parted?.has(subject) || !shared.playedElsewhere(subject, null, -1))
+      return undefined;
+    return readHandle(mix, () => {
+      const reaches =
+        reach.get(subject) ?? (!named && (target === undefined || askIn(mix, target, subject)));
+      return reaches ? shared.read(subject, at, back) : undefined;
+    });
+  };
 }
 
 function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): PackedVoice {

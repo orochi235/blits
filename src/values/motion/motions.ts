@@ -485,7 +485,7 @@ export class Motions<I> {
   }
 
   /** Whether a voice other than the one parting still plays this subject. */
-  playedElsewhere(subject: I, owner: MotionOwner, id: number): boolean {
+  playedElsewhere(subject: I, owner: MotionOwner | null, id: number): boolean {
     const latest = this.owner;
     if (
       latest !== null &&

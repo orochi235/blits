@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A paged motion handle can still read at an explicit time while another voice plays the same run.
+
 - A seek or read ahead before a subject’s first meeting keeps its original target answer, including refusals.
 
 - A taped binding drop takes effect at its recorded place, so earlier bound cues can replay and restored subjects can be dropped again.

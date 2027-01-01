@@ -804,3 +804,30 @@ it('lists the marks of a voice that left before the first sync until history pas
   for (let t = 70; t <= 400; t += 10) m.sync(t);
   expect(m.gone).toHaveLength(0);
 });
+
+it('reads a shared run through a paged handle while another voice plays it', async () => {
+  const store = memoryStore();
+  const shared = motion(4);
+  const subjects = ['a'];
+  const m = archive(store, () => ({ patch: shared, subjects, loop: true }));
+  m.sync(0);
+  const h = m.cue({ patch: shared, subjects, loop: true, as: as('first') });
+  const back = m.cue({ patch: shared, loop: true });
+  m.sync(20);
+  m.probe('a');
+  m.probe('b');
+  h.fade({ over: 0 });
+  const before = h.read('a', 10);
+  expect(before?.value).toBe(4);
+  m.sync(160);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  expect(h.read('a', 10)).toEqual(before);
+  expect(h.read('b', 10)).toBeUndefined();
+  expect(h.read('a')).toBeUndefined();
+  back.fade({ over: 0 });
+  expect(h.read('a', 10)).toBeUndefined();
+  await m.prepare(10);
+  m.seek(10);
+  expect(h.read('a', 10)).toEqual(before);
+  m.close();
+});
