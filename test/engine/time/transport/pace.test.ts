@@ -159,3 +159,13 @@ it('keeps one pause clock across repeated rate writes', () => {
   t.sync(last + 25);
   expect(t.now).toBe(75);
 });
+
+it('does not date a reading behind the first clock ramping forward from rest', () => {
+  const t = transport();
+  t.rate = 0;
+  t.ramp(1, 100);
+  t.sync(100);
+  t.sync(150);
+  expect(t.when(100)).toBe(100);
+  expect(t.when(90)).toBe(Infinity);
+});

@@ -255,19 +255,22 @@ function readsBefore(c: Clock, next: Clock, elapsed: number): boolean {
  * before until the next is anchored; the last where none does. A time behind a first clock that starts
  * forward is taken as read before it, at the rate it starts at.
  */
-export function firstOn(log: readonly Clock[], elapsed: number): number {
+export function firstOn(log: readonly Clock[], elapsed: number, extrapolate = true): number {
   const oldest = log[0] as Clock;
-  if (elapsed < oldest.anchorElapsed && openingRate(oldest) >= 0) return 0;
+  if (extrapolate && elapsed < oldest.anchorElapsed && openingRate(oldest) >= 0) return 0;
   let i = 0;
   while (i + 1 < log.length && !readsBefore(log[i] as Clock, log[i + 1] as Clock, elapsed)) i++;
   return i;
 }
 
 /** When `log`, as `firstOn` takes it, first reads `elapsed`; Infinity where it never will. */
-export function firstReadOn(log: readonly Clock[], elapsed: number): number {
-  const i = firstOn(log, elapsed);
+export function firstReadOn(log: readonly Clock[], elapsed: number, first = false): number {
+  const oldest = log[0] as Clock;
+  const fromRest = first && (oldest.ramp?.from ?? oldest.rate) === 0;
+  const i = firstOn(log, elapsed, !fromRest);
+
   const c = log[i] as Clock;
-  const back = elapsed < c.anchorElapsed && (i > 0 || openingRate(c) < 0);
+  const back = elapsed < c.anchorElapsed && (fromRest || i > 0 || openingRate(c) < 0);
   const at = back ? backWith(c, elapsed) : timeWith(c, elapsed);
   // A time a jump passed over is reached where the jump lands.
   const next = log[i + 1];

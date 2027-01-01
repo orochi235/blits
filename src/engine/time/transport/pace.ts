@@ -163,7 +163,13 @@ export class Pace {
 
   /** The earliest host time the mix clock reads `t`; Infinity where it never will. */
   timeOf(t: number): number {
-    return this.waiting ? t : firstReadOn(this.log, t);
+    if (this.waiting) return t;
+    const oldest = this.log[0] as Paced;
+    return firstReadOn(
+      this.log,
+      t,
+      oldest.anchorNow === this.first.anchorNow && oldest.seq === this.first.seq,
+    );
   }
 
   /** The next forward crossing for a time ahead of the bare clock. */
