@@ -362,7 +362,15 @@ export function nextBoundary(
 
 /** Whether the two effective settings count the same cells. */
 function sameCells(mark: GridMark, other: GridMark | undefined): boolean {
-  return other?.grid === mark.grid && other.origin === mark.origin;
+  if (other?.grid !== mark.grid) return false;
+  if (other.origin === mark.origin) return true;
+  const { grid } = mark;
+  const a = mark.origin % grid;
+  const b = other.origin % grid;
+  if (a === b) return true;
+  if ((a < 0) === (b < 0)) return false;
+  const large = Math.max(Math.abs(a), Math.abs(b));
+  return large >= grid / 2 && grid - large === Math.min(Math.abs(a), Math.abs(b));
 }
 
 /** The mix time `line`'s setting in force at `t` was made; -Infinity for no line. */

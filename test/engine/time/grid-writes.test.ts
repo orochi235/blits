@@ -1,6 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { keys, kit, mix, patch, sum, transport } from '../../../src/index.js';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
+import { boundariesIn } from '../../../src/engine/time/grid.js';
 import type { Mix, MixOptions, Transport } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -492,4 +494,17 @@ it('schedules a shared cell boundary after a masked member sheds its baseline', 
   m.grid = 100;
   t.sync(160);
   expect(m.next(160)).toBe(200);
+});
+
+it('keeps equivalent cells across an aligned shared to member switch', () => {
+  const t = transport();
+  t.sync(0);
+  t.sync(4);
+  t.grid = 4;
+  t.sync(6);
+  t.grid = 0;
+  t.seek(5);
+  const m = on(t, { grid: 4 });
+  expect(m).toBeInstanceOf(Mixer);
+  expect(boundariesIn(m as Mixer<Dot, Pose>, 5, 13, 4)).toEqual([8, 12]);
 });

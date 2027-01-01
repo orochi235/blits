@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Aligned shared and member grids keep the same trace boundaries when control switches.
+
 - Next-frame scheduling advances past a masked member grid after its baseline expires.
 
 - Ramps retain stop values and easings provided by prototype getters.
