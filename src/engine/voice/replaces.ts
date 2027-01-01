@@ -172,9 +172,8 @@ export function replace<I, O>(
   { lent, rotations, going }: Replacing<I, O>,
 ): void {
   const subjects = voice.named?.list ?? [];
-  if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
-  else if (voice.motion !== undefined) {
-    const motion = voice.motion;
+  const motion = voice.motion;
+  if (!mix.projecting && motion !== undefined) {
     // A cue being replayed can find its own loan or a run it already started.
     if (motion.pagedBy !== mix.owner || motion.ownerId !== voice.id) {
       const kept = releasing(mix);
@@ -183,9 +182,15 @@ export function replace<I, O>(
           if (motion.loanFor(subject) !== undefined && motion.known(subject) === undefined)
             releaseMotion(mix, motion, subject, kept);
     }
-    motion.lend(lent, rotations, subjects);
   }
-  for (const [v, out] of going) leave(mix, v, subjects, out);
+  try {
+    for (const [v, out] of going) leave(mix, v, subjects, out);
+  } finally {
+    // Parting can release a shared patch's old run and its loan. The new loan belongs to
+    // the recipient, even where leaving a donor throws during an owner's refit.
+    if (mix.projecting) voice.motionLoan = { velocities: lent, rotations };
+    else motion?.lend(lent, rotations, subjects);
+  }
 }
 
 /** Takes the subjects `out` out of `voice` at once: the whole voice where it reaches none but `subjects`. */

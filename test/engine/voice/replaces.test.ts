@@ -752,3 +752,18 @@ it('replays a single cue with the velocity its donor originally lent', () => {
   expect(m.probe(a).x).toBeCloseTo(want, 9);
   m.close();
 });
+
+it('keeps the recipient loan when a shared motion donor parts one subject', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  m.sync(0);
+  const moving = glide<Part, Pose>('x', { from: 0, velocity: 100 });
+  const donor = m.cue({ patch: moving, subjects: [a, b], tags: ['moving'] });
+  const next = m.cue({ patch: moving, subjects: [a], replaces: 'moving' });
+  expect(motionOf<Part>(moving)?.loanFor(a)?.velocity[0]).toBeCloseTo(100);
+  frame(m, 16, a, b);
+  expect(speed(next, a, 0)).toBeCloseTo(200);
+  expect(speed(donor, b, 0)).toBeCloseTo(100);
+  m.close();
+});

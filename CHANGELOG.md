@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A replacement on a shared motion keeps its borrowed velocity when the donor parts that subject.
+
 - Replaying a replacement cue reuses the velocity the donor originally lent.
 
 - A timed fade settles `played` when the last pass ends, even if the fade continues.
