@@ -1,5 +1,5 @@
 import type { Paged } from '../../types.js';
-import { builtIn, cloneApart, plainObject } from '../mix/debug/clone.js';
+import { cloneApart, copyArchive, plainObject } from '../mix/debug/clone.js';
 import type { PackedRecord } from './pack.js';
 import { lifeData, pagedLives, pageKey } from './page-records.js';
 
@@ -13,46 +13,15 @@ export interface ArchivedPose {
   channels: Channels;
   scope: string;
   refs: [placeholder: object, id: number][];
+  symbols?: [target: object, key: object, value: unknown][];
 }
 
 const session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 let scope = 0;
 const missing = Symbol('archive pose reference no longer held');
 
-/** Copies containers so references can be replaced inside cycles as well as at channel roots. */
-function graph(
-  value: unknown,
-  replace: (value: unknown) => unknown,
-  seen: Map<object, unknown>,
-): unknown {
-  const replacement = replace(value);
-  if (!Object.is(replacement, value)) return replacement;
-  if (value === null || typeof value !== 'object') return value;
-  if (seen.has(value)) return seen.get(value);
-  const visit = (item: unknown) => graph(item, replace, seen);
-  if (value instanceof Map) {
-    const out = new Map();
-    seen.set(value, out);
-    for (const [key, item] of Map.prototype.entries.call(value)) out.set(visit(key), visit(item));
-    return out;
-  }
-  if (value instanceof Set) {
-    const out = new Set();
-    seen.set(value, out);
-    for (const item of Set.prototype.values.call(value)) out.add(visit(item));
-    return out;
-  }
-  if (!Array.isArray(value) && !plainObject(value)) return value;
-  const out = Array.isArray(value) ? new Array(value.length) : {};
-  seen.set(value, out);
-  for (const [key, item] of Object.entries(value))
-    Object.defineProperty(out, key, {
-      value: visit(item),
-      writable: true,
-      enumerable: true,
-      configurable: true,
-    });
-  return out;
+function put(out: object, key: PropertyKey, value: unknown): void {
+  Object.defineProperty(out, key, { value, writable: true, enumerable: true, configurable: true });
 }
 
 export class ArchivePoses {
@@ -66,16 +35,7 @@ export class ArchivePoses {
     const refs: ArchivedPose['refs'] = [];
     const tokens = new Map<unknown, object>();
     const values: unknown[] = [];
-    const replace = (value: unknown) => {
-      const referenced =
-        typeof value === 'function' ||
-        typeof value === 'symbol' ||
-        (value !== null &&
-          typeof value === 'object' &&
-          !Array.isArray(value) &&
-          !plainObject(value) &&
-          !builtIn(value));
-      if (!referenced) return value;
+    const reference = (value: unknown) => {
       const prior = tokens.get(value);
       if (prior !== undefined) return prior;
       const token = {};
@@ -84,10 +44,19 @@ export class ArchivePoses {
       refs.push([token, ++this.next]);
       return token;
     };
-    const encoded = graph(channels, replace, new Map()) as Channels;
-    const packed = cloneApart({ channels: encoded, scope: this.scope, refs });
-    for (const [i, [token]] of packed.refs.entries()) this.pending.set(token, values[i]);
-    return packed;
+    const symbols: NonNullable<ArchivedPose['symbols']> = [];
+    const encoded = copyArchive(channels, {
+      reference,
+      symbol: (target, key, value) => symbols.push([target, reference(key), value]),
+    });
+    // The encoding already owns its containers. A store may clone it again, including the tokens.
+    for (const [i, [token]] of refs.entries()) this.pending.set(token, values[i]);
+    return {
+      channels: encoded,
+      scope: this.scope,
+      refs,
+      ...(symbols.length === 0 ? {} : { symbols }),
+    };
   }
 
   unpack(pose: ArchivedPose): Channels {
@@ -97,37 +66,79 @@ export class ArchivePoses {
       const value = copy.scope === this.scope && this.held.has(id) ? this.held.get(id) : missing;
       refs.set(token, value);
     }
-    const channels = copy.channels;
+    const symbols = new Map<object, [object, unknown][]>();
+    for (const [target, key, value] of copy.symbols ?? []) {
+      let entries = symbols.get(target);
+      if (entries === undefined) {
+        entries = [];
+        symbols.set(target, entries);
+      }
+      entries.push([key, value]);
+    }
     const seen = new Map<object, unknown>();
-    let lost = false;
-    const read = (value: unknown) => {
-      if (!refs.has(value)) return value;
-      const resolved = refs.get(value);
-      lost ||= resolved === missing;
-      return resolved;
-    };
+    const added: object[] = [];
+    function read(value: unknown): unknown {
+      if (refs.has(value)) {
+        const out = refs.get(value);
+        if (out === missing) throw missing;
+        return out;
+      }
+      if (value === null || typeof value !== 'object') return value;
+      if (seen.has(value)) return seen.get(value);
+      if (value instanceof Map) {
+        const out = new Map();
+        remember(value, out);
+        for (const [key, item] of value) out.set(read(key), read(item));
+        return out;
+      }
+      if (value instanceof Set) {
+        const out = new Set();
+        remember(value, out);
+        for (const item of value) out.add(read(item));
+        return out;
+      }
+      if (!Array.isArray(value) && !plainObject(value)) return value;
+      const out = Array.isArray(value) ? new Array(value.length) : {};
+      remember(value, out);
+      for (const [key, item] of Object.entries(value)) put(out, key, read(item));
+      for (const [key, item] of symbols.get(value) ?? []) put(out, read(key) as symbol, read(item));
+      return out;
+    }
+
+    function remember(value: object, out: unknown): void {
+      added.push(value);
+      seen.set(value, out);
+    }
+    function attempt(value: unknown): unknown {
+      const mark = added.length;
+      try {
+        return read(value);
+      } catch (error) {
+        if (error !== missing) throw error;
+        while (added.length > mark) seen.delete(added.pop() as object);
+        return missing;
+      }
+    }
+
+    const channels: Channels = {};
     for (const field of ['sample', 'base', 'slope'] as const) {
-      const channel = channels[field];
+      const channel = copy.channels[field];
       if (channel === undefined) continue;
-      const out: Record<string, unknown> = {};
-      for (const [name, value] of Object.entries(channel)) {
-        lost = false;
-        const resolved = graph(value, read, seen);
-        if (lost) {
-          // A shared subtree that contains a missing reference must also be checked at other roots.
-          seen.clear();
-          if (field === 'sample') {
-            delete channels.sample;
-            break;
-          }
-        } else
-          Object.defineProperty(out, name, {
-            value: resolved,
-            writable: true,
-            enumerable: true,
-            configurable: true,
-          });
-        channels[field] = out;
+      const out = attempt(channel);
+      if (out !== missing) channels[field] = out as Channels[typeof field];
+      else if (field !== 'sample' && !refs.has(channel)) {
+        const partial: Record<string, unknown> = {};
+        for (const [key, item] of Object.entries(channel)) {
+          const value = attempt(item);
+          if (value !== missing) put(partial, key, value);
+        }
+        for (const [token, item] of symbols.get(channel) ?? []) {
+          const key = attempt(token);
+          if (key === missing) continue;
+          const value = attempt(item);
+          if (value !== missing) put(partial, key as symbol, value);
+        }
+        channels[field] = partial;
       }
     }
     return channels;

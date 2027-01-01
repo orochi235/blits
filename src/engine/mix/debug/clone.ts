@@ -41,13 +41,30 @@ function engineCopy<T>(v: T): T {
   return withScratch(v, true, true, true);
 }
 
-function withScratch<T>(v: T, loose: boolean, isolate = false, keeps = false): T {
+export interface ArchiveCopy {
+  reference(value: unknown): object;
+  symbol(target: object, key: symbol, value: unknown): void;
+}
+
+/** Copies a sample using the engine’s rules, encoding the parts a store cannot hold. */
+export function copyArchive<T>(v: T, archive: ArchiveCopy): T {
+  return withScratch(v, true, true, true, archive);
+}
+
+function withScratch<T>(
+  v: T,
+  loose: boolean,
+  isolate = false,
+  keeps = false,
+  archive?: ArchiveCopy,
+): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
   s.loose = loose;
   s.isolate = isolate;
   s.keeps = keeps;
+  s.archive = archive;
   try {
     const quick = copied(v, 2, s);
     if (quick !== slow) return quick as T;
@@ -67,6 +84,7 @@ function withScratch<T>(v: T, loose: boolean, isolate = false, keeps = false): T
     s.readGetter = false;
     s.index = null;
     s.busy = false;
+    s.archive = undefined;
   }
 }
 
@@ -88,6 +106,7 @@ interface Scratch {
   /** Whether an instance of a class not built in is kept by reference: see `builtIn`. */
   keeps: boolean;
   readGetter: boolean;
+  archive: ArchiveCopy | undefined;
 }
 
 const fresh = (): Scratch => ({
@@ -100,6 +119,7 @@ const fresh = (): Scratch => ({
   isolate: false,
   keeps: false,
   readGetter: false,
+  archive: undefined,
 });
 
 const SCANNED = 32;
@@ -128,14 +148,14 @@ const none: unique symbol = Symbol('none');
 function copied(v: unknown, depth: number, s: Scratch): unknown {
   const canRestart = !s.loose && !s.readGetter;
   if (typeof v === 'symbol' || typeof v === 'function')
-    return canRestart ? slow : copiedNative(v, s);
+    return canRestart ? slow : (s.archive?.reference(v) ?? copiedNative(v, s));
   if (typeof v !== 'object' || v === null) return v;
   const had = met(s, v);
   if (had !== none) return had;
   if (ArrayBuffer.isView(v)) return clonedView(v, s);
   const array = Array.isArray(v);
   const plain = !array && plainObject(v);
-  if (s.keeps && !array && !plain && !builtIn(v)) return v;
+  if (s.keeps && !array && !plain && !builtIn(v)) return s.archive?.reference(v) ?? v;
   if (isBuffer(v)) return copiedBuffer(v, s);
   if (v instanceof Date) return copiedNative(v, s);
   if (depth <= 0 && canRestart) return slow;
@@ -215,7 +235,7 @@ function copiedNative(v: unknown, s: Scratch): unknown {
     return out;
   } catch (error) {
     if (!s.loose) throw error;
-    return v;
+    return s.archive?.reference(v) ?? v;
   }
 }
 
@@ -252,7 +272,9 @@ function properties(v: object, out: object, depth: number, s: Scratch): unknown 
       } catch {
         continue;
       }
-      put(out, key, copied(value, depth - 1, s));
+      const copiedValue = copied(value, depth - 1, s);
+      if (s.archive === undefined) put(out, key, copiedValue);
+      else s.archive.symbol(out, key, copiedValue);
     }
   return out;
 }
@@ -402,7 +424,7 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
   } catch (error) {
     // Its buffer was transferred away, so there is nothing to look at.
     if (!s.loose) throw error;
-    return v;
+    return s.archive?.reference(v) ?? v;
   }
   meet(s, v, out);
   return out;

@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Archived poses preserve class instances, opaque values, enumerable symbol keys, and cycles back to a sample root.
+
 - Debugger archive revival preserves inherited voice options and keeps runs separate when voices reuse a motion patch.
 
 - Debugger inspection keeps revived motion patches out of the live mix’s motion registry.
