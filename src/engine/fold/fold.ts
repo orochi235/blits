@@ -1,6 +1,5 @@
 import type { Channel } from '../../types.js';
 import { checkReplacement } from '../../values/color/color.js';
-import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { beforeVoiceBand } from '../history/tape/outstanding.js';
 import { Per, stampRead } from '../lanes/lane.js';
@@ -14,7 +13,7 @@ import type { Voice } from '../voice/voice.js';
 import { clearAbsent, overwrite, owned, writeField } from './blank.js';
 import { currentScalar, foldNumber, isVec, numericGeometry, reusesHeld } from './channels.js';
 import { foldMean, isMean, meansOwned, type StagedDelta } from './mean.js';
-import { indexed, near } from './rest-equality.js';
+import { axesRest, indexed, near, nearRest } from './rest-equality.js';
 import { closeLent, contributed, merged, openLent } from './take.js';
 import { clampBigInt, clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
@@ -83,26 +82,6 @@ function restingValue(channel: Channel<unknown>): unknown {
 }
 
 const axesOfRest = (rest: unknown): number => (indexed(rest) ? rest.length : 1);
-
-/** Whether a number is its channel's rest number: within 1e-9, or for an angle, of whole turns from it. */
-export function nearRest(v: number, rest: number, turn: number): boolean {
-  if (v === rest) return true;
-  const d = v - rest;
-  return Math.abs(turn > 0 ? shortWay(d, turn) : d) < 1e-9;
-}
-
-/** Whether `axes` numbers of `values` from `base` are each within 1e-9 of `rest`'s times `sign`. */
-export function axesRest(
-  values: ArrayLike<number>,
-  base: number,
-  rest: ArrayLike<number>,
-  axes: number,
-  sign: 1 | -1,
-): boolean {
-  for (let a = 0; a < axes; a++)
-    if (!nearRest(values[base + a] as number, sign * (rest[a] as number), 0)) return false;
-  return true;
-}
 
 export type Values = Record<string, unknown>;
 

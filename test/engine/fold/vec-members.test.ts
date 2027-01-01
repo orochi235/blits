@@ -1291,3 +1291,9 @@ it('sleeps an undamped orbit across straight and affine member coordinates', () 
   expect(h.landed).toBe(true);
   expect(m.inert).toBe(true);
 });
+
+it.each([Infinity, -Infinity])('recognizes a packed numeric rest of %s', (rest) => {
+  const channel = vec([{ ...sum(), rest }, angle({ turn: 360 }), quat()]);
+  expect(restsAt(channel as Channel<unknown>, [rest, 360, 0, 0, 0, -1])).toBe(true);
+  expect(restsAt(channel as Channel<unknown>, [-rest, 360, 0, 0, 0, -1])).toBe(false);
+});

@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Packed vectors recognize matching infinite numeric rests, including alongside angle and quaternion members.
+
 - Solved spring samples reject short output buffers before writing either buffer.
 
 - Inspecting interpolation beyond a narrow vector’s declared axes no longer crashes keyframe facing.
