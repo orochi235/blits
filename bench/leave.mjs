@@ -2,12 +2,23 @@
 // all out at once with the frame they leave on, and the one after, in a fresh mix each round. A tween that
 // only reaches its end holds there, and never leaves.
 //   node bench/leave.mjs [N] [rounds]   HISTORY=1 keeps history, so they are kept as gone voices
+// PROF=<dir> CPU-profiles the leaving alone, one .cpuprofile a round.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { Session } from 'node:inspector/promises';
 import { kit, mix, sum, tween, vec } from '../dist/index.js';
 
 const N = Number(process.argv[2] ?? 10000);
 const rounds = Number(process.argv[3] ?? 9);
 const K = kit({ position: vec(3, sum()) });
 const opts = process.env.HISTORY ? { history: { ms: 1000 } } : {};
+const profDir = process.env.PROF;
+const session = profDir === undefined ? null : new Session();
+if (session !== null) {
+  mkdirSync(profDir, { recursive: true });
+  session.connect();
+  await session.post('Profiler.enable');
+  await session.post('Profiler.setSamplingInterval', { interval: 50 });
+}
 const parts = { cue: [], first: [], leave: [], after: [], all: [] };
 const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 for (let r = 0; r < rounds; r++) {
@@ -29,10 +40,15 @@ for (let r = 0; r < rounds; r++) {
     }),
   );
   const got = { cue: performance.now() - from, first: frame(16) };
+  await session?.post('Profiler.start');
   const ending = performance.now();
   for (const v of voices) v.fade({ over: 0 });
   frame(32);
   got.leave = performance.now() - ending;
+  if (session !== null) {
+    const { profile } = await session.post('Profiler.stop');
+    writeFileSync(`${profDir}/${r}.cpuprofile`, JSON.stringify(profile));
+  }
   got.after = frame(48);
   let all = 0;
   for (const k in got) {
