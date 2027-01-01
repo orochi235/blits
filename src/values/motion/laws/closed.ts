@@ -232,7 +232,7 @@ function solveBound(
   const back = over === 0 && backsAtRest(x0, goal, lo, hi);
   if (over === 0 && !back) {
     solveGlide(y0, v0);
-    return y0 === 0 && v0 === 0;
+    return false;
   }
   const w0 = law[3] as number;
   if (back || y0 * over > 0) {
@@ -294,7 +294,7 @@ export function reflected(
   if (v0 === 0 || !Number.isFinite(cross) || t < cross) {
     walked.x = v0 === 0 ? x0 : x0 - v0 * tau * Math.expm1(-t / tau);
     walked.v = v0 * Math.exp(-t / tau);
-    return v0 === 0;
+    return false;
   }
   const width = hi - lo;
   if (width === 0) {
@@ -444,7 +444,9 @@ export function closed(
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
   // With no settle only a glide a hard edge has stopped, exactly where it rests, reads still.
-  let still = settle > 0 || form === BOUND || form === REFLECT;
+  const bounded = form === BOUND || form === REFLECT;
+  let still = settle > 0 || bounded;
+  let hitEdge = false;
   const permanent = measure?.permanent === true;
   const track = length || permanent;
   if (track && ys.length < n) {
@@ -472,16 +474,17 @@ export function closed(
     } else solve(law, (x0[x + i] as number) - goal, v0[v + i] as number, dt);
     xo[i] = goal + solved.y;
     vo[i] = solved.dy;
+    if (settle === 0 && bounded) {
+      hitEdge ||= stopped;
+      still &&= solved.y === 0 && (stopped || (x0[x + i] === goal && v0[v + i] === 0));
+    }
     if (track) {
       ys[i] = solved.y;
       dys[i] = solved.dy;
-    } else if (
-      settle === 0
-        ? !stopped || solved.y !== 0
-        : Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle
-    )
+    } else if (settle > 0 && (Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle))
       still = false;
   }
+  if (settle === 0) return still && hitEdge;
   if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
   if (permanent) {
     // A reflected coast can travel at most its remaining unfolded glide distance. The same
