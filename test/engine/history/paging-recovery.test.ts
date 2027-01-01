@@ -1281,3 +1281,34 @@ it('leaves the live motion registry alone when inspecting an archived voice', as
   expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
   expect([...mixer.playedMotions]).toEqual(registry);
 });
+it('inspects an archived motion with inherited voice options', async () => {
+  const moving = tween<string, { x: number }>('x', { from: 0, to: 100, ms: 100 });
+  class Spec {
+    patch = moving;
+    get weight() {
+      return 0.5;
+    }
+    get subjects() {
+      return ['a'];
+    }
+  }
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: () => new Spec() },
+  });
+  m.sync(0);
+  const voice = m.cue({
+    ...new Spec(),
+    weight: 0.5,
+    subjects: ['a'],
+    as: { kind: 'motion', data: null },
+  });
+  m.sync(50);
+  const pose = m.probe('a');
+  m.sync(150);
+  voice.fade({ over: 0 });
+  m.sync(300);
+  await m.prepare(50);
+  expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
+  expect(inspectPage(m as never, 'b', 50)?.pose).toEqual({ x: 0 });
+  expect(m.project(50).probe('a')).toEqual(pose);
+});

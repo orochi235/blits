@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Debugger archive revival preserves inherited voice options and keeps runs separate when voices reuse a motion patch.
+
 - Debugger inspection keeps revived motion patches out of the live mix’s motion registry.
 
 - Revive callbacks during debugger inspection cannot consume the live transport’s prepared archive.

@@ -5,6 +5,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
+import type { RevivalMotions } from '../voice/gone/revive.js';
 import { HistoryMiss, type Pager, residentFrame } from './paging.js';
 import type { Cut } from './seek/cut.js';
 import { before, stageMix } from './unpage-voice.js';
@@ -24,9 +25,10 @@ export function cover(transport: Transport, t: number, seq?: number, read = fals
 export function restore(
   transport: Transport,
   loaded: Pick<NonNullable<Pager['loaded']>, 't' | 'records'>,
+  detached?: RevivalMotions<unknown>,
 ): void {
   const pager = transport.pager as Pager;
-  whileRestoring(pager, () => unpage(transport, clone(loaded.records)));
+  whileRestoring(pager, () => unpage(transport, clone(loaded.records), detached));
   pager.loaded = null;
   // Each announcement has its own archive key, so a full preparation restores the whole gap.
   pager.markGaps.scored.clear();
@@ -227,7 +229,11 @@ export function cut(
 }
 
 /** Puts records a store gave back into memory ahead of what it still holds, as if never paged. */
-function unpage(transport: Transport, records: readonly Paged[]): void {
+function unpage(
+  transport: Transport,
+  records: readonly Paged[],
+  detached?: RevivalMotions<unknown>,
+): void {
   const mixes = new Map<string, Member>();
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)])
     mixes.set(m.name ?? '', m);
@@ -244,7 +250,7 @@ function unpage(transport: Transport, records: readonly Paged[]): void {
   // A restore callback may read any member, but none has its archived state yet.
   for (const m of mixes.values()) m.readDepth++;
   try {
-    for (const [m, list] of by) install.push(stageMix(m, list, claimed));
+    for (const [m, list] of by) install.push(stageMix(m, list, claimed, detached));
     unpageTransport(transport, records);
     for (const apply of install) apply();
   } finally {

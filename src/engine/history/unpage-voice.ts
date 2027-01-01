@@ -8,7 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Reads } from '../mix/signals/taps.js';
 import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
-import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
+import { type PackedVoice, type RevivalMotions, reviveVoice } from '../voice/gone/revive.js';
 import { type PagedStagger, type StaggerKey, trackStaggers } from '../voice/stagger/ledger.js';
 import { Staggers } from '../voice/stagger/staggers.js';
 import type { MetRead, Voice } from '../voice/voice.js';
@@ -35,13 +35,14 @@ export function stageMix(
   mix: Member,
   records: readonly Paged[],
   claimed: Set<Motions<unknown>>,
+  detached?: RevivalMotions<unknown>,
 ): () => void {
   const voices = new Map<number, Voice<unknown, unknown>>();
   for (const v of [...mix.cued, ...mix.gone]) voices.set(v.id, v);
   const revived: ReturnType<typeof reviveVoice<unknown, unknown>>[] = [];
   for (const r of records)
     if (r.stream === 'voice' && r.voice !== undefined && !voices.has(r.voice)) {
-      const stage = reviveVoice(mix, r.voice, r.data as PackedVoice, claimed);
+      const stage = reviveVoice(mix, r.voice, r.data as PackedVoice, claimed, detached);
       revived.push(stage);
       voices.set(r.voice, stage.voice);
     }

@@ -1,5 +1,5 @@
 import type { Described, OffLane, VoiceSpec } from '../../../types.js';
-import type { BorrowedVelocity, Run } from '../../../values/motion/laws/stretch.js';
+import type { BorrowedVelocity, MotionOwner, Run } from '../../../values/motion/laws/stretch.js';
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
@@ -416,12 +416,18 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
   };
 }
 
+export interface RevivalMotions<I> {
+  owner(owner: MotionOwner): MotionOwner;
+  copy(motion: Motions<I>): Motions<I>;
+}
+
 /** A voice a history store paged out, rebuilt from its descriptor and put back as it left. */
 export function reviveVoice<I, O>(
   mix: Mixer<I, O>,
   id: number,
   d: PackedVoice,
   claimed: Set<Motions<unknown>>,
+  detached?: RevivalMotions<I>,
 ): {
   voice: Voice<I, O>;
   install: () => void;
@@ -433,10 +439,15 @@ export function reviveVoice<I, O>(
   const shared =
     supplied !== undefined &&
     (claimed.has(supplied as Motions<unknown>) ||
-      (supplied.pagedBy !== null && (supplied.pagedBy !== mix.owner || supplied.ownerId !== id)));
+      (supplied.pagedBy !== null &&
+        ((detached?.owner(supplied.pagedBy) ?? supplied.pagedBy) !== mix.owner ||
+          supplied.ownerId !== id)));
   if (d.muted === true) spec = { ...spec, muted: true };
-  if (supplied !== undefined && !shared) claimed.add(supplied as Motions<unknown>);
-  if (shared) spec = { ...spec, patch: historyPatch(spec.patch, supplied.copyForHistory(false)) };
+  if (supplied !== undefined) {
+    if (!shared) claimed.add(supplied as Motions<unknown>);
+    const copy = shared ? supplied.copyForHistory(false) : detached?.copy(supplied);
+    if (copy !== undefined) spec = { ...spec, patch: historyPatch(spec.patch, copy) };
+  }
   playable(mix, spec);
   motionChannel(mix.kit, spec.patch, false);
   checkWithin(mix, spec);

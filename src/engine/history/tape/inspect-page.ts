@@ -1,5 +1,5 @@
 import type { MotionOwner } from '../../../values/motion/laws/stretch.js';
-import { historyPatch, motionOf } from '../../../values/motion/motion.js';
+import { historyPatch } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
@@ -30,30 +30,8 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
   const pager = live.pager;
   if (loaded === null || pager === null) return null;
   const history = live.history as NonNullable<Transport['history']>;
-  const revive = history.revive;
   const motions = new Map<Motions<unknown>, Motions<unknown>>();
-  const past = new Transport(
-    {
-      ...history,
-      tape: undefined,
-      ...(revive === undefined
-        ? {}
-        : {
-            revive: (descriptor: Parameters<typeof revive>[0]) => {
-              const spec = revive(descriptor);
-              const motion = motionOf(spec.patch);
-              if (motion === undefined) return spec;
-              let copy = motions.get(motion);
-              if (copy === undefined) {
-                copy = motion.copyForHistory(false);
-                motions.set(motion, copy);
-              }
-              return { ...spec, patch: historyPatch(spec.patch, copy) };
-            },
-          }),
-    },
-    true,
-  );
+  const past = new Transport({ ...history, tape: undefined }, true);
   if (past.pager !== null && live.pager !== null) past.pager.poses = live.pager.poses;
   shareClock(past, live);
   past.born = live.born;
@@ -107,7 +85,20 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
       if (motion.owner !== null) motion.owner = claims.get(motion.owner) ?? motion.owner;
     past.members = live.members.map((m) => originals.get(m) as Member);
     past.dropped = live.dropped.map((d) => ({ ...d, mix: originals.get(d.mix) as Member }));
-    whileRestoring(pager, () => restore(past, loaded));
+    whileRestoring(pager, () =>
+      restore(past, loaded, {
+        owner: (owner) => claims.get(owner) ?? owner,
+        copy: (motion) => {
+          let copy = motions.get(motion);
+          if (copy === undefined) {
+            copy = motion.copyForHistory(false);
+            if (copy.owner !== null) copy.owner = claims.get(copy.owner) ?? copy.owner;
+            motions.set(motion, copy);
+          }
+          return copy;
+        },
+      }),
+    );
     const source = originals.get(mix) as Member;
     return { pose: projectAll(past, at, undefined, originals).of(source).probe(subject) };
   } finally {
