@@ -9,7 +9,8 @@ export interface TimingOptions<I> {
   /**
    * Answer for these subjects alone: each one's times, and the voice's `state`, `plays`, `shows` and
    * `elapsed` over them. Default: those the voice names. Where it names none, no subject is listed, and
-   * the rest covers those the voice has met. An owner, span or arc has none, and ignores it.
+   * the rest covers those the voice has met. An unstaggered voice can report a nominal interval
+   * before meeting any subject. An owner, span or arc has none, and ignores it.
    */
   subjects?: readonly I[];
   /**
