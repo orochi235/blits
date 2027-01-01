@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Fixed-step snapshots** preserve the order of later batches and rebuilds from the same frame, including after paging.
+
 - **Fixed-step send logs** release expired paused frames even while probes reuse a cached pose.
 
 - **Completed layered shows** release private layer identifiers once their boundaries are beyond in-memory history, so repeated shows on a score share departure buckets.

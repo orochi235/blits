@@ -1,8 +1,8 @@
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 
-// Flat rows keep the log to six numbers per batch, without allocating per step.
-export const BATCH_WIDTH = 6;
+// Flat rows keep the log to seven numbers per batch, without allocating per step.
+export const BATCH_WIDTH = 7;
 export enum Batch {
   Seq,
   At,
@@ -12,6 +12,7 @@ export enum Batch {
   Weight,
   /** Zero for fixed ticks, one for a reduced read, two for its catch-up frame. */
   Reduced,
+  Order,
 }
 
 export interface StepBatches {
@@ -22,6 +23,9 @@ export interface StepBatches {
   covered: number;
   head: number;
   rows: number[];
+  order: number;
+  cursor: number;
+  checkpoint?: number;
   /** A proof that all recorded callbacks used the same weight and ordinary steps. */
   weight?: number | null;
 }
@@ -71,6 +75,24 @@ function trimGenerations<I, O>(
   swept.set(logs, { cuts: frames.cuts, first, limit: Math.max(16, 2 * kept) });
 }
 
+const positions = new WeakMap<Subject<unknown>, number>();
+
+/** The last batch a fixed-step checkpoint contains, independent of its transport frame. */
+export function batchPosition(copy: Subject<unknown> | undefined): number | undefined {
+  return copy === undefined ? undefined : positions.get(copy);
+}
+
+export function checkpointBatches<I, O>(
+  mix: Mixer<I, O>,
+  live: Subject<unknown>,
+  copy: Subject<unknown>,
+): void {
+  const log = mix.stepBatches?.get(live)?.at(-1);
+  const order = log?.cursor ?? 0;
+  if (log !== undefined) log.checkpoint = order;
+  positions.set(copy, order);
+}
+
 export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): StepBatches {
   mix.stepBatches ??= new WeakMap();
   let logs = mix.stepBatches.get(held);
@@ -80,6 +102,7 @@ export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): St
   }
   let log = logs[logs.length - 1];
   if (log === undefined || !matches(log, held)) {
+    const order = (log?.cursor ?? 0) + 1;
     log = {
       since: held.since,
       rebuilt: held.rebuilt,
@@ -87,6 +110,8 @@ export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): St
       covered: held.ticks,
       head: 0,
       rows: [],
+      order,
+      cursor: order,
     };
     const previous = logs.at(-1);
     if (previous?.seq === log.seq && !held.snaps?.some((snap) => matches(previous, snap.held)))
@@ -95,11 +120,13 @@ export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): St
   }
 
   // A new generation makes earlier ones irrelevant once every retained copy is newer.
-  const oldest = held.snaps?.[0]?.seq ?? Number.NEGATIVE_INFINITY;
+  const first = held.snaps?.[0];
+  const oldest = first?.seq ?? Number.NEGATIVE_INFINITY;
+  const position = batchPosition(first?.held);
   while (logs.length > 1 && (logs[1] as StepBatches).seq < oldest) logs.shift();
   if (logs.length > 1) trimGenerations(mix, held, logs);
   const { rows } = log;
-  while (log.head < rows.length && (rows[log.head] as number) <= oldest) {
+  while (log.head < rows.length && byPosition(rows, log.head, oldest, position)) {
     log.covered = rows[log.head + Batch.Last] as number;
     log.head += BATCH_WIDTH;
   }
@@ -124,13 +151,15 @@ export function noteBatch<I, O>(
   if (
     !reduced &&
     prev >= log.head &&
+    (rows[prev + Batch.Order] as number) > (log.checkpoint ?? 0) &&
     rows[prev + Batch.Seq] === mix.seq &&
+    rows[prev + Batch.At] === mix.sampled &&
     rows[prev + Batch.Reduced] === 0 &&
     rows[prev + Batch.Last] === first - 1 &&
     rows[prev + Batch.Weight] === weight
   )
     rows[prev + Batch.Last] = last;
-  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced);
+  else rows.push(mix.seq, mix.sampled, first, last, weight, reduced, ++log.cursor);
 }
 
 interface PackedGeneration {
@@ -139,14 +168,17 @@ interface PackedGeneration {
   seq: number;
   covered: number;
   rows: number[];
+  order?: number;
 }
 
 /** Version 1 pages kept only triples of frame, time and ending tick. */
 export interface PackedBatches {
   covered: number;
   rows: number[];
-  version?: 2;
+  version?: 2 | 3;
   seq?: number;
+  order?: number;
+  position?: number;
   other?: PackedGeneration[];
 }
 
@@ -164,38 +196,83 @@ export function packBatchesAfter<I, O>(
   copy: Subject<unknown>,
   seq: number,
   to: number,
+  next?: Subject<unknown>,
 ): PackedBatches | undefined {
   const logs = mix.stepBatches?.get(live);
   if (logs === undefined) return undefined;
   const own = generation(logs, copy);
+  const position = batchPosition(copy);
+  const end = batchPosition(next);
   const other: PackedGeneration[] = [];
   for (const log of logs)
-    if (log !== own && log.seq >= seq && log.seq <= to)
+    if (
+      log !== own &&
+      log.seq <= to &&
+      (position === undefined || log.order === 0
+        ? log.seq >= seq
+        : log.order > position && (end === undefined || log.order <= end))
+    )
       other.push({
         since: log.since,
         rebuilt: log.rebuilt,
         seq: log.seq,
+        order: log.order,
         covered: log.covered,
-        rows: between(log, seq - 1, to),
+        rows: between(log, seq - 1, to, position, end),
       });
   const known = own !== undefined && (live === copy || own.covered <= copy.ticks);
   if (!known && other.length === 0) return undefined;
   return {
-    version: 2,
+    version: 3,
     covered: known && live === copy ? own.covered : copy.ticks,
-    rows: known ? between(own, seq, to) : [],
+    rows: known ? between(own, seq, to, position, end) : [],
     seq: known ? own.seq : undefined,
+    order: known ? own.order : undefined,
+    position,
     ...(other.length === 0 ? {} : { other }),
   };
 }
 
-function between(log: StepBatches, seq: number, to: number): number[] {
+function byPosition(
+  rows: readonly number[],
+  i: number,
+  seq: number,
+  order: number | undefined,
+): boolean {
+  const recorded = rows[i + Batch.Order] as number;
+  return order === undefined || recorded === 0
+    ? (rows[i + Batch.Seq] as number) <= seq
+    : recorded <= order;
+}
+
+function between(
+  log: StepBatches,
+  seq: number,
+  to: number,
+  fromOrder?: number,
+  toOrder?: number,
+): number[] {
   const { rows } = log;
   let first = log.head;
-  while (first < rows.length && (rows[first] as number) <= seq) first += BATCH_WIDTH;
+  while (first < rows.length && byPosition(rows, first, seq, fromOrder)) first += BATCH_WIDTH;
   let end = first;
-  while (end < rows.length && (rows[end] as number) <= to) end += BATCH_WIDTH;
+  while (end < rows.length && byPosition(rows, end, to, toOrder)) end += BATCH_WIDTH;
   return rows.slice(first, end);
+}
+
+function readRows(rows: readonly number[], version: PackedBatches['version']): number[] {
+  if (version === 3) return rows.slice();
+  const expanded: number[] = [];
+  if (version === 2)
+    for (let i = 0; i < rows.length; i += 6) expanded.push(...rows.slice(i, i + 6), 0);
+  else
+    for (let i = 0; i < rows.length; i += 3)
+      expanded.push(rows[i] as number, rows[i + 1] as number, 0, rows[i + 2] as number, 0, 0, 0);
+  return expanded;
+}
+
+function inOrder(a: StepBatches, b: StepBatches): number {
+  return a.seq - b.seq || a.order - b.order;
 }
 
 export function unpackBatches<I, O>(
@@ -203,14 +280,10 @@ export function unpackBatches<I, O>(
   held: Subject<unknown>,
   packed: PackedBatches,
 ): void {
-  const { covered, rows, version, seq, other } = packed;
-  const logs: StepBatches[] =
-    other?.map((log) => ({ ...log, head: 0, rows: log.rows.slice() })) ?? [];
-  if (version !== 2 || seq !== undefined) {
-    const expanded: number[] = [];
-    if (version !== 2)
-      for (let i = 0; i < rows.length; i += 3)
-        expanded.push(rows[i] as number, rows[i + 1] as number, 0, rows[i + 2] as number, 0, 0);
+  const { covered, rows, version, seq, order = 0, position, other } = packed;
+  const logs: StepBatches[] = [];
+  if (version === undefined || seq !== undefined) {
+    const expanded = readRows(rows, version);
     logs.push({
       since: held.since,
       rebuilt: held.rebuilt,
@@ -218,10 +291,25 @@ export function unpackBatches<I, O>(
       covered,
       head: 0,
       seq: seq ?? Number.NEGATIVE_INFINITY,
-      rows: version === 2 ? rows.slice() : expanded,
+      order,
+      cursor: Math.max(order, position ?? 0, expanded.at(-1) ?? 0),
+      checkpoint: position,
+      rows: expanded,
     });
   }
-  logs.sort((a, b) => a.seq - b.seq);
+  for (const generation of other ?? []) {
+    const expanded = readRows(generation.rows, version);
+    const order = generation.order ?? 0;
+    logs.push({
+      ...generation,
+      head: 0,
+      order,
+      cursor: Math.max(order, expanded.at(-1) ?? 0),
+      rows: expanded,
+    });
+  }
+  if (position !== undefined) positions.set(held, position);
+  logs.sort(inOrder);
   mix.stepBatches ??= new WeakMap();
   mix.stepBatches.set(held, logs);
 }
@@ -250,17 +338,23 @@ export function rejoinBatches<I, O>(
         rows.length === 0 ? covered : (rows[rows.length - BATCH_WIDTH + Batch.Last] as number);
       if (last < log.covered) continue;
       const first = (log.rows[log.head] as number | undefined) ?? Number.POSITIVE_INFINITY;
-      log.rows = between(paged, Number.NEGATIVE_INFINITY, first - 1).concat(
-        log.rows.slice(log.head),
-      );
+      const order = log.rows[log.head + Batch.Order];
+      log.rows = between(
+        paged,
+        Number.NEGATIVE_INFINITY,
+        first - 1,
+        undefined,
+        order === undefined || order === 0 ? undefined : order - 1,
+      ).concat(log.rows.slice(log.head));
       log.head = 0;
       log.covered = Math.min(log.covered, covered);
       log.seq = Math.min(log.seq, paged.seq);
+      log.cursor = Math.max(log.cursor, paged.cursor);
       if (log.weight !== paged.weight) log.weight = null;
     }
   }
   if (logs.length > 0) {
-    logs.sort((a, b) => a.seq - b.seq);
+    logs.sort(inOrder);
     batches.set(live, logs);
   }
 }

@@ -30,6 +30,7 @@ import {
   BATCH_WIDTH,
   Batch,
   batchesOf,
+  batchPosition,
   beginBatches,
   noteBatch,
   type StepBatches,
@@ -732,7 +733,9 @@ export function tick<I, O>(
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     const rows = recorded?.rows;
-    const copied = held.snaps?.[held.snaps.length - 1]?.seq ?? -Infinity;
+    const checkpoint = held.snaps?.at(-1);
+    const copied = checkpoint?.seq ?? -Infinity;
+    const position = batchPosition(checkpoint?.held);
     let row = recorded?.head ?? 0;
     let frame = 0;
     let miss = due - held.ticks > most ? 0 : missed.length;
@@ -751,12 +754,14 @@ export function tick<I, O>(
         stamp = rows[row + Batch.At] as number;
         const seq = rows[row + Batch.Seq] as number;
         const mode = rows[row + Batch.Reduced];
+        const order = rows[row + Batch.Order] as number;
         reduced = mode !== 0;
         if (mode === 2) stamp = start;
         setting.weight =
           start === 0 && !reduced ? frameWeight : (rows[row + Batch.Weight] as number);
         row += BATCH_WIDTH;
-        if (end < held.ticks || (reduced && (seq <= copied || start <= reducedTo))) continue;
+        const covered = position === undefined || order === 0 ? seq <= copied : order <= position;
+        if (end < held.ticks || (reduced && (covered || start <= reducedTo))) continue;
         if (reduced) reducedTo = start;
         first =
           start === 0 ? Math.max(held.ticks + 1, end - most + 1) : Math.max(held.ticks + 1, start);

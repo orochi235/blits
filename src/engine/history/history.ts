@@ -1,5 +1,5 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
-import { packBatchesAfter } from '../fold/step-batches.js';
+import { checkpointBatches, packBatchesAfter } from '../fold/step-batches.js';
 import { scoreTouched } from '../marks/scored.js';
 import { clone, cloneApart, copySample } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -643,6 +643,7 @@ function snapOf<I, O>(
   // The seeks it had seen, so a record put back from the copy is checked for one sent back only
   // where a seek came after the copy, as the record it copies would be.
   copied.seeks = held.seeks;
+  if (voice.patch.step !== undefined) checkpointBatches(mix, held, copied);
   // A sampler may have already advanced kept state to produce this delta.
   if (held.kept !== null && held.delta !== null) {
     copied.delta = copySample(held.delta) as typeof held.delta;
@@ -734,8 +735,8 @@ function pageSnaps<I, O>(
     snaps.slice(start, end),
     (e) => {
       const p = packHeld(voice, e.held, true, mix.transport.pager?.poses);
-      const to = snaps[snaps.indexOf(e) + 1]?.seq ?? Number.POSITIVE_INFINITY;
-      const batches = packBatchesAfter(mix, held, e.held, e.seq, to);
+      const next = snaps[snaps.indexOf(e) + 1];
+      const batches = packBatchesAfter(mix, held, e.held, e.seq, next?.seq ?? Infinity, next?.held);
       if (batches !== undefined) p.batches = batches;
       return p;
     },

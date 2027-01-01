@@ -1288,6 +1288,10 @@ and a Bézier tween carries the quotient residual into its solve.
 
 ## Capped fixed steps on seek
 
+Fixed-step batches and generations have a read order within each subject’s history. A snapshot
+keeps its position in that order so a later read or rebuild in the same frame still replays.
+Older pages use frame order and put the snapshot’s generation first among same-frame rebuilds.
+
 A seek reconstructs each subject from the fixed-step batches taken when that subject was read,
 including each capped batch of a catch-up read. A batch records the frame, cursor range, weight,
 and whether it ran one reduced-motion callback. It belongs to the subject’s generation, identified
