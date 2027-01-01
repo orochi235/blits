@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader table lookups use exact integer dimensions when deciding whether a coordinate is in bounds.
+
 - Cyclic velocity reads report a recursive velocity error and release the read context.
 
 - Tagged velocity reads use the live mix’s context and keep callback probes out of watched host reads.
