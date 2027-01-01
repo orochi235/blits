@@ -109,6 +109,7 @@ export function contribution<I, O>(
   now: number,
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
+  if (held.stepping) return duringStep(this, voice, subject, now, held);
   if (!held.reaches) {
     held.weight = 0;
     this.w = 0;
@@ -1132,6 +1133,39 @@ function functionDelta<I, O>(
   } finally {
     if (reading.kept !== kept) stateful(mix, voice, subject);
   }
+}
+
+/** Samples the active callback's state without publishing anything to its record. */
+function duringStep<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  now: number,
+  held: Subject<unknown>,
+): Record<string, unknown> | null {
+  const weight = held.weight;
+  mix.w = 0;
+  if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
+  const raw = voice.rawAt(now, held.delay);
+  const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
+  if (Number.isNaN(elapsed)) return null;
+  const phase = phaseOf(elapsed, voice.duration, voice.passes);
+  const source = voice.remap === null ? elapsed : sourceOf(voice.remap, phase);
+  mix.primed[Primed.NOW] = now;
+  mix.primed[Primed.ELAPSED] = source;
+  mix.primed[Primed.PASS] = passAt(elapsed, voice.duration, voice.passes);
+  placeSetting(mix, voice, held, subject);
+  voice.setting.weight = weight;
+  mix.sending.voice = voice;
+  mix.sending.subject = subject;
+  const delta = functionDelta(
+    mix,
+    voice,
+    subject,
+    voice.remap === null ? phase : sourcePhase(source, voice.patch.duration),
+  );
+  mix.w = weight;
+  return delta;
 }
 
 /** `contribution`, or for a dry fold a subject already probed this frame, without advancing it. */

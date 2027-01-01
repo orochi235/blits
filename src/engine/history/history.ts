@@ -289,6 +289,7 @@ export function copyHeld<I, O>(
     metSeq: h.metSeq,
     lifeOrder: h.lifeOrder,
     stepped: h.stepped,
+    stepping: false,
     steppedFrom: h.steppedFrom,
     ticks: h.ticks,
     probed: h.probed,

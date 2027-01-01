@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A step can probe its own subject and read the state reached so far without repeating the step.
+
 - Refitting a span preserves an explicit seek on a waiting child even if an earlier fit skipped it.
 
 - Queues and staggered spans keep following children pending while a nested span waits on an unresolved anchor.

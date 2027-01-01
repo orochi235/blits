@@ -551,3 +551,48 @@ describe("catchUp: 'frames'", () => {
     expect(() => m.cue({ patch: drift('x'), catchUp: 'frames' })).toThrow(/history/);
   });
 });
+
+it.each(['frame', 'fixed', 'frames'] as const)(
+  'reads in-progress step state without stepping it again (%s)',
+  (kind) => {
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: kind === 'fixed' ? 10 : undefined,
+      history: { ms: 1000, tape },
+    });
+    let entered = false;
+    let fail = true;
+    const nested: number[] = [];
+    m.sync(0);
+    m.cue({
+      catchUp: kind === 'frames' ? 'frames' : 'exact',
+      patch: patch<Part, Pose, { n: number }>(0, (_p, _subject, s) => ({ x: s.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (state, _dt, subject) => {
+          if (entered) throw new Error('reentered step');
+          entered = true;
+          try {
+            const value = m.probe(subject).x;
+            if (fail) {
+              fail = false;
+              throw new Error('failed step');
+            }
+            state.n++;
+            nested.push(m.probe(subject).x);
+            expect(value).toBe(state.n - 1);
+          } finally {
+            entered = false;
+          }
+        },
+      }),
+    });
+    expect(m.probe(watched).x).toBe(0);
+    m.sync(10);
+    m.sync(20);
+    expect(() => m.probe(watched)).toThrow('failed step');
+    const count = kind === 'frame' ? 1 : 2;
+    expect(m.probe(watched).x).toBe(count);
+    expect(nested).toEqual(kind === 'frame' ? [1] : [1, 2]);
+  },
+);
