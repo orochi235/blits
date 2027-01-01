@@ -283,6 +283,23 @@ describe('a pull calls the host for a motion only as it reads its row', () => {
     expect(log.filter((x) => x === undefined)).toHaveLength(4);
   });
 
+  it('for a timed change an earlier row reads at a past time', () => {
+    const log = both((m, tell) => {
+      let read = false;
+      const s = spring<Part, Pose>('x', { from: 0, to: 100 });
+      m.cue({ patch: s });
+      watch(m, p0, () => {
+        if (read) tell(s.read(p1, 100)?.value);
+        return 0;
+      });
+      for (const t of [0, 100, 500, 516]) pull(m, tell, t);
+      s.to(p1, 400, 550);
+      read = true;
+      pull(m, tell, 600);
+    });
+    expect(log.at(-2)).toEqual(expect.any(Number));
+  });
+
   it.each(['ms', 'bounds'] as const)('for a due change whose release calls `%s`', (what) => {
     const log = both((m, tell) => {
       let broken = false;

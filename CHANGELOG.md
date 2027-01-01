@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pull commits timed motion changes in row order so callbacks can still read a later subject’s previous stretch.
 - Roles on lanes compute angle members’ circular means without invoking their interpolators.
 - A pull’s trail and watcher keep its own samples when a nested pull reuses its output memory.
 - Lane reads notice changes to live channel arithmetic, including packed members and same-frame reads.

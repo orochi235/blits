@@ -310,22 +310,12 @@ export function move<I, O>(
     if (lanes.keeps) lanes.host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;
     if (!run.quiet(ms, elapsed)) {
-      if (
-        lanes.pulling !== 0 &&
-        lanes.readBy[slot] === lanes.pulling &&
-        !lanes.keeps &&
-        run.settles(ms)
-      )
-        lanes.early.keep(run, ms, slot, voice.id, held);
-      // Only this voice waits for the general path where it can fold there last: the subject's
-      // other voices still read the lanes.
-      else {
-        const own = lanes.byId.get(voice.id);
-        if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
-          lanes.owed.owe(slot, own.alone, 1);
-        else lanes.late.push(slot);
-        return;
-      }
+      // A callback in an earlier row can read this motion's old stretch until its own row is read.
+      const own = lanes.byId.get(voice.id);
+      if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
+        lanes.owed.owe(slot, own.alone, 1);
+      else lanes.late.push(slot);
+      return;
     }
     run.sample(ms, elapsed, run.xs, run.vs, ch.coverage);
     // Kept as numbers, not a delta: one is built only if a probe this frame asks for it.

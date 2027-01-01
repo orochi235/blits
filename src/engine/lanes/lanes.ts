@@ -40,7 +40,6 @@ import {
   reshown,
   servedLast,
   stretchChanged,
-  unsampled,
   voiceChanged,
   weightOf,
 } from './lanevoices.js';
@@ -48,7 +47,6 @@ import { meet } from './meet.js';
 import { markBounds } from './off.js';
 import { flush, pullRun, writeLater } from './pull/columns.js';
 import { type Copier, copy } from './pull/copyout.js';
-import { Early } from './pull/early.js';
 import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
 import type { Column } from './pull/layout.js';
 import { type LaneArithmetic, qualifyLanes, sameArithmetic } from './qualify.js';
@@ -218,16 +216,6 @@ export class Lanes<I, O> implements Watcher<I> {
   queuedFor: readonly Column[] | null = null;
   queueFrom: Int32Array | null = null;
   keeps = false;
-  /**
-   * By subject number, the `pull` certain to read the subject, while `pulling` is that pull's
-   * number, else 0: a fill may commit such a subject's motion changes, as that read would. Cleared
-   * where a read, the pull's own or one made inside it, took every voice for the subject.
-   */
-  readBy = new Int32Array(0);
-  pulling = 0;
-  pullCount = 0;
-  /** What the fills of the `pull` under way changed ahead of its reads. */
-  readonly early = new Early<I>();
   now = Number.NaN;
   filledAt = Number.NaN;
   /** `reading.moved` and `reading.inputs` at the last fill: see `current`. */
@@ -530,7 +518,6 @@ const methods = {
   paid,
   stretchChanged,
   numberFreed,
-  unsampled,
   rerecord,
   reshown,
   voiceChanged,

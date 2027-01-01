@@ -235,8 +235,6 @@ const tables: Record<string, string[]> = {
     'engine/fold/roles/role.ts: voices',
     'engine/history/seek/seek.ts: bookers',
     'engine/history/seek/seek.ts: remade',
-    'engine/lanes/pull/early.ts: helds',
-    'engine/lanes/pull/early.ts: runs',
     'engine/lanes/pull/pull.ts: heads',
     'engine/lanes/pull/pull.ts: was',
     'engine/marks/course.ts: stages',

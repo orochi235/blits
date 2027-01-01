@@ -72,7 +72,7 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   if (laned) {
     const slot = (head as Subject<unknown>).slot;
     if (mix.restsLaned(slot) && !lanes.owes(slot)) {
-      lanedRead(mix, slot, null);
+      lanedRead(mix, slot);
       return lanes.rests(slot);
     }
   }

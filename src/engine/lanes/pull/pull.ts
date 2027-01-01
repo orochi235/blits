@@ -252,7 +252,6 @@ function pullBatch<I, O>(
     : !nested && live && mix.pulledVersion === version
       ? mix.pulledRelinks
       : -1;
-  if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
   const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
@@ -310,16 +309,6 @@ function pullBatch<I, O>(
     } finally {
       if (!done && hostRead && batch.read === 0) mix.looked = looked;
       if (lanes !== null) {
-        const pull = lanes.pulling;
-        lanes.pulling = 0;
-        const early = lanes.early;
-        if (early.count > 0) {
-          if (!done) {
-            for (let n = 0; n < batch.read; n++) lanes.readBy[slots[n] as number] = 0;
-            early.undo(lanes, pull, now);
-          }
-          early.clear();
-        }
         lanes.pulls.flush(lanes);
         if (mix.owners !== null)
           for (let i = 0; i < batch.read; i++)
@@ -350,32 +339,6 @@ function pullBatch<I, O>(
     mix.pulledRelinks = relinks;
   }
   if (readSubjects !== undefined) read?.(readSubjects, columns, staged);
-}
-
-/**
- * Marks each subject `list` holds where the last pull read the same one, at the slot it read it
- * at, which `current` says still holds, as one this pull reads for certain.
- */
-function markRead<I, O>(
-  mix: Mixer<I, O>,
-  lanes: Lanes<I, O>,
-  list: readonly I[],
-  size: number,
-): void {
-  if (lanes.readBy.length < lanes.cap) {
-    const grown = new Int32Array(Math.max(64, lanes.cap * 2));
-    grown.set(lanes.readBy);
-    lanes.readBy = grown;
-  }
-  const marks = lanes.readBy;
-  const was = mix.pulled;
-  const slots = mix.pulledSlots;
-  const at = ++lanes.pullCount;
-  for (let n = 0; n < size; n++) {
-    const slot = slots[n] as number;
-    if (slot >= 0 && slot < marks.length && was[n] === list[n]) marks[slot] = at;
-  }
-  lanes.pulling = at;
 }
 
 /**

@@ -1084,21 +1084,6 @@ export class Motions<I> {
   }
 
   /**
-   * Whether a live `sample` of the subject changes nothing but its due changes, each of them
-   * already timed and released without a call to the host, so neither the stretches it leaves nor
-   * what the host sees depends on when it runs within a frame.
-   */
-  settles(s: number): boolean {
-    const flags = this.runs[this.base(s) + RunField.FLAGS] as number;
-    if ((flags & OLDER) !== 0 && (!this.alone || reading.horizon !== Number.POSITIVE_INFINITY))
-      return false;
-    if ((flags & PENDING) === 0) return true;
-    if (this.shape.calls) return false;
-    const list = (this.pending as Change[][])[s] as Change[];
-    return (list[list.length - 1] as Change).at !== undefined;
-  }
-
-  /**
    * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
    * A subject playing its latest stretch with nothing waiting is read from its run. Every mix playing
    * the patch counts as being read meanwhile, so an easing it asks may not change one. `back` is
@@ -1175,30 +1160,6 @@ export class Motions<I> {
     const i = this.base(s) + RunField.FLAGS;
     const flags = this.runs[i] as number;
     this.runs[i] = on ? flags | bit : flags & ~bit;
-  }
-
-  /**
-   * Puts subject `s`'s run back as it stood: its numbers from `from` in `nums`, and what was kept
-   * beside them. The lanes sample it again at their next fill.
-   */
-  restore(
-    s: number,
-    nums: Float64Array,
-    from: number,
-    older: Segment[] | undefined,
-    cause: Change | undefined,
-    prior: Segment['prior'],
-    pending: Change[] | undefined,
-  ): void {
-    this.notifyLanes(s);
-    const b = this.base(s);
-    for (let i = 0; i < this.stride; i++) this.runs[b + i] = nums[from + i] as number;
-    if (this.older !== null) this.older[s] = older;
-    if (this.causes !== null) this.causes[s] = cause;
-    if (this.prior !== null) this.prior[s] = prior;
-    if (this.pending !== null) this.pending[s] = pending;
-    this.listener?.(s);
-    reading.moved++;
   }
 
   forget(s: number): void {

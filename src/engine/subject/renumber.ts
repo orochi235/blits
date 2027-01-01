@@ -31,8 +31,6 @@ export function renumber<I, O>(
     mix.projecting ||
     lanes.roles.length > 0 ||
     lanes.owed.any() ||
-    // Which names the subjects it may yet put back by number.
-    lanes.early.count > 0 ||
     lanes.lanes.some((lane) => lane.voice.bound !== null) ||
     lanes.offBounds.length > 0 ||
     !lanes.numbers.move(from, to)
