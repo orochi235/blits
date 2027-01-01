@@ -230,10 +230,9 @@ function runsForward(c: Clock): boolean {
   return c.ramp === null ? c.rate >= 0 : c.ramp.from >= 0 && c.ramp.to >= 0;
 }
 
-/** Whether a clock runs back as it leaves its anchor. */
-function startsBack(c: Clock): boolean {
-  const r = c.ramp;
-  return r === null ? c.rate < 0 : r.from < 0 || (r.from === 0 && r.to < 0);
+/** The first rate a clock moves at, or zero if it stays at rest. */
+export function openingRate(c: Clock): number {
+  return c.ramp === null ? c.rate : c.ramp.from || c.ramp.to;
 }
 
 /** Whether `c` reads `elapsed` between its anchor and that of `next`, or the jump to `next` passes over it. */
@@ -258,7 +257,7 @@ function readsBefore(c: Clock, next: Clock, elapsed: number): boolean {
  */
 export function firstOn(log: readonly Clock[], elapsed: number): number {
   const oldest = log[0] as Clock;
-  if (elapsed < oldest.anchorElapsed && !startsBack(oldest)) return 0;
+  if (elapsed < oldest.anchorElapsed && openingRate(oldest) >= 0) return 0;
   let i = 0;
   while (i + 1 < log.length && !readsBefore(log[i] as Clock, log[i + 1] as Clock, elapsed)) i++;
   return i;
@@ -268,7 +267,7 @@ export function firstOn(log: readonly Clock[], elapsed: number): number {
 export function firstReadOn(log: readonly Clock[], elapsed: number): number {
   const i = firstOn(log, elapsed);
   const c = log[i] as Clock;
-  const back = elapsed < c.anchorElapsed && (i > 0 || startsBack(c));
+  const back = elapsed < c.anchorElapsed && (i > 0 || openingRate(c) < 0);
   const at = back ? backWith(c, elapsed) : timeWith(c, elapsed);
   // A time a jump passed over is reached where the jump lands.
   const next = log[i + 1];

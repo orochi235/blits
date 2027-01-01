@@ -1406,3 +1406,22 @@ it('cues a child at the live owner’s negative clock reading', () => {
   const explicit = m.cue({ owner, patch: on(), start: -100 });
   expect(m.timing(implicit).plays).toEqual(m.timing(explicit).plays);
 });
+
+it.each([undefined, 70])('opens a pending ramp from rest backward with seek %s', (seek) => {
+  const m = made();
+  m.sync(0);
+  const h = m.cue({
+    patch: { ...on(100), at: (u) => ({ x: u }) },
+    subjects: [0],
+    start: 200,
+    rate: 0,
+    freeze: 'before',
+    ...(seek === undefined ? {} : { seek }),
+  });
+  h.ramp(-1, 50);
+  m.sync(200);
+  expect(m.timing(h).elapsed).toBe(seek ?? 100);
+  m.sync(225);
+  expect(h.state).toBe('live');
+  expect(m.probe(0).x).toBeGreaterThan(0);
+});
