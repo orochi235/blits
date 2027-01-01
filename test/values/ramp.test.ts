@@ -234,3 +234,20 @@ it('places decimal runs at the correctly rounded coordinates in either direction
     ])(0.2),
   ).toBe(10);
 });
+
+it('reads declared stop fields from prototype getters', () => {
+  class Stop {
+    get at() {
+      return 1;
+    }
+    get value() {
+      return 10;
+    }
+    get ease() {
+      return { steps: 1 };
+    }
+  }
+  const stops = [{ at: 0, value: 0 }, new Stop()];
+  expect(placeStops(stops)[1]).toEqual({ at: 1, value: 10, ease: { steps: 1 } });
+  expect([0.5, 1].map(num(stops))).toEqual([0, 10]);
+});

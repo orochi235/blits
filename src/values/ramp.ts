@@ -62,7 +62,12 @@ export function placeStops<T>(
     if (!Number.isFinite(a) || !Number.isFinite(b)) return Number.isFinite(a) ? b : a;
     return spreadPlace(a, b, k, of);
   });
-  return stops.map((stop, i) => ({ ...stop, at: ats[i] as number })).sort((x, y) => x.at - y.at);
+  return stops
+    .map((stop, i) => {
+      const { at: _at, value, ease, ...fields } = stop;
+      return { ...fields, at: ats[i] as number, value, ...(ease === undefined ? {} : { ease }) };
+    })
+    .sort((x, y) => x.at - y.at);
 }
 
 /** A finite double as an integer count of the smallest subnormal. */
