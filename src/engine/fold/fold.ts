@@ -152,6 +152,7 @@ export function apply<I, O>(
                 value as ArrayLike<number>,
                 weight,
                 axes,
+                key,
               )
             : channel.fold
               ? channel.fold(pose[key], value, weight)

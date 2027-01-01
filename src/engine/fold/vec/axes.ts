@@ -4,6 +4,7 @@ import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry, stableLerpResult } from '../channels.js';
 import type { RoleTravel } from '../roles/first.js';
 import type { RoleScratch } from '../roles/role.js';
+import { merged } from '../take.js';
 import { checkWidth, copyMemberValue, foldMemberValue, memberValue } from './member-value.js';
 import {
   customVecFold,
@@ -101,10 +102,11 @@ export function foldAxesApart(
   v: ArrayLike<number>,
   w: number,
   ws: AxisWeight,
+  key: string,
 ): number[] {
   if (ws.uniform === 0) return into;
   if (ws.uniform !== undefined && customVecFold(channel))
-    return foldWhole(channel, into, v, w * ws.uniform);
+    return foldWhole(channel, key, into, v, w * ws.uniform);
   if (isWide(channel)) return foldMembersApart(channel, into, v, w, ws);
   for (let a = 0; a < into.length; a++) {
     const wa = ws === undefined ? w : w * (ws[a] as number);
@@ -118,13 +120,14 @@ export function foldAxesApart(
 
 function foldWhole(
   channel: Channel<unknown>,
+  key: string,
   into: number[],
   value: ArrayLike<number>,
   weight: number,
 ): number[] {
   return (
     channel.fold === undefined
-      ? channel.merge(into, channel.scale?.(value, weight))
+      ? merged(channel, key, into, channel.scale?.(value, weight))
       : channel.fold(into, value, weight)
   ) as number[];
 }

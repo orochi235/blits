@@ -13,6 +13,7 @@ import {
 import { restsAt } from '../../../src/engine/fold/fold.js';
 import { mean } from '../../../src/engine/fold/mean.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
+import { foldAxesApart } from '../../../src/engine/fold/vec/axes.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle, Resting } from '../../../src/types.js';
@@ -1296,4 +1297,21 @@ it.each([Infinity, -Infinity])('recognizes a packed numeric rest of %s', (rest) 
   const channel = vec([{ ...sum(), rest }, angle({ turn: 360 }), quat()]);
   expect(restsAt(channel as Channel<unknown>, [rest, 360, 0, 0, 0, -1])).toBe(true);
   expect(restsAt(channel as Channel<unknown>, [-rest, 360, 0, 0, 0, -1])).toBe(false);
+});
+
+it('gives a uniformly weighted vector its own merge result', () => {
+  const channel = vec(2, sum());
+  const scratch: [number, number] = [0, 0];
+  channel.fold = undefined;
+  channel.merge = (a, b) => {
+    scratch[0] = a[0] + b[0];
+    scratch[1] = a[1] + b[1];
+    return scratch;
+  };
+  const weights = Object.assign([0.5, 0.5], { uniform: 0.5 });
+  const fold = (value: number[]) =>
+    foldAxesApart(channel as Channel<unknown>, [0, 0], value, 1, weights, 'v');
+  const first = fold([2, 4]);
+  expect(fold([6, 8])).toEqual([3, 4]);
+  expect(first).toEqual([1, 2]);
 });
