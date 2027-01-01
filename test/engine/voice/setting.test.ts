@@ -115,11 +115,13 @@ it.each([false, true])('gives its times to a spread, with a step: %s', (steps) =
     seen.push([timestamp as number, elapsed as number, pass as number]);
     return { x: 1 };
   };
-  const step = steps ? { state: () => ({}), step: () => {} } : {};
-  m.cue({
-    patch: patch<string, { x: number }, object>(50, at, { writes: ['x'], ...step }),
-    loop: true,
+  const plain = patch<string, { x: number }>(50, at, { writes: ['x'] });
+  const stepping = patch<string, { x: number }, object>(50, at, {
+    writes: ['x'],
+    state: () => ({}),
+    step: () => {},
   });
+  m.cue({ patch: steps ? stepping : plain, loop: true });
   for (const t of [20, 70, 120]) {
     m.sync(t);
     m.probe('a');
