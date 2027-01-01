@@ -135,6 +135,12 @@ test('a channel named with a hyphen leaves the kernel folding the others', async
 for (const [name, rule, values, want] of [
   ['large rest', min({ bounds: [0, 1e9] }), [1], 1],
   ['high power', norm({ power: 128 }), [2, 2], 2 * 2 ** (1 / 128)],
+  [
+    'high power growing past a zero',
+    norm({ power: 128 }),
+    [0, 1.99, 2],
+    2 * (1 + 0.995 ** 128) ** (1 / 128),
+  ],
 ] as const) {
   test(`numeric gpu folds preserve a representable result with a ${name}`, async (device) => {
     const subjects = [{}];

@@ -63,6 +63,11 @@ for (const k of [180, -180, 540, -540, 179.5, -179.5, 720])
 // The last f32 below a half turn: the shader's division rounds it up to one, so it wraps and comes back.
 test('angle: the f32 just under a half turn stays on its side', (d) =>
   agree(d, [{ k: 180 - 2 ** -16 }]));
+test('angle: a role member at the f32 just under a half turn stays on its side', (d) =>
+  agree(d, [
+    { k: 180 - 2 ** -16, role: 'a', weight: 0.5 },
+    { k: 170, role: 'a', weight: 0.5 },
+  ]));
 test('angle: two voices summing past a half turn', (d) =>
   agree(d, [{ k: 120 }, { k: 100, weight: 0.5 }]));
 test('angle: a role blends its members the short way round', (d) =>
