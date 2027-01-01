@@ -6,6 +6,7 @@ import { carryLaneBase, catchPassed } from '../fold/weigh.js';
 import { noteControls, noted, recordBands, remember } from '../history/history.js';
 import { leap } from '../history/seek/leaps.js';
 import { fixedSteps } from '../history/tape/doubt.js';
+import { beforeVoiceBand } from '../history/tape/outstanding.js';
 import { record, taping } from '../history/tape/tape.js';
 import { Arg, Per } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
@@ -149,6 +150,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       for (const voice of goneIndex(mix).general) unreach(voice, slot, false);
     },
     passes: (was, w) => mix.passes(was, w),
+    beforeBand: (held) => beforeVoiceBand(mix, held),
     banded: (held, slot) => {
       if (mix.opts.history === undefined || mix.projecting) return;
       const subject = (mix.lanes as Lanes<I, O>).subjectAt(slot);

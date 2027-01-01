@@ -603,6 +603,7 @@ export function unbandAt<I, O>(
       lanes.late.push(slot);
       return true;
     }
+    lanes.host.beforeBand(held as Subject<unknown>);
     bands.fill(2);
     lanes.host.banded(held as Subject<unknown>, slot);
     break;

@@ -2,6 +2,7 @@ import type { Channel } from '../../types.js';
 import { checkReplacement } from '../../values/color/color.js';
 import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
+import { beforeVoiceBand } from '../history/tape/outstanding.js';
 import { Per, stampRead } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -22,13 +23,6 @@ export type Key<O> = keyof O & string;
 
 // V8 reads a local const as a constant, where it reads an import from its module on every call.
 const own = owned;
-
-/** A record's band state, made when a rest-less channel first asks. */
-function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
-  const bands = new Uint8Array(n);
-  held.bands = bands;
-  return bands;
-}
 
 /**
  * Whether `value` is the channel's rest: near it, or for a channel with none, nothing at all. An
@@ -116,11 +110,12 @@ export type Values = Record<string, unknown>;
  * a weight that comes back inside the band does not find it still on. True where that changed it,
  * for a caller under `history` to keep.
  */
-export function unband(held: Subject<unknown> | null | undefined): boolean {
-  const bands = held?.bands;
+export function unband<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): boolean {
+  const bands = held.bands;
   if (!bands) return false;
   for (let i = 0; i < bands.length; i++)
     if (bands[i] !== 2) {
+      beforeVoiceBand(mix, held);
       bands.fill(2);
       return true;
     }
@@ -152,6 +147,7 @@ export function apply<I, O>(
       const value = delta[key];
       if (value === undefined) {
         if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
+          beforeVoiceBand(this, held);
           held.bands[i] = 2;
           banded = true;
         }
@@ -195,12 +191,13 @@ export function apply<I, O>(
         );
         continue;
       }
-      const bands = held.bands ?? bandsFor(held, slots.length);
-      const band = bands[i];
+      const band = held.bands?.[i] ?? 0;
       const on = this.passes(band === 0 ? undefined : band === 1, weight);
       const next = on ? 1 : 2;
       if (band !== next) {
-        bands[i] = next;
+        beforeVoiceBand(this, held);
+        held.bands ??= new Uint8Array(slots.length);
+        held.bands[i] = next;
         banded = true;
       }
       if (on) pose[key] = contributed(channel, key, pose[key], value);
@@ -395,7 +392,8 @@ export function foldWith<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const delta = this.read(voice, subject, now, dry, held);
       if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
-      if (!(this.w > 0) && !voice.bound?.finding && unband(held)) recordBands(this, subject, held);
+      if (!(this.w > 0) && !voice.bound?.finding && unband(this, held))
+        recordBands(this, subject, held);
       if (delta === null || this.w <= 0 || voice.muted) continue;
       this.apply(pose, voice, held, delta, this.w, subject);
     }
@@ -478,7 +476,7 @@ export function foldDetour<I, O>(
         if (record === null) continue;
         const delta = this.read(voice, subject, now, dry, record);
         if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
-        if (!(this.w > 0) && !voice.bound?.finding && unband(record))
+        if (!(this.w > 0) && !voice.bound?.finding && unband(this, record))
           recordBands(this, subject, record);
         if (delta !== null && this.w > 0 && !voice.muted)
           this.apply(pose, voice, record, delta, this.w, subject);

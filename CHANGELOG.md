@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Ahead projections keep the voice and role band state from when they were made across intervening live reads.
+
 - Mutes skip reduction for untouched voices and owner-only rest options. Immediate owner fades resolve reduction for departure marks before changing voices.
 
 - Shader table lookups use exact integer dimensions when deciding whether a coordinate is in bounds.

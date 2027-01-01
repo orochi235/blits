@@ -1,4 +1,5 @@
 import { Store } from '../../history/seek/store.js';
+import { beforeRoleBand } from '../../history/tape/outstanding.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { absent } from '../../subject/numbers.js';
 import type { Subject } from '../../subject/subject.js';
@@ -146,6 +147,7 @@ function letGoIn<I, O>(mix: Mixer<I, O>, subject: I): void {
   // As `relink` hands a chain to another first record.
   const head = first ?? stub();
   head.version = was.version;
+  if (sought && was.roles !== null) beforeRoleBand(mix, subject, was.roles);
   head.roles = sought ? null : was.roles;
   was.roles = null;
   mix.probes?.move(was, head);

@@ -487,6 +487,7 @@ export function gate<I, O>(this: Lanes<I, O>, ch: Laned, slot: number): boolean 
       this.late.push(slot);
       return false;
     }
+    this.host.beforeBand(rec);
     const bands = rec.bands ?? new Uint8Array(lane.chans.length);
     rec.bands = bands;
     // A channel `writes` names twice crosses in every place it has: `indexOf` finds only the first.

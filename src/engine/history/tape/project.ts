@@ -42,7 +42,7 @@ import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
-import { outstand, type Settling } from './outstanding.js';
+import { bandView, outstand, type Settling } from './outstanding.js';
 import { placeOn, projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
@@ -185,6 +185,9 @@ export function projectAll(
       ...members,
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
+  const outlasting =
+    live !== 'engine' && options === undefined && originals === undefined && stand === undefined;
+  const bands = ahead && outlasting ? bandView(transport) : undefined;
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c, undefined, stopped !== undefined);
     if (!ahead && kept) {
@@ -197,7 +200,7 @@ export function projectAll(
     if (ahead) {
       // A grid can keep sampling this frame even while the transport moves to another time.
       const current = t === transport.now || copy.grids !== null || c.grids !== null;
-      copyAhead(mix, copy, stopped === undefined, current);
+      copyAhead(mix, copy, stopped === undefined, current, bands);
       copy.asleep = t !== transport.now && mix.asleep;
     } else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
@@ -397,8 +400,7 @@ export function projectAll(
     },
   };
   // Not the engine's own reads, each over before anything can be dropped.
-  if (live !== 'engine' && options === undefined && originals === undefined && stand === undefined)
-    outstand(transport, settling);
+  if (outlasting) outstand(transport, settling);
   return projection;
 }
 

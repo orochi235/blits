@@ -1,5 +1,6 @@
 import { isReference } from '../../history/seek/store.js';
 import { insertById } from '../../history/sorted.js';
+import { beforeRoleBand } from '../../history/tape/outstanding.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { askIn } from '../../mix/refuse.js';
@@ -82,10 +83,15 @@ export function relink<I, O>(
   const bands = was?.roles;
   if (!sought && bands !== undefined && bands !== null && bands.size > 0) {
     const live = new Set(this.cued.filter((voice) => voice.state !== 'done').map(roleKey));
-    for (const key of bands.keys()) if (!live.has(key)) bands.delete(key);
+    for (const key of bands.keys())
+      if (!live.has(key)) {
+        beforeRoleBand(this, subject, bands);
+        bands.delete(key);
+      }
   }
   if (was !== undefined && was !== head) {
     if (!sought) head.roles = was.roles;
+    else if (was.roles !== null) beforeRoleBand(this, subject, was.roles);
     was.roles = null;
     this.probes?.move(was, head);
     was.slot = -1;

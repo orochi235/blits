@@ -21,6 +21,7 @@ import { pageOut } from './paging.js';
 import { beforeRead, type Cut, clockOf, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 import { sampledIndex } from './sorted.js';
+import { beforeVoiceBand } from './tape/outstanding.js';
 import { placeOn } from './tape/stagger-branches.js';
 
 /**
@@ -272,6 +273,7 @@ export function copyHeld<I, O>(
   voice: Voice<I, O>,
   h: Subject<unknown>,
   shared = false,
+  band: Pick<Subject<unknown>, 'bands' | 'bandLog'> = h,
 ): Subject<unknown> {
   const { kept, unkept } = keepsOf(h);
   // Every field in `record`'s order, written out: a spread with fields after it costs a third more.
@@ -284,7 +286,7 @@ export function copyHeld<I, O>(
     restedAt: h.restedAt,
     restedSeq: h.restedSeq,
     rests: h.rests,
-    bands: h.bands === null ? null : h.bands.slice(),
+    bands: band.bands?.slice() ?? null,
     state: h.state === undefined || shared ? h.state : copyState(voice, h.state),
     metSeq: h.metSeq,
     lifeOrder: h.lifeOrder,
@@ -312,7 +314,7 @@ export function copyHeld<I, O>(
     keepSpans: h.keepSpans === undefined ? undefined : new Map(h.keepSpans),
     unkeptSpans: h.unkeptSpans?.slice(),
     snaps: h.snaps,
-    bandLog: h.bandLog,
+    bandLog: band.bandLog,
     from: h.from,
     unknown: h.unknown,
     inputs: h.inputs,
@@ -581,6 +583,7 @@ export function recordBands<I, O>(
 ): void {
   const history = mix.opts.history;
   if (history === undefined || mix.projecting) return;
+  beforeVoiceBand(mix, held);
   const log = held.bandLog ?? [];
   held.bandLog = log;
   const prev = log[log.length - 1];

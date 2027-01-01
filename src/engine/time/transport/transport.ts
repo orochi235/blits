@@ -1093,6 +1093,7 @@ export class Transport implements TransportApi {
       this.stamps.frameCall = undefined;
     }
     const seq = ++this.seq;
+    this.outstanding = null;
     this.traceStaggers = null;
     const history = this.history;
     if (history !== undefined)
@@ -1156,6 +1157,7 @@ export class Transport implements TransportApi {
   takeId(): number {
     const id = this.nextId;
     this.nextId = id + 1 === this.idsTo ? this.idsTop : id + 1;
+    this.outstanding = null;
     return id;
   }
 

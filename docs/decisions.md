@@ -782,6 +782,8 @@ runs at the precision of its runtime.
   drop costs a read for each one still held, and nothing where there is none. The batch is set when
   the drop begins. Projections made by callbacks during settlement do not join that batch.
   A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
+  Live reads preserve the prior hysteresis bands for projections still in that batch. Each projection
+  starts from the band state at its creation, even if a later live read meets the subject or switches a band.
 - **A nested span waiting on an anchor holds its following siblings.** A queue or stagger cannot place its next child by the
   nested span’s nominal budget while that span is waiting. The budget remains the nested span’s claim until it can lay its
   children out. A together layout keeps placing siblings independently.
