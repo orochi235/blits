@@ -109,7 +109,10 @@ export default demo((d) => {
   // Keep client coordinates so a layout change can update the distance without a pointer move.
   // A cue owns its pointer coordinates, so an old glow plays on the same fixed lamp positions.
   const measure = () => {
-    if (controls.locked()) return false;
+    if (controls.locked()) {
+      controls.whenUnlocked(layout);
+      return false;
+    }
     const at = pointer;
     const box = stage.getBoundingClientRect();
     const inside =
