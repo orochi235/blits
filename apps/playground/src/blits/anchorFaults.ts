@@ -23,6 +23,8 @@ interface Settled {
   items: readonly Item[];
   /** The marks it gives each of them, by id. */
   marks: ReadonlyMap<string, Placed>;
+  /** Marks from each simulation, for checking complete joins against one playback. */
+  alternatives: readonly ReadonlyMap<string, Placed>[];
   /** The ids of those it refused to cue, for a placement that waits on itself. */
   refused: ReadonlySet<string>;
 }
@@ -34,10 +36,13 @@ function settle(c: Composition): Settled {
   if (known !== undefined) return known;
   const all = orderedItems(c);
   const [early, late] = withStandIns(c, all);
-  const made = play(early);
-  if (late !== undefined) {
-    const other = play(late);
-    for (const [id, marks] of other.marks) made.marks.set(id, { ...marks, ...made.marks.get(id) });
+  const first = play(early);
+  const other = late === undefined ? undefined : play(late);
+  let made: Settled = { ...first, alternatives: [first.marks] };
+  if (other !== undefined) {
+    const marks = new Map(first.marks);
+    for (const [id, placed] of other.marks) marks.set(id, { ...placed, ...marks.get(id) });
+    made = { ...first, marks, alternatives: [first.marks, other.marks] };
   }
   settledBy.set(c, made);
   return made;
@@ -354,22 +359,26 @@ interface Unmatched {
  * false, whether it has anything to ask, answer or not.
  */
 function answered(c: Composition, asker: Item, a: Anchor, none: Unmatched, marked = true): boolean {
-  const member = (one: Anchor) => answered(c, asker, one, none, marked);
-  if (a.all !== undefined) return a.all.every(member);
-  if (a.any !== undefined) return a.any.some(member);
-  const { items, marks } = settle(c);
-  const { query, mark } = queried(a);
-  const met = items.filter((y) => y.id !== asker.id && matches(asker, y, query));
-  const heard = announced(c, asker, query);
-  if (met.length === 0 && !heard)
-    return ownName(asker, query) ? none.self : none.host && hears(asker, query);
-  if (!marked) return true;
-  const has = (y: Item | undefined) => y !== undefined && marks.get(y.id)?.[mark] !== undefined;
-  const resolver = query.resolver ?? 'last';
-  // Every announcement is made before the first cue, so a voice is always the later of the two.
-  if (resolver === 'first') return heard || has(met[0]);
-  if (resolver === 'last') return met.length === 0 || has(met.at(-1));
-  return heard || met.some(has);
+  const { items, alternatives } = settle(c);
+  return alternatives.some((marks) => answersIn(a, marks));
+
+  function answersIn(a: Anchor, marks: Settled['marks']): boolean {
+    const member = (one: Anchor) => answersIn(one, marks);
+    if (a.all !== undefined) return a.all.every(member);
+    if (a.any !== undefined) return a.any.some(member);
+    const { query, mark } = queried(a);
+    const met = items.filter((y) => y.id !== asker.id && matches(asker, y, query));
+    const heard = announced(c, asker, query);
+    if (met.length === 0 && !heard)
+      return ownName(asker, query) ? none.self : none.host && hears(asker, query);
+    if (!marked) return true;
+    const has = (y: Item | undefined) => y !== undefined && marks.get(y.id)?.[mark] !== undefined;
+    const resolver = query.resolver ?? 'last';
+    // Every announcement is made before the first cue, so a voice is always later.
+    if (resolver === 'first') return heard || has(met[0]);
+    if (resolver === 'last') return met.length === 0 || has(met.at(-1));
+    return heard || met.some(has);
+  }
 }
 
 const everyItem = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];

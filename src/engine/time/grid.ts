@@ -368,7 +368,7 @@ function sameCells(mark: GridMark, other: GridMark | undefined): boolean {
   const a = mark.origin % grid;
   const b = other.origin % grid;
   if (a === b) return true;
-  if ((a < 0) === (b < 0)) return false;
+  if (a < 0 === b < 0) return false;
   const large = Math.max(Math.abs(a), Math.abs(b));
   return large >= grid / 2 && grid - large === Math.min(Math.abs(a), Math.abs(b));
 }

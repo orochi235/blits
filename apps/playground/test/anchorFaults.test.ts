@@ -305,7 +305,27 @@ it('gives both ends of a clip the same speculative beat', () => {
 
 it('keeps the first scanned of two tied announcements', () => {
   const asker = v('asker');
-  const announced = [300, 100, 100].map((at) => ({ name: 'beat', at }));
-  const c = { ...comp([asker]), announced };
-  expect(queryPicking(c, asker, announced[1]!)).toEqual({ name: 'beat', resolver: 'earliest' });
+  const mark = { name: 'beat', at: 100 };
+  const c = { ...comp([asker]), announced: [{ name: 'beat', at: 300 }, mark, { ...mark }] };
+  expect(queryPicking(c, asker, mark)).toEqual({ name: 'beat', resolver: 'earliest' });
+});
+
+it('plays a join through the lower bound of its before branch', () => {
+  const c = comp([
+    v('loop', {
+      loop: true,
+      anchor: {
+        out: {
+          any: [
+            { after: 'stop', by: 200 },
+            { before: 'pending', by: 200 },
+          ],
+        },
+      },
+    }),
+    v('stop', { patch: { ...patch, period: 500 } }),
+    v('pending', { anchor: { start: { after: 'endless' } } }),
+    v('endless', { loop: true }),
+  ]);
+  expect(settledMarks(c).get('loop')?.out).toBe(700);
 });
