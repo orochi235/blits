@@ -188,7 +188,7 @@ function fit<I, O>(
     const k = claims[i] as Claim;
     const time = at[i] as number;
     const duration = plannedLength(k, plan, i, time);
-    const limit = limits[i];
+    const limit = limits?.[i];
     if (!sameLimit(c.fitLimit, limit)) {
       c.fitLimit = limit;
       noteControls(mix, c);
@@ -431,13 +431,6 @@ function unbegin<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 function floorMoved<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, keep: boolean): boolean {
   if (span.fitting === null || span.state === 'done') return false;
   return (span.holding?.children ?? []).some((c) => {
-    const anchor = c.spec.anchor;
-    if (
-      c.state !== 'done' &&
-      (anchor?.end !== undefined || anchor?.out !== undefined) &&
-      !sameLimit(c.fitLimit, spanLimit(mix, c))
-    )
-      return true;
     const e = c.spec.earliest;
     if (c.state !== 'pending' || e === undefined || typeof e === 'number') return false;
     const answer = resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest', keep);
@@ -449,18 +442,22 @@ function floorMoved<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, keep: boolean): b
 }
 
 /**
- * Whether a cue that places by anchors could have a host's fit asked by a child's `earliest` moving:
- * the mix holds a span with a fit of the host's, and a child, there or in `cued`, that waits on an
+ * Whether a cue that places by anchors could have a host's fit asked by a child's bounds moving:
+ * the mix holds a span with a fit of the host's, and a child, there or in `cued`, that follows an
  * anchor. A span is fitted again by any it holds, so the two need not be the same.
  */
-export function floorsMayMove<I, O>(mix: Mixer<I, O>, cued: readonly Voice<I, O>[]): boolean {
+export function spanAnchorsMayMove<I, O>(mix: Mixer<I, O>, cued: readonly Voice<I, O>[]): boolean {
+  const follows = (child: Voice<I, O>): boolean => {
+    const end = child.spec.anchor?.out ?? child.spec.anchor?.end;
+    return (
+      (child.state === 'pending' && anchoredEarliest(child.spec)) ||
+      (end !== undefined && typeof end !== 'number')
+    );
+  };
   const spans = (mix.owners ?? []).filter((s) => s.fitting !== null && s.state !== 'done');
   return (
     spans.some((s) => (s.fitting as Fitting).fit !== defaultFit) &&
-    (cued.some((c) => anchoredEarliest(c.spec)) ||
-      spans.some((s) =>
-        s.holding?.children.some((c) => c.state === 'pending' && anchoredEarliest(c.spec)),
-      ))
+    (cued.some(follows) || spans.some((s) => s.holding?.children.some(follows)))
   );
 }
 
@@ -487,14 +484,19 @@ function endMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
   );
 }
 
-export function refitEnds<I, O>(mix: Mixer<I, O>): void {
+export function refitEnds<I, O>(mix: Mixer<I, O>): boolean {
   const pending = mix.endFits;
-  if (pending === null) return;
+  if (pending === null) return false;
+  let any = false;
   for (const child of pending) {
-    if (endMoved(mix, child) && child.owner !== null) refit(mix, child.owner);
-    if (!endMoved(mix, child)) pending.delete(child);
+    if (endMoved(mix, child) && child.owner !== null) {
+      refit(mix, child.owner);
+      any = true;
+    }
+    pending.delete(child);
   }
   if (pending.size === 0) mix.endFits = null;
+  return any;
 }
 
 function staggerMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {

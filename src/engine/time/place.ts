@@ -12,7 +12,7 @@ import { firstUnder, mixStart, mixTime, ownerRead, untilFromStart } from './map.
 import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { descendants } from './owner.js';
 import { type Answer, mixAt, resolve } from './resolve.js';
-import { misfitted, refitEnds, refloor, restagger, retryFits } from './spans.js';
+import { misfitted, refitEnds, refloor, restagger, retryFits, trackEndFit } from './spans.js';
 import { unlisted } from './stints.js';
 
 /** Registered by name, so a mix reads it off a spec another copy of this release's `play` made. */
@@ -108,7 +108,9 @@ export function startAt<I, O>(
 export function place<I, O>(mix: Mixer<I, O>): boolean {
   let moved = settle(mix);
   // A span child newly placed by a refit is followed in this same sync.
-  for (let round = 0; round < mix.cued.length && refloor(mix); round++) {
+  for (let round = 0; round < mix.cued.length; round++) {
+    const ends = mix.endFits !== null && refitEnds(mix);
+    if (!refloor(mix) && !ends) break;
     settle(mix);
     moved = true;
   }
@@ -332,6 +334,7 @@ function settle<I, O>(mix: Mixer<I, O>): boolean {
         if (out !== voice.outAt || !same(over, voice.outOver)) {
           voice.outAt = out;
           voice.outOver = over;
+          trackEndFit(mix, voice);
           cutMoved(mix, voice);
           noted(mix, voice);
           moved = true;

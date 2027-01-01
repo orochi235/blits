@@ -107,7 +107,7 @@ function limitFrom(limit: EndLimit, local: number): EndLimit {
  */
 function spent<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
   if (child.state === 'done') return true;
-  if (inAuthoredFade(child)) return false;
+  if (child.out !== null && inAuthoredFade(child)) return false;
   if (child.state === 'frozen') return child.stateAt(mix.sampled) === 'frozen';
   return child.out !== null && (child.out.stays !== true || child.quietAt(mix.sampled));
 }
@@ -155,7 +155,7 @@ function runsBack<I, O>(child: Voice<I, O>, local: number, playing: boolean): bo
  */
 function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by: number): number {
   const playing = begun(child, by);
-  if (inAuthoredFade(child)) return Infinity;
+  if (child.out !== null && inAuthoredFade(child)) return Infinity;
   const { latest, soonest } = staggersOf(mix, child);
   const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
   const top = length + latest;
@@ -245,7 +245,7 @@ export interface Planned<I, O> {
   seen: [Voice<I, O>, number, number][];
   claim: SpanClaim;
   claims: Claim[];
-  limits: (EndLimit | undefined)[];
+  limits: (EndLimit | undefined)[] | undefined;
   plan: FitPlan;
   fell: boolean;
 }
@@ -287,11 +287,16 @@ export function planFit<I, O>(
 ): Planned<I, O> {
   const fitting = span.fitting as Fitting;
   const { kids, floors, waiting, seen } = lineUp(mix, span, local, by);
-  const limits = kids.map((c) => spanLimit(mix, c));
+  let limits: (EndLimit | undefined)[] | undefined;
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
-    const limit = limits[i];
-    const fading = inAuthoredFade(c);
+    const limit =
+      c.spec.anchor !== undefined || c.outSet || c.out?.authored ? spanLimit(mix, c) : undefined;
+    if (limit !== undefined) {
+      limits ??= [];
+      limits[i] = limit;
+    }
+    const fading = c.out !== null && inAuthoredFade(c);
     const playing = begun(c, by);
     const canSkip = c.holding === null && !fading && !runsBack(c, local, playing);
     return {
