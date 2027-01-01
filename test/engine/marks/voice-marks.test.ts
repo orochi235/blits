@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { playedReading } from '../../../src/engine/marks/readings.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -421,3 +422,105 @@ it('keeps a mark crossed after a reverse opening when an owner seeks past it', (
   owner.seek(500);
   expect(hit()).toBe(550);
 });
+
+it.each([false, true])(
+  'reads an authored fade on its side of a same-frame seek (after=%s)',
+  (after) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ owner, patch: still, loop: true });
+    const child = m.cue({ owner, patch: still, name: 'child' });
+    m.sync(100);
+    if (after) owner.seek(400);
+    child.fade({ at: 100, over: 0 });
+    if (!after) owner.seek(400);
+    m.cue({
+      owner,
+      patch: still,
+      name: 'following',
+      anchor: { start: { of: 'child', mark: 'out', by: 320 } },
+    });
+    expect(
+      m.marks(0, 500).find((k) => k.name === 'following' && k.mark === 'start')?.timestamp,
+    ).toBe(after ? 420 : 120);
+  },
+);
+
+it('reads a running fade on the clock that placed its anchor', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: still, loop: true, name: 'target', marks: { hit: 250 } });
+  m.cue({
+    owner,
+    patch: still,
+    loop: true,
+    name: 'child',
+    fade: { out: 200 },
+    anchor: { out: { of: 'target', mark: 'hit' } },
+  });
+  m.sync(200);
+  owner.seek(300);
+  m.sync(200);
+  m.cue({ owner, patch: still, loop: true, start: 200, name: 'target', marks: { hit: 250 } });
+  m.cue({
+    owner,
+    patch: still,
+    name: 'following',
+    anchor: { start: { of: 'child', mark: 'out', by: 200 } },
+  });
+  expect(m.marks(0, 500).find((k) => k.name === 'following' && k.mark === 'start')?.timestamp).toBe(
+    350,
+  );
+});
+
+it('reads an owner emptied by a seek at the end reading of its last child', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer, name: 'inner' });
+  m.cue({ owner: outer, patch: still, loop: true });
+  m.cue({
+    owner: inner,
+    patch: patch<Part, Pose>(250, () => ({ x: 1 }), { writes: ['x'] }),
+  });
+  m.sync(200);
+  outer.seek(300);
+  m.sync(200);
+  m.cue({
+    owner: outer,
+    patch: still,
+    name: 'following',
+    anchor: { start: { of: 'inner', mark: 'end', by: 100 } },
+  });
+  expect(m.marks(0, 500).find((k) => k.name === 'following' && k.mark === 'start')?.timestamp).toBe(
+    250,
+  );
+});
+
+it.each([false, true])(
+  'keeps the owner reading of a natural fade through reversal (history=%s)',
+  (history) => {
+    const m = mix<Part, Pose>(K, { history: history ? { ms: 1000, tape } : undefined });
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ owner, patch: still, loop: true });
+    const child = m.cue({
+      owner,
+      fade: { out: 200 },
+      patch: patch<Part, Pose>(150, () => ({ x: 1 }), { writes: ['x'] }),
+    });
+    m.sync(100);
+    owner.seek(180);
+    m.sync(100);
+    owner.rate = -1;
+    const mixer = m as Mixer<Part, Pose>;
+    const voice = mixer.cued.find((v) => v.id === child.id);
+    expect(voice).toBeDefined();
+    if (voice !== undefined) {
+      const out = m.marks(0, 500).find((k) => k.voice === child.id && k.mark === 'out');
+      expect(playedReading(mixer, voice, 'out', out?.timestamp)).toBe(150);
+    }
+  },
+);

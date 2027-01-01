@@ -4,6 +4,7 @@ import { settleOutstanding } from '../history/tape/outstanding.js';
 import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, cutMoved, retireArc } from '../marks/arcs.js';
 import { markOf, ownerEnd } from '../marks/marks.js';
+import { lastChildReading, playedReading, rememberFade } from '../marks/readings.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Left, type Parting, rampThen, type Subject } from '../subject/subject.js';
@@ -16,8 +17,9 @@ import {
   rampTime,
   riseWeight,
 } from '../time/clock.js';
-import { mixTime } from '../time/map.js';
+import { headed, mixTime } from '../time/map.js';
 import { nowFor, nowSoFar } from '../time/now.js';
+import { ownerReadingAt } from '../time/origin.js';
 import {
   type Holding,
   heading,
@@ -388,6 +390,7 @@ export function beginFade<I, O>(
     opening?: boolean;
     stays?: boolean;
     authored?: boolean;
+    afterWrites?: boolean;
     deferEnd?: boolean;
     ran?: boolean;
   },
@@ -432,6 +435,7 @@ export function beginFade<I, O>(
   }
   if (opts.authored) voice.out.authored = true;
   if (opts.ran) voice.out.ran = true;
+  rememberFade(mix, voice, voice.out, opts.afterWrites === true || at === undefined);
   cutMoved(mix, voice);
   noted(mix, voice);
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
@@ -613,7 +617,7 @@ export function fadeAt<I, O>(
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
     const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);
-    beginFade(mix, voice, { over, authored: true }, from);
+    beginFade(mix, voice, { over, authored: true, afterWrites: from === now }, from);
     mix.stir();
     return;
   }
@@ -665,7 +669,19 @@ function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 }
 
 /** Removes a voice, recording that it left at `at`, default now. */
-export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number): void {
+export function retire<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  at?: number,
+  reading?: number,
+): void {
+  const now = nowSoFar(mix);
+  const date = at ?? now;
+  if (reading === undefined && voice.owner !== null) {
+    const read = playedReading(mix, voice, 'end', date);
+    const local = typeof read === 'number' ? read : ownerReadingAt(voice.owner, date);
+    if (Number.isFinite(local)) reading = local;
+  }
   if (voice.holding === null) mix.lanes?.touch(voice);
   const motion = voice.motion;
   const out = voice.out;
@@ -692,8 +708,8 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   if (motion !== undefined && mix.owner !== null && motion.pagedBy !== mix.owner)
     mix.owner.archive(voice.id);
   mix.markIx.touch(mix, voice);
-  const now = nowSoFar(mix);
-  voice.doneAt = at ?? now;
+  voice.doneAt = date;
+  voice.doneReading = reading;
   voice.leftOn = paceUpTo(mix.pace, voice.doneAt);
   voice.decidedAt = now;
   voice.doneSeq = mix.transport.seq;
@@ -715,9 +731,25 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
       }
   if (voice.owner !== null) {
     const span = voice.owner;
+    const h = span.holding as Holding<Voice<I, O>>;
+    const landed = lastChildReading(span, voice.doneAt, voice.doneReading);
+    if (landed !== undefined && !voice.cueBoundary) {
+      const last = h.lastExit;
+      if (
+        last?.seq !== voice.doneSeq ||
+        last.at < voice.doneAt ||
+        (last.at === voice.doneAt &&
+          (landed - last.read) * headed(span.owner ?? span, voice.doneAt, false) > 0)
+      )
+        h.lastExit = { seq: voice.doneSeq, at: voice.doneAt, read: landed };
+    }
     leaving(mix, voice);
     const owner = orphan(voice, now);
-    if (owner !== null && !lingers(owner, voice.doneAt)) retire(mix, owner, voice.doneAt);
+    if (owner !== null && !lingers(owner, voice.doneAt)) {
+      const last = h.lastExit;
+      const same = last?.seq === voice.doneSeq && last.at === voice.doneAt;
+      retire(mix, owner, voice.doneAt, same ? last.read : landed);
+    }
     // A child the fit skipped had no time in it, so the rest of the fit stands: fitting again
     // between siblings skipped together would play the ones still to leave. One running back keeps
     // the layout it runs back over, where a fit would pull in to now a child still behind its clock.

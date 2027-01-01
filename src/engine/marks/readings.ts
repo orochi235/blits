@@ -16,7 +16,7 @@ import { elapsedAt, ownerReadingAt } from '../time/origin.js';
 import type { MarkClock } from '../time/pick.js';
 import { outTarget } from '../time/place.js';
 import { departedMark, departedReading } from '../voice/gone/departed.js';
-import type { Voice } from '../voice/voice.js';
+import type { Ramp, Voice } from '../voice/voice.js';
 import {
   backsAtExit,
   fadeOutMs,
@@ -56,6 +56,13 @@ export function playedReading<I, O>(
   const owner = voice.owner as Voice<I, O>;
   if (t === undefined) return 'played';
   if (mark === 'start') return voice.start;
+  if (mark === 'end' && voice.doneAt === t && voice.doneReading !== undefined)
+    return voice.doneReading;
+  const saved = voice.out?.readings;
+  if (saved !== undefined) {
+    if (mark === 'out' && saved.at === t) return saved.out;
+    if (mark === 'end' && saved.endAt === t) return saved.end;
+  }
   const from = atWrite(owner, t);
   if (!soughtSince(owner, from)) return 'played';
   const layers = mark === 'end' ? undefined : cueLayersOf(voice.spec.anchor?.end);
@@ -109,6 +116,41 @@ export function playedReading<I, O>(
   return basis.at === date
     ? read
     : read + readingOnto(owner, date, jump) - readingOnto(owner, basis.at, jump);
+}
+
+/** Keeps the readings while the writes and placement that dated a fade are still current. */
+export function rememberFade<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  ramp: Ramp,
+  after: boolean,
+): void {
+  const owner = voice.owner;
+  if (owner === null || ramp.waking || ramp.rest) return;
+  const { at } = ramp;
+  const endAt = at + ramp.over;
+  const read = (mark: 'out' | 'end', time: number) => {
+    const value = after ? 'played' : playedReading(mix, voice, mark, time);
+    return typeof value === 'number' ? value : ownerReadingAt(owner, time);
+  };
+  const out = read('out', at);
+  const end = read('end', endAt);
+  if (Number.isFinite(out) && Number.isFinite(end)) ramp.readings = { at, endAt, out, end };
+}
+
+/** Carries the reading of an owner's last child across the owner's own clock at a seek. */
+export function lastChildReading<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  local: number | undefined,
+): number | undefined {
+  if (owner.owner === null || local === undefined) return undefined;
+  const at = atWrite(owner.owner, t);
+  if (!soughtSince(owner.owner, at)) return undefined;
+  const way = headed(owner, at, false);
+  const elapsed = ownerReads(owner, local, way < 0);
+  const jump = jumpOver(owner, elapsed, at, Infinity, way);
+  return jump === undefined ? undefined : localOnto(owner, elapsed, jump);
 }
 
 /** What dates `mark`, at `t`; null for a mix time given outright, undefined where nothing here says. */

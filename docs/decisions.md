@@ -575,6 +575,8 @@ runs at the precision of its runtime.
     reaching it has yet to play it.
   - A mark an owner's seek passes over is dated where the clock it landed on would have read it, but no sooner than the voice opened. A
     sibling placed by it reads it on that same clock (`src/engine/marks/readings.ts`).
+  - A fade keeps the reading that placed it. A fade called at the current time after an owner's seek uses the landed reading.
+    One called before that seek keeps the reading from before it.
   - A voice cued past its start on a clock running forward has its start where that clock would have read it, whatever the owner does next.
   - A voice that has left has only played marks, so a departure keeps mix times and no longer follows its owner's clock. One no query
     could pick is let go under a live owner too.
