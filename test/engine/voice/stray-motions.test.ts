@@ -6,6 +6,7 @@ import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { Handle } from '../../../src/types.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { Motions } from '../../../src/values/motion/motions.js';
+import { rng } from '../../hardening/fuzz/rng.js';
 import { memoryStore } from '../../store.js';
 
 type P = { x: number };
@@ -181,45 +182,110 @@ describe.each([false, true])('a drop finds a run no voice names, history: %s', (
     }
   });
 
-  it('made on another mix playing the patch, once this one is the last to play it', () => {
-    const other = mixed(history);
-    const m = mixed(history);
-    const patch = ramp();
-    other.sync(0);
-    other.cue({ patch, subjects: ['a'] });
-    other.sync(10);
-    other.probe('a');
-    m.sync(0);
-    const here = m.cue({ patch, subjects: ['b'] });
-    m.sync(10);
-    m.probe('b');
-    other.drop('a');
-    expect(patch.read('a', 5)).toBeDefined();
-    here.fade({ over: 0 });
-    m.sync(20);
-    // The patch is the other mix's again, and its drop reaches what was made on either.
-    m.drop('a');
-    expect(patch.read('a', 5)).toBeDefined();
-    other.drop('a');
-    other.drop('b');
-    expect(patch.read('a', 5)).toBeUndefined();
-    expect(patch.read('b', 5)).toBeUndefined();
-  });
+  describe('of a patch two mixes play', () => {
+    const shared = () => {
+      const first = mixed(history);
+      const second = mixed(history);
+      const patch = ramp();
+      first.sync(0);
+      second.sync(0);
+      const a = first.cue({ patch, subjects: ['a'] });
+      first.sync(10);
+      first.probe('a');
+      const b = second.cue({ patch, subjects: ['b'] });
+      second.sync(10);
+      second.probe('b');
+      return { first, second, patch, a, b };
+    };
 
-  it('dropped on the mix that took the patch over', () => {
-    const other = mixed(history);
-    const m = mixed(history);
-    const patch = ramp();
-    other.sync(0);
-    other.cue({ patch, subjects: ['a'] });
-    other.sync(10);
-    other.probe('a');
-    m.sync(0);
-    m.cue({ patch, subjects: ['b'] });
-    m.drop('a');
-    expect(patch.read('a', 5)).toBeUndefined();
+    it('on neither while the other still plays the subject', () => {
+      const { first, second, patch } = shared();
+      second.drop('a');
+      first.drop('b');
+      expect(patch.read('a', 5)).toBeDefined();
+      expect(patch.read('b', 5)).toBeDefined();
+      first.drop('a');
+      second.drop('b');
+      expect(patch.read('a', 5)).toBeUndefined();
+      expect(patch.read('b', 5)).toBeUndefined();
+    });
+
+    it.each(['first', 'second'] as const)('on the %s, once the voice that made it left', (on) => {
+      const { first, second, patch, a, b } = shared();
+      a.fade({ over: 0 });
+      b.fade({ over: 0 });
+      first.sync(20);
+      second.sync(20);
+      const m = on === 'first' ? first : second;
+      m.drop('a');
+      m.drop('b');
+      expect(patch.read('a', 5)).toBeUndefined();
+      expect(patch.read('b', 5)).toBeUndefined();
+    });
+
+    it('on the first, while only the second plays it', () => {
+      const { first, patch, a } = shared();
+      a.fade({ over: 0 });
+      first.sync(20);
+      first.drop('a');
+      expect(patch.read('a', 5)).toBeUndefined();
+      expect(patch.read('b', 5)).toBeDefined();
+    });
   });
 });
+
+/** Everything `m` has played that still keeps a subject it dropped, though no other mix holds it. */
+const missed = (m: M, subject: string) =>
+  [...m.playedMotions].filter(
+    (motion) => motion.keeps(subject) && !motion.heldOutside(subject, m.owner),
+  );
+
+it.each([false, true])(
+  'leaves nothing that asking every motion would have let go, history: %s',
+  (history) => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const r = rng(seed);
+      const mixes = [mixed(history), mixed(history), mixed(history)];
+      const patches = Array.from({ length: 4 }, (_, i) =>
+        i % 2 === 0
+          ? ramp()
+          : spring<string, P>('x', { from: 0, to: 10, stiffness: 100, damping: 10 }),
+      );
+      const names = ids(12);
+      const live: Handle<string>[] = [];
+      const now = mixes.map(() => 0);
+      for (const m of mixes) m.sync(0);
+      const trace: string[] = [];
+      for (let step = 0; step < 60; step++) {
+        const at = r.i(mixes.length);
+        const m = mixes[at] as M;
+        const s = r.pick(names);
+        const op = r.i(history ? 8 : 7);
+        trace.push(`${op} on ${at}: ${s}`);
+        if (op === 0) {
+          const subjects = names.slice(r.i(6), 6 + r.i(6));
+          if (r.p(0.3)) {
+            const patch = spring<string, P>('x', { from: 0, to: 10, stiffness: 100, damping: 10 });
+            patches[1 + 2 * r.i(2)] = patch;
+            live.push(m.cue({ patch, subjects, tags: ['t'], replaces: 't' }));
+          } else {
+            const named = r.p(0.2) ? {} : { subjects };
+            live.push(m.cue({ patch: r.pick(patches), tags: ['t'], ...named }));
+          }
+        } else if (op === 1) r.pick(live)?.fade({ over: r.pick([0, 15]) });
+        else if (op === 2) m.sync((now[at] = (now[at] as number) + 10));
+        else if (op === 3) for (const n of names) m.probe(n);
+        else if (op === 4) (r.pick(patches) as ReturnType<typeof ramp>).to(s, 30, 0);
+        else if (op === 7) m.seek((now[at] = r.i((now[at] as number) + 1)));
+        else {
+          m.drop(s);
+          expect(missed(m, s), `seed ${seed}\n${trace.join('\n')}`).toEqual([]);
+        }
+      }
+      for (const m of mixes) m.close();
+    }
+  },
+);
 
 describe('a loan, made for a run that has not begun', () => {
   const lent = () => {

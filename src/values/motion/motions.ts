@@ -221,11 +221,13 @@ export class Motions<I> {
    */
   paged: Store<I, Map<number, Paging>> | null = null;
   /**
-   * Its place among the strays of the mix whose drops release it, `owner`'s or else `pagedBy`'s: null
-   * while live voices of that mix cover every subject it keeps state for, and where it keeps none.
+   * Its place among the strays of the one mix that has played it: null while live voices of that mix
+   * cover every subject it keeps state for, where it keeps none, and where it is `shared`.
    */
   filing: Filing<I> | null = null;
   private filedBy: MotionOwner | null = null;
+  /** Whether more than one mix has played it. A drop on any can release it, so each asks it at every one. */
+  private shared = false;
   /** Whether it is a debugger's copy, which no mix's drop reaches. */
   private detached = false;
   /** Whether the channel it was cued on holds a number; undefined where that does not say. */
@@ -838,8 +840,7 @@ export class Motions<I> {
 
   /** Files it among the strays of `by`'s mix, unless it is there; `opaque` as `StrayMotions.file` takes it. */
   private stray(by: MotionOwner | null, opaque: boolean): void {
-    if (this.detached || (this.filing !== null && this.filedBy === by)) return;
-    this.filing = null;
+    if (this.detached || this.shared || this.filing !== null) return;
     this.filedBy = by;
     this.strays()?.file(this, opaque);
   }
@@ -857,9 +858,24 @@ export class Motions<I> {
     if (this.filing !== null) this.strays()?.add(this.filing, subject);
   }
 
+  /** Notes a mix about to play it, which shares it with any that has. */
+  joinedBy(owner: MotionOwner): void {
+    if (this.detached) return;
+    if (!this.shared) {
+      const first = this.pagedBy;
+      if (first === null || first === owner) return;
+      this.shared = true;
+      this.filing = null;
+      this.filedBy = null;
+      first.strays<I>()?.share(this);
+    }
+    owner.strays<I>()?.share(this);
+  }
+
   /** Before a voice of `owner`'s mix is cued with it: files it where it keeps state from before. */
   cueing(owner: MotionOwner): void {
-    if (this.filing === null && this.keepsAny && (this.owner === null || this.owner !== owner))
+    this.joinedBy(owner);
+    if (this.filing === null && this.keepsAny && this.owner === null)
       this.stray(owner, this.firsts !== null || this.lent !== null);
   }
 
@@ -912,8 +928,7 @@ export class Motions<I> {
 
   /** Notes a voice cued with the patch, the latest there is. */
   playOn(owner: MotionOwner, id: number): void {
-    const apart =
-      this.filing === null ? this.owner !== null && this.owner !== owner : this.filedBy !== owner;
+    this.joinedBy(owner);
     if (this.owner !== null) {
       this.others ??= [];
       if (this.others.length >= this.crowded) {
@@ -927,15 +942,13 @@ export class Motions<I> {
     this.owner = owner;
     this.pagedBy = owner;
     this.ownerId = id;
-    if (apart) this.stray(owner, this.firsts !== null || this.lent !== null);
   }
 
   /** Gives it to a voice a store brought back as it had left, where no voice plays it. */
   ownedBy(owner: MotionOwner, id: number): void {
+    this.cueing(owner);
     this.pagedBy = owner;
     this.ownerId = id;
-    if (this.filing === null) this.cueing(owner);
-    else this.stray(owner, this.firsts !== null || this.lent !== null);
   }
 
   /** Notes a voice a seek has playing, in its place among its mix's where it had left. */

@@ -336,6 +336,7 @@ const tables: Record<string, string[]> = {
     'engine/subject/named.ts: held',
     'engine/voice/gone/filed.ts: byList',
     'engine/voice/stagger/stray-motions.ts: asking',
+    'engine/voice/stagger/stray-motions.ts: shared',
     'engine/voice/stagger/strays.ts: left',
   ],
 };

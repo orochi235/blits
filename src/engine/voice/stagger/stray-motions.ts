@@ -31,12 +31,15 @@ class Crowd<I> {
 
 /**
  * The motion patches that may hold state for a subject no voice of the mix playing them reaches, which
- * `drop` frees besides its voices' own: one a voice left, one cued already holding runs, one another
- * mix plays too, or one the host moved on a subject its voice does not name. Each is held weakly.
+ * `drop` frees besides its voices' own: one a voice left, one cued already holding runs, or one the host
+ * moved on a subject its voice does not name. Each is held weakly.
  *
  * A motion holding few subjects is listed by each. One holding many is asked at every drop, until it has
  * been asked as often as it has subjects, and only then listed: a wide patch costs nothing per subject
  * as it is filed, and no motion costs drops more than in proportion to what it holds.
+ *
+ * One that several mixes have played is asked at every drop on each of them for as long as it is held:
+ * whichever drops a subject last releases it, and a motion is listed on one mix only.
  */
 export class StrayMotions<I> {
   private readonly bySubject = new Store<I, Filing<I> | Crowd<I>>();
@@ -44,6 +47,19 @@ export class StrayMotions<I> {
   private limit = SWEEP;
   /** How many may be asked at a drop before those collected are let go of. */
   private due = SWEEP;
+  private readonly joint = new WeakSet<Motions<I>>();
+  private shared: WeakRef<Motions<I>>[] = [];
+  private sharedDue = SWEEP;
+
+  /** Has every drop ask a motion that another mix has played too. */
+  share(motion: Motions<I>): void {
+    if (this.joint.has(motion)) return;
+    this.joint.add(motion);
+    this.shared.push(new WeakRef(motion));
+    if (this.shared.length <= this.sharedDue) return;
+    this.shared = this.shared.filter((ref) => ref.deref() !== undefined);
+    this.sharedDue = Math.max(SWEEP, this.shared.length * 2);
+  }
 
   /** Files `motion`, `opaque` where it may keep a first stretch or loan `add` was never told of. */
   file(motion: Motions<I>, opaque: boolean): Filing<I> {
@@ -95,6 +111,10 @@ export class StrayMotions<I> {
       }
       this.bySubject.delete(subject);
     }
+    for (const ref of this.shared) {
+      const motion = ref.deref();
+      if (motion !== undefined) mix.releaseIn(motion, subject, kept);
+    }
     const { asking } = this;
     if (asking.length === 0) return;
     const still: Filing<I>[] = [];
@@ -142,7 +162,7 @@ export class StrayMotions<I> {
   }
 }
 
-/** The motion a filing is for, unless it was collected or has since been filed on another mix. */
+/** The motion a filing is for, unless it was collected or has since been shared with another mix. */
 function current<I>(filing: Filing<I>): Motions<I> | undefined {
   const motion = filing.motion.deref();
   return motion?.filing === filing ? motion : undefined;
