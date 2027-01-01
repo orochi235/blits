@@ -1,0 +1,166 @@
+# Cue and first frame (bench/start.mjs, reduced by bench/start-reduce.mjs), and leaving (bench/leave.mjs), 10,000 voices.
+# 817bf9f2d is the branch with its first three cuts. d9f6f152b: a setting has accessors only where the patch steps.
+# 261754194: a motion is filed weakly as it leaves, not at its cue. 0054087b9: a spec's fields counted, no closure for a wave.
+# c8b25f034: the motions that left are in a plain list of weak references.
+
+## msb-uai, 9 rounds
+tweens   v3.1.1     cue   16.8  first   34.5  both   51.2  second    5.4   each 51 50 53 50 55 54 65 50 51
+tweens   817bf9f2d  cue   21.5  first   43.3  both   64.7  second    6.0   each 66 60 63 62 65 69 69 68 62
+tweens   d9f6f152b  cue   22.2  first   40.5  both   62.3  second    5.7   each 59 70 58 62 64 62 67 64 62
+springs  v3.1.1     cue   17.1  first   31.9  both   49.3  second    5.2   each 49 48 48 51 48 50 58 49 50
+springs  817bf9f2d  cue   21.2  first   40.1  both   61.3  second    6.0   each 60 63 58 63 61 67 70 58 61
+springs  d9f6f152b  cue   21.1  first   35.6  both   56.5  second    5.6   each 57 56 53 59 54 56 57 60 57
+fns      v3.1.1     cue   10.5  first   19.1  both   29.3  second    2.8   each 29 27 27 28 29 39 32 30 32
+fns      817bf9f2d  cue   10.8  first   22.9  both   33.7  second    3.3   each 31 33 33 34 35 36 34 32 35
+fns      d9f6f152b  cue   11.1  first   19.5  both   30.6  second    3.2   each 30 36 30 31 39 27 39 30 33
+named    v3.1.1     cue   12.5  first   24.5  both   36.2  second    4.1   each 34 35 37 36 38 39 48 35 35
+named    817bf9f2d  cue   11.4  first   28.6  both   40.3  second    4.2   each 42 34 38 41 39 40 46 42 39
+named    d9f6f152b  cue   11.1  first   23.4  both   34.5  second    3.8   each 32 37 38 32 38 32 41 35 32
+
+## msb-uai, 9 rounds
+tweens   261754194  cue   18.9  first   36.0  both   55.2  second    5.9   each 63 68 51 55 54 53 56 55 52
+tweens   v3.1.1     cue   17.6  first   33.9  both   51.6  second    5.4   each 51 54 50 52 51 55 55 54 50
+tweens   3b9b96710  cue   22.7  first   41.4  both   64.2  second    6.5   each 64 70 62 61 69 67 63 67 59
+springs  261754194  cue   17.5  first   34.7  both   52.2  second    5.4   each 50 54 49 61 51 53 52 51 64
+springs  v3.1.1     cue   17.0  first   32.1  both   49.3  second    5.1   each 49 49 46 49 47 49 50 50 52
+springs  3b9b96710  cue   21.0  first   34.9  both   56.7  second    5.5   each 60 60 59 56 57 55 56 72 55
+fns      261754194  cue   11.8  first   20.3  both   30.5  second    3.2   each 29 35 32 33 30 30 30 31 33
+fns      v3.1.1     cue   10.4  first   18.2  both   28.1  second    2.8   each 28 28 30 30 30 28 28 32 27
+fns      3b9b96710  cue   11.5  first   19.8  both   31.2  second    3.3   each 30 31 31 33 32 29 30 33 32
+named    261754194  cue   11.9  first   23.6  both   35.6  second    4.3   each 34 36 45 35 38 33 39 32 37
+named    v3.1.1     cue   12.3  first   23.7  both   36.0  second    4.1   each 40 36 38 34 36 34 36 36 42
+named    3b9b96710  cue   11.3  first   24.0  both   36.2  second    4.1   each 33 41 32 39 36 35 34 40 36
+
+## msb-uai, 9 rounds, the node shared with other jobs partway
+tweens   817bf9f2d  cue   24.9  first   52.8  both   79.5  second    8.0   each 74 74 80 74 80 107 75 83 90
+tweens   c8b25f034  cue   24.7  first   47.7  both   71.8  second    8.6   each 71 91 63 75 66 88 78 63 72
+tweens   v3.1.1     cue   20.8  first   44.9  both   65.3  second    6.9   each 59 99 67 65 65 64 57 70 74
+springs  817bf9f2d  cue   24.2  first   48.2  both   71.3  second    7.5   each 79 71 71 78 67 79 71 69 78
+springs  c8b25f034  cue   22.8  first   44.0  both   67.1  second    7.7   each 67 58 69 63 65 71 64 78 82
+springs  v3.1.1     cue   20.5  first   41.4  both   61.3  second    6.7   each 61 74 64 56 56 62 64 61 61
+fns      817bf9f2d  cue   13.1  first   27.1  both   39.2  second    4.2   each 42 38 37 47 37 37 39 41 54
+fns      c8b25f034  cue   13.9  first   24.6  both   37.5  second    4.2   each 37 40 53 34 34 46 43 37 38
+fns      v3.1.1     cue   12.0  first   23.0  both   34.9  second    3.6   each 38 34 35 43 32 32 34 37 39
+named    817bf9f2d  cue   13.9  first   34.7  both   46.9  second    5.1   each 51 47 52 50 45 44 46 46 49
+named    c8b25f034  cue   13.9  first   31.3  both   48.5  second    5.3   each 66 43 63 41 45 49 55 41 49
+named    v3.1.1     cue   14.4  first   32.7  both   46.6  second    5.4   each 44 50 47 45 40 38 71 48 51
+
+## studio, leaving: 7 rounds, then 5 with HISTORY=1
+plain v3.1.1         cue 20.6  first 39.6  leave 28.5  after 0.9  all 88.4   leave each 30.5 28.2 26.4 29.8 29 28.4 28.5   all each 102.3 86 86.8 87.8 88.4 88.9 108.2
+plain 3b9b96710      cue 30.9  first 44.3  leave 32.0  after 1.1  all 120.9   leave each 33.1 31.2 36.3 28.9 32 32.6 27.7   all each 121.7 117.6 122.5 97.7 122.3 120.9 94
+plain 0054087b9      cue 27.8  first 41.4  leave 36.7  after 1.0  all 116.8   leave each 36.2 37.9 37.3 34.2 35.1 36.7 37.5   all each 117 106.9 116.8 117.1 114.1 117.4 114.9
+history v3.1.1       cue 31.8  first 45.9  leave 29.1  after 1.5  all 111.9   leave each 29.1 28.9 29.7 29.3 26.4   all each 111.9 113.9 101.7 112.5 102.2
+history 3b9b96710    cue 36.0  first 49.2  leave 36.1  after 1.9  all 124.4   leave each 36.7 35.2 36.1 35.6 37   all each 132.9 124.4 129.2 112.4 120.2
+history 0054087b9    cue 32.9  first 43.1  leave 39.8  after 1.8  all 119.6   leave each 41.2 41.5 37 34.5 39.8   all each 125.2 123 119.1 119 119.6
+
+## msb-uai, leaving: 7 rounds each, the node shared with other jobs partway
+plain 817bf9f2d      cue 30.4  first 49.6  leave 34.3  after 1.1  all 115.7   leave each 44.4 30.6 38.5 38.7 27.3 34.3 30.4   all each 134.9 110.8 115.7 122.3 108.1 126.5 111.1
+plain c8b25f034      cue 25.7  first 41.2  leave 39.3  after 1.1  all 108.8   leave each 43.9 38.1 37.1 40.4 33 39.3 42.3   all each 111.8 107.3 107.5 114.2 113.6 106.4 108.8
+plain v3.1.1         cue 25.8  first 40.8  leave 27.6  after 0.8  all 95.1   leave each 37.5 28.5 26.6 23.4 27.6 25.5 28.3   all each 121.8 106.2 85.2 89.7 85.3 95.1 98
+history 817bf9f2d    cue 31.3  first 53.1  leave 35.5  after 1.9  all 122.4   leave each 35.5 38 33.7 37.6 35.3 32.3 37.8   all each 112.9 123.9 128.1 118 113.2 122.4 126.2
+history c8b25f034    cue 30.2  first 46.7  leave 40.4  after 1.9  all 116.9   leave each 35.5 40.4 43.1 32.4 36 42.1 41.4   all each 109.8 116.9 125.7 109.4 120.3 114.3 128.1
+history v3.1.1       cue 30.0  first 44.0  leave 28.3  after 1.7  all 106.7   leave each 29.3 28.2 28.3 28.3 35.7 30.4 27.7   all each 107.1 106.7 94 108.3 108.4 105.8 104.6
+
+## msb-uai, leaving alone profiled, 4 runs of 9 rounds (`post` is the profiler)
+817bf9f2d N=10000  cue 22.3  first 42.4  leave 31.3  after 1.0  all 91.7 ms  (medians of 9)
+c8b25f034 N=10000  cue 16.6  first 33.8  leave 30.9  after 1.0  all 84.9 ms  (medians of 9)
+v3.1.1 N=10000  cue 16.8  first 30.7  leave 25.5  after 0.8  all 73.0 ms  (medians of 9)
+c8b25f034 N=10000  cue 17.5  first 34.9  leave 31.3  after 1.0  all 82.5 ms  (medians of 9)
+v3.1.1 N=10000  cue 16.8  first 33.4  leave 32.6  after 0.8  all 81.9 ms  (medians of 9)
+817bf9f2d N=10000  cue 25.5  first 37.4  leave 27.5  after 1.0  all 91.2 ms  (medians of 9)
+v3.1.1 N=10000  cue 19.9  first 32.7  leave 27.7  after 1.0  all 87.0 ms  (medians of 9)
+817bf9f2d N=10000  cue 25.6  first 42.2  leave 39.1  after 1.0  all 104.6 ms  (medians of 9)
+c8b25f034 N=10000  cue 16.8  first 35.1  leave 34.2  after 1.1  all 84.1 ms  (medians of 9)
+817bf9f2d N=10000  cue 23.8  first 37.6  leave 27.8  after 0.9  all 89.9 ms  (medians of 9)
+c8b25f034 N=10000  cue 16.2  first 32.3  leave 29.6  after 1.0  all 86.4 ms  (medians of 9)
+v3.1.1 N=10000  cue 16.7  first 31.5  leave 29.8  after 0.8  all 76.7 ms  (medians of 9)
+== v3.1.1 leaving, 36 rounds summed
+total 4221.1 ms
+   3081.7 ms  73.0%  post node:inspector:115
+     92.3 ms   2.2%  add departed.js:45
+     89.2 ms   2.1%  leaveCrowd rows.js:322
+     85.4 ms   2.0%  (garbage collector)
+     68.7 ms   1.6%  grow motions.js:766
+     56.3 ms   1.3%  beginFade fade.js:239
+     42.4 ms   1.0%  put departed.js:128
+     35.3 ms   0.8%  unwatchLanes motions.js:453
+     35.2 ms   0.8%  retiredWriters qualify.js:438
+     32.5 ms   0.8%  noteDone cut.js:43
+     28.6 ms   0.7%  departedMark departed.js:20
+     26.3 ms   0.6%  unplay strays.js:49
+     23.3 ms   0.6%  get store.js:23
+     22.9 ms   0.5%  retire fade.js:517
+     22.7 ms   0.5%  (program)
+     22.4 ms   0.5%  markOf marks.js:62
+     20.0 ms   0.5%  keyOf departed.js:271
+     17.7 ms   0.4%  set store.js:28
+     16.1 ms   0.4%  touch lanes.js:253
+     15.7 ms   0.4%  off filed.js:323
+     15.0 ms   0.4%  byId sorted.js:24
+     14.3 ms   0.3%  relink chain.js:21
+     13.9 ms   0.3%  hold departed.js:216
+     13.4 ms   0.3%  (anonymous) leave.mjs:0
+     12.4 ms   0.3%  moveTo move.js:57
+     12.2 ms   0.3%  lastOf departed.js:258
+     11.2 ms   0.3%  unlodge motions.js:817
+     11.1 ms   0.3%  remove departed.js:229
+== 817bf9f2d leaving, 36 rounds summed
+total 4548.0 ms
+   3256.5 ms  71.6%  post node:inspector:115
+    127.0 ms   2.8%  (garbage collector)
+    116.6 ms   2.6%  add departed.js:48
+     99.3 ms   2.2%  leaveCrowd rows.js:322
+     77.5 ms   1.7%  grow motions.js:1092
+     62.3 ms   1.4%  beginFade fade.js:300
+     46.4 ms   1.0%  put departed.js:136
+     37.0 ms   0.8%  unwatchLanes motions.js:683
+     36.6 ms   0.8%  retiredWriters qualify.js:473
+     32.2 ms   0.7%  noteDone cut.js:67
+     31.3 ms   0.7%  markOf marks.js:180
+     28.4 ms   0.6%  departedMark departed.js:19
+     25.0 ms   0.5%  (program)
+     24.0 ms   0.5%  get store.js:33
+     23.0 ms   0.5%  set store.js:38
+     19.0 ms   0.4%  keyOf departed.js:272
+     17.9 ms   0.4%  retire fade.js:579
+     17.7 ms   0.4%  unplay strays.js:29
+     17.6 ms   0.4%  wholeRecord record.js:10
+     16.6 ms   0.4%  byId sorted.js:44
+     15.5 ms   0.3%  relink chain.js:22
+     15.3 ms   0.3%  hold departed.js:235
+     15.2 ms   0.3%  touch lanes.js:262
+     13.6 ms   0.3%  release release.js:12
+     12.6 ms   0.3%  lastOf departed.js:259
+     12.2 ms   0.3%  pass departed.js:198
+     11.3 ms   0.2%  unlodge motions.js:1143
+     11.3 ms   0.2%  regroup rows.js:60
+== c8b25f034 leaving, 36 rounds summed
+total 4440.4 ms
+   3134.2 ms  70.6%  post node:inspector:115
+    135.6 ms   3.1%  (garbage collector)
+     99.6 ms   2.2%  add departed.js:48
+     93.0 ms   2.1%  leaveCrowd rows.js:322
+     72.4 ms   1.6%  grow motions.js:1093
+     44.7 ms   1.0%  beginFade fade.js:300
+     42.8 ms   1.0%  put departed.js:136
+     39.0 ms   0.9%  sweep strays.js:42
+     37.3 ms   0.8%  unwatchLanes motions.js:684
+     36.9 ms   0.8%  visitMove move.js:146
+     36.4 ms   0.8%  retiredWriters qualify.js:473
+     30.7 ms   0.7%  departedMark departed.js:19
+     28.7 ms   0.6%  noteDone cut.js:67
+     25.2 ms   0.6%  get store.js:33
+     24.5 ms   0.6%  markOf marks.js:180
+     23.8 ms   0.5%  (program)
+     21.6 ms   0.5%  touch lanes.js:262
+     21.1 ms   0.5%  add strays.js:36
+     18.7 ms   0.4%  keyOf departed.js:272
+     18.0 ms   0.4%  byId sorted.js:44
+     17.0 ms   0.4%  hold departed.js:235
+     15.8 ms   0.4%  set store.js:38
+     15.2 ms   0.3%  unplay strays.js:79
+     14.9 ms   0.3%  retire fade.js:579
+     12.3 ms   0.3%  wholeRecord record.js:10
+     11.6 ms   0.3%  unlodge motions.js:1144
+     11.5 ms   0.3%  lastOf departed.js:259
+     11.5 ms   0.3%  relink chain.js:22

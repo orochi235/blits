@@ -32,9 +32,9 @@ const SWEEP = 32;
 /**
  * Every motion patch a mix has played that is still held somewhere, as its runs can outlive its
  * voices. One a live voice plays is found in `playing`, and is filed here, weakly, only as it leaves.
- * A plain list of references: a `StraySubjects` adds a table entry and a registry cell to each, which made
- * 10,000 tweens leaving at once 5 ms slower. So one that left twice is listed twice, and one collected
- * stays as an empty reference, until the list doubles or is next iterated.
+ * A plain list of references, lighter than a `StraySubjects`, which adds a table entry and a registry cell
+ * to each. So one that left twice is listed twice, and one collected stays as an empty reference, until
+ * the list doubles or is next iterated.
  * A read ahead's copy shares the live mix's, its own `playing` being empty.
  */
 export class PlayedMotions<I> {

@@ -278,15 +278,17 @@ Owner tags:
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
 - **[agent] A voice's cue and first frame together cost more than in 3.1.1** (2026-12-31, msb-uai, nine rounds,
-  `bench/runs/2026-12-31-first-frame-since-3.1.1.txt`): for 10,000 one-subject voices, `tweens` 67 ms against 54, `fns` 34
-  against 29, `named` 39 against 36. Three cuts to the cue took `fns` from 36 and left `tweens` where it was. The cue jumped twice, at
-  `eafab2a6a` (likely the setting's accessors, dealt with in `1056652e4`) and by `390f43c6d` (walking each channel's rest at every cue, now
-  only where it holds more than primitives). No one function leads what is left: collection is about 3 ms a round more in a
-  profile, over 12% more allocated. Moving the setting's accessors to its prototype, as a ceiling, saved nothing on a loaded node.
-  Not tried: giving a voice whose patch and weight call no host code no setting at all, the largest single engine function
-  in the profile. A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs against 2, which is
-  the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s three rows are within
-  5% of 3.1.1, or a README bullet says why not.
+  `bench/runs/2026-12-31-first-frame-motions.txt`): for 10,000 one-subject voices, `tweens` 55 ms against 52, `springs` 52 against 49,
+  `fns` 30.5 against 28, `named` 35.6 against 36. Later runs on a busier node read `tweens` 10% over, so the last few points are not
+  settled. What took `tweens` from 64: own accessors on a setting only where the patch steps, and a motion filed weakly as its last voice
+  leaves instead of at its cue. What is left in a profile, each about 1 ms or less: collection, `Numbers.take`, `holdsPrimitives` walking each
+  channel's rest at every cue, and `coverageOf`, which can't be cached by channel as a host may replace `channel.lerp`. Earlier cuts are in
+  `bench/runs/2026-12-31-first-frame-since-3.1.1.txt`.
+  Leaving costs more than in 3.1.1 too: 10,000 tweens faded out at once take about 36 ms a round against 32, as before these cuts; filing
+  the motions is 1.7 of it, collection 1.4, and nothing else leads.
+  A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs against 2, which is
+  the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s `tweens`, `fns` and `named` are
+  within 5% of 3.1.1 on a quiet node, or a README bullet says why not.
 - **[agent] The `spans` row costs 13.5 ms a frame at 1,000 subjects** (studio, 2026-12-22, `FRAMES` 100, 300 and
   1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
   60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or
