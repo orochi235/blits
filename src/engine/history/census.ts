@@ -503,6 +503,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   slots: { back: 'count', copy: 'own' },
   holders: { back: 'derived', copy: 'blank' },
   wakeFns: { back: 'host', copy: 'blank' },
+  waking: { back: 'scratch', copy: 'blank' },
   woken: { back: 'clock', copy: 'blank' },
   now: { back: 'clock', copy: 'own' },
   askingAt: { back: 'scratch', copy: 'blank' },
