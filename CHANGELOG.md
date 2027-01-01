@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- New vector motions follow changes to member lerps, including members of nested vectors.
+
 - Copies of the same release can cue one motion patch on equivalent ink, quaternion and affine channels, including members packed into vectors.
 
 - Seeking to a mix drop restores the sibling mixes’ placements, subject drops, cues and controls, as well as the transport’s rate and grids, from before the drop.

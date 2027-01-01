@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { sameSpace } from '../../../src/engine/fold/vec/memberspace.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { affine, ink, quat, type Resting, vec } from '../../../src/index.js';
+import { affine, color, ink, quat, type Resting, vec } from '../../../src/index.js';
 import { release } from '../../../src/shared.js';
 import { play, type Show } from '../../../src/show.js';
 import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
@@ -143,4 +143,19 @@ it('cues the same motion on equivalent stock spaces from two copies', async () =
     expect(() => second.cue({ patch: p, start: 0 })).not.toThrow();
   }
   expect(sameSpace(spaceOf(ink()) ?? null, spaceOf(other.quat()) ?? null)).toBe(false);
+});
+
+it.each([false, true])('resolves the current lerp of vector members (nested=%s)', (nested) => {
+  const paint = ink();
+  const pack = () => (nested ? vec([sum(), vec([paint, sum()])]) : vec([paint, sum()]));
+  const channel = pack();
+  expect(spaceOf(channel)).toBeDefined();
+
+  paint.lerp = color().lerp;
+  expect(spaceOf(paint)).toBeUndefined();
+  expect(spaceOf(channel)).toBe(spaceOf(pack()));
+
+  paint.lerp = ink().lerp;
+  expect(sameSpace(spaceOf(channel) ?? null, spaceOf(pack()) ?? null)).toBe(true);
+  expect(spaceOf(channel)).toBeDefined();
 });

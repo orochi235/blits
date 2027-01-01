@@ -296,12 +296,10 @@ export function spaceOf(channel: Channel<unknown>): Space | undefined {
   if (own !== undefined) return own;
   const members = membersOf(channel);
   if (members === undefined || !members.some((m) => m.axes > 1)) return undefined;
-  const space = spaceOfMembers(members, (m) => {
+  return spaceOfMembers(members, (m) => {
     const rule = blendRuleOf(m.of);
     if (rule?.kind === 'stack') return packedStack(m.axes, rule.round === true);
     const own = spaceOf(m.of);
     return m.axes === 5 && own === HUE ? PACKED_INK : own;
   });
-  if (space !== undefined) spaces.set(channel, space);
-  return space;
 }
