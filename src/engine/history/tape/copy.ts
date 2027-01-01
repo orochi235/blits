@@ -412,6 +412,8 @@ function carry<I, O>(
         : (copySample(live.delta) as typeof live.delta);
     h.deltaWeight = live.deltaWeight;
     h.steppedFrom = live.steppedFrom;
+    h.steppedFromAt = live.steppedFromAt;
+    h.steppedFromSeq = live.steppedFromSeq;
     h.phase = live.phase;
     h.seeks = live.seeks;
   }

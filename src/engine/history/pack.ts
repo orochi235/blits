@@ -55,6 +55,8 @@ export interface PackedRecord {
   pose?: ArchivedPose;
   sampleWeight?: number;
   sampleFrom?: number;
+  sampleFromAt?: number;
+  sampleFromSeq?: number;
   stepped: number;
   ticks: number;
   rebuilt: number;
@@ -150,6 +152,8 @@ export function packHeld<I, O>(
   if (delta !== undefined) {
     if (known(h.deltaWeight)) p.sampleWeight = h.deltaWeight;
     if (known(h.steppedFrom)) p.sampleFrom = h.steppedFrom;
+    if (known(h.steppedFromAt)) p.sampleFromAt = h.steppedFromAt;
+    if (h.steppedFromSeq !== undefined && h.steppedFromSeq >= 0) p.sampleFromSeq = h.steppedFromSeq;
   }
   if (h.copied) p.copied = true;
   if (sample && h.seeks !== 0) p.seeks = h.seeks;
@@ -194,6 +198,8 @@ export function unpackHeld<I, O>(
     h.delta = channels.sample;
     h.deltaWeight = p.sampleWeight ?? p.weight;
     h.steppedFrom = p.sampleFrom ?? Number.NaN;
+    h.steppedFromAt = p.sampleFromAt ?? Number.NaN;
+    h.steppedFromSeq = p.sampleFromSeq ?? -1;
   }
   h.delay = p.delay;
   h.since = p.since;

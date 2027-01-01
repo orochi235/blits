@@ -241,9 +241,11 @@ function countRead<I, O>(
     if (held.probed < now)
       held.stepped = held.provisional ? readTime(mix, voice, held, subject, now) : held.probed;
     else if (held.stepped > now) countHeld(voice, held, now);
-  } else if (held.probed !== now && held.stepped !== now) {
+  } else if (held.steppedFromAt !== now || held.steppedFromSeq !== mix.transport.seq) {
     if (held.stepped > now) countHeld(voice, held, now);
     held.steppedFrom = held.stepped;
+    held.steppedFromAt = now;
+    held.steppedFromSeq = mix.transport.seq;
   }
 }
 
@@ -268,7 +270,7 @@ export function placeSetting<I, O>(
   const now = mix.primed[Primed.NOW] as number;
   const setting = voice.setting;
   setting.timestamp = now;
-  setting.dt = mix.capped(frameGap(held, now));
+  setting.dt = mix.capped(frameGap(held, now, mix.transport.seq));
   setting.setTimes(mix.primed[Primed.ELAPSED] as number, mix.primed[Primed.PASS] as number);
   setting.weight = 0;
   setting.state = held.state;
@@ -336,14 +338,13 @@ function markSetting<I, O>(setting: VoiceSetting<I, O>, now: number, arg: Float6
 }
 
 /** The catch-up gap of this frame, also used for a cached delta. */
-export function frameGap(held: Subject<unknown>, now: number): number {
-  const from = held.steppedFrom;
-  return (
-    now -
-    ((held.probed === now || held.stepped === now) && from !== undefined && !Number.isNaN(from)
-      ? from
-      : held.stepped)
-  );
+function frameGap(held: Subject<unknown>, now: number, seq: number): number {
+  return now - (openedAt(held, now, seq) ?? held.stepped);
+}
+
+/** The step origin opened for this frame, if a read has already opened it. */
+function openedAt(held: Subject<unknown>, now: number, seq: number): number | undefined {
+  return held.steppedFromAt === now && held.steppedFromSeq === seq ? held.steppedFrom : undefined;
 }
 
 /** Where this frame's weight signal counts from before an isolated read. */
@@ -364,8 +365,10 @@ function probeFrom<I, O>(
     const at = readTime(mix, voice, held, subject, now);
     if (at < now) return at;
   }
-  if (held.probed === now || held.stepped === now) return now - frameGap(held, now);
-  return held.stepped > now && heldBack(voice, held.stepped, now) ? now : held.stepped;
+  return (
+    openedAt(held, now, mix.transport.seq) ??
+    (held.stepped > now && heldBack(voice, held.stepped, now) ? now : held.stepped)
+  );
 }
 
 /** A gap as a `dt`: Infinity under reduced motion, and no more than `maxDt`. */

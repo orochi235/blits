@@ -78,6 +78,7 @@ function rebuild<I, O>(
   originate(mix, voice, held);
   held.ticks = 0;
   held.stepped = held.since < now ? held.since : now;
+  held.steppedFromAt = Number.NaN;
   held.probed = Number.NaN;
   held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
@@ -182,6 +183,7 @@ export function contribution<I, O>(
     held.probed = sample.probed;
     held.provisional = false;
     held.steppedFrom = Number.NaN;
+    held.steppedFromAt = Number.NaN;
     held.delta = null;
   }
 

@@ -38,6 +38,8 @@ export function wholeRecord(
     stepped: -0,
     stepping: false,
     steppedFrom: Number.NaN,
+    steppedFromAt: Number.NaN,
+    steppedFromSeq: -1,
     ticks: 0,
     probed: Number.NaN,
     provisional: false,

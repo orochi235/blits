@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retrying a failed sample preserves its frame gap. A voice rebuild starts a new gap at the rebuilt origin.
+
 - A step can probe its own subject and read the state reached so far without repeating the step.
 
 - Refitting a span preserves an explicit seek on a waiting child even if an earlier fit skipped it.

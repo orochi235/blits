@@ -564,6 +564,12 @@ export function recall<I, O>(
       const weighed = snap.held.deltaWeight;
       h.deltaWeight = weighed !== undefined && !Number.isNaN(weighed) ? weighed : snap.held.weight;
       h.steppedFrom = snap.held.steppedFrom ?? Number.NaN;
+      if (!Number.isNaN(h.steppedFrom)) {
+        // Older packs kept the sample origin without its frame. The snapshot dates it.
+        const fromSeq = snap.held.steppedFromSeq ?? -1;
+        h.steppedFromAt = fromSeq < 0 ? snap.at : snap.held.steppedFromAt;
+        h.steppedFromSeq = fromSeq < 0 ? snap.seq : fromSeq;
+      }
       h.probed = t;
       h.seeks = copy.seeks;
     }

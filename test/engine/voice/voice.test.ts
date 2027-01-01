@@ -193,3 +193,52 @@ it('warns when a patch returns an undeclared enumerable symbol', () => {
     m.close();
   }
 });
+
+it.each([false, true])(
+  'dates the retry gap to the original read (new paused frame: %s)',
+  (paused) => {
+    const m = mix<number, { x: number }>(kit({ x: sum() }), { lanes: false, stepMs: 10 });
+    const steps: number[] = [];
+    let fail = false;
+    m.sync(0);
+    m.cue({
+      patch: patch<number, { x: number }, object>(
+        1000,
+        (_p, _subject, setting) => {
+          if (fail) throw new Error('sample');
+          return { x: setting.dt };
+        },
+        { writes: ['x'], state: () => ({}), step: (_state, dt) => steps.push(dt) },
+      ),
+    });
+    m.probe(0);
+    m.sync(15);
+    fail = true;
+    expect(() => m.probe(0)).toThrow('sample');
+    if (paused) {
+      m.rate = 0;
+      m.sync(30);
+    }
+    fail = false;
+    expect(m.probe(0).x).toBe(paused ? 5 : 15);
+    expect(steps).toEqual([10]);
+  },
+);
+
+it('opens a fresh frame gap when a seek rebuilds the patch state', () => {
+  const m = mix<number, { x: number }>(kit({ x: sum() }), { lanes: false, stepMs: 10 });
+  m.sync(0);
+  const voice = m.cue({
+    patch: patch<number, { x: number }, object>(
+      1000,
+      (_p, _subject, setting) => ({ x: setting.dt }),
+      { writes: ['x'], state: () => ({}), step: () => {} },
+    ),
+  });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(0);
+  }
+  voice.seek(0);
+  expect(m.probe(0).x).toBe(0);
+});
