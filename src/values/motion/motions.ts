@@ -504,6 +504,22 @@ export class Motions<I> {
     return false;
   }
 
+  /** Whether another mix still holds a meeting for this subject, including a waiting one. */
+  heldOutside(subject: I, owner: MotionOwner | null): boolean {
+    const latest = this.owner;
+    if (
+      latest !== null &&
+      latest !== owner &&
+      !Number.isNaN(latest.frame(this.ownerId, subject, true))
+    )
+      return true;
+    if (this.others !== null)
+      for (const player of this.others)
+        if (player.owner !== owner && !Number.isNaN(player.owner.frame(player.id, subject, true)))
+          return true;
+    return false;
+  }
+
   playedAwayFrom(subject: I, clock: object | undefined): boolean {
     const latest = this.owner;
     if (latest !== null && latest.clock() !== clock && latest.reaches(this.ownerId, subject))

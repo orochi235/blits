@@ -1501,8 +1501,8 @@ height. Error tolerance alone allowed the fitted bounce to miss the surface.
 ### Motion runs after retirement
 
 Retirement leaves motion runs available to explicit-time reads. A mix remembers the patches it
-played by weak reference so a later subject drop can release those runs, subject to the patch's
-current mix ownership.
+played by weak reference so a later subject drop can release those runs. A drop keeps the run
+while another mix playing the patch still holds the subject.
 
 ### Shared runs during subject fades
 

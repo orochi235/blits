@@ -217,13 +217,13 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  const owner = motion.owner ?? motion.pagedBy;
-  if (owner !== null && owner !== (this.projecting ? this.playedBy : this.owner)) return;
   if (this.projecting) {
+    const owner = motion.owner ?? motion.pagedBy;
+    if (owner !== null && owner !== this.playedBy) return;
     if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
     return;
   }
-  releaseMotion(this, motion, subject, kept);
+  if (!motion.heldOutside(subject, this.owner)) releaseMotion(this, motion, subject, kept);
 }
 
 export function releaseMotion<I, O>(

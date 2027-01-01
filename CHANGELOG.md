@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping a subject keeps its motion run while another mix continues to play it.
+
 - A finished child keeps the rate it left with when its owner seeks.
 
 - Nested target probes after a seek no longer see parked voices from the previous chain.

@@ -668,3 +668,27 @@ it.each(['fade', 'dated fade', 'mute'])('keeps stateless readback after a no-op 
   expect(m.project(50).probe(a).x).toBe(1);
   m.close();
 });
+
+it.each([false, true])(
+  'keeps a shared motion until the last mix drops its subject (owner first %s)',
+  (ownerFirst) => {
+    const first = mix<Part, Pose>(K);
+    const last = mix<Part, Pose>(K);
+    const a = part();
+    const s = glide<Part, Pose>('x', { from: 0 });
+    for (const m of [first, last]) {
+      m.sync(0);
+      m.cue({ patch: s, subjects: [a] });
+      m.probe(a);
+    }
+    s.push(a, 100, 0);
+    const before = s.read(a, 20);
+    expect(before?.value).toBeGreaterThan(0);
+    (ownerFirst ? last : first).drop(a);
+    expect(s.read(a, 20)).toEqual(before);
+    (ownerFirst ? first : last).drop(a);
+    expect(motionOf<Part>(s)?.known(a)).toBeUndefined();
+    first.close();
+    last.close();
+  },
+);
