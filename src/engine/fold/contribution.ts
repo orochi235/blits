@@ -893,16 +893,18 @@ export function baseFor<I, O>(
  */
 function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] {
   const host = mix.poseHost;
+  const through = mix.backward ? mix.seq : Infinity;
   const all: Sample[] = [];
   const rec = mix.lastPoses.get(subject);
   if (rec !== undefined) {
-    all.push({
-      at: rec.at,
-      pose: rec.pose as Record<string, unknown>,
-      whole: true,
-      order: rec.order ?? 0,
-    });
-    if (rec.prev !== undefined)
+    if ((rec.seq ?? -1) <= through)
+      all.push({
+        at: rec.at,
+        pose: rec.pose as Record<string, unknown>,
+        whole: true,
+        order: rec.order ?? 0,
+      });
+    if (rec.prev !== undefined && (rec.prevSeq ?? -1) <= through)
       all.push({
         at: rec.prevAt,
         pose: rec.prev as Record<string, unknown>,
@@ -910,9 +912,9 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
         order: rec.prevOrder ?? 0,
       });
   }
-  host.probes?.samples(host.chains.get(subject), all);
+  host.probes?.samples(host.chains.get(subject), all, through);
   if (host.pullTrail !== null)
-    for (const f of host.pullTrail.frames(subject, true)) all.push({ ...f, whole: false });
+    for (const f of host.pullTrail.frames(subject, true, through)) all.push({ ...f, whole: false });
   if (speed) {
     // What only a pull read gives a speed where the subject was read in both of the latest pull
     // frames, by a pull or a probe. What a probe read stands whichever of the two came last.
@@ -951,6 +953,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     }
     const pose = Object.create(null) as Record<string, unknown>;
     let whole = false;
+    let latestOrder = 0;
     for (const key of mix.names) {
       let order = -Infinity;
       for (const sample of samples) {
@@ -959,12 +962,17 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
         const read = sample.orders?.get(key) ?? sample.order ?? 0;
         if (read <= order) continue;
         order = read;
+        latestOrder = Math.max(latestOrder, read);
         pose[key] = sample.pose[key];
       }
     }
-    one.push({ at, pose, whole });
+    one.push({ at, pose, whole, latestOrder });
   }
-  return one.sort((a, b) => b.at - a.at);
+  return one.sort((a, b) => readOrder(b) - readOrder(a));
+}
+
+function readOrder(sample: Sample): number {
+  return sample.latestOrder ?? sample.order ?? 0;
 }
 
 /** Whether a value read in two frames stayed put, to within rounding. */
@@ -1025,6 +1033,7 @@ export function slopeFor<I, O>(
     const [latest, earlier] = readings;
     if (latest === undefined || earlier === undefined) continue;
     const dt = (latest.at - earlier.at) * speed;
+    if (dt === 0) continue;
     const a = earlier.pose[key];
     const b = latest.pose[key];
     if (typeof a === 'number' && typeof b === 'number') {

@@ -15,6 +15,7 @@ export interface Sample {
   pose: Record<string, unknown>;
   whole: boolean;
   order?: number;
+  latestOrder?: number;
   orders?: ReadonlyMap<string, number>;
   /** Channels this frame read only through a pull, even if the frame also had a whole probe. */
   pullOnly?: ReadonlySet<string>;
@@ -25,7 +26,7 @@ export interface Sample {
  * no poses: one row a subject in one buffer, its number on the subject's chain head, so a probe
  * makes no lookup and allocates nothing for it. Typed arrays a head, or a plain object written by
  * key, cost a 10,000-subject probe frame 30–60% (2026-11-08). A row holds its two frames' times and
- * which half is the latest, then both halves; a value that is not numbers goes in the head's
+ * which half is the latest, then each half’s read order and frame number, then both poses; a value that is not numbers goes in the head's
  * `probeOther`.
  */
 export class Probes {
@@ -70,7 +71,7 @@ export class Probes {
     this.layout = at;
     this.arrays = channels.map((c) => Array.isArray(c.rest) || isVec(c));
     this.width = at[channels.length] as number;
-    this.stride = 5 + 2 * this.width;
+    this.stride = 7 + 2 * this.width;
     this.noter = noterFor(names, at);
     this.spare = this.unkept();
   }
@@ -83,7 +84,7 @@ export class Probes {
   note(
     head: Subject<unknown>,
     pose: Record<string, unknown>,
-    clock: { readonly sampled: number },
+    clock: { readonly sampled: number; readonly seq?: number },
     order = 0,
   ): void {
     // Read here, not passed: a double handed to a call V8 does not inline is boxed, 16 B a probe.
@@ -97,7 +98,8 @@ export class Probes {
     }
     const half = rows[base + 2] as number;
     rows[base + 3 + half] = order;
-    const into = base + 5 + half * this.width;
+    rows[base + 5 + half] = clock.seq ?? -1;
+    const into = base + 7 + half * this.width;
     const own = head.probeOther;
     const other = own ?? this.spare;
     if (
@@ -119,7 +121,7 @@ export class Probes {
     columns: readonly Column[],
     n: number,
     pose: Record<string, unknown> | null,
-    clock: { readonly sampled: number },
+    clock: { readonly sampled: number; readonly seq?: number },
     order: number,
   ): void {
     const now = clock.sampled;
@@ -145,7 +147,8 @@ export class Probes {
       other?.fill(undefined, next * names, (next + 1) * names);
     }
     const half = rows[base + 2] as number;
-    const into = base + 5 + half * this.width;
+    rows[base + 5 + half] = clock.seq ?? -1;
+    const into = base + 7 + half * this.width;
     const probed = rows[base + 3 + half] as number;
     for (const c of columns) {
       const axes = c.axes;
@@ -230,13 +233,15 @@ export class Probes {
   }
 
   /** The poses noted on a head, latest first, pushed onto `out`; none from before a seek. */
-  samples(head: Subject<unknown> | undefined, out: Sample[]): void {
+  samples(head: Subject<unknown> | undefined, out: Sample[], through = Infinity): void {
     if (head === undefined || head.probeEpoch !== this.epoch || head.probeRow < 0) return;
     const base = head.probeRow * this.stride;
     const half = this.rows[base + 2] as number;
     const prevAt = this.rows[base + 1] as number;
-    out.push(this.sampleOf(head, half, this.rows[base] as number));
-    if (!Number.isNaN(prevAt)) out.push(this.sampleOf(head, 1 - half, prevAt));
+    if ((this.rows[base + 5 + half] as number) <= through)
+      out.push(this.sampleOf(head, half, this.rows[base] as number));
+    if (!Number.isNaN(prevAt) && (this.rows[base + 6 - half] as number) <= through)
+      out.push(this.sampleOf(head, 1 - half, prevAt));
   }
 
   /**
@@ -246,12 +251,13 @@ export class Probes {
   private sampleOf(head: Subject<unknown>, half: number, at: number): Sample {
     const pose = Object.create(null) as Record<string, unknown>;
     const base = head.probeRow * this.stride;
-    const from0 = base + 5 + half * this.width;
+    const from0 = base + 7 + half * this.width;
     const order = this.rows[base + 3 + half] as number;
     const whole = !Number.isNaN(order);
     const names = this.names.length;
     const others = half * names;
     const pulled = (2 * head.probeRow + half) * names;
+    let latestOrder = whole ? order : 0;
     let orders: Map<string, number> | undefined;
     let pullOnly: Set<string> | undefined;
     for (let i = 0; i < names; i++) {
@@ -264,6 +270,7 @@ export class Probes {
       if (apart) {
         orders ??= new Map();
         orders.set(key, Math.abs(read));
+        latestOrder = Math.max(latestOrder, Math.abs(read));
         if (read < 0) {
           pullOnly ??= new Set();
           pullOnly.add(key);
@@ -283,6 +290,7 @@ export class Probes {
       pose,
       whole,
       order: whole ? order : 0,
+      latestOrder,
       ...(orders === undefined ? {} : { orders }),
       ...(pullOnly === undefined ? {} : { pullOnly }),
     };

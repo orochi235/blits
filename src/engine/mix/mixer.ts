@@ -248,9 +248,11 @@ export class Mixer<I, O> implements Mix<I, O> {
       pose: O;
       at: number;
       order?: number;
+      seq?: number;
       prev: O | undefined;
       prevAt: number;
       prevOrder?: number;
+      prevSeq?: number;
     }
   >();
   /** The clock this mix plays on, which also holds its tape and the marks announced on it. */

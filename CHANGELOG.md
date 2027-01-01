@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
+
 - Fixed-step frame catch-up after a seek includes retained unread frames beyond the last recorded batch.
 
 - Restoring paged history skips resident snapshots before decoding and keeps lazy subject restoration pending during archive installation.
