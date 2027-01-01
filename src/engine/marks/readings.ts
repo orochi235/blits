@@ -71,8 +71,12 @@ export function playedReading<I, O>(
   if (local !== undefined) {
     const way = headed(owner, at, false);
     jump = jumpOver(owner, ownerReads(owner, local, way < 0), at, by, way);
-  } else if (!reads(voice, elapsed as number, at))
-    jump = jumpOver(voice, elapsed as number, at, by, back ? -1 : 1);
+  } else {
+    const edge = elapsed as number;
+    // A reading at the edge can come from a seek that landed right on it.
+    const through = reads(voice, edge, at) ? Math.min(at, by) : by;
+    jump = jumpOver(voice, edge, at, through, back ? -1 : 1);
+  }
   if (jump === undefined || t > jump.since) return readingBefore(owner, from);
   const read = local ?? localOnto(voice, elapsed as number, jump);
   if (!Number.isFinite(read)) return readingBefore(owner, from);

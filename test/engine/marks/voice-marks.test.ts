@@ -341,3 +341,18 @@ it('finds a custom mark on a negative pass after a beginless loop turns forward'
   h.rate = 1;
   expect(m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'beat')?.timestamp).toBe(200);
 });
+
+it('anchors a sibling from the reading of a seek that lands on a custom mark', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: still, name: 'target', marks: { hit: 250 } });
+  m.sync(200);
+  owner.seek(250);
+  const h = m.cue({
+    owner,
+    patch: still,
+    anchor: { start: { of: 'target', mark: 'hit', by: 100 } },
+  });
+  expect(m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp).toBe(300);
+});
