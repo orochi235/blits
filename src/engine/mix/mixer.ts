@@ -682,6 +682,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   unbooked: Voice<I, O>[] = [];
   /** Every owner still in the mix, null until one is cued. */
   owners: Voice<I, O>[] | null = null;
+  /** How many reads have marked the owners above what they read: see `laneOwnerWeights`. */
+  ownerMarks = 0;
   owesFit = false;
   private readonly pausedSample = { at: 0, seq: 0, before: 0 };
 

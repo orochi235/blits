@@ -40,6 +40,12 @@ export function weightOf<I, O>(this: Lanes<I, O>, id: number, slot: number): num
   return s === undefined ? undefined : reportedRow(this, s.crowd, s.row, slot);
 }
 
+/** Whether the subject at `slot` was last probed from the lanes, without which `weightOf` has nothing for it. */
+export function servedLast<I, O>(this: Lanes<I, O>, slot: number): boolean {
+  const o = slot * Per.SLOT;
+  return (this.per[o + Per.LANE_PROBE] as number) > (this.per[o + Per.GENERAL_PROBE] as number);
+}
+
 export function reported<I, O>(
   this: Lanes<I, O>,
   lane: Lane<I, O>,

@@ -33,6 +33,11 @@ export class Placed<V extends { readonly id: number }> {
     return one === undefined ? [] : [one, ...(this.rest?.get(slot) ?? [])];
   }
 
+  /** Those placed on the subject at `slot` besides `any`'s, in no order, undefined for none: not to be kept. */
+  others(slot: number): readonly V[] | undefined {
+    return this.rest?.get(slot);
+  }
+
   add(slot: number, voice: V): void {
     if (this.one[slot] === undefined) {
       this.one[slot] = voice;

@@ -611,6 +611,8 @@ export class Voice<I, O> {
   keyed: Set<string | number | undefined> | null = null;
   /** For an owner, the voices it holds; null for any other voice. */
   holding: Holding<Voice<I, O>> | null;
+  /** The last of `Mixer.ownerMarks` to reach this owner from a voice it holds: see `laneOwnerWeights`. */
+  ownerMark = 0;
   /** For a span, its budget and how its children were last fitted; null for any other voice. */
   fitting: Fitting | null = null;
   /** For an arc, how its parts are laid out; null for any other voice. */
