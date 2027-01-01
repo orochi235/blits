@@ -38,6 +38,18 @@ describe('Regions', () => {
     expect(p.offsets).toEqual([0]);
     expect(p.changed).toEqual([[0, 64]]);
     expect(regions.length).toBe(16);
+    expect(regions.data.length).toBe(16);
+  });
+
+  it('reuses the store when replacing an owner at cap', () => {
+    const regions = new Regions();
+    regions.frame([entry(128, 1)], 128);
+    const store = regions.data;
+    const placement = regions.frame([entry(128, 2)], 128);
+    expect(regions.data).toBe(store);
+    expect(placement.offsets).toEqual([0]);
+    expect(placement.changed).toEqual([[0, 512]]);
+    expect(regions.data[127]).toBe(2);
   });
 
   it('compacts past cap', () => {

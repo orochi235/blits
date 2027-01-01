@@ -46,52 +46,61 @@ export class Regions {
   frame(entries: readonly Entry[], cap = Number.POSITIVE_INFINITY): Placement {
     const live = entries.reduce((n, e) => n + e.values.length, 0);
     // Holes left by departed or resized voices are dropped once they outweigh the live values.
-    if (this.end > 2 * live + 64) return this.compact(entries);
+    if (this.end > 2 * live + 64) return this.compact(entries, live);
     const next = new Map<object, Held>();
     const offsets: number[] = [];
-    const changed: [number, number][] = [];
+    const changed: [number, number, Float32Array][] = [];
+    let end = this.end;
     for (const e of entries) {
       const had = this.held.get(e.owner);
       let offset: number;
-      if (had !== undefined && had.values === e.values) offset = had.offset;
-      else {
-        offset =
-          had !== undefined && had.values.length >= e.values.length ? had.offset : this.grow(e);
-        this.store.set(e.values, offset);
-        changed.push([offset, offset + e.values.length]);
+      if (had === undefined || had.values !== e.values) {
+        if (had !== undefined && had.values.length >= e.values.length) offset = had.offset;
+        else {
+          offset = end;
+          end += e.values.length;
+          if (end > cap) return this.compact(entries, live);
+        }
+        changed.push([offset, offset + e.values.length, e.values]);
+        next.set(e.owner, { values: e.values, offset });
+        offsets.push(offset);
+        continue;
       }
-      next.set(e.owner, { values: e.values, offset });
-      offsets.push(offset);
+      next.set(e.owner, had);
+      offsets.push(had.offset);
     }
+    if (end > cap) return this.compact(entries, live);
+    if (end > this.store.length) {
+      const bigger = new Float32Array(capacity(end));
+      bigger.set(this.store);
+      this.store = bigger;
+    }
+    for (const [offset, , values] of changed) this.store.set(values, offset);
     this.held = next;
-    if (this.end > cap) return this.compact(entries);
+    this.end = end;
     return { offsets, changed: merged(changed) };
   }
 
   /** Lays every entry end to end afresh, all of it changed. */
-  private compact(entries: readonly Entry[]): Placement {
+  private compact(entries: readonly Entry[], live: number): Placement {
+    if (this.store.length < live || this.store.length > 2 * live + 64)
+      this.store = new Float32Array(capacity(live));
     this.held = new Map();
-    this.end = 0;
+    let end = 0;
     const offsets = entries.map((e) => {
-      const offset = this.grow(e);
+      const offset = end;
+      end += e.values.length;
       this.store.set(e.values, offset);
       this.held.set(e.owner, { values: e.values, offset });
       return offset;
     });
-    return { offsets, changed: merged([[0, this.end]]) };
+    this.end = end;
+    return { offsets, changed: merged([[0, end]]) };
   }
+}
 
-  /** Room for `e`'s values past the end, the store doubled where it is too small. */
-  private grow(e: Entry): number {
-    const at = this.end;
-    this.end += e.values.length;
-    if (this.end > this.store.length) {
-      const bigger = new Float32Array(2 ** Math.ceil(Math.log2(this.end)));
-      bigger.set(this.store);
-      this.store = bigger;
-    }
-    return at;
-  }
+function capacity(length: number): number {
+  return 2 ** Math.ceil(Math.log2(Math.max(16, length)));
 }
 
 /**
@@ -105,7 +114,7 @@ export function join(out: [number, number][], from: number, to: number): void {
 }
 
 /** Ranges in f32s as sorted byte ranges, the empty ones dropped and touching ones joined. */
-function merged(ranges: [number, number][]): [number, number][] {
+function merged(ranges: (readonly [number, number, ...unknown[]])[]): [number, number][] {
   const out: [number, number][] = [];
   for (const [a, b] of ranges.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]))
     join(out, a * 4, b * 4);
