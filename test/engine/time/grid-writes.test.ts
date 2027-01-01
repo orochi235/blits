@@ -508,3 +508,23 @@ it('keeps equivalent cells across an aligned shared to member switch', () => {
   expect(m).toBeInstanceOf(Mixer);
   expect(boundariesIn(m as Mixer<Dot, Pose>, 5, 13, 4)).toEqual([8, 12]);
 });
+
+it('promotes a member hold that fits the surviving shared grid', () => {
+  const t = transport({ history });
+  const [a, b] = [on(t), on(t)];
+  t.sync(0);
+  t.sync(550);
+  b.grid = 50;
+  t.grid = 50;
+  t.sync(600);
+  t.seek(500);
+  a.grid = 50;
+  t.rate = -1;
+  t.sync(t.timestamp + 100);
+  t.grid = 25;
+  t.rate = 1;
+  t.sync(t.timestamp + 210);
+  expect(t.grid).toBe(50);
+  t.grid = 0;
+  expect(a.grid).toBe(50);
+});

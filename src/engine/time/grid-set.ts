@@ -288,8 +288,8 @@ function promotionOn(t: Transport, shared: GridMark | null, mine: [Any, GridMark
     })
   )
     shared = null;
-  const kept = mine.filter(
-    ([, { grid }]) => fits(grid) && (shared !== null || was === 0 || grid === was),
+  const kept = mine.filter(([, { grid }]) =>
+    shared !== null ? fits(grid) : was === 0 || grid === was,
   );
   return { shared, kept, was };
 }
