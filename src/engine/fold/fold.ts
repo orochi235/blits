@@ -5,6 +5,7 @@ import { recordBands } from '../history/history.js';
 import { beforeVoiceBand } from '../history/tape/outstanding.js';
 import { Per, stampRead } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
+import { sameArithmetic } from '../lanes/qualify.js';
 import type { Mixer } from '../mix/mixer.js';
 import { takeBalls } from '../mix/signals/bound.js';
 import type { Subject } from '../subject/subject.js';
@@ -298,7 +299,7 @@ export function folded<I, O>(
   dry = false,
   except?: number,
 ): O {
-  const head = this.linked(subject);
+  const head = this.linked(subject, dry);
   const laned = this.linkedLaned;
   return this.foldWith(subject, out ?? this.pose(), head, laned, dry, except);
 }
@@ -307,7 +308,7 @@ export function folded<I, O>(
  * A subject's chain, linked for this frame, and in `linkedLaned` whether its lanes answer for the
  * voices on them; a subject numbered since the frame's fill folds every voice, laned ones included.
  */
-export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | null {
+export function linked<I, O>(this: Mixer<I, O>, subject: I, dry = false): Subject<unknown> | null {
   if (this.balls.length > 0 && this.ballsAt !== this.frame) takeBalls(this);
   const head = Number.isNaN(this.sampled) ? null : this.chain(subject);
   const lanes = this.lanes;
@@ -319,14 +320,16 @@ export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | 
     lanes.frameAt === this.sampled &&
     lanes.qualifiedVersion === this.version &&
     lanes.touched.length === 0 &&
-    !lanes.filling
+    !lanes.filling &&
+    lanes.arithmetic !== undefined &&
+    sameArithmetic(lanes.arithmetic)
   ) {
     if (head.slot >= 0) lanes.per[head.slot * Per.SLOT + Per.GENERAL_PROBE] = ++lanes.probes;
     this.linkedLaned = false;
     return head;
   }
   this.linkedLaned =
-    head !== null && lanes?.prepare(head.slot, subject, this.version, head) === true;
+    head !== null && lanes?.prepare(head.slot, subject, this.version, head, dry) === true;
   return head;
 }
 
@@ -373,20 +376,14 @@ export function foldWith<I, O>(
     if (l.owes(head.slot)) owed = head.slot;
     else if (l.alone(head.slot)) {
       stampRead(l.per, head.slot * Per.SLOT, l.now);
-      if (l.pulling !== 0) l.readBy[head.slot] = 0;
       return pose as O;
     }
   }
   const outer = openLent();
-  let held: Subject<unknown> | null = head;
   try {
-    if (this.detours !== 0) {
-      // It tells of its own throw.
-      held = null;
-      return this.foldDetour(subject, pose, head, laned, dry, except, owed);
-    }
+    if (this.detours !== 0) return this.foldDetour(subject, pose, head, laned, dry, except, owed);
     const now = this.sampled;
-    for (; held !== null; held = held.next) {
+    for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
       const voice = held.voice as Voice<I, O> | null;
       if (voice === null || (laned && voice.laned && !this.owedBy(owed, voice))) continue;
       if (voice.id === except || voice.state === 'done') continue;
@@ -397,26 +394,17 @@ export function foldWith<I, O>(
       if (delta === null || this.w <= 0 || voice.muted) continue;
       this.apply(pose, voice, held, delta, this.w, subject);
     }
-    if (laned) lanedRead(this, head.slot, null);
+    if (laned) lanedRead(this, head.slot);
     return pose as O;
-  } catch (err) {
-    if (laned && held !== null) lanedRead(this, head.slot, held.voice as Voice<I, O> | null);
-    throw err;
   } finally {
     closeLent(pose, outer);
   }
 }
 
-/**
- * A fold of the subject at `slot` that read its laned voices from the lanes is over: every voice read,
- * or up to `threw`. Only a pull under way asks, for what its fill changed ahead of the reads.
- */
-export function lanedRead<I, O>(mix: Mixer<I, O>, slot: number, threw: Voice<I, O> | null): void {
+/** Stamps a completed read that took its laned voices from the fill. */
+export function lanedRead<I, O>(mix: Mixer<I, O>, slot: number): void {
   const lanes = mix.lanes as Lanes<I, O>;
-  if (threw === null) {
-    stampRead(lanes.per, slot * Per.SLOT, lanes.now);
-    if (lanes.pulling !== 0) lanes.readBy[slot] = 0;
-  } else if (lanes.pulling !== 0) lanes.early.broke(slot, threw.id);
+  stampRead(lanes.per, slot * Per.SLOT, lanes.now);
 }
 
 /**
@@ -441,57 +429,49 @@ export function foldDetour<I, O>(
   const lanes = this.lanes;
   let held: Subject<unknown> | null = head;
   let q = 0;
-  let reading: Voice<I, O> | null = null;
-  try {
-    while (held !== null || q < this.sharers.length) {
-      const record = held;
-      const linked = record?.voice as Voice<I, O> | null | undefined;
-      const shared = this.sharers[q];
-      const asShared = !chainFirst(linked, shared);
-      const voice = asShared ? shared : linked;
-      if (!asShared) held = held?.next ?? null;
-      if (voice == null) continue;
-      if (shared?.id === voice.id) q++;
-      if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
-      if (voice.id === except || voice.state === 'done') continue;
-      reading = voice;
-      const nextShare = this.sharers[q];
-      const version = this.version;
-      if (asShared) {
-        const rec = voice.state === 'pending' ? null : voice.everyone;
-        if (rec === null) continue;
-        const share = this.share as Share;
-        const borrowed = share.borrow(voice, rec, head.slot);
-        try {
-          const delta = this.read(voice, subject, now, dry, borrowed);
-          if (owed >= 0 && voice.laned)
-            (lanes as Lanes<I, O>).paid(voice.id, owed, borrowed.weight);
-          this.shared(voice, head.slot, borrowed, q);
-          if (delta !== null && this.w > 0 && !voice.muted)
-            this.apply(pose, voice, borrowed, delta, this.w, subject);
-        } finally {
-          share.giveBack(voice, rec, borrowed);
-        }
-      } else {
-        if (record === null) continue;
-        const delta = this.read(voice, subject, now, dry, record);
-        if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
-        if (!(this.w > 0) && !voice.bound?.finding && unband(this, record))
-          recordBands(this, subject, record);
+  while (held !== null || q < this.sharers.length) {
+    const record = held;
+    const linked = record?.voice as Voice<I, O> | null | undefined;
+    const shared = this.sharers[q];
+    const asShared = !chainFirst(linked, shared);
+    const voice = asShared ? shared : linked;
+    if (!asShared) held = held?.next ?? null;
+    if (voice == null) continue;
+    if (shared?.id === voice.id) q++;
+    if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
+    if (voice.id === except || voice.state === 'done') continue;
+    const nextShare = this.sharers[q];
+    const version = this.version;
+    if (asShared) {
+      const rec = voice.state === 'pending' ? null : voice.everyone;
+      if (rec === null) continue;
+      const share = this.share as Share;
+      const borrowed = share.borrow(voice, rec, head.slot);
+      try {
+        const delta = this.read(voice, subject, now, dry, borrowed);
+        if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, borrowed.weight);
+        this.shared(voice, head.slot, borrowed, q);
         if (delta !== null && this.w > 0 && !voice.muted)
-          this.apply(pose, voice, record, delta, this.w, subject);
+          this.apply(pose, voice, borrowed, delta, this.w, subject);
+      } finally {
+        share.giveBack(voice, rec, borrowed);
       }
-      if (version !== this.version) {
-        head = this.chain(subject);
-        held = chainAfter(head, voice.id);
-      }
-      if (this.sharers[q] !== nextShare) q = shareAfter(this.sharers, voice.id);
+    } else {
+      if (record === null) continue;
+      const delta = this.read(voice, subject, now, dry, record);
+      if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, record.weight);
+      if (!(this.w > 0) && !voice.bound?.finding && unband(this, record))
+        recordBands(this, subject, record);
+      if (delta !== null && this.w > 0 && !voice.muted)
+        this.apply(pose, voice, record, delta, this.w, subject);
     }
-  } catch (err) {
-    if (laned && reading !== null) lanedRead(this, head.slot, reading);
-    throw err;
+    if (version !== this.version) {
+      head = this.chain(subject);
+      held = chainAfter(head, voice.id);
+    }
+    if (this.sharers[q] !== nextShare) q = shareAfter(this.sharers, voice.id);
   }
-  if (laned) lanedRead(this, head.slot, null);
+  if (laned) lanedRead(this, head.slot);
   return pose as O;
 }
 

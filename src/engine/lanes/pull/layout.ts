@@ -82,6 +82,50 @@ function extent(column: Column, rows: number): number {
   return Math.min(column.out.byteLength, rows * column.axes * Float64Array.BYTES_PER_ELEMENT);
 }
 
+const sharedLength =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, 'byteLength')?.get;
+
+function shared(buffer: ArrayBufferLike): boolean {
+  if (sharedLength === undefined) return false;
+  if (buffer instanceof SharedArrayBuffer) return true;
+  if (buffer instanceof ArrayBuffer) return false;
+  try {
+    sharedLength.call(buffer);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function mayShare(a: Float64Array, b: Float64Array): boolean {
+  const first = a.buffer;
+  const second = b.buffer;
+  return first === second || (shared(first) && shared(second));
+}
+
+/** Whether the next batch may overwrite a completed, unsaved row of an enclosing pull. */
+export function overlapsRows(
+  outer: readonly Column[],
+  from: number,
+  to: number,
+  inner: readonly Column[],
+  rows: number,
+): boolean {
+  for (const a of outer) {
+    const start = a.out.byteOffset + from * a.axes * Float64Array.BYTES_PER_ELEMENT;
+    const end = a.out.byteOffset + extent(a, to);
+    if (start >= end) continue;
+    for (const b of inner) {
+      const other = b.out.byteOffset;
+      const span = extent(b, rows);
+      if (span > 0 && start < other + span && other < end && mayShare(a.out, b.out)) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether row-major and column-major writes would visit the same destination twice: whether two
  * columns write a byte in common. A column that writes none overlaps nothing.
@@ -95,7 +139,8 @@ export function overlaps(columns: readonly Column[], rows: number): boolean {
     const end = start + width;
     for (let j = 0; j < i; j++) {
       const b = columns[j] as Column;
-      if (b.out.buffer !== a.out.buffer) continue;
+      // Distinct shared wrappers can refer to the same memory.
+      if (!mayShare(a.out, b.out)) continue;
       const other = b.out.byteOffset;
       const span = extent(b, rows);
       if (span > 0 && start < other + span && other < end) return true;

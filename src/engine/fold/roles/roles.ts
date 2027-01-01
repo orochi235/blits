@@ -36,7 +36,6 @@ export function foldRoles<I, O>(
   }
   this.roleDepth++;
   const outer = openLent();
-  let reading: Voice<I, O> | null = null;
   try {
     k.n = 0;
     k.m = 0;
@@ -63,7 +62,6 @@ export function foldRoles<I, O>(
       if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
       if (voice.id === except || voice.state === 'done') continue;
       if (only !== undefined && roleKey(voice) !== only) continue;
-      reading = voice;
       const share = this.share as Share;
       const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
@@ -119,8 +117,7 @@ export function foldRoles<I, O>(
     }
 
     // Every member is read before any role folds.
-    reading = null;
-    if (laned) lanedRead(this, head.slot, null);
+    if (laned) lanedRead(this, head.slot);
     if (weights !== undefined)
       for (let m = 0; m < k.m; m++)
         weights.set((k.mVoices[m] as Voice<I, O>).id, k.mWeights[m] as number);
@@ -267,9 +264,6 @@ export function foldRoles<I, O>(
       }
     }
     return pose as O;
-  } catch (err) {
-    if (laned && reading !== null) lanedRead(this, head.slot, reading);
-    throw err;
   } finally {
     for (let n = 0; n < k.n; n++) {
       k.voices[n] = null;

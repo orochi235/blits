@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { gate, lag, slew } from '../../../src/engine/mix/signals/follow.js';
 import { reading } from '../../../src/engine/mix/signals/reading.js';
 import {
@@ -526,5 +526,37 @@ it.each([true, false])(
     first.set(1);
     expect(m.probe(part).crawl).toBe(10);
     expect(reads).toBe(3);
+  },
+);
+
+it.each(['probe', 'pull', 'atRest'] as const)(
+  'clears the ambient read before waking after %s',
+  (kind) => {
+    const m = mix<Part, Pose>(PART, { lanes: false }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const fresh = { id: 'fresh' };
+    m.cue({
+      patch: patch<Part, Pose>(
+        100,
+        (_phase, subject) => {
+          if (subject === fresh) m.stir(false);
+          return { crawl: 1 };
+        },
+        { writes: ['crawl'] },
+      ),
+      subjects: [fresh],
+      freeze: 'after',
+    });
+    m.probe(part);
+    m.sync(200);
+    m.probe(part);
+    let observer: unknown;
+    m.onWake(() => {
+      observer = reading.mix;
+    });
+    if (kind === 'probe') m.probe(fresh);
+    else if (kind === 'pull') m.pull([fresh], { crawl: new Float64Array(1) });
+    else m.atRest(fresh);
+    expect(observer === null).toBe(true);
   },
 );

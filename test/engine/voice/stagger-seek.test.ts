@@ -1,6 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
+import { branchAhead, queuedOn } from '../../../src/engine/history/tape/stagger-branches.js';
+import { nextStamp, stampEntry } from '../../../src/engine/history/tape/tape.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { Numbers } from '../../../src/engine/subject/numbers.js';
@@ -919,7 +921,7 @@ it('shares an answer given before branches part once the tape has let go of the 
 });
 
 describe('a host call that ends unrecorded after a seek back', () => {
-  function ahead() {
+  function ahead(back = 40) {
     const says = { delay: 20, fails: false };
     const m = mix<Part, Pose>(K, kept());
     const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
@@ -940,7 +942,7 @@ describe('a host call that ends unrecorded after a seek back', () => {
     m.probe(b);
     m.sync(100);
     m.call('later', () => {});
-    m.seek(40);
+    m.seek(back);
     says.delay = 80;
     return { m, motion, h, v, says };
   }
@@ -964,6 +966,37 @@ describe('a host call that ends unrecorded after a seek back', () => {
     // `a` as the retarget asked, and `b` as it was met above, before the branch began.
     expect([a, b].map((s) => v.subjects.get(s)?.delay)).toEqual([80, 20]);
     expect(m.probe(a).x).toBeGreaterThan(0);
+  });
+
+  it('keeps the shared answer when an unrecorded fork is followed by an earlier fork', () => {
+    const { m, motion, v, says } = ahead(80);
+    const t = (m as Mixer<Part, Pose>).transport;
+    says.fails = true;
+    expect(() => motion.to(a, 30)).toThrow('stagger');
+    says.fails = false;
+    expect(nextStamp(t)?.stagger).toBeDefined();
+    m.seek(40);
+    expect(nextStamp(t)?.stagger).toBeDefined();
+    m.sync(m.timestamp + 5);
+    m.call('earlier', () => {});
+    m.seek(40);
+    const original = m.tape?.branches().find(({ label }) => label === 'later');
+    expect(original).toBeDefined();
+    m.tape?.switchBranch(original?.id as number);
+    const journal = v.staggers;
+    if (journal == null) throw new Error('missing stagger journal');
+    expect(
+      queuedOn(
+        journal,
+        b,
+        branchAhead(t, nextStamp(t), undefined),
+        (m as Mixer<Part, Pose>).slot,
+        v.id,
+      ).map(({ delay }) => delay),
+    ).toContain(20);
+    m.sync(m.timestamp + 30);
+    m.probe(b);
+    expect(v.subjects.get(b)?.delay).toBe(20);
   });
 });
 
@@ -1535,4 +1568,32 @@ it('trims weak index scans after a burst and can delete during iteration', () =>
   } finally {
     read.mockRestore();
   }
+});
+
+it('releases filed stagger answers when their branch is evicted', () => {
+  let history: ReturnType<typeof tape> | undefined;
+  const maker: TapeMaker = (adapter, opts) => {
+    history = tape(adapter, opts);
+    return history;
+  };
+  const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape: maker } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  m.cue({ patch: saw, stagger: () => 20 });
+  m.sync(40);
+  m.sync(100);
+  const retained = m.cue({ patch: saw, subjects: [b] });
+  const t = m.transport;
+  if (history === undefined) throw new Error('missing tape');
+  const entry = stampEntry(t, history, history.undoDepth() - 1);
+  m.probe(a);
+  m.seek(40);
+  m.sync(m.timestamp + 10);
+  m.call('sibling', () => {});
+  m.seek(40);
+  const old = history.branches().find(({ current }) => !current);
+  if (old === undefined) throw new Error('missing saved branch');
+  expect(branchAhead(t, entry?.s, undefined)).toBeDefined();
+  history.dropBranch?.(old.id);
+  expect(branchAhead(t, entry?.s, undefined)).toBeUndefined();
+  expect(retained.weightOf(b)).toBe(0);
 });

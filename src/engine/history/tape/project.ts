@@ -51,7 +51,14 @@ import { copyWakeClock } from './wakes.js';
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
 export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): Projection<I, O> {
   const dropped = mix as unknown as Mixer<unknown, unknown>;
-  return projectAll(mix.clock, mix.now, dropped, undefined, options).of<I, O, unknown>(mix);
+  return projectAll(
+    mix.clock,
+    mix.now,
+    dropped,
+    undefined,
+    options,
+    options?.role === undefined ? undefined : 'engine',
+  ).of<I, O, unknown>(mix);
 }
 
 /** Leaves out of a read ahead at `t` the motion changes its tape made in a sleep that ends later. */

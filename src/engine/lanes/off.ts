@@ -66,17 +66,23 @@ export function markSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I):
       }
     }
   }
-  if (!lanes.whole && !lanes.offAll && lanes.boundsAt === lanes.host.clock.frame) {
-    for (const voice of lanes.offBounds) {
-      const bound = voice.bound as Bound<I, O>;
-      if (voice.linked && inBound(bound.mix, bound, subject)) {
-        off |= 2;
-        lanes.boundSlots.push(slot);
-        break;
-      }
+  lanes.off[slot] = off;
+  if (lanes.markingBounds) {
+    lanes.boundPending ??= [];
+    lanes.boundPending.push(slot);
+  } else if (!lanes.whole && !lanes.offAll && lanes.boundsAt === lanes.host.clock.frame)
+    markBoundSubject(lanes, slot, subject);
+}
+
+function markBoundSubject<I, O>(lanes: Lanes<I, O>, slot: number, subject: I): void {
+  for (const voice of lanes.offBounds) {
+    const bound = voice.bound as Bound<I, O>;
+    if (voice.linked && inBound(bound.mix, bound, subject)) {
+      lanes.off[slot] = (lanes.off[slot] as number) | 2;
+      lanes.boundSlots.push(slot);
+      return;
     }
   }
-  lanes.off[slot] = off;
 }
 
 /** Each subject the voices name, to the voices naming it. */
@@ -107,10 +113,17 @@ export function markBounds<I, O>(lanes: Lanes<I, O>): boolean {
   lanes.markingBounds = true;
   try {
     rebuildBounds(lanes);
+    if (!lanes.offAll && lanes.boundPending !== null)
+      for (const slot of lanes.boundPending) {
+        if ((lanes.off[slot] as number) & 2) continue;
+        const subject = lanes.numbers.subject(slot);
+        if (subject !== absent) markBoundSubject(lanes, slot, subject);
+      }
     lanes.boundsAt = at;
     return true;
   } finally {
     lanes.markingBounds = false;
+    lanes.boundPending = null;
   }
 }
 

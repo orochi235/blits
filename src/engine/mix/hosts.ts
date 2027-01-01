@@ -131,9 +131,6 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     get anyCalls() {
       return mix.anyCalls;
     },
-    get readCalls() {
-      return mix.opts.keyOf !== undefined || typeof mix.opts.reduce === 'function';
-    },
     get projecting() {
       return mix.projecting;
     },

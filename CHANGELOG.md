@@ -40,8 +40,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A failing speculative lane fill leaves other subjects readable and delivers the error to the subject whose row threw.
 
-- Pulls keep timed motion changes in row order when an earlier callback could read them.
-
 - Ahead projections keep the voice and role band state from when they were made across intervening live reads.
 
 - Mutes skip reduction for untouched voices and owner-only rest options. Immediate owner fades resolve reduction for departure marks before changing voices.
@@ -62,6 +60,27 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A wake listener that drops its mix ends delivery to that mix’s remaining listeners.
 
+- Nested atRest reads preserve weights reported by a preceding lane probe of the same frame.
+- Pull commits timed motion changes in row order so callbacks can still read a later subject’s previous stretch.
+- Roles on lanes compute angle members’ circular means without invoking their interpolators.
+- A pull’s trail and watcher keep its own samples when a nested pull reuses its output memory.
+- Lane reads notice changes to live channel arithmetic, including packed members and same-frame reads.
+- An unwriteable pull row leaves earlier rows intact when the output columns overlap.
+- An earlier stagger fork preserves answers shared with a branch filed by an abandoned call.
+- Pruning tape calls preserves sleeping changes’ recorded wake times within retained history.
+- Replaying a sleeping change replaces its superseded wake while saved sibling branches keep their own.
+- Evicting a saved branch releases its stagger answers even if a cue handle survives.
+- A paused frame’s late calls no longer hide recorded reads from later frames at the same mix time.
+- Rows delivered before a pull throws publish their lane owner weights.
+- Bound masks include subjects numbered by a nested finder read in the same frame.
+- A mix dropped during nested replay keeps the drop position from its own transport.
+- Projection can read stagger answers through deeply nested saved branches.
+- History records a host read only after a probe delivers a pose or a pull delivers a row. Callback probes of other mixes leave their history phase alone.
+- Lane folds release their temporary voice and subject references when the fold ends.
+- Nested probes during a first lane fold see the complete pose.
+- Pull releases the previous array of subjects when the next batch uses an iterator.
+- Pull preserves row write order and remembered samples across cloned shared buffers.
+- Role probes of dropped mixes isolate nested reads from the original mix.
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
 
 - Fixed-step frame catch-up after a seek includes retained unread frames beyond the last recorded batch.

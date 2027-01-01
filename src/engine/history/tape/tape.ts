@@ -39,7 +39,7 @@ const NO_STOPS: readonly ReadStop[] = [];
 /** The read phase of the calls in one projected advance. */
 export interface ReplayReads {
   frame: Set<Member>;
-  late: Map<Member, number>;
+  late: Map<Member, Pick<Stamp, 'at' | 'seq'>>;
   waiting?: Set<Member>;
 }
 
@@ -50,8 +50,10 @@ const live: Stage = {
 };
 
 interface ReplayCall {
+  transport: Transport;
+  outer: ReplayCall | undefined;
   stage: Stage;
-  at: number;
+  frame: Stamp;
   before: number;
   stamp: number;
   reads?: ReplayReads;
@@ -64,7 +66,10 @@ const playing = new Ambient<ReplayCall | undefined>(undefined);
 export function replayPosition(
   transport: Transport,
 ): Pick<ReplayCall, 'before' | 'stamp'> | undefined {
-  return transport.replaying ? playing.now : undefined;
+  if (!transport.replaying) return undefined;
+  for (let call = playing.now; call !== undefined; call = call.outer)
+    if (call.transport === transport) return call;
+  return undefined;
 }
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
@@ -166,7 +171,7 @@ export function record(
       const stage = call?.stage ?? live;
       const onto = stage.transport(t);
       if (call?.reads !== undefined)
-        for (const m of mixes) if (phase.get(m.slot) === false) call.reads.late.set(m, call.at);
+        for (const m of mixes) if (phase.get(m.slot) === false) call.reads.late.set(m, call.frame);
       const prior =
         grouped && stage === live ? onto.members.map((m) => [m, m.looked] as const) : undefined;
       if (prior !== undefined) for (const [m] of prior) m.looked = false;
@@ -198,7 +203,7 @@ export function record(
   }
   const evictions = t.stamps.evictions;
   const cutting = nextStamp(t) !== undefined;
-  tape.recordEntry([op], label);
+  const wakes = t.stamps.recordEntry(tape, op, label);
   if (cutting) branchStarted(t);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) {
@@ -209,7 +214,11 @@ export function record(
   if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth) {
     let head = second?.k === oldest ? second : made;
     while (head !== undefined && head.k > oldest) head = head.previous?.deref();
-    t.stamps.prune(oldest, head?.k === oldest ? head : undefined, t.stamps.evictions > evictions);
+    const newHead = head?.k === oldest ? head : undefined;
+    const prior = newHead?.previous?.deref();
+    if (newHead !== undefined)
+      t.stamps.moveWakes(newHead.prev, prior?.wakes ?? (prior && wakes?.get(prior)));
+    t.stamps.prune(oldest, newHead, t.stamps.evictions > evictions);
   }
   if (recorded !== undefined) {
     const stamp = madeTo(tape);
@@ -333,11 +342,14 @@ export function pruneTape(transport: Transport, tape: Tape, from: number): void 
   }
   const first = stampEntry(transport, tape, i);
   const last = tape.timestampAt(i - 1);
+  const wakes = stampEntry(transport, tape, i - 1)?.wakes;
   const evictions = transport.stamps.evictions;
   tape.prune(from);
   const oldest = tape.timestampAt(0);
-  if (oldest === undefined || oldest >= from)
+  if (oldest === undefined || oldest >= from) {
+    if (last !== undefined) transport.stamps.moveWakes(last, wakes);
     transport.stamps.prune(from, first, transport.stamps.evictions > evictions);
+  }
   // With none left, no call holds what came before it.
   if (oldest === undefined && last !== undefined) transport.stamps.floor = last;
 }
@@ -513,7 +525,15 @@ export function replay(
         }
       }
       const beforeReplay = transport.replaying;
-      const call: ReplayCall = { stage: on, at: s.at, before: madeTo(tape), stamp: k, reads };
+      const call: ReplayCall = {
+        transport,
+        outer: playing.now,
+        stage: on,
+        frame: s,
+        before: madeTo(tape),
+        stamp: k,
+        reads,
+      };
       transport.replaying = true;
       if (onto.projecting) onto.projectedCall = above(onto.projectedCall);
       try {
@@ -521,7 +541,8 @@ export function replay(
         if (call.failure !== undefined) throw call.failure.error;
         if (reads !== undefined && s.readSlots !== undefined)
           for (const m of transport.members)
-            if (s.readSlots.includes(m.slot) && !reads.late.has(m)) reads.frame.add(m);
+            if (s.readSlots.includes(m.slot) && reads.late.get(m)?.seq !== s.seq)
+              reads.frame.add(m);
       } finally {
         if (onto.projecting) onto.projectedCall = madeTo(tape);
         transport.replaying = beforeReplay;

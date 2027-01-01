@@ -71,7 +71,7 @@ export function playAhead(
         // Read at `t` after calls made there once the frame was read, it is no frame of their mix.
         if (reads !== undefined)
           for (const [mix, copy] of copies)
-            if (reads.late.get(mix) === t && !reads.frame.has(mix)) copy.stop = true;
+            if (reads.late.get(mix)?.at === t && !reads.frame.has(mix)) copy.stop = true;
         break;
       }
       // A cue that just started can need the stop it was waiting for to take its base.

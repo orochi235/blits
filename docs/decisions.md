@@ -4,6 +4,30 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## A dry read preserves the weight of the current delivered pose
+
+When a nested `atRest` uses the general fold, a subject already read from the lanes in
+this frame still reports the lane weights from its delivered sample. The first read
+of a subject can still establish its weight.
+
+## Mixed role vectors take a circular mean for angle members
+
+Angle members contribute to the role's circular mean. Other members use their own
+interpolation, including the members of a nested vector.
+
+## Lane qualification follows live channel arithmetic
+
+A read compares the callbacks used to qualify stock channels and their packed members
+with the current callbacks. Changed arithmetic rebuilds lane descriptors and crowd key rows.
+Restoring stock arithmetic makes those channels eligible for lanes again.
+
+## Pull treats intersecting shared buffer views as aliases
+
+Distinct SharedArrayBuffer wrappers can refer to the same memory. For intersecting byte
+ranges, pull writes rows in order and keeps each column's own values for later reads.
+When a callback's pull reuses an enclosing pull's output, the enclosing pull saves its
+completed values before the nested write. Retargets and watchers see what each pull read.
+
 ## Playback measures time spent running
 
 A sync credits each mix only for the time it runs on its transport after joining. A recorded jump
@@ -145,15 +169,11 @@ runs at the precision of its runtime.
   scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host
   calls it to tear something down, so one more call reaches what is gone. A listener added during a dispatch still
   waits for the next.
-- **A `pull`'s fill may commit a motion subject's due changes when the mix has no `history`**
-  (2026-11-21), reopening `6510b1b8`'s rule that a fill changes no motion state for that case
-  alone: only for a subject the pull is certain to read, and only changes already timed. Results
-  stay the same to the bit, lanes on or off, with seeks and replays (`bench/same.sh`).
-  Nor does it start a motion ahead of its row, or commit a change whose release calls the host, by a function
-  `ms`, `bounds` or easing (2026-12-25, scour `core.lanes.pull.pull` D45, D47, D48): an earlier row could read
-  that start, and what a host's function did or threw could not be taken back.
-  An early commit is also deferred wherever a callback could run before the motion's own row.
-  That callback can read the motion’s earlier stretch, including from another subject.
+- **A pull commits motion changes when it reads the owning row**. A fill can sample a quiet
+  motion. Starts and due changes wait for the same read that would reach them with lanes off.
+  A callback reading another subject's motion can still see its original stretch until then,
+  including when it asks for an earlier time. This supersedes the 2026-11-21 decision to
+  commit timed changes during the fill.
 - **A speculative lane fill that throws leaves that frame to the general path.** Only the host read
   of the row that threw receives the error. Where no one row raised it, the general path can call
   the same function when it needs the answer.
@@ -455,11 +475,8 @@ runs at the precision of its runtime.
 - **Triage's questions, ruled by the correctness rule** (2026-12-21, the agent's calls under `CLAUDE.md`'s "Correctness
   comes first", each a scour defect sent to a person):
   - **A pull that throws partway commits nothing for the rows it never read** (`core.lanes.pull.trail` D41). The
-    2026-11-21 rule above lets a fill commit a subject's due changes only where the pull is certain to read it, and a
-    pull that throws was never certain past the throw, so what it started for those rows is rolled back.
-    In the row that threw, a motion the read reached before the throw keeps what it committed, and one after
-    it is put back, as with lanes off (2026-12-24, `core.lanes.pull.copyout` D9 and D10). A read inside the pull
-    counts the same way, up to where it threw. A nested pull that threw used to count as reading its whole list.
+    A motion commits where the read reaches its voice, even in a row whose later voice
+    throws. Later rows leave their changes waiting. A nested read follows the same rule.
     The rows before the one that threw are in the host's arrays, so a retarget leaves from them (2026-12-25, scour
     `core.lanes.pull.pull` D42).
   - **A child sought back after its end reports the `coast` it has yet to reach** (`core.time.map` D38), as a voice with
@@ -825,7 +842,9 @@ runs at the precision of its runtime.
 
 - **A recorded wake belongs to the branch where it happened**. Its place between tape calls decides
   whether the selected path contains it. A new future can wake the same sleeping cue, fade or motion
-  change at a different time. The sibling future still plays with its original wake.
+  change at a different time. The sibling future still plays with its original wake. When the
+  preceding call ages out, the retained part of its stretch keeps its wakes before the first
+  remaining call. A wake is released once it falls outside the seek window.
 - **A `wave`'s options are read by name, and its `depth` and `kit` by their own names** (2026-12-27, the agent's call, scour
   `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
   its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy

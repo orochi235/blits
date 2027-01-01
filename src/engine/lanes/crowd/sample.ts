@@ -259,12 +259,9 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
 /**
  * A motion voice's value for a subject, sampled from the patch's state as its `at` would, but only
  * where that sample changes nothing: one with a change to stamp, commit or let go of goes to the
- * general path, which samples it if and when a probe asks, as it would with no lanes. Without
- * history, a subject the pull under way reads for certain commits its timed due changes here, as
- * that read would at the same voice time (2026-11-21), where releasing them runs none of the host's
- * functions, noted in `early` for a pull that throws before it to take back. A probe this frame already read keeps the
- * value it read, as the general path's record would. The subject's voice time, delay and weight
- * are in `Arg`.
+ * general path, which samples it if and when a probe asks, as it would with no lanes. A probe this
+ * frame already read keeps the value it read, as the general path's record would. The subject's
+ * voice time, delay and weight are in `Arg`.
  */
 export function move<I, O>(
   lanes: Lanes<I, O>,
@@ -310,23 +307,12 @@ export function move<I, O>(
     if (lanes.keeps) lanes.host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;
     if (!run.quiet(ms, elapsed)) {
-      // The fill leaves pulling set only when callbacks cannot observe an early release.
-      if (
-        lanes.pulling !== 0 &&
-        lanes.readBy[slot] === lanes.pulling &&
-        !lanes.keeps &&
-        run.settles(ms)
-      )
-        lanes.early.keep(run, ms, slot, voice.id, held);
-      // Only this voice waits for the general path where it can fold there last: the subject's
-      // other voices still read the lanes.
-      else {
-        const own = lanes.byId.get(voice.id);
-        if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
-          lanes.owed.owe(slot, own.alone, 1);
-        else lanes.late.push(slot);
-        return;
-      }
+      // A callback in an earlier row can read this motion's old stretch until its own row is read.
+      const own = lanes.byId.get(voice.id);
+      if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
+        lanes.owed.owe(slot, own.alone, 1);
+      else lanes.late.push(slot);
+      return;
     }
     run.sample(ms, elapsed, run.xs, run.vs, ch.coverage);
     // Kept as numbers, not a delta: one is built only if a probe this frame asks for it.

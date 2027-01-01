@@ -4,6 +4,10 @@ import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
 import { ArchivePoses } from '../../../../src/engine/history/pose-archive.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
+import {
+  type BranchAhead,
+  queuedOn,
+} from '../../../../src/engine/history/tape/stagger-branches.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { moveTogether } from '../../../../src/engine/mix/move.js';
@@ -11,6 +15,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
+import { Staggers } from '../../../../src/engine/voice/stagger/staggers.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -1943,30 +1948,35 @@ it('requires history after a gain write moves a channel without rest across its 
 });
 
 for (const lanes of [false, true]) {
-  it(`keeps nested role reads off live subjects, lanes ${lanes}`, () => {
-    const a = { id: 'a' };
-    const b = { id: 'b' };
-    const m = mix<Part, Pose>(K, { lanes });
-    const h = m.cue({ patch: wave, subjects: [b] });
-    m.cue({
-      patch: patch<Part, Pose>(
-        1000,
-        () => {
-          m.atRest(b);
-          m.pull([b], { x: new Float64Array(1) });
-          return { x: m.probe(b).x };
-        },
-        { writes: ['x'] },
-      ),
-      role: 'side',
-      subjects: [a],
-    });
-    m.sync(0);
-    m.sync(100);
-    expect(h.weightOf(b)).toBe(0);
-    expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
-    expect(h.weightOf(b)).toBe(0);
-  });
+  it.each([false, true])(
+    `keeps nested role reads isolated, lanes ${lanes}, dropped %s`,
+    (dropped) => {
+      const a = { id: 'a' };
+      const b = { id: 'b' };
+      const t = transport();
+      const m = mix<Part, Pose>(K, { lanes, transport: t });
+      const h = m.cue({ patch: wave, subjects: [b] });
+      m.cue({
+        patch: patch<Part, Pose>(
+          1000,
+          () => {
+            m.atRest(b);
+            m.pull([b], { x: new Float64Array(1) });
+            return { x: m.probe(b).x };
+          },
+          { writes: ['x'] },
+        ),
+        role: 'side',
+        subjects: [a],
+      });
+      t.sync(0);
+      t.sync(100);
+      if (dropped) t.drop(m);
+      expect(h.weightOf(b)).toBe(0);
+      expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
+      expect(h.weightOf(b)).toBe(0);
+    },
+  );
 }
 
 it.each(['recorded', 'scheduled'])('places a span child after a %s announcement', (mode) => {
@@ -2555,4 +2565,48 @@ describe.each([false, true])('band snapshots with lanes %s', (lanes) => {
     expect(m.probe(a).mode).toBeUndefined();
     expect(p3.probe(a).mode).toBe('on');
   });
+});
+
+it('keeps a callback probe in another mix out of the host read phase', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const outer = mix<Part, Pose>(K, { transport: t });
+  const inner = mix<Part, Pose>(K, { transport: t }) as Mixer<Part, Pose>;
+  outer.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: inner.probe(a).x }), { writes: ['x'] }),
+  });
+  t.sync(0);
+  outer.probe(a);
+  expect(inner.looked).toBe(false);
+});
+
+it.each(['probe', 'pull'] as const)('keeps a failed %s out of the host read phase', (kind) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  let fails = true;
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      () => {
+        if (fails) throw new Error('failed read');
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const read = () => (kind === 'probe' ? m.probe(a) : m.pull([a], { x: new Float64Array(1) }));
+  expect(read).toThrow('failed read');
+  expect(m.looked).toBe(false);
+  fails = false;
+  read();
+  expect(m.looked).toBe(true);
+});
+
+it('reads stagger answers across a deep chain of saved branches', () => {
+  const place = { k: 0, t: 0, u: 0, seq: 0 };
+  const empty = new Map();
+  const next = { at: 0, u: 0, seq: 0, jump: false };
+  let on: BranchAhead | undefined;
+  for (let n = 0; n < 20_000; n++)
+    on = { next, up: on, parting: place, start: place, own: empty, stretch: empty };
+  expect(queuedOn(new Staggers<object>(), {}, on, 0, 0)).toEqual([]);
 });

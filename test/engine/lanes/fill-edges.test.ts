@@ -340,6 +340,40 @@ it('keeps the outer first-fold voices when a patch probes another subject', () =
   expect(nested).toBe(true);
 });
 
+it('reads the full pose when a first lane fold probes its own subject', () => {
+  const { m, parts } = scene(true);
+  const [a, , c] = parts as [Part, Part, Part];
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(a);
+    m.probe(c);
+  }
+  expect(m.lanes?.folding).toBeNull();
+  expect(m.lanes?.rec).toBeNull();
+  let inside = false;
+  let nested: number | undefined;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, part) => {
+        if (part === a && !inside) {
+          inside = true;
+          nested = m.probe(a).x;
+          inside = false;
+        }
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(3);
+  expect(nested).toBe(3);
+  expect(m.lanes?.folding).toBeNull();
+  expect(m.lanes?.rec).toBeNull();
+});
+
 it('keeps a bounded touch queue when voices expire without any probes', () => {
   const { m, parts } = scene(true);
   const k = keys<Part, Pose>(1, [{ at: 0, delta: { x: 1 } }]);
@@ -1430,3 +1464,90 @@ it.each(['wide tween', 'crowd', 'keys role'] as const)(
     expect(observed[1]).toEqual(observed[0]);
   },
 );
+
+it('marks a subject first numbered by a later bound finder', () => {
+  type XY = Pose & { y: number };
+  const first = { id: 0 };
+  const second = { id: 1 };
+  const fresh = { id: 2 };
+  const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes: true }) as Mixer<Part, XY>;
+  const weight = level(1);
+  m.plot([first, second, fresh], Float64Array.of(0, 0, 1, 0, 2, 0));
+  m.sync(0);
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 1 } }]), weight });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(first);
+    m.probe(second);
+  }
+  const edit = patch<Part, XY>(100, () => ({ y: 8 }), { writes: ['y'], state: () => 0 });
+  m.cue({
+    patch: edit,
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = fresh.id;
+        return 1;
+      },
+    },
+  });
+  let nested: number | undefined;
+  let armed = true;
+  m.cue({
+    patch: edit,
+    weight: () => 1,
+    within: {
+      find() {
+        if (armed) {
+          armed = false;
+          nested = m.probe(fresh).y;
+        }
+        return 0;
+      },
+    },
+  });
+  m.probe(first);
+  expect(nested).toBe(8);
+  expect((m.lanes?.off[m.lanes.host.slotOf(fresh)] ?? 0) & 2).toBe(2);
+  weight.set(0.5);
+  expect(m.probe(fresh)).toMatchObject({ x: 0.5, y: 8 });
+});
+
+it.each([false, true])('keeps a delivered weight through a nested dry read, lanes %s', (lanes) => {
+  const { m, parts } = scene(lanes);
+  const [a, b] = parts as [Part, Part];
+  let weight = 0.5;
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 2 }), { writes: ['x'] }),
+    weight: () => weight,
+  });
+  const base = keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]);
+  m.cue({ patch: base });
+  for (const t of [0, 10, 20]) {
+    if (t === 20) weight = 0.75;
+    m.sync(t);
+    m.probe(a);
+    m.probe(b);
+  }
+  if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
+  expect(h.weightOf(a)).toBe(0.75);
+  let called = false;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, subject) => {
+        if (subject === b && !called) {
+          called = true;
+          m.atRest(a);
+        }
+        return { x: 3 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.probe(b);
+  expect(called).toBe(true);
+  if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
+  expect(h.weightOf(a)).toBe(0.75);
+});

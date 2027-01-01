@@ -45,7 +45,6 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   const host = lanes.host;
   lanes.filling = true;
   lanes.fillError = null;
-  if (!lanes.earlySafe) lanes.pulling = 0;
   const lookups = lanes.lookups;
   const inputs = reading.inputs;
   const horizon = reading.horizon;
@@ -132,6 +131,8 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
       lanes.holding = false;
     }
     reading.horizon = horizon;
+    lanes.folding = null;
+    lanes.rec = null;
     lanes.filling = false;
     lanes.late.length = 0;
   }

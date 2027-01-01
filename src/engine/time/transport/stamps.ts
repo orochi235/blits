@@ -1,3 +1,7 @@
+import type { Tape, TapeOp } from '../../../types.js';
+import type { Filed } from '../../history/tape/stagger-branches.js';
+import type { Place } from '../../voice/stagger/staggers.js';
+
 /** The least host ms a rebase or a jump holds the mix clock for under a tape. */
 export const HELD = 2 ** -10;
 
@@ -45,6 +49,9 @@ export interface Stamp {
   lateSlots?: readonly number[];
   /** The mixes read by the end of this frame, on its last recorded call. */
   readSlots?: readonly number[];
+  /** Saved stagger answers for a branch this call starts. */
+  stagger?: Filed;
+  evicted?: true;
 }
 
 /** The host time before a recorded jump made its held step. */
@@ -61,17 +68,29 @@ const unsynced: Stamp = {
 };
 
 /** A call's stamp `k`, the stamp `prev` of the call before it, and where it was made. */
-export interface Made {
-  k: number;
+export interface Made extends WakeStretch {
   prev: number;
   s: Stamp;
   key?: string | number;
   /** The preceding applied entry, while the tape still holds it. */
   previous?: WeakRef<Made>;
-  /** Recorded wakes in the stretch immediately after this entry. */
-  wakes?: Set<object>;
-  /** Set once the tape has let the call go for good, off every branch. */
+}
+
+export interface WakeStretch {
+  readonly k: number;
+  wakes?: Set<WakeRecord>;
   evicted?: true;
+}
+
+export interface WakeRecord {
+  after: WakeStretch;
+  readonly place: Place;
+  expired?: true;
+}
+
+interface EntryEvictions {
+  readonly outer: EntryEvictions | undefined;
+  wakes?: Map<WakeStretch, Set<WakeRecord>>;
 }
 
 /**
@@ -92,6 +111,9 @@ export class Stamps {
   );
   /** The stamp of the last call let go of from the front, which the first the tape holds came after. */
   floor = Number.NEGATIVE_INFINITY;
+  /** Wakes between the history boundary and the first retained call. */
+  root: WakeStretch = { k: Number.NEGATIVE_INFINITY };
+  private recording: EntryEvictions | undefined;
   /** Whether any call has been kept by its timestamps. */
   private paired = false;
   private byOperation = new WeakMap<object, Made>();
@@ -190,6 +212,47 @@ export class Stamps {
     this.byOperation.set(op, m);
   }
 
+  /** Keeps wake sets through entry-limit eviction until the caller identifies the new floor. */
+  recordEntry(tape: Tape, op: TapeOp, label: string): EntryEvictions['wakes'] {
+    const recording: EntryEvictions = { outer: this.recording };
+    this.recording = recording;
+    try {
+      tape.recordEntry([op], label);
+      return recording.wakes;
+    } finally {
+      this.recording = recording.outer;
+    }
+  }
+
+  moveWakes(k: number, wakes: Set<WakeRecord> | undefined): void {
+    this.root.evicted = true;
+    delete this.root.wakes;
+    const root: WakeStretch = { k };
+    this.root = root;
+    if (wakes === undefined) return;
+    root.wakes = wakes;
+    for (const wake of wakes) wake.after = root;
+  }
+
+  expireRootWakes(reach: number): void {
+    const wakes = this.root.wakes;
+    if (wakes === undefined) return;
+    for (const wake of wakes)
+      if (wake.place.t < reach) {
+        wake.expired = true;
+        wakes.delete(wake);
+      }
+  }
+
+  private release(m: Made): void {
+    if (m.wakes !== undefined)
+      for (let recording = this.recording; recording !== undefined; recording = recording.outer) {
+        recording.wakes ??= new Map();
+        recording.wakes.set(m, m.wakes);
+      }
+    release(m);
+  }
+
   /** Lets go of a tape entry's metadata when the tape evicts it permanently. */
   evict(id: number, ops: readonly unknown[]): void {
     this.evictions++;
@@ -197,8 +260,7 @@ export class Stamps {
       if (typeof op !== 'object' || op === null) continue;
       const m = this.byOperation.get(op);
       if (m === undefined) continue;
-      m.evicted = true;
-      delete m.wakes;
+      this.release(m);
       if (m.key !== undefined && this.get(m.key) === m) this.made.delete(m.key);
     }
     this.discard(id);
@@ -207,10 +269,7 @@ export class Stamps {
   /** Lets go of the call kept under `key`, which the tape no longer holds. */
   private discard(key: string | number): void {
     const m = this.get(key);
-    if (m !== undefined) {
-      m.evicted = true;
-      delete m.wakes;
-    }
+    if (m !== undefined) this.release(m);
     this.made.delete(key);
   }
 
@@ -236,4 +295,12 @@ export class Stamps {
         this.discard(key);
     }
   }
+}
+
+/** Releases a call's branch data even when a handle still holds its stamp. */
+function release(m: Made): void {
+  m.evicted = true;
+  m.s.evicted = true;
+  delete m.s.stagger;
+  delete m.wakes;
 }

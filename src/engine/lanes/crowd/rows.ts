@@ -59,7 +59,7 @@ export function sameCrowds<I, O>(lanes: Lanes<I, O>, members: readonly Voice<I, 
  * crowd keeps its row's numbers, a new one gets a row a probe will place, and a voice no longer in
  * one is handed back to the general path, as a lane's voice is when it leaves.
  */
-export function regroup<I, O>(lanes: Lanes<I, O>, members: Voice<I, O>[]): void {
+export function regroup<I, O>(lanes: Lanes<I, O>, members: Voice<I, O>[], rekey = false): void {
   const keep = new Set(members.map((v) => v.id));
   for (const c of lanes.crowds)
     for (let p = 0; p < c.size; p++) {
@@ -75,7 +75,7 @@ export function regroup<I, O>(lanes: Lanes<I, O>, members: Voice<I, O>[]): void 
   lanes.overlap = false;
   for (const v of members) {
     const from = was.get(v.id);
-    join(lanes, v, from?.crowd, from?.row, old);
+    join(lanes, v, from?.crowd, from?.row, old, rekey);
   }
   for (const c of old) for (let p = 0; p < c.size; p++) unlodgeRow(c, p);
   keepLaws(lanes);
@@ -92,6 +92,7 @@ export function join<I, O>(
   from: Crowd<I, O> | undefined,
   at: number | undefined,
   old: readonly Crowd<I, O>[],
+  rekey = false,
 ): void {
   const chans = v.slots.map((s) => lanes.bySlot[s] as Laned);
   let c = lanes.crowds.find((o) => same(o.chans, chans));
@@ -110,7 +111,7 @@ export function join<I, O>(
   }
   const p = c.size;
   c.reserve(p + 1);
-  if (from !== undefined && at !== undefined) copyRow(from, at, c, p);
+  if (from !== undefined && at !== undefined) copyRow(from, at, c, p, from.keys, rekey);
   else newRow(lanes, c, p, v);
   if (c.hot[p * c.stride + Hot.EPOCH] === 0 && v.state !== 'pending')
     c.hot[p * c.stride + Hot.EPOCH] = open(lanes, v);
@@ -222,12 +223,24 @@ function copyRow<I, O>(
   to: Crowd<I, O>,
   q: number,
   keys = from.keys,
+  rekey = false,
 ): void {
   from.fix(p);
   to.list[q] = from.list[p] as number;
   carry(from.data, p * Row.STRIDE, to.data, q * Row.STRIDE, Row.STRIDE);
   carry(from.hot, p * from.stride, to.hot, q * to.stride, from.stride);
-  copyKeys(keys, to, q);
+  const voice = from.voices[p] as Voice<I, O>;
+  if (rekey && voice.built !== null) {
+    const h = q * to.stride;
+    const at = to.keys.add(voice.built, to.chans, voice.lerps);
+    const flags = (to.hot[h + Hot.FLAGS] as number) & ~Flag.FLAT;
+    if (at >= 0) {
+      to.hot[h + Hot.AT] = at;
+      to.hot[h + Hot.X0] = voice.duration;
+      to.hot[h + Hot.MS] = voice.passes;
+    }
+    to.restale(q, flags | (at >= 0 ? Flag.FLAT : 0));
+  } else copyKeys(keys, to, q);
   if (((from.hot[p * from.stride + Hot.FLAGS] as number) & Flag.STALE) !== 0) {
     to.stale = true;
     to.staleRows.add(q);
@@ -235,7 +248,7 @@ function copyRow<I, O>(
   carry(from.samples, p * from.axes, to.samples, q * to.axes, from.axes);
   to.deltas[q] = from.deltas[p] ?? null;
   to.records[q] = from.records[p];
-  to.voices[q] = from.voices[p] as Voice<I, O>;
+  to.voices[q] = voice;
   const run = from.motions[p];
   to.motions[q] = run;
   if (run?.lodgedIn(from.hot, p * from.stride + Hot.AT))
