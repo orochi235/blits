@@ -2,8 +2,9 @@
  "area": "core.types.voice",
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
-  "src/types/history.ts",
-  "src/types/voice.ts"
+  "src/types/timing.ts",
+  "src/types/voice.ts",
+  "src/types/waits.ts"
  ],
  "occasions": [
   {
@@ -218,6 +219,91 @@
    "at": "2026-12-27T09:34:05.384Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5326637000000001,
+   "minutes": 3.2394833333333333,
+   "at": "2027-01-01T02:56:58.035Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4997264,
+   "minutes": 2.6908666666666665,
+   "at": "2027-01-01T03:00:19.921Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5054603,
+   "minutes": 2.6311999999999998,
+   "at": "2027-01-01T03:03:06.479Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.411179,
+   "minutes": 2.1514333333333333,
+   "at": "2027-01-01T03:05:22.502Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.5363849,
+   "minutes": 2.6262666666666665,
+   "at": "2027-01-01T03:08:06.022Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -1701,7 +1787,8 @@
     16,
     17,
     18,
-    19
+    19,
+    24
    ],
    "sources": {
     "codex": [
@@ -1709,7 +1796,8 @@
      16,
      17,
      18,
-     19
+     19,
+     24
     ]
    }
   },
@@ -1913,13 +2001,15 @@
    "sightings": [
     16,
     18,
-    19
+    19,
+    21
    ],
    "sources": {
     "codex": [
      16,
      18,
-     19
+     19,
+     21
     ]
    }
   },
@@ -4556,10 +4646,393 @@
      }
     }
    }
+  },
+  {
+   "id": "D135",
+   "claim": "An owned cue with no start opens at zero when the owner's clock is negative",
+   "where": "src/types/voice.ts:123 (VoiceSpec.start)",
+   "severity": "medium",
+   "scenario": "Seek a live owner to -100 ms and cue a child without a start. The documented default is -100 ms, but cueStart clamps the default to 0, so the child waits until the owner clock reaches zero. An explicit start of -100 takes the documented position.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "line",
+   "cause": "zero clamp on the implicit owned start",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D136",
+   "claim": "Waits reports an earliest anchor for a voice that does not wait on it",
+   "where": "src/types/waits.ts:51 (Waits)",
+   "severity": "medium",
+   "scenario": "Cue a top-level voice with an earliest anchor to a later named mark. SpanHints says earliest is read only under a span, so this voice starts independently. Asking waits while the voice is pending can report a waiting or known earliest entry anyway, suggesting a dependency that has no effect on placement.",
+   "fix": [
+    "src/engine/marks/waits.ts"
+   ],
+   "size": "line",
+   "cause": "earliest reporting lacks the span-owner guard",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D137",
+   "claim": "An immediate host fade leaves the superseded out wait visible",
+   "where": "src/types/waits.ts:57 (Waits.out)",
+   "severity": "medium",
+   "scenario": "Cue a long voice whose out waits for an unannounced stop mark. Once it is live, call fade({ over: 100 }) and read waits. The host has set the exit, so out is documented as absent. The immediate fade leaves outSet false and waits returns the old anchor as never. A future scheduled fade does omit it.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/marks/waits.ts"
+   ],
+   "size": "function",
+   "cause": "only scheduled host fades set the override flag used by waits",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D138",
+   "claim": "Timing can show a voice whose cue was removed from the tape",
+   "where": "src/types/timing.ts:58 (Timing.state)",
+   "severity": "medium",
+   "scenario": "In a taped mix, cue a finite patch with an explicit future start, seek back before its cue, then make a host call that forks the tape. The original handle is done and its cue can no longer play. Timing still uses the parked voice's original start and pass clock and can return shows for that discarded cue.",
+   "fix": [
+    "src/engine/marks/timing.ts"
+   ],
+   "size": "function",
+   "cause": "timing calculates with parked cue data without checking tape reachability",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D139",
+   "claim": "Paging can change an explicitly audible voice to muted",
+   "where": "src/types/voice.ts:215 (VoiceSpec.muted)",
+   "severity": "medium",
+   "scenario": "Reuse a descriptor whose revival template defaults to muted true, and cue an audible instance with muted false. After it pages out and the host seeks back into its pass, revival uses the template's true because the archive only records true. Its output disappears even though muted is documented as fixed at cue.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "function",
+   "cause": "the packed flag preserves only the true setting",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D140",
+   "claim": "A span is typed and documented to hold plain owners, but rejects them",
+   "where": "src/types/voice.ts:495 (OwnerSpec.owner)",
+   "severity": "medium",
+   "scenario": "Create s = mix.span({ duration: 500 }) and call mix.owns({ owner: s }) to group several cues inside that budget. The call typechecks, and SpanSpec.spill says a plain owner plays through a spill. checkChild throws before the group can be cued because a plain owner has no fitting of its own. The types and span documentation should reflect the supported child kinds.",
+   "fix": [
+    "src/types/arc.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "shared owner field erases the kinds of owners a span accepts",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D141",
+   "claim": "Cue specs can combine the two mutually exclusive subject selectors",
+   "where": "src/types/voice.ts:114 (VoiceSpec.target)",
+   "severity": "medium",
+   "scenario": "Cue an ordinary patch with subjects: selected and target: isVisible, a natural combination when selected is a host-maintained list. The general cue overload accepts both fields, then readSpec throws. The spec should reject the combination at the call site, as NarrowTo already does.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/types/arc.ts"
+   ],
+   "size": "design",
+   "cause": "independent optional fields model mutually exclusive selectors",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D142",
+   "claim": "A bound cue does not require the signal weight that it needs to run",
+   "where": "src/types/voice.ts:238 (VoiceSpec.within)",
+   "severity": "medium",
+   "scenario": "After plotting subjects, cue a patch with within: { x: 0, r: 100 } and omit weight to use its advertised default of 1, or give a steady numeric weight. Both specs compile and checkWithin throws. A spec supplying within should require a Signal weight.",
+   "fix": [
+    "src/engine/time/anchor.ts"
+   ],
+   "size": "design",
+   "cause": "bounds and weight are independently optional",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D143",
+   "claim": "Motion cues can request a freeze that is silently ignored",
+   "where": "src/types/voice.ts:206 (VoiceSpec.freeze)",
+   "severity": "low",
+   "scenario": "Reuse options containing freeze: 'before' when switching a delayed keys cue to a tween. The motion cue typechecks and the voice discards the explicit freeze, leaving a subject without the opening pose while pending. The motion spec should reject freeze so callers can choose a supported way to keep the pose visible.",
+   "fix": [
+    "src/types/patch.ts",
+    "src/types/motion.ts",
+    "src/values/motion/motion.ts"
+   ],
+   "size": "design",
+   "cause": "clock options are shared across patch kinds",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D144",
+   "claim": "A cue can request a current-pose start for a patch that cannot use it",
+   "where": "src/types/voice.ts:253 (VoiceSpec.from)",
+   "severity": "medium",
+   "scenario": "Keep from: 'current' when replacing a keys patch with a function patch in a reusable cue. The object still satisfies VoiceSpec and cue accepts it at compile time, but checkPatch throws before the voice starts. The current-pose option should require a keys patch in the cue type.",
+   "fix": [
+    "src/types/patch.ts",
+    "src/values/motion/patch.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "keys-only option is independent of patch kind",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D145",
+   "claim": "Editing a span's fit result can change the report restored by a seek",
+   "where": "src/types/voice.ts:538 (FitResult)",
+   "severity": "low",
+   "scenario": "In a score editor, read span.result and round its length in place for display. FitResult permits that assignment. The handle returns the engine's report object, which the voice also stores by reference in its saved controls, so later readers and a seek restoring those controls can see the rounded length instead of the fitted length.",
+   "size": "design",
+   "cause": "mutable public fields on a shared report",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D146",
+   "claim": "Default timing can show a voice that has never reached any subject",
+   "where": "src/types/timing.ts:14 (TimingOptions.subjects)",
+   "severity": "low",
+   "scenario": "Cue an unnamed-subject 400 ms patch with `target: () => false` and call `timing(handle)` before any probe. It reports a full 400 ms showing interval, even though the option says the default covers subjects the voice has met. Asking for a specific subject correctly reports no showing. Document that this default can report a nominal interval even when no subject is known to reach the voice.",
+   "fix": [
+    "src/types/timing.ts"
+   ],
+   "size": "line",
+   "cause": "nominal unstaggered fallback missing from the option contract",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D147",
+   "claim": "Timing promises complete pass stretches when a held clock can omit them",
+   "where": "src/types/timing.ts:37 (SubjectTiming)",
+   "severity": "low",
+   "scenario": "Cue a 400 ms voice with `subjects: [0]` and `seek: -100`, sync at 0, then set the mix rate to 0. Both the subject stretch and `Timing.plays` are the zero-length interval at 0. The timing decision explicitly omits passes the clock never reaches, but both public descriptions promise all passes without explaining this case or the zero-length result. A score display following those descriptions can mistake that point for a real pass boundary.",
+   "fix": [
+    "src/types/timing.ts"
+   ],
+   "size": "line",
+   "cause": "pass stretch descriptions omit reachability and the empty stretch convention",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D148",
+   "claim": "Frame catch-up documentation promises one step per missed frame with fixed steps enabled",
+   "where": "src/types/voice.ts:391 (CatchUp)",
+   "severity": "low",
+   "scenario": "With history, `catchUp: 'frames'` and `stepMs: 7`, leave a stateful subject unread across ordinary 20 ms frames. The missed frames are replayed using the fixed grid and can each call the patch's step more than once. Both `CatchUp` and `VoiceSpec.catchUp` promise one step per missed frame with the frame's gap, which gives callers counting step callbacks the wrong contract.",
+   "fix": [
+    "src/types/voice.ts"
+   ],
+   "size": "line",
+   "cause": "frame-step description omits the fixed-step path",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D149",
+   "claim": "The ownersFreeze description promises an inherited freeze for motion voices",
+   "where": "src/types/timing.ts:97 (Timing.ownersFreeze)",
+   "severity": "low",
+   "scenario": "Cue a tween under an owner with freeze both and ask timing. The documented hypothetical of removing the voice's own freeze suggests both, but ownersFreeze is undefined even if the tween has no freeze, because owner freezes do not apply to motion patches. The timing tests explicitly require undefined here.",
+   "size": "line",
+   "cause": "motion exception missing from field contract",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D150",
+   "claim": "A held clock can return an empty plays stretch at the cue time",
+   "where": "src/types/timing.ts:76 (Timing.plays)",
+   "severity": "low",
+   "scenario": "Cue a 400 ms patch with seek -100, sync at 0 and pause the mix. The patch has no entry into its passes while held there, yet timing returns plays { from: 0, to: 0 } and the same endpoints for the subject. A client reading from as the documented entry time gets the cue time. The timing test explicitly expects the empty stretch, so the field contracts should explain that representation.",
+   "size": "line",
+   "cause": "empty stretch fallback omitted from field contract",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D151",
+   "claim": "Timing accepts a loop override for an owner and leaves its run unchanged",
+   "where": "src/types/timing.ts:20 (TimingOptions.loop)",
+   "severity": "low",
+   "scenario": "Give a plain owner one finite child, then ask timing(owner, { loop: true }) to preview repeating its run. The call typechecks and the option's description promises a different pass count, but the owner has no passes and timing still returns the finite stretch from ownerEnd. The override should be documented as applying to leaf voices only.",
+   "size": "line",
+   "cause": "leaf-only option documented in shared terms",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "lines": 835,
- "reviewAt": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
+ "reviewAt": "0eabb12a14f27d7d4b7dce372e64cad652ee5023",
  "fixMoves": [
   {
    "run": 68,
@@ -4594,6 +5067,13 @@
    "after": 14,
    "from": "67a499293fb59da02d606c2e5232d703420599a0",
    "to": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
+   "changed": true
+  },
+  {
+   "run": 965,
+   "after": 19,
+   "from": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
+   "to": "77fffa7b69d086834f723104e08bb9be30877cde",
    "changed": true
   }
  ],
@@ -4668,6 +5148,13 @@
    "from": "a4c616cc2ebcf723c87db5bb35b5f38240e8202b",
    "to": "419fb5dbb7ed697714cfbce69333b86fcc6c90a5",
    "kept": 0.91
+  },
+  {
+   "after": 19,
+   "from": "77fffa7b69d086834f723104e08bb9be30877cde",
+   "to": "0eabb12a14f27d7d4b7dce372e64cad652ee5023",
+   "kept": 0.926,
+   "gained": 1
   }
  ]
 }
