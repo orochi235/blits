@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An instant span spill preserves a custom fit’s immediate jump for an already skipped child.
+
 - Span shedding skips eligible ballast in latest-start order and avoids quadratic layout work for ordinary batches.
 
 - An unbounded speed hint can make room for overlapping span children before the span spills.

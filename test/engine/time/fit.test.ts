@@ -365,3 +365,15 @@ it('sheds a dense batch without redoing the layout for every child', () => {
   const kids = Array.from({ length: 150_000 }, () => kid(100, { ballast: true }));
   expect(shed()(s, kids, plain(s, kids)).skip.every(Boolean)).toBe(true);
 });
+
+it('keeps an immediate jump when instant spill also skips the child', () => {
+  const s = span(100, { order: 'together' });
+  const kids = [kid(40, { floor: 80 }), kid(200, { priority: 'required' })];
+  const { plan } = settle(
+    s,
+    kids,
+    (_s, _kids, plan) => ({ ...plan, skip: [true, false], jump: ['now'] }),
+    'instant',
+  );
+  expect(layout(s, kids, plan).at[0]).toBe(0);
+});

@@ -503,7 +503,11 @@ export function settle(
       ...plan,
       skip: kids.map((k, i) => plan.skip[i] === true || spills(k)),
       jump: kids.map((k, i) =>
-        spills(k) ? ((k.floor ?? 0) <= span.left ? 'floor' : 'now') : plan.jump?.[i],
+        spills(k)
+          ? (plan.skip[i] && plan.jump?.[i] === 'now') || (k.floor ?? 0) > span.left
+            ? 'now'
+            : 'floor'
+          : plan.jump?.[i],
       ),
     },
     fell: true,
