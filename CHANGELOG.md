@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An earlier stagger fork preserves answers shared with a branch filed by an abandoned call.
 - Pruning tape calls preserves sleeping changes’ recorded wake times within retained history.
 - Replaying a sleeping change replaces its superseded wake while saved sibling branches keep their own.
 - Evicting a saved branch releases its stagger answers even if a cue handle survives.

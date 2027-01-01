@@ -200,6 +200,15 @@ function leaveFor(t: Transport, tape: Tape, next: Stamp, to: Place, synced = tru
     const [by, own] = split(off, start);
     shared = by;
     file(t, owner, { own, stretch });
+  } else if (owner === undefined && off.size > 0) {
+    // An abandoned owner can still have answers from the stretch before any saved branch.
+    const k = lastCall(t);
+    const answers = new Map<string, SavedJournal>();
+    for (const [key, { mix, id, future }] of off) {
+      const entries = future.entries.filter((entry) => entry.place.k === k);
+      if (entries.length > 0) answers.set(key, { mix, id, future: new Future(entries) });
+    }
+    shared = answers;
   }
   const [by, after] = split(joined(shared, stretch.answers), to);
   pool(t, stretch, after);
