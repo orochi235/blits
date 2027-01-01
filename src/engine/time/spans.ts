@@ -500,11 +500,14 @@ export function refitEnds<I, O>(mix: Mixer<I, O>): boolean {
 }
 
 function staggerMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
+  return boundsMoved(mix, child) && leadsPending(child);
+}
+
+function boundsMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
   return (
     child.state !== 'done' &&
     child.owner?.state !== 'done' &&
-    !sameBounds(child.fitBounds, staggersOf(mix, child)) &&
-    leadsPending(child)
+    !sameBounds(child.fitBounds, staggersOf(mix, child))
   );
 }
 
@@ -523,7 +526,12 @@ export function restagger<I, O>(mix: Mixer<I, O>): void {
   const pending = mix.staggerFits;
   if (pending === null) return;
   for (const child of pending) {
-    if (staggerMoved(mix, child) && child.owner !== null)
+    // Let go of, not asked again each frame: a child cued after it has the span fitted anyway.
+    if (boundsMoved(mix, child) && !leadsPending(child)) {
+      pending.delete(child);
+      continue;
+    }
+    if (boundsMoved(mix, child) && child.owner !== null)
       refit(
         mix,
         child.owner,
