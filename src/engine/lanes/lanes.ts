@@ -190,9 +190,14 @@ export class Lanes<I, O> implements Watcher<I> {
   failRow(slot: number | undefined, error: unknown): never {
     if (slot !== undefined && this.filling) {
       const subject = this.subjectAt(slot);
-      if (subject !== absent) this.fillError = { subject, error };
+      if (subject !== absent) this.failSubject(subject, error);
     }
     throw error;
+  }
+
+  /** Holds an error a fill met reading `subject`, for that subject's own read to throw. */
+  failSubject(subject: I, error: unknown): void {
+    if (this.filling) this.fillError = { subject, error };
   }
 
   checkRow(subject: I): void {
