@@ -249,6 +249,10 @@ const rows = [
   // Clips ten to a staggered span under one owner, a span cued every four frames: children
   // start and end, and spans fit, every few frames.
   ['spans', 1000, 1],
+  // Voices naming two subjects each, so each has a lane of its own, all under one owner; `pairsfree` leaves
+  // all but one of them out of it.
+  ['pairs', 1000, 1],
+  ['pairsfree', 1000, 1],
   // The same, each voice naming its subject with `subjects`.
   ['named', 100, 1],
   ['named', 1000, 1],
@@ -468,12 +472,24 @@ for (const [i, [form, n, voices]] of chosen.entries()) {
     kind === 'swapkeys' ||
     kind === 'fns' ||
     kind === 'mixed' ||
+    kind === 'pairs' ||
+    kind === 'pairsfree' ||
     kind === 'spans';
   if (kind === 'own')
     for (const mine of subjects)
       m.cue({ patch: flicker(0), target: (s) => s === mine, loop: true });
   if (kind === 'named')
     for (const mine of subjects) m.cue({ patch: flicker(0), subjects: [mine], loop: true });
+  if (kind.startsWith('pairs')) {
+    const owner = m.owns({ weight: 0.5 });
+    for (let k = 0; k < n; k++)
+      m.cue({
+        patch: flicker(0),
+        subjects: [subjects[k], subjects[(k + 1) % n]],
+        loop: true,
+        ...(k === 0 || kind === 'pairs' ? { owner } : {}),
+      });
+  }
   const springs = [];
   if (kind === 'springs')
     for (const mine of subjects) springs.push([m.cue({ patch: settle(), subjects: [mine] }), mine]);

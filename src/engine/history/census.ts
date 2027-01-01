@@ -240,6 +240,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   // Keys of records let go since stay; paging finds nothing under them.
   keyed: { back: 'derived', copy: 'share', stale: true },
   holding: { back: 'logged', copy: 'own' },
+  ownerMark: { back: 'count', copy: 'blank' },
   fitting: { back: 'logged', copy: 'own' },
   arc: { back: 'fixed', copy: 'share' },
   hold: { back: 'logged', copy: 'share' },
@@ -447,6 +448,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   bookers: { back: 'host', copy: 'blank' },
   unbooked: { back: 'derived', copy: 'blank' },
   owners: { back: 'derived', copy: 'own' },
+  ownerMarks: { back: 'count', copy: 'blank' },
   owesFit: { back: 'derived', copy: 'share' },
   pausedSample: { back: 'scratch', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },

@@ -2,6 +2,7 @@ import type { Setting, Signal } from '../../types.js';
 import { copyState, recordEntry, recordInput, remember } from '../history/history.js';
 import { sampledIndex } from '../history/sorted.js';
 import { Arg, Per } from '../lanes/lane.js';
+import type { Lanes } from '../lanes/lanes.js';
 import type { Mixer } from '../mix/mixer.js';
 import { inputsUnder, type Split } from '../mix/signals/around.js';
 import { blendedAhead, selectorAside } from '../mix/signals/blend.js';
@@ -409,17 +410,49 @@ export function ownedBy<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, subject: I)
   );
 }
 
-/** Records numeric owner weights for a subject whose children a lane just read. */
+/**
+ * Records numeric owner weights for a subject whose children a lane just read. Goes up from the voices
+ * lanes may hold for the subject, found as `meet` finds them: asking every voice under an owner, or every
+ * lane, cost each probe a walk of the whole mix.
+ */
 export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: number): void {
   const lanes = mix.lanes;
-  if (lanes === null || slot < 0 || mix.owners === null) return;
-  const read = (voice: Voice<I, O>): boolean =>
-    voice.holding === null
-      ? lanes.weightOf(voice.id, slot) !== undefined
-      : voice.holding.children.some(read);
-  for (const owner of mix.owners)
-    if (typeof owner.spec.weight !== 'function' && read(owner))
-      mix.held(owner, subject, -1).weight = ownWeight(owner, mix.sampled, mix.reducedNow, () => 1);
+  if (lanes === null || slot < 0 || mix.owners === null || !lanes.servedLast(slot)) return;
+  const mark = ++mix.ownerMarks;
+  const { dense, placed } = lanes;
+  for (const lane of dense) markOwners(mix, lanes, lane.voice, subject, slot, mark);
+  if (lanes.lanes.length > dense.length) {
+    // Some lane may name its subjects, and those naming this one take in its crowd voices.
+    const naming = lanes.host.naming(subject);
+    if (naming !== undefined)
+      for (const voice of naming) markOwners(mix, lanes, voice, subject, slot, mark);
+    return;
+  }
+  const one = placed.any(slot);
+  if (one === undefined) return;
+  markOwners(mix, lanes, one, subject, slot, mark);
+  const others = placed.others(slot);
+  if (others !== undefined)
+    for (const voice of others) markOwners(mix, lanes, voice, subject, slot, mark);
+}
+
+/** Records the weight of each owner above `voice` that `mark` has not reached, if a lane read the voice. */
+function markOwners<I, O>(
+  mix: Mixer<I, O>,
+  lanes: Lanes<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  slot: number,
+  mark: number,
+): void {
+  if (voice.owner === null || lanes.weightOf(voice.id, slot) === undefined) return;
+  for (let o: Voice<I, O> | null = voice.owner; o !== null; o = o.owner) {
+    // Whatever marked it went on to the owners above it.
+    if (o.ownerMark === mark) return;
+    o.ownerMark = mark;
+    if (typeof o.spec.weight !== 'function')
+      mix.held(o, subject, -1).weight = ownWeight(o, mix.sampled, mix.reducedNow, () => 1);
+  }
 }
 
 const ownerInputs = new WeakMap<Subject<unknown>, number>();
