@@ -241,7 +241,9 @@ export function register(mix: Any): void {
           .of(mix)
           .probe(subject);
       const archived = inspectPage(mix, subject, time);
-      return archived === null ? mix.project(time).probe(subject) : archived.pose;
+      return archived === null ? projectAll(transport, time, undefined, undefined, undefined, undefined, undefined, true)
+          .of(mix)
+          .probe(subject) : archived.pose;
     },
     marks: (from, to) => marksWithin(mix, from, to),
     get canHold() {

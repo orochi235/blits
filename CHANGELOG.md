@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A historical debugger read leaves no projection for a later subject drop to settle.
+
 - Driver checks compare enumerable symbol-keyed output fields on every snapshot.
 
 - Driver diagnostics identify detached storage even beyond the output preview.

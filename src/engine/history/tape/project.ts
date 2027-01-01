@@ -122,6 +122,7 @@ export function projectAll(
   options?: ProbeOptions,
   live?: 'host' | 'engine',
   stand?: (copies: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>) => void,
+  transient = false,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -193,7 +194,7 @@ export function projectAll(
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
   const outlasting =
-    live !== 'engine' && options === undefined && originals === undefined && stand === undefined;
+    !transient && live !== 'engine' && options === undefined && originals === undefined && stand === undefined;
   const bands = ahead && outlasting ? bandView(transport) : undefined;
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c, undefined, stopped !== undefined);

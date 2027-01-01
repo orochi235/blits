@@ -1166,3 +1166,28 @@ it('forgets a subject dropped before the first sync', () => {
   m.drop(a);
   expect(entryOf(m).knows(a)).toBe(false);
 });
+
+
+it('leaves no retained projection after a resident historical read', () => {
+  const m = mix<Part, Pose>(K, taped) as Mixer<Part, Pose>;
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  m.sync(100);
+  expect(entryOf(m).read(a, 50).x).toBeCloseTo(50);
+  expect(m.transport.outstanding).toBeNull();
+});
+
+it.each([0, 25])('uses the stopped sample when replay drops a mix with grid %s', (grid) => {
+  const t = transport(taped);
+  const m = mix<Part, Pose>(K, { transport: t, grid });
+  mix<Part, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(16);
+  t.sync(48);
+  t.drop(m);
+  t.sync(100);
+  t.seek(16);
+  const entry = entryOf(m);
+  expect(entry.sampledAt?.(96)).toBeCloseTo(entry.read(a, 96).x);
+});
