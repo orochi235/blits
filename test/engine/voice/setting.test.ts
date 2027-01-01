@@ -105,3 +105,29 @@ it('is made by the first read, not by the cue', () => {
   expect(voice?.settingMade).not.toBeNull();
   m.close();
 });
+
+it.each([false, true])('gives its times to a spread, with a step: %s', (steps) => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
+  const seen: number[][] = [];
+  m.sync(0);
+  const at = (_p: number, _s: string, setting: object) => {
+    const { elapsed, pass, timestamp } = { ...setting } as Record<string, number>;
+    seen.push([timestamp as number, elapsed as number, pass as number]);
+    return { x: 1 };
+  };
+  const step = steps ? { state: () => ({}), step: () => {} } : {};
+  m.cue({
+    patch: patch<string, { x: number }, object>(50, at, { writes: ['x'], ...step }),
+    loop: true,
+  });
+  for (const t of [20, 70, 120]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  expect(seen).toEqual([
+    [20, 20, 0],
+    [70, 70, 1],
+    [120, 120, 2],
+  ]);
+  m.close();
+});
