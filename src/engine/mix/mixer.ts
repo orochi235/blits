@@ -464,12 +464,14 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
     // Taken first: one of the mix's adding a listener to the transport adds it for the next wake.
     const above = [...this.transport.wakeFns];
-    for (const fn of [...fns])
+    for (const fn of [...fns]) {
+      if (this.dropped) break;
       try {
         fn();
       } catch (err) {
         throwLater(err);
       }
+    }
     this.transport.woke(above);
   }
 

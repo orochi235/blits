@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A wake listener that drops its mix ends delivery to that mix’s remaining listeners.
+
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
 
 - Fixed-step frame catch-up after a seek includes retained unread frames beyond the last recorded batch.

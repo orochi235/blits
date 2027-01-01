@@ -285,3 +285,15 @@ describe("a mix's projection at its own time agrees with its probe after an afte
     expect(read.probe(p).x).toBe(10);
   });
 });
+
+it('stops a mix wake when the first listener drops that mix', () => {
+  const t = transport();
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  const heard: string[] = [];
+  a.onWake(() => t.drop(a));
+  a.onWake(() => heard.push('mix'));
+  t.onWake(() => heard.push('transport'));
+  a.touch();
+  expect(heard).toEqual(['transport']);
+});
