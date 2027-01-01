@@ -163,8 +163,15 @@ function ExplainerBody<I, O, C>({
       return { config: changed, run: viewOnly ? run : changed };
     });
   };
-  const controls = schemaFor?.(config) ?? schema;
-  const resolved = useMemo(() => (controls ? resolveConfigSchema(controls) : null), [controls]);
+  const controls = useMemo(() => {
+    const current = schemaFor?.(config) ?? schema;
+    return current
+      ? {
+          resolved: resolveConfigSchema(current),
+          fields: Object.keys(current.defaults() as object),
+        }
+      : null;
+  }, [schemaFor, config, schema]);
   const { built, preview } = useMemo(() => scenePair(scene, run), [scene, run]);
   const duration = typeof length === 'function' ? length(run) : length;
   const page = document.title.replace(/^blits: /, '');
@@ -410,7 +417,7 @@ function ExplainerBody<I, O, C>({
     };
   }, []);
   const toggled = new Set<string>(toggles?.map((g) => g.key));
-  const panel = controls && Object.keys(controls.defaults() as object).some((k) => !toggled.has(k));
+  const panel = controls?.fields.some((key) => !toggled.has(key)) ? controls.resolved : null;
   return (
     <figure
       className="explainer"
@@ -503,7 +510,7 @@ function ExplainerBody<I, O, C>({
         {panel && (
           <div className="explainer-controls">
             <ControlPanel
-              schema={resolved}
+              schema={panel}
               config={config as Record<string, unknown>}
               setConfig={(path, value) => setConfig({ [path]: value } as Partial<C>, path)}
             />
