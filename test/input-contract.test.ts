@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { track } from '../src/fling.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import {
@@ -1124,7 +1125,7 @@ it.each([false, true])('refuses a promise-returning recorded call (tape %s)', (t
 });
 
 it('refuses a cue whole when a rehearsed span fit sees a newly discovered stagger', () => {
-  const m = mix<Part, Pose>(K);
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   const s = m.span({
     duration: 2000,
     order: 'together',
