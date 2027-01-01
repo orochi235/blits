@@ -1355,16 +1355,23 @@ export class Transport implements TransportApi {
     return t < floor || floorCrossing(drive.clock, drive.wall, floor) <= wall ? floor : t;
   }
 
-  /** Whether the clock at the given host time is stopped, including at a drive's floor. */
-  clockStopped(timestamp: number): boolean {
-    const drive = this.drive;
-    if (drive === null || timestamp < this.last)
-      return this.pace?.stopped(this.hostAt(timestamp), timestamp < this.last) ?? false;
+  /** The next host sample of a gridless clock, including a retained resume after a pause. */
+  nextGridless(timestamp: number): number {
+    const { drive, pace } = this;
+    const past = timestamp < this.last;
+    if (drive === null || past) {
+      const u = this.hostAt(timestamp);
+      if (pace === null || !pace.stopped(u, past)) return timestamp;
+      if (!past) return Infinity;
+      const resume = this.hostTimestamp(pace.resumesAfter(u));
+      if (drive === null || resume < this.last) return resume;
+      timestamp = this.last;
+    }
     const wall = drive.wall + (timestamp - this.last);
-    return (
-      floorCrossing(drive.clock, drive.wall, driveFloor(this)) <= wall ||
+    return floorCrossing(drive.clock, drive.wall, driveFloor(this)) <= wall ||
       (rateWith(drive.clock, wall) === 0 && rampOf(drive.clock, wall) === null)
-    );
+      ? Infinity
+      : timestamp;
   }
 
   /** Whether the clock as it now runs stands still for good from before the host's `timestamp`, one ahead. */

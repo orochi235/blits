@@ -31,6 +31,24 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A gridless next-frame query during a recorded pause finds the next retained resume.
+
+- A host grid write starts its cells at the write time after a debugger hold.
+
+- Replaying a transport grid checks the mixes that had already joined at that point.
+
+- Joining after a rewind checks transport grids written inside recorded calls.
+
+- A held member grid can survive a rejected transport hold when it agrees with the recorded grid.
+
+- Aligned shared and member grids keep the same trace boundaries when control switches.
+
+- Next-frame scheduling advances past a masked member grid after its baseline expires.
+
+- Ramps retain stop values and easings provided by prototype getters.
+
+- Implicit ramp stops round their exact positions once, including between decimal endpoints.
+
 - Fades and retiring owners preserve the owner-clock readings that dated their exits, including same-frame seeks and subsequent changes to an anchor or rate.
 
 - Custom marks and released arc exits keep played dates through reversals and seeks past them. Paused cues report their marks when the clock first moves forward through them.

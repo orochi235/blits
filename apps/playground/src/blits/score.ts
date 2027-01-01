@@ -193,7 +193,7 @@ function linkedAnchor(
   const to = [...c.voices, ...(c.groups ?? [])].find((y) => y.id === link.to.clip);
   if (!to || to.id === x.id) return null;
   if (!cuedIn(c).some((y) => y.id === x.id)) return null;
-  const query = queryPicking(c, x, to);
+  const query = queryPicking(c, x, to, link.from.edge, link.to.edge);
   if (query === undefined) return null;
   if (link.from.edge === 'start' && underSpan(c, x.id)) return null;
   const [mark, other]: [Mark, Mark] = link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];

@@ -411,6 +411,7 @@ runs at the precision of its runtime.
 - **Debugger grid edits sit over host grid writes.** A debugger edit takes effect immediately.
   Host writes and tape replay validate against host settings. A live host write clears debugger
   edits on the mixes it reaches, while replay and promotion leave those edits in place.
+  A host write starts its own cells even when its interval equals the debugger’s.
 - **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
@@ -422,7 +423,7 @@ runs at the precision of its runtime.
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
 - **A member grid must agree with preserved transport settings ahead of a rewind.** Joining and
   writing a member grid check the transport’s retained future grid marks. A join also checks
-  future taped grid writes because its initial setting exists during replay. A later member write
+  future taped grid writes, including writes inside recorded calls, because its initial setting exists during replay. A later member write
   held over the tape follows the usual promotion rule.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
@@ -1276,7 +1277,7 @@ reports bookings and jumps in the configured clock’s units.
   name means the last of it and a mark announced live would take it over. One that no lasting query picks gets the
   plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link. Anchor presets use the same
   query picker for the voice they suggest and for authored beats. Moving a voice can change a
-  time-based pick that compares its placed start with an authored announcement.
+  time-based pick. The engine compares the requested marks of voices, groups and authored announcements.
 - **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
   `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
   voices-only form, and naming today's first voice instead would stop showing a tag query.

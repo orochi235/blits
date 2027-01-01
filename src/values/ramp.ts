@@ -47,7 +47,8 @@ export function placeStops<T>(
 ): (RampStop<T> & { readonly at: number })[] {
   const n = stops.length;
   if (n === 0) refuse('ramp', 'stops', 'one or more', 'no stops');
-  const ats = stops.map(({ at }, i) => {
+  const captured = stops.map(({ at, value, ease, ...fields }) => ({ at, value, ease, fields }));
+  const ats = captured.map(({ at }, i) => {
     if (at === undefined) return Number.NaN;
     if (typeof at !== 'number' || Number.isNaN(at))
       refuse('ramp', `stops[${i}].at`, 'a number', at);
@@ -59,17 +60,44 @@ export function placeStops<T>(
     if (Number.isNaN(a + b))
       refuse('ramp', `stops[${from}].at`, 'given between -Infinity and Infinity', undefined);
     if (a === b) return a;
-    // Weighted rather than `a + (b - a) * t`, which is NaN from an infinite `a`; by whole steps,
-    // divided once, so a place a number holds exactly comes out as it.
-    let at = (a * (of - k) + b * k) / of;
-    if (!Number.isFinite(at) && Number.isFinite(a) && Number.isFinite(b)) {
-      const t = k / of;
-      at = (1 - t) * a + t * b;
-    }
-    // Rounded past a neighbor, it would sort past it.
-    return Math.min(Math.max(at, Math.min(a, b)), Math.max(a, b));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return Number.isFinite(a) ? b : a;
+    return spreadPlace(a, b, k, of);
   });
-  return stops.map((stop, i) => ({ ...stop, at: ats[i] as number })).sort((x, y) => x.at - y.at);
+  return captured
+    .map(({ fields, value, ease }, i) => ({
+      ...fields,
+      at: ats[i] as number,
+      value,
+      ...(ease === undefined ? {} : { ease }),
+    }))
+    .sort((x, y) => x.at - y.at);
+}
+
+/** A finite double as an integer count of the smallest subnormal. */
+function units(bits: DataView, value: number): bigint {
+  bits.setFloat64(0, value);
+  const raw = bits.getBigUint64(0);
+  const exponent = Number((raw >> 52n) & 0x7ffn);
+  const fraction = raw & ((1n << 52n) - 1n);
+  const magnitude = exponent === 0 ? fraction : ((1n << 52n) | fraction) << BigInt(exponent - 1);
+  return value < 0 ? -magnitude : magnitude;
+}
+
+/** Round the exact weighted place once, to the nearest double with ties to even. */
+function spreadPlace(a: number, b: number, k: number, of: number): number {
+  const bits = new DataView(new ArrayBuffer(8));
+  const signed = units(bits, a) * BigInt(of - k) + units(bits, b) * BigInt(k);
+  const numerator = signed < 0n ? -signed : signed;
+  const count = BigInt(of);
+  const whole = numerator / count;
+  const shift = Math.max(0, whole.toString(2).length - 53);
+  const divisor = count << BigInt(shift);
+  let significand = numerator / divisor;
+  const twiceRemainder = 2n * (numerator % divisor);
+  if (twiceRemainder > divisor || (twiceRemainder === divisor && significand % 2n !== 0n))
+    significand++;
+  const magnitude = Number(significand) * 2 ** (shift - 1074);
+  return signed < 0n ? -magnitude : magnitude;
 }
 
 /**

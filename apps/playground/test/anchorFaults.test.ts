@@ -1,4 +1,12 @@
-import { placementAnswer, waitsOnSelf } from '@pg/blits/anchorFaults';
+import {
+  anchorsFault,
+  cuedIn,
+  heldEnd,
+  heldVoiceEnd,
+  placementAnswer,
+  settledMarks,
+  waitsOnSelf,
+} from '@pg/blits/anchorFaults';
 import { tryBlend, tryVoice, withVoice } from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
@@ -217,4 +225,107 @@ it('keeps a speculative host beat from answering an unrelated tag query', () => 
     v('z', { anchor: { start: { with: { name: 'beat', tag: 'lead' } } } }),
   ]);
   expect(waitsOnSelf(c, x, { start: { with: 'y' } })).toBe(true);
+});
+
+it.each([200, -200])('keeps the signed offset of a speculative before anchor (%s)', (by) => {
+  const c = comp([v('clip', { anchor: { start: { before: 'beat', by } } })]);
+  expect(settledMarks(c).get('clip')?.start).toBe(-by);
+});
+
+it('keeps a blend with divergent saved anchors out of the checker', () => {
+  const c = {
+    ...comp([
+      v('a', { role: 'tone', anchor: { start: { with: 'intro' } } }),
+      v('b', { role: 'tone', anchor: { start: { with: 'beat' } } }),
+    ]),
+    blends: { tone: BY },
+  };
+  expect(cuedIn(c)).toEqual([]);
+});
+
+it('gives a live beat a chance when its namesake failed to compile', () => {
+  const asker = v('asker');
+  const c = comp([
+    v('beat', { name: 'beat', patch: { kind: 'fn', period: 400, writes: ['glow'], at: '=>' } }),
+    asker,
+  ]);
+  const change = { start: { with: 'beat' } };
+  expect(placementAnswer(c, asker, change, change)).toBe('live');
+});
+
+it('probes a blend passes edit with every member still cued', () => {
+  const owner = group({
+    id: 'g',
+    anchor: { end: { of: { name: 'stop', score: 'Demo' }, mark: 'end' } },
+    score: 'Demo',
+  });
+  const lead = v('lead', { role: 'tone', owner: 'g', score: 'Demo' });
+  const c = {
+    ...comp(
+      [
+        lead,
+        v('other', { role: 'tone', owner: 'g', score: 'Demo' }),
+        v('stop', {
+          owner: 'g',
+          score: 'Demo',
+          anchor: { start: { with: 'lead' } },
+          patch: { ...patch, period: 500 },
+        }),
+      ],
+      [owner],
+    ),
+    blends: { tone: BY },
+  };
+  expect(heldEnd(c, owner, { voice: lead, edit: 'passes' })).toBe(500);
+});
+
+it('settles joins before using a cut or the marks it places', () => {
+  const end = { any: [{ with: 'stop' }, { after: 'open' }] };
+  const clip = v('clip', { patch: { ...patch, period: 2000 }, anchor: { end } });
+  const c = comp([
+    clip,
+    v('stop', { start: 500 }),
+    v('open', { loop: true }),
+    v('follow', { anchor: { start: { after: 'clip' } } }),
+  ]);
+  expect(heldVoiceEnd(c, clip, end)).toBe(500);
+  expect(settledMarks(c).get('follow')?.start).toBe(500);
+});
+
+it('gives both ends of a clip the same speculative beat', () => {
+  const clip = v('clip', { anchor: { start: { with: 'beat' } } });
+  const follower = v('follow', { anchor: { start: { of: 'clip', mark: 'coast' } } });
+  const c = comp([clip, follower]);
+  const edited = comp([
+    { ...clip, anchor: { ...clip.anchor, end: { with: 'beat', by: 100 } } },
+    follower,
+  ]);
+  expect(anchorsFault(c, edited)).toContain('would lose');
+});
+
+it('keeps the first scanned of two tied announcements', () => {
+  const asker = v('asker');
+  const mark = { name: 'beat', at: 100 };
+  const c = { ...comp([asker]), announced: [{ name: 'beat', at: 300 }, mark, { ...mark }] };
+  expect(queryPicking(c, asker, mark)).toEqual({ name: 'beat', resolver: 'earliest' });
+});
+
+it('plays a join through the lower bound of its before branch', () => {
+  const c = comp([
+    v('loop', {
+      loop: true,
+      anchor: {
+        out: {
+          any: [
+            { after: 'stop', by: 200 },
+            { before: 'pending', by: 200 },
+          ],
+        },
+      },
+    }),
+    v('stop', { patch: { ...patch, period: 500 } }),
+    v('pending', { anchor: { start: { after: 'endless' } } }),
+    v('endless', { loop: true }),
+  ]);
+  expect(settledMarks(c).get('loop')?.out).toBe(700);
 });
