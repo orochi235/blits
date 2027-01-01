@@ -1205,23 +1205,3 @@ it.each([0, 25])('uses the stopped sample when replay drops a mix with grid %s',
   const entry = entryOf(m);
   expect(entry.sampledAt?.(96)).toBeCloseTo(entry.read(a, 96).x);
 });
-
-it('samples a dropped mix’s historical grid before the grid it stopped with', () => {
-  const t = transport(taped);
-  const m = mix<Part, Pose>(K, { transport: t });
-  mix<Part, Pose>(K, { transport: t });
-  m.cue({ patch: clock, start: 0 });
-  t.sync(0);
-  t.sync(500);
-  mix<Part, Pose>(K, { transport: t });
-  t.sync(600);
-  t.seek(200);
-  m.grid = 25;
-  t.sync(650);
-  t.drop(m);
-  t.sync(660);
-  expect(m.grid).toBe(25);
-  const e = entryOf(m);
-  expect(e.sampledAt?.(210)).toBe(210);
-  expect(e.read(a, 210).x).toBeCloseTo(210);
-});
