@@ -340,6 +340,36 @@ it('keeps the outer first-fold voices when a patch probes another subject', () =
   expect(nested).toBe(true);
 });
 
+it('reads the full pose when a first lane fold probes its own subject', () => {
+  const { m, parts } = scene(true);
+  const [a, , c] = parts as [Part, Part, Part];
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(a);
+    m.probe(c);
+  }
+  let inside = false;
+  let nested: number | undefined;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, part) => {
+        if (part === a && !inside) {
+          inside = true;
+          nested = m.probe(a).x;
+          inside = false;
+        }
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(3);
+  expect(nested).toBe(3);
+});
+
 it('keeps a bounded touch queue when voices expire without any probes', () => {
   const { m, parts } = scene(true);
   const k = keys<Part, Pose>(1, [{ at: 0, delta: { x: 1 } }]);

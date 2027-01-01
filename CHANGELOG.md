@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Nested probes during a first lane fold see the complete pose.
 - Pull releases the previous array of subjects when the next batch uses an iterator.
 - Pull preserves row write order and remembered samples across cloned shared buffers.
 - Role probes of dropped mixes isolate nested reads from the original mix.
