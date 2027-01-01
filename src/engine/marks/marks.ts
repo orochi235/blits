@@ -352,7 +352,28 @@ function canceledStart<I, O>(
       out === null ? fadeOutMs(mix, voice, true) : out.rest ? (out.deadline ?? Infinity) : out.over;
     if (at + over <= start) return true;
   }
-  return voice.owner !== null && limitOf(mix, voice, uncut, Infinity) <= start;
+  if (voice.owner === null) return false;
+  const taken = limitOf(mix, voice, uncut, Infinity);
+  return taken < start || (taken === start && uncut !== true && fadesOutAt(mix, voice, start));
+}
+
+/**
+ * Whether an owner's fade is over at `t`, which takes what it holds before any of it can begin there.
+ * A span or an arc that plays to its end at `t` begins what it holds there first.
+ */
+function fadesOutAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): boolean {
+  for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+    const { out, outAt } = owner;
+    if (out !== null) {
+      if (!out.ran && !out.rest && out.at + out.over === t) return true;
+    } else if (
+      Number.isFinite(outAt) &&
+      !outrunsFade(mix, owner) &&
+      outAt + fadeOutMs(mix, owner, true) === t
+    )
+      return true;
+  }
+  return false;
 }
 
 /**

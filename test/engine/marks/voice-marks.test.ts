@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { playedReading } from '../../../src/engine/marks/readings.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { conclude } from '../../../src/engine/time/fit.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -369,6 +370,22 @@ it('omits start and in when an owner removes a pending child at its opening', ()
   expect(opens()).toEqual([]);
   m.sync(100);
   expect(opens()).toEqual([]);
+});
+
+it('keeps the start of a child placed where its span plays to its end, unless a fade ends there', () => {
+  for (const fades of [false, true]) {
+    const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+    m.sync(0);
+    const owner = m.span({ fit: conclude() });
+    const h = m.cue({ owner, earliest: 200, patch: still });
+    if (fades) owner.fade({ at: 200, over: 0 });
+    const start = () =>
+      m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
+    const want = fades ? undefined : 200;
+    expect(start()).toBe(want);
+    m.sync(250);
+    expect(start()).toBe(want);
+  }
 });
 
 it.each([false, true])('keeps coast after reversing a completed voice (frozen=%s)', (frozen) => {
