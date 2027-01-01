@@ -86,11 +86,13 @@ export function heldEnd(
     fade: {},
     owner: g.id,
   };
+  const blend = probe === undefined ? undefined : blendOf(c, probe.voice);
   const voices =
     probe === undefined
       ? c.voices
       : c.voices.map((voice): Voice => {
-          if (voice.id !== probe.voice.id) return voice;
+          if (voice.id !== probe.voice.id && (blend === undefined || voice.role !== blend.role))
+            return voice;
           if (probe.edit === 'move') {
             const anchor = fixed(fixed(voice.anchor ?? {}, 'start'), 'in');
             return { ...voice, start: LATE, anchor };

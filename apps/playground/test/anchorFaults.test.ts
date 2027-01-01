@@ -1,4 +1,10 @@
-import { cuedIn, placementAnswer, settledMarks, waitsOnSelf } from '@pg/blits/anchorFaults';
+import {
+  cuedIn,
+  heldEnd,
+  placementAnswer,
+  settledMarks,
+  waitsOnSelf,
+} from '@pg/blits/anchorFaults';
 import { tryBlend, tryVoice, withVoice } from '@pg/blits/blend';
 import { close, compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
@@ -243,4 +249,30 @@ it('gives a live beat a chance when its namesake failed to compile', () => {
   ]);
   const change = { start: { with: 'beat' } };
   expect(placementAnswer(c, asker, change, change)).toBe('live');
+});
+
+it('probes a blend passes edit with every member still cued', () => {
+  const owner = group({
+    id: 'g',
+    anchor: { end: { of: { name: 'stop', score: 'Demo' }, mark: 'end' } },
+    score: 'Demo',
+  });
+  const lead = v('lead', { role: 'tone', owner: 'g', score: 'Demo' });
+  const c = {
+    ...comp(
+      [
+        lead,
+        v('other', { role: 'tone', owner: 'g', score: 'Demo' }),
+        v('stop', {
+          owner: 'g',
+          score: 'Demo',
+          anchor: { start: { with: 'lead' } },
+          patch: { ...patch, period: 500 },
+        }),
+      ],
+      [owner],
+    ),
+    blends: { tone: BY },
+  };
+  expect(heldEnd(c, owner, { voice: lead, edit: 'passes' })).toBe(500);
 });
