@@ -28,11 +28,22 @@ and release. The number it moves is the median frame of `bench/frame.mjs`'s `sig
 - **Done there:** `Reuse` (`src/engine/fold/channels.ts`), `filled` split in two (`src/engine/lanes/pull/copyout.ts`), and `base` split
   (`src/engine/fold/weigh.ts`), which put `signal` level with 3.1.1. Typecheck, the suite with lanes on and off, and hardening pass on all
   three together. No review but its author's.
-- **Next: `fn`,** at 1.09 of 3.1.1: bisect it from `v3.1.1` by median frame. Then `spring`'s 7%, then `fns`'s cue and second frame. What
-  was found and ruled out is in `bench/README.md`, "Regressions since v1.11.0".
-- **Time it on keiei** (`--node keiei`): msb-uai's rounds were too uneven to tell these steps apart.
+- **Offered to Mike 2027-01-01, no answer yet:** merge these three now and leave the rows below in the TODO, as nothing in them depends on
+  those. He asked "anything left to do here?" and then "hand off"; neither is a go. On his go: bring `main` in (it has moved far:
+  `git log --oneline HEAD..main | wc -l`), get an agent's review of the three, rerun both suites, hardening and the timing, then merge.
+  Pushing is a separate go.
+- **Next: `fn`,** at 1.09 of 3.1.1. Most of it seems to come between `456d5a3bf` and `9ec9fad84` (3.14 to 3.55 ms, seven rounds;
+  1.12 in a second run of nine). That second run timed every other merge between and named none, as keiei was busy and one build's rounds
+  ranged 3.2 to 4.3 ms. Its kB is the same at every build, so it is not a boxed double. 3.2.0 may have a second step after `d2ec3a55f`.
+  Raw output is `fn-bisect1.txt` and `fn-bisect2.txt` in the folder below, and `commits.txt` there lists the merges in order.
+- **`bench/retired.sh` counts instructions and cycles a frame, for a busy node, and has never run:** its job asked keiei for 4 cores, and a
+  `--quiet` job there may use 3. Send it with `--max-cores 3`, and check it on two builds already known to differ before trusting it:
+  `bench/retired.sh 3 fn:10000:3 v3.1.1 456d5a3bf dd51bdbb8 43cf776dd 42b62eea8 9ec9fad84 38e678aa9 d2ec3a55f v3.2.0 .`
+- Then `spring`'s 7%, then `fns`'s cue and second frame. What was found and ruled out is in `bench/README.md`, "Regressions since v1.11.0".
+- **Time it on keiei** (`--only keiei --quiet --max-cores 2`), once `onto status` shows it idle: msb-uai's rounds were too uneven to tell
+  these steps apart.
 - `main` has gained scour fixes since the branch left it, some in `contribution.ts` and step batches. Time `main` afresh after merging it in.
-- `.playwright-mcp/v1-11-rows/` in the main checkout (gitignored) has `p50.mjs`, which tables a `lineage.sh` output by median frame, and
+- `.playwright-mcp/v1-11-rows/` in the main checkout (gitignored) has `p50.mjs`, which tables a `lineage.sh` output by median frame, `kb.mjs`, which pairs `signal`'s kB with it, and
   `u.mjs <output> <rev> <rev>`, its rank test. In zsh pass revisions as an array: an unquoted `$P` goes through as one word.
 
 **Everything under "Unreleased" in `CHANGELOG.md` is merged and not released.** A release needs Mike's own go.
