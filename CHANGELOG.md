@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Span fits follow the order of backward exits and fade completions even when one frame crosses several.
+
 - Anchored voices can start in the same frame that their target finishes a rest fade.
 
 - A grid change or an interrupted sync can land an eligible voice visit inside a grid cell.

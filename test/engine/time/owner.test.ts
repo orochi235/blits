@@ -1654,3 +1654,37 @@ it('predicts a child’s opening-leg exit beyond a reversing owner’s dip', () 
   m.sync(180);
   expect(child.state).toBe('done');
 });
+
+it.each(['fade', 'backward'] as const)(
+  'refits spans in crossing order through a %s exit',
+  (kind) => {
+    const run = (split: boolean) => {
+      const m = mix<Part, Pose>(K);
+      const order: string[] = [];
+      let tell = () => {};
+      const span = m.span({
+        order: 'together',
+        fit: (_span, _kids, plan) => {
+          tell();
+          return plan;
+        },
+      });
+      const first = m.cue({ owner: span, patch: counted(kind === 'fade' ? 40 : 300) });
+      const second = m.cue({ owner: span, patch: counted(300) });
+      m.cue({ owner: span, patch: counted(500) });
+      m.sync(0);
+      m.sync(20);
+      if (kind === 'fade') second.fade({ over: 60 });
+      else {
+        first.rate = -0.25;
+        second.rate = -1;
+      }
+      tell = () => order.push(`${first.state}/${second.state}`);
+      if (split) m.sync(60);
+      m.sync(120);
+      expect(order.length).toBeGreaterThan(1);
+      return order;
+    };
+    expect(run(false)).toEqual(run(true));
+  },
+);
