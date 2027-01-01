@@ -4,6 +4,10 @@ import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
 import { ArchivePoses } from '../../../../src/engine/history/pose-archive.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
+import {
+  type BranchAhead,
+  queuedOn,
+} from '../../../../src/engine/history/tape/stagger-branches.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { moveTogether } from '../../../../src/engine/mix/move.js';
@@ -11,6 +15,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
+import { Staggers } from '../../../../src/engine/voice/stagger/staggers.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -2554,4 +2559,14 @@ it.each(['probe', 'pull'] as const)('keeps a failed %s out of the host read phas
   fails = false;
   read();
   expect(m.looked).toBe(true);
+});
+
+it('reads stagger answers across a deep chain of saved branches', () => {
+  const place = { k: 0, t: 0, u: 0, seq: 0 };
+  const empty = new Map();
+  const next = { at: 0, u: 0, seq: 0, jump: false };
+  let on: BranchAhead | undefined;
+  for (let n = 0; n < 20_000; n++)
+    on = { next, up: on, parting: place, start: place, own: empty, stretch: empty };
+  expect(queuedOn(new Staggers<object>(), {}, on, 0, 0)).toEqual([]);
 });

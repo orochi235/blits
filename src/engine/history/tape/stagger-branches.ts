@@ -322,12 +322,25 @@ export function queuedOn<I>(
   id: number,
 ): ReturnType<Staggers<I>['queued']> {
   if (on === undefined) return journal.queued(subject);
+  if (on === undefined) return journal.queued(subject);
+  const key = journalKey(slot, id);
   const of = (answers: Answers) =>
-    (answers.get(journalKey(slot, id))?.future as Future<I> | undefined)?.of(subject) ?? [];
+    (answers.get(key)?.future as Future<I> | undefined)?.of(subject) ?? [];
   if ('live' in on) return on.answers === undefined ? journal.queued(subject) : of(on.answers);
-  return [
-    ...madeBy(queuedOn(journal, subject, on.up, slot, id), on.parting),
-    ...madeBy(of(on.stretch), on.start),
-    ...of(on.own),
-  ];
+  const saved: SavedAnswers[] = [];
+  let branch: BranchAhead | undefined = on;
+  while (branch !== undefined && !('live' in branch)) {
+    saved.push(branch);
+    branch = branch.up;
+  }
+  let queue = branch?.answers === undefined ? journal.queued(subject) : of(branch.answers);
+  for (let i = saved.length - 1; i >= 0; i--) {
+    const step = saved[i] as SavedAnswers;
+    queue = [
+      ...madeBy(queue, step.parting),
+      ...madeBy(of(step.stretch), step.start),
+      ...of(step.own),
+    ];
+  }
+  return queue;
 }
