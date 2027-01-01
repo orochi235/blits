@@ -422,7 +422,7 @@ runs at the precision of its runtime.
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
 - **A member grid must agree with preserved transport settings ahead of a rewind.** Joining and
   writing a member grid check the transport’s retained future grid marks. A join also checks
-  future taped grid writes because its initial setting exists during replay. A later member write
+  future taped grid writes, including writes inside recorded calls, because its initial setting exists during replay. A later member write
   held over the tape follows the usual promotion rule.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back

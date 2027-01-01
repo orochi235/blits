@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Joining after a rewind checks transport grids written inside recorded calls.
+
 - A held member grid can survive a rejected transport hold when it agrees with the recorded grid.
 
 - Aligned shared and member grids keep the same trace boundaries when control switches.

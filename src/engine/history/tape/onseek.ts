@@ -153,6 +153,7 @@ function recordCall<I, O>(
       transport.nextId = to > from ? from : top;
       transport.idsTo = to;
       transport.idsTop = top;
+      by.sharedGrids = undefined;
       by.placeCursor = 0;
       by.dropCursor = 0;
       calling.set(transport, by);
@@ -163,6 +164,7 @@ function recordCall<I, O>(
         throwLater(err);
       } finally {
         calling.delete(transport);
+        if (by.made !== undefined) by.made.sharedGrids = by.sharedGrids;
         transport.nextId = Math.max(top, transport.nextId);
         transport.idsTo = Number.NaN;
         transport.idsTop = Number.NaN;
@@ -173,5 +175,8 @@ function recordCall<I, O>(
     phase,
   );
   // One made inside another is the outer call's, which is recorded after it.
-  if (made !== undefined) by.made = made;
+  if (made !== undefined) {
+    made.sharedGrids = by.sharedGrids;
+    by.made = made;
+  }
 }

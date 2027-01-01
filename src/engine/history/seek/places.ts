@@ -26,6 +26,7 @@ export interface PlacementDrop {
 }
 
 export interface PlaceGroup extends PlacedIn {
+  sharedGrids?: Set<number> | undefined;
   drops?: PlacementDrop[];
   dropCursor?: number;
   placements?: PlacementCall[];

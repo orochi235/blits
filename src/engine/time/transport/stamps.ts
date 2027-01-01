@@ -72,6 +72,8 @@ export interface Made extends WakeStretch {
   prev: number;
   s: Stamp;
   key?: string | number;
+  /** Shared grid intervals installed by this call, including its nested writes. */
+  sharedGrids?: ReadonlySet<number> | undefined;
   /** The preceding applied entry, while the tape still holds it. */
   previous?: WeakRef<Made>;
 }

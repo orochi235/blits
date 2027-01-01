@@ -1,8 +1,7 @@
-import { muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
+import { calling, muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
-import type { Made } from './transport/stamps.js';
 import type { Transport } from './transport/transport.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -26,10 +25,6 @@ function gridForWrite(line: GridLine | null, at: number, recorded: boolean): num
   return (recorded ? line?.recordedAt(at) : line?.hostAt(at))?.grid ?? 0;
 }
 
-// The tape owns the stamp for each directly recorded transport grid write, including after a seek
-// has cut it from the live grid line.
-const tapedGrid = new WeakMap<Made, number>();
-
 function futureSharedGrid(t: Transport, grid: number, joining: boolean): number | undefined {
   const retained = t.grids?.conflictAfter(t.now, grid);
   if (retained !== undefined || !joining) return retained;
@@ -38,8 +33,8 @@ function futureSharedGrid(t: Transport, grid: number, joining: boolean): number 
   for (let i = tape.undoDepth(); ; i++) {
     const entry = stampEntry(t, tape, i);
     if (entry === undefined) break;
-    const next = tapedGrid.get(entry);
-    if (next !== undefined && next > 0 && next !== grid) return next;
+    if (entry.sharedGrids !== undefined)
+      for (const next of entry.sharedGrids) if (next !== grid) return next;
   }
 }
 
@@ -174,7 +169,12 @@ function writeGrid(
     for (const m of reached) m.stir();
     if (changed && !t.projecting && mix === null) {
       const entry = record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
-      if (entry !== undefined) tapedGrid.set(entry, grid);
+      if (grid > 0) {
+        const group = calling.get(t);
+        if (group !== undefined && t.tape !== undefined)
+          (group.sharedGrids ??= new Set()).add(grid);
+        else if (entry !== undefined) entry.sharedGrids = new Set([grid]);
+      }
     } else if (changed && !t.projecting && mix !== null)
       record(mix, 'grid', (stage) => {
         const on = stage.mix(mix);

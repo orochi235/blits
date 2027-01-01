@@ -528,3 +528,18 @@ it('promotes a member hold that fits the surviving shared grid', () => {
   t.grid = 0;
   expect(a.grid).toBe(50);
 });
+
+it('checks grid writes inside recorded calls when a mix joins after rewind', () => {
+  const t = transport({ history });
+  const m = on(t);
+  t.sync(0);
+  t.sync(500);
+  m.call('grid', () => {
+    t.grid = 40;
+    t.grid = 0;
+  });
+  t.sync(600);
+  t.seek(200);
+  expect(() => on(t, { grid: 25 })).toThrow(/grid of 25 ms/);
+  expect(() => on(t, { grid: 40 })).not.toThrow();
+});
