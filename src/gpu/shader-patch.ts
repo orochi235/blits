@@ -26,6 +26,9 @@ type ShaderInputs<P, T extends string> = Readonly<
   >
 >;
 
+/** A shader sample can read timing and host inputs. */
+type ShaderSetting = Omit<Setting<void, unknown>, 'send' | 'keep' | 'state'>;
+
 /**
  * What `shaderPatch` takes.
  *
@@ -58,11 +61,14 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
   tables?: { [K in T]: { width: number; height: number } } & ([T] extends [never]
     ? Record<string, never>
     : unknown);
-  /** The same math in JS, with the bound values and the subject's stagger in ms. */
+  /**
+   * The same math in JS, with the bound values and the subject's stagger in ms.
+   * Put events and retained state in a separate plain patch.
+   */
   at(
     phase: number,
     subject: I,
-    setting: Setting<void, unknown>,
+    setting: ShaderSetting,
     params: ShaderInputs<P, T>,
     lag: number,
   ): Partial<O>;
@@ -226,7 +232,7 @@ export function shaderPatch<
         at(
           phase,
           subject,
-          setting as Setting<void, unknown>,
+          setting as ShaderSetting,
           args,
           (setting as Partial<VoiceSetting<I, O>> | undefined)?.lag ?? 0,
         ),

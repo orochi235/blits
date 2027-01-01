@@ -3,7 +3,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { angle, color, kit, mix, overlay, patch, screen, spring, sum, vec } from '../src/index.js';
+import {
+  angle,
+  color,
+  kit,
+  mix,
+  overlay,
+  patch,
+  type Setting,
+  screen,
+  spring,
+  sum,
+  vec,
+} from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -301,7 +313,7 @@ it('keeps unrelated channels when a stand-in shader requires state', async () =>
   m.cue({
     patch: shaderPatch<C, { x: number; y: number }>(1000, {
       wgsl: 'out.x = 1.0;',
-      at: (_time, _subject, s) => ({ x: s.keep(m, init) }),
+      at: (_time, _subject, s) => ({ x: (s as Setting<void, unknown>).keep(m, init) }),
       writes: ['x'],
     }),
   });

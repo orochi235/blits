@@ -386,3 +386,19 @@ it('types shader callback inputs as read-only numeric samples', () => {
   }).with({ gain: 1, grid: [2] });
   expect(p.at(0, { x: 0 }, undefined as never)).toEqual({ y: 3 });
 });
+
+it('exposes only readable setting fields to a shader callback', () => {
+  shaderPatch<C, P>(0, {
+    wgsl: 'out.y = phase;',
+    at: (phase, _subject, setting) => {
+      // @ts-expect-error Shader samples cannot send events.
+      setting.send('sampled');
+      // @ts-expect-error Shader samples cannot retain values.
+      setting.keep({}, () => 1);
+      // @ts-expect-error Shader samples do not have patch state.
+      void setting.state;
+      return { y: phase + setting.weight };
+    },
+    writes: ['y'],
+  });
+});

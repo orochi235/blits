@@ -1863,3 +1863,10 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
 A voice's velocity read may ask for an earlier sample. Asking again for the same voice,
 subject and requested time throws: a read that depends on itself cannot contribute a
 speed to the tagged total. Handle reads and replacement handoffs follow the same rule.
+
+
+### Shader callback effects
+
+A shader callback computes the same channels as its WGSL runner. Its setting exposes
+sample inputs. A separate plain patch owns any events or retained state, so compiling
+the shader cannot change whether those effects happen.
