@@ -27,6 +27,7 @@ import {
   markStart,
   outrunsFade,
   ownMark,
+  reachedCoast,
 } from './marks.js';
 
 /**
@@ -189,7 +190,12 @@ function naturalEnd<I, O>(
         });
     return Number.isFinite(read) ? { at: t, elapsed: ownerReads(voice, read, false) } : undefined;
   }
-  const back = backsAtExit(voice);
+  let back = backsAtExit(voice);
+  if (voice.out?.ran) back = voice.out.back === true;
+  else if (voice.passed) {
+    const start = markOf(mix, voice, 'start');
+    if (start !== undefined) back = reachedCoast(mix, voice, start)?.back ?? back;
+  }
   const elapsed = voice.edge(back);
   return Number.isFinite(elapsed) ? { at: t, elapsed, back } : undefined;
 }

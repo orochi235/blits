@@ -369,3 +369,19 @@ it('omits start and in when an owner removes a pending child at its opening', ()
   m.sync(100);
   expect(opens()).toEqual([]);
 });
+
+it.each([false, true])('keeps coast after reversing a completed voice (frozen=%s)', (frozen) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    freeze: frozen ? 'both' : undefined,
+    fade: { out: 200 },
+  });
+  const coast = () =>
+    m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'coast')?.timestamp;
+  m.sync(110);
+  expect(coast()).toBe(100);
+  h.rate = -1;
+  expect(coast()).toBe(100);
+});

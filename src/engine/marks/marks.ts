@@ -3,7 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Cued, Target } from '../time/anchor.js';
 import { elapsedWith, fadeMsFor, passesOf, rateWith, spanOf } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerMarks, cueLayersOf } from '../time/cue-layer.js';
-import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
+import { crossing, nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
 
 import { clockAt, ownerReadingAt } from '../time/origin.js';
 import { turnedBack } from '../time/owner.js';
@@ -613,18 +613,42 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
       if (t !== undefined) t = Math.max(t, h.coast);
     }
   } else {
-    const back = backsAtExit(voice);
-    const end = back ? (voice.beginless ? Infinity : voice.soonest) : voice.span + voice.latest;
-    const reached = Number.isFinite(end)
-      ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
-      : -Infinity;
-    t = Number.isFinite(reached) ? reached : voice.endsAt(mix.sampled);
+    const crossed = reachedCoast(mix, voice, start);
+    if (crossed !== undefined) t = crossed.at;
+    else {
+      const back = backsAtExit(voice);
+      const end = voice.edge(back);
+      const reached = Number.isFinite(end)
+        ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
+        : -Infinity;
+      t = Number.isFinite(reached) ? reached : voice.endsAt(mix.sampled);
+    }
   }
   if (t === undefined || !Number.isFinite(t)) return undefined;
   t = Math.max(start, t);
   const left = voice.out?.at ?? (voice.state === 'done' ? voice.doneAt : undefined);
   const cut = left === undefined ? voice.outAt : sinceOpened(voice, start, left);
   return cut < t || limitOf(mix, voice) < t ? undefined : t;
+}
+
+/** The edge a leaf reached, while a seek has not put that crossing back ahead of it. */
+export function reachedCoast<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  start: number,
+): { at: number; back: boolean } | undefined {
+  const { out } = voice;
+  if (out?.ran) return { at: out.at, back: out.back === true };
+  if (!voice.passed) return undefined;
+  const from = Math.min(start, openedAt(voice));
+  const end = voice.edge(false);
+  const beginning = voice.edge(true);
+  const forward = Number.isFinite(end) ? nextForward(voice, end, from, mix.sampled) : Infinity;
+  const backward = Number.isFinite(beginning)
+    ? nextBackward(voice, beginning, from, mix.sampled)
+    : Infinity;
+  const at = Math.min(forward, backward);
+  return Number.isFinite(at) ? { at, back: backward < forward } : undefined;
 }
 
 /** Where an owner's own clock would finish what it holds, before an owner fade cuts it. */
