@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Frame catch-up includes a branched landing frame when a separate sync opens its new successor.
+
 - GPU timing preserves held fade-in progress when a staggered voice first folds late in its fade-out.
 
 - GPU values staging reuses space at its placement limit and releases excess capacity when tables retire.

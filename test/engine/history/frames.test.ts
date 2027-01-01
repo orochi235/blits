@@ -16,6 +16,21 @@ describe('the frames a transport keeps', () => {
     expect(frames.all().map((f) => f.seq)).toEqual(Array.from({ length: 101 }, (_, i) => 4900 + i));
   });
 
+  it.each([false, true])(
+    'dates a landing by its new successor after a branch (packed %s)',
+    (packed) => {
+      const frames = new Frames();
+      const landing = { seq: 1, at: 10, u: 10, k: 0 };
+      const next = { seq: 2, at: 20, u: 20, k: 0 };
+      frames.push(landing);
+      frames.push(next, Infinity, true);
+      expect(frames.between(0, 20)).toEqual([]);
+      frames.set([packed ? { ...landing } : landing]);
+      frames.push(next);
+      expect(frames.between(0, 20)).toEqual([10]);
+    },
+  );
+
   it('hands each frame it lets go of to the caller, oldest first', () => {
     const frames = new Frames();
     for (let seq = 1; seq <= 10; seq++) frames.push({ seq, at: seq, u: seq, k: 0 });

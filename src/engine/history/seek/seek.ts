@@ -599,7 +599,7 @@ function checkpoint(transport: Transport) {
   const pace = transport.pace?.until(Number.POSITIVE_INFINITY) ?? null;
   const frames = transport.frames.all();
   const current = transport.frames.numbered(seq) as Frame;
-  const end = current.end;
+  const { end, passed } = current;
   const grids = transport.grids?.checkpoint() ?? null;
   const dropped = transport.dropped.slice();
   const announced = transport.announced.map((mark) => ({ ...mark }));
@@ -639,6 +639,8 @@ function checkpoint(transport: Transport) {
       transport.frames.set(frames);
       if (end === undefined) delete current.end;
       else current.end = end;
+      if (passed === undefined) delete current.passed;
+      else current.passed = passed;
       for (const { mix, grid, returning } of mixGrids) {
         mix.grids = grid;
         mix.returnGrids = returning;
