@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Transport projections and page restores isolate probes from live poses and deliver deferred wakes after all members finish reading.
+
 - A retired child’s handle keeps its final clock reading when an owner changes rate or seeks.
 
 - A stateless voice that depends on unrecorded inputs reports a held seek.

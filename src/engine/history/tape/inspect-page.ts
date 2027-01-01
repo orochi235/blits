@@ -2,6 +2,7 @@ import type { MotionOwner } from '../../../values/motion/laws/stretch.js';
 import { historyPatch } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { readingEach } from '../../mix/refuse.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
 import { motionOwner, PlayedMotions } from '../../voice/stagger/strays.js';
@@ -70,8 +71,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
           motions.set(motion, motion.copyForHistory());
   }
   // Callbacks that restore page data and sample the pose may read the live mixes.
-  for (const m of members) m.readDepth++;
-  try {
+  return readingEach(members, () => {
     const claims = new Map<MotionOwner, MotionOwner>();
     for (const m of members) {
       const source = historySource(m, past, motions);
@@ -101,9 +101,7 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
     );
     const source = originals.get(mix) as Member;
     return { pose: projectAll(past, at, undefined, originals).of(source).probe(subject) };
-  } finally {
-    for (const m of members) m.endRead();
-  }
+  });
 }
 
 function historySource(
