@@ -1226,6 +1226,7 @@ export class Transport implements TransportApi {
       const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
       if (from !== undefined) {
         pruneTape(this, this.tape, from);
+        this.stamps.expireRootWakes(reach);
       }
       this.taped = reach;
       this.tapedFrame = first?.u ?? Number.NEGATIVE_INFINITY;

@@ -823,7 +823,9 @@ runs at the precision of its runtime.
 
 - **A recorded wake belongs to the branch where it happened**. Its place between tape calls decides
   whether the selected path contains it. A new future can wake the same sleeping cue, fade or motion
-  change at a different time. The sibling future still plays with its original wake.
+  change at a different time. The sibling future still plays with its original wake. When the
+  preceding call ages out, the retained part of its stretch keeps its wakes before the first
+  remaining call. A wake is released once it falls outside the seek window.
 - **A `wave`'s options are read by name, and its `depth` and `kit` by their own names** (2026-12-27, the agent's call, scour
   `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
   its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy

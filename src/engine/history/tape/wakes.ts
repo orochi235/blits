@@ -1,11 +1,9 @@
-import type { Made } from '../../time/transport/stamps.js';
+import type { WakeRecord } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { type Place, placedBefore } from '../../voice/stagger/staggers.js';
-import { stampEntry } from './tape.js';
+import { madeTo, stampEntry } from './tape.js';
 
-interface Wake<T> {
-  readonly after: Made;
-  readonly place: Place;
+interface Wake<T> extends WakeRecord {
   readonly value: T;
 }
 
@@ -29,14 +27,13 @@ export class WakeHistory<T> {
   keep(t: Transport, value: T): void {
     const tape = t.tape;
     if (tape === undefined || t.projecting) return;
-    const after = stampEntry(t, tape, tape.undoDepth() - 1);
-    if (after === undefined) return;
+    const after = stampEntry(t, tape, tape.undoDepth() - 1) ?? t.stamps.root;
     const place = { k: after.k, t: t.now, u: t.u, seq: t.seq };
     // A deferred filing may run after seek has moved the tape past this fork.
     const starts: (Place | undefined)[] = [];
     for (const branch of tape.branches()) {
       const stamp = t.stamps.entry(
-        after.k,
+        madeTo(tape),
         branch.timestamp,
         tape.idAt === undefined ? undefined : branch.id,
       )?.s;
@@ -48,7 +45,7 @@ export class WakeHistory<T> {
       for (let i = this.wakes.length - 1; i >= 0; i--) {
         const wake = this.wakes[i]?.deref();
         const entry = wake?.after;
-        if (entry === undefined || entry.evicted) this.wakes.splice(i, 1);
+        if (entry === undefined || entry.evicted || wake?.expired) this.wakes.splice(i, 1);
         else if (
           wake !== undefined &&
           (entry === after
@@ -77,10 +74,11 @@ export class WakeHistory<T> {
     let picked: Wake<T> | undefined;
     for (const ref of this.wakes) {
       const wake = ref.deref();
-      if (wake === undefined || wake.after.evicted) continue;
+      if (wake === undefined || wake.expired || wake.after.evicted) continue;
       const parent = wake.after;
-      const depth = tape.depthAt(parent.k);
-      if (stampEntry(t, tape, depth - 1) !== parent) continue;
+      const root = parent === t.stamps.root;
+      const depth = root ? 0 : tape.depthAt(parent.k);
+      if (!root && stampEntry(t, tape, depth - 1) !== parent) continue;
       const next = stampEntry(t, tape, depth)?.s;
       if (
         next !== undefined &&

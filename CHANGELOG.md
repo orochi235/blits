@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pruning tape calls preserves sleeping changes’ recorded wake times within retained history.
 - Replaying a sleeping change replaces its superseded wake while saved sibling branches keep their own.
 - Evicting a saved branch releases its stagger answers even if a cue handle survives.
 - A paused frame’s late calls no longer hide recorded reads from later frames at the same mix time.

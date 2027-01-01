@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { cuedEarly } from '../../../../src/engine/history/seek/cut.js';
 import {
+  pruneTape,
   type ReplayReads,
   replay,
   replayPosition,
@@ -1232,3 +1233,35 @@ it('replaces wakes replayed at different times in the same stretch', () => {
   expect(entry?.wakes?.size).toBe(1);
   expect(wakes.on(t)?.value).toBe(19);
 });
+
+it.each(['empty', 'next', 'limited'] as const)(
+  'keeps a wake after pruning the preceding call, tape %s',
+  (mode) => {
+    const t = transport({
+      history: {
+        ...history,
+        tape: (adapter, opts) =>
+          tape(adapter, {
+            ...opts,
+            historyLimit: mode === 'limited' ? 1 : undefined,
+          }),
+      },
+    }) as Transport;
+    const m = mix<object, { x: number }>(K, { transport: t });
+    t.sync(0);
+    t.sync(100);
+    m.call('sleep starts', () => {});
+    t.sync(150);
+    const wakes = new WakeHistory<string>();
+    wakes.keep(t, 'wake');
+    if (mode !== 'empty') {
+      t.sync(200);
+      m.call('after wake', () => {});
+    }
+    const journal = t.tape;
+    if (journal === undefined) throw new Error('missing tape');
+    if (mode !== 'limited') pruneTape(t, journal, 125);
+    expect(journal.undoDepth()).toBe(mode === 'empty' ? 0 : 1);
+    expect(wakes.on(t)?.value).toBe('wake');
+  },
+);
