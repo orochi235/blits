@@ -12,7 +12,7 @@ import { firstUnder, mixStart, mixTime, ownerRead, untilFromStart } from './map.
 import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { descendants } from './owner.js';
 import { type Answer, mixAt, resolve } from './resolve.js';
-import { misfitted, refloor, retryFits } from './spans.js';
+import { misfitted, refitEnds, refloor, restagger, retryFits, trackEndFit } from './spans.js';
 import { unlisted } from './stints.js';
 
 /** Registered by name, so a mix reads it off a spec another copy of this release's `play` made. */
@@ -110,7 +110,9 @@ type PlacedVoice<I, O> = (mix: Mixer<I, O>, voice: Voice<I, O>) => void;
 export function place<I, O>(mix: Mixer<I, O>, placed?: PlacedVoice<I, O>): boolean {
   let moved = settle(mix, placed);
   // A span child newly placed by a refit is followed in this same sync.
-  for (let round = 0; round < mix.cued.length && refloor(mix); round++) {
+  for (let round = 0; round < mix.cued.length; round++) {
+    const ends = mix.endFits !== null && refitEnds(mix);
+    if (!refloor(mix) && !ends) break;
     settle(mix, placed);
     moved = true;
   }
@@ -132,6 +134,8 @@ export function placeTogether<I, O>(
   let voices = 0;
   for (const mix of mixes) {
     if (mix.pins !== null && mix.pins.size > 0) repin(mix);
+    if (mix.staggerFits !== null) restagger(mix);
+    if (mix.endFits !== null) refitEnds(mix);
     if (mix.anchored > 0) {
       anchored++;
       voices += mix.cued.length;
@@ -338,6 +342,7 @@ function settle<I, O>(mix: Mixer<I, O>, placed?: PlacedVoice<I, O>): boolean {
         if (out !== voice.outAt || !same(over, voice.outOver)) {
           voice.outAt = out;
           voice.outOver = over;
+          trackEndFit(mix, voice);
           cutMoved(mix, voice);
           noted(mix, voice);
           placed?.(mix, voice);
@@ -364,7 +369,8 @@ export function misplaced<I, O>(mix: Mixer<I, O>): boolean {
         mixAt(mix, voice.pinned) !== voice.start
       )
         return true;
-  if (mix.anchored === 0) return false;
+  if (mix.anchored === 0)
+    return (mix.staggerFits !== null || mix.endFits !== null) && misfitted(mix);
   for (const voice of mix.cued) {
     const anchor = voice.spec.anchor;
     if (anchor === undefined || voice.state === 'done') continue;

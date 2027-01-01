@@ -4,7 +4,7 @@ import { isHostCurve } from '../../values/motion/easing/easing.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Motions } from '../../values/motion/motions.js';
 import type { Scratch } from '../../values/motion/patch.js';
-import { doubles, type FoldAt, type Numeric, type Widen } from '../fold/channels.js';
+import { doubles, type FoldAt, type Numeric, type Reuse, type Widen } from '../fold/channels.js';
 import type { RoleTravel } from '../fold/roles/first.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
@@ -40,6 +40,8 @@ export interface Laned {
   role: RoleTravel | undefined;
   /** The channel, whose own `fold` and `lerp` an `'own'` lane calls. */
   channel: Channel<unknown>;
+  /** Whether a copy may write over the array a pose holds for it. */
+  reuse: Reuse;
   /** An `'own'` channel's `fold` made on the lane's numbers, which `turnInto` calls in its place. */
   foldAt: FoldAt | null;
   rest: number;

@@ -5,11 +5,12 @@ import type { Mixer } from '../mix/mixer.js';
 import { exitBeforeTurn } from '../mix/turn-exit.js';
 import { absent } from '../subject/numbers.js';
 import { fadeMsFor, passesOf, spanOf } from '../time/clock.js';
-import { mixTime } from '../time/map.js';
+import { mixTime, openingRate } from '../time/map.js';
 import { nowSoFar } from '../time/now.js';
 
 import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
+import { phaseOf } from '../voice/phase.js';
 import { aimsAt } from '../voice/records/chain.js';
 import { sighted } from '../voice/records/everyone.js';
 import { delayAhead } from '../voice/stagger/delay.js';
@@ -404,8 +405,7 @@ function clockFor<I, O>(voice: Voice<I, O>, span: number, now: number): { own?: 
   // that: one cued so with no seek, or one whose rate a write turned back before it started, which
   // nothing had sought. What else the host wrote to it since says nothing of where it started.
   const first = voice.unstarted(now) ? voice : (voice.stints?.[0] ?? voice);
-  const atEnd =
-    (first.ramp?.from ?? first.rate) < 0 && !first.pendingSeek && !(voice.written && first.skipped);
+  const atEnd = openingRate(first) < 0 && !first.pendingSeek && !(voice.written && first.skipped);
   return { by: atEnd && span !== voice.span ? ends(span) - ends(voice.span) : 0 };
 }
 
@@ -581,6 +581,7 @@ function cutAt<I, O>(
   };
   for (let c: Course<I, O> | null = course; c !== null; c = c.above) {
     const v = c.voice;
+    if (v.parked && phaseOf(v) === 'over') return Number.NEGATIVE_INFINITY;
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end', true));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;

@@ -1,0 +1,584 @@
+{
+ "run": 1037,
+ "areas": [
+  {
+   "area": "core.voice.voice",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/owner.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/turn-exit.ts",
+        "src/engine/marks/marks.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] Reverse-frozen state on seek (scour) | question (fix remains open). The seek reproduction failed. Restoring the frozen state requires recovering the clock’s arrival direction without scanning history on each frame.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Early completion on a reverse remap hold (scour) | question (fix remains open). The direction becomes zero on the hold, so completion can use the forward edge.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Reverse child visible on a remap hold (scour) | question (fix remains open). The hold discards the child’s backward arrival direction, which its visibility check needs.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Pending ramp from rest opens at the wrong end (scour) | fixed c01a18fc7",
+       "sha": "c01a18fc7"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Backward clock inversion misdates boundaries (scour) | fixed c964a5e0c. Resource cost: Inverting an owned backward clock can search retained stints for the active write.",
+       "sha": "c964a5e0c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Forecast omits the return-leg exit (scour) | fixed 2347585e3. Resource cost: Forecasting marks on a turning clock chain can search retained writes for both pass edges.",
+       "sha": "2347585e3"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1037-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.24147943928571428,
+     "minutes": 2.7863053571428567
+    }
+   ]
+  },
+  {
+   "area": "core.time.anchor",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts",
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Reversing owner orders an `all` join backward (scour) | not a defect (no longer applies). Joins compare absolute mix times.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "not a defect",
+       "line": "[D38] Unknown member loses an `any` join on a stopped owner (scour) | not a defect (no longer applies). The unresolved member retains a chronological lower bound.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "not a defect",
+       "line": "[D33] Unknown member blocks `any` after a known event (scour) | not a defect (no longer applies). The chronological lower bound advances as the reversing owner plays.",
+       "sha": null
+      },
+      {
+       "id": "D31",
+       "verdict": "not a defect",
+       "line": "[D31] Future stop moves an external mark earlier (scour) | not a defect (no longer applies). The external mark retains its absolute date through the stop.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "not a defect",
+       "line": "[D29] Sibling fade-in loses its date on a stopped owner (scour) | not a defect (no longer applies). Resolution carries the sibling fade-in’s absolute mix time.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Pending `next` sticks on a mark before its owner opens (scour) | not a defect (no longer applies). The picker checks whether the owner can supply a usable reading before retaining the mark.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "not a defect",
+       "line": "[D30] First `next` pick skips a mark crossed in one sync (scour) | not a defect (no longer applies). The first search starts from the cue’s waiting interval.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "[D37] Pace change moves the selected `next` mark behind the cutoff (scour) | not a defect (no longer applies). Resolution retains the announcement’s identity and dates it under the current pace.",
+       "sha": null
+      },
+      {
+       "id": "D27",
+       "verdict": "not a defect",
+       "line": "[D27] Selected `next` voice is lost on departure (scour) | not a defect (no longer applies). The departed-mark lookup can still match the retained selection.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Paging loses a live voice’s pending `next` fade mark (scour) | not a defect (no longer applies). Paging retains picks for open fade edges on voices born before the paging window.",
+       "sha": null
+      },
+      {
+       "id": "D28",
+       "verdict": "not a defect",
+       "line": "[D28] Numeric start lands early after a reverse drive pauses (scour) | not a defect (no longer applies). Numeric placements are pinned to the continuous host clock.",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1037-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.8854246107142858,
+     "minutes": 10.216452976190476
+    }
+   ]
+  },
+  {
+   "area": "core.time.map",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "not a defect",
+       "line": "[D63] Nested plateau is dated at the far edge (scour) | not a defect (no longer applies). The throwaway reproduction returned the expected incoming-leg date of approximately 107.18 ms.",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Backward pace jump erases an earlier crossing (scour) | fixed 3698a5143. Resource cost: Inversion can evaluate one departure per examined clock, and a compacted clock can retain an extra anchor pair across a gap.",
+       "sha": "3698a5143"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Initial resting transport claims an unread time (scour) | fixed 023caef86",
+       "sha": "023caef86"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Crossing predates an owner’s absolute opening (scour) | fixed 3005dcf02. Resource cost: A crossing search can read the owner chain at an absolute opening floor.",
+       "sha": "3005dcf02"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Child opens as its owner moves backward off the start (scour) | fixed 84408d75d",
+       "sha": "84408d75d"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Child cued into a rewound group loses its opening date (scour) | fixed 84408d75d",
+       "sha": "84408d75d"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Opening search skips the nested owner’s own reopening (scour) | fixed 84408d75d",
+       "sha": "84408d75d"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Quiet child retires before a clock switch returns it to its pass (scour) | fixed ed0306605. Resource cost: Return prediction can inspect retained clock switches and retry after a jump that clears the passes.",
+       "sha": "ed0306605"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Two backward rates hide an upcoming arc coast (scour) | fixed dd4564a08. Resource cost: Forecasting an upcoming boundary on a locally backward arc can search retained clock writes.",
+       "sha": "dd4564a08"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1037-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.7244383178571429,
+     "minutes": 8.35891607142857
+    }
+   ]
+  },
+  {
+   "area": "core.time.transport.stamps",
+   "ledgerCommit": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/history/tape/stagger-branches.ts",
+        "src/types/transport.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "question",
+       "line": "[D31] Saved branch fails to restore a detached mix (scour) | question (fix remains open). The branch-switch reproduction failed. Restoring the mix still requires coordinated changes to membership, replay, projection, seek rollback, and eviction.",
+       "sha": null
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1037-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "site.src.explainers.kit.Ledger",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "site/src/live/demo.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "site/src/live/demo.ts",
+        "site/src/live/examples/glow.ts",
+        "site/src/styles/guide-patch-library.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Passive Inks swatch fails to pause (scour) | fixed 6caf4ad58",
+       "sha": "6caf4ad58"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Out-and-back drag toggles playback (scour) | fixed 421411ce8",
+       "sha": "421411ce8"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Press on a control toggles playback on release outside it (scour) | fixed 421411ce8",
+       "sha": "421411ce8"
+      },
+      {
+       "id": "D59",
+       "verdict": "not a defect",
+       "line": "[D59] Click claim survives listener teardown (scour) | not a defect (no longer applies). Teardown releases each listener’s claim and preserves claims from other listeners or markup.",
+       "sha": null
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Glow cards fail to pause (scour) | fixed 6caf4ad58",
+       "sha": "6caf4ad58"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1037-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4024657321428572,
+     "minutes": 4.643842261904762
+    }
+   ]
+  }
+ ],
+ "commit": "e0c5b78b94b851ff98d884e79386feb44257373b",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T18:37:23.221Z"
+}

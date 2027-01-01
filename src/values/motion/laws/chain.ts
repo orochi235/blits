@@ -1,7 +1,7 @@
 import { absent } from '../../../engine/subject/numbers.js';
 import { Loans } from '../../../nest.js';
 import type { Motions } from '../motions.js';
-import { type Change, eventOrder, type Segment } from './stretch.js';
+import { type Change, eventOrder, nextVersion, type Segment } from './stretch.js';
 
 interface Release extends Due {
   motion: object | undefined;
@@ -100,7 +100,8 @@ export function insertStretch<I>(
         return false;
       }
     const next = motions.applied(subject, chain[j - 1] as Segment, was.change, was.at);
-    chain[j] = by === undefined ? next : { ...next, prior: { by, segment: was } };
+    chain[j] =
+      by === undefined ? next : { ...next, prior: { by, segment: was, order: nextVersion() } };
   }
   return true;
 }

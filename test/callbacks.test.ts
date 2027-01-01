@@ -1315,11 +1315,10 @@ describe('a callback that reads the mix', () => {
       m.seek(5);
       setting = 200;
       m.sync(30);
-      // A replay with an answer kept never asks `stagger`, nor for a key it has.
-      if (asked !== 'stagger' && asked !== 'keyOf') {
-        arm(boom);
-        twice(() => m.probe(s));
-      } else m.probe(s);
+      arm(boom);
+      // A replay with its answers kept never asks `target` or `stagger`, nor for a key it has.
+      if (asked === 'state') twice(() => m.probe(s));
+      else m.probe(s);
       expect(voice.subjects.get(s)?.delay).toBe(100);
       expect(voice.seen).toBe(1);
       expect(voice.staggers?.size).toBe(1);

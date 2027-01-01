@@ -488,3 +488,32 @@ it.each(['on', 'then off', 'then on'] as const)(
     sim.close();
   },
 );
+
+it('replays the original step cap after a seek splits a long frame', () => {
+  const { sim, x } = swung({ reduce: true, maxDt: 50 });
+  sim.sync(1000);
+  sim.sync(1100);
+  sim.mix.announce('end');
+  const original = x();
+  sim.mix.seek(1000);
+  sim.mix.seek(1050);
+  sim.mix.seek(1000);
+  sim.mix.seek(1100);
+  expect(x()).toEqual(original);
+});
+
+it('replays a new frame cap after playing on from the middle of a long frame', () => {
+  const { sim, x } = swung({ reduce: true, maxDt: 50 });
+  sim.sync(1000);
+  sim.sync(1100);
+  const original = x();
+  sim.mix.seek(1000);
+  sim.mix.seek(1050);
+  sim.sync(1150);
+  sim.mix.announce('played on');
+  const played = x();
+  expect(played).not.toEqual(original);
+  sim.mix.seek(1000);
+  sim.mix.seek(1100);
+  expect(x()).toEqual(played);
+});

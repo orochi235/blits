@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- A packed vector with a possibly undefined member rest can only fill an optional kit field.
+
+- Packing a custom array channel in `vec([…])` requires a definite array rest or stored width in its type.
+
+- Span fit results are read-only so edits cannot corrupt the report restored by a seek.
+
 - Shader callback settings expose sample inputs. Move event delivery and retained state to a separate plain patch so they also run when the shader is compiled.
 
 - Shader callbacks see read-only scalar numbers and table lookups. Scalar samples can be rounded or zero before binding. The input type for `with` still accepts the declared literals.
@@ -35,6 +41,153 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   played and the host still held, so N tweens ended and dropped in one frame cost N². It now asks the ones its subject's voices play,
   the ones filed as keeping something for that subject, and a wide patch no voice covers, which is asked no more often than it has
   subjects. A drop played over in a read ahead still asks them all.
+- Motion patches read by another patch during projection use the projected clock and the changes visible at that frame.
+
+- Packed vector folds honor custom scalar member folds, including with axis weights.
+
+- Uniform axis weights preserve pose ownership when a custom vector merge returns a shared buffer.
+
+- Packed vectors recognize matching infinite numeric rests, including alongside angle and quaternion members.
+
+- Solved spring samples reject short output buffers before writing either buffer.
+
+- Inspecting interpolation beyond a narrow vector’s declared axes no longer crashes keyframe facing.
+
+- Empty axis weight maps no longer take voices off lanes.
+
+- Retargeting a packed affine spring preserves an overshot member’s form while the vector is still moving under per-axis settling.
+
+- Empty vector members no longer disrupt landing estimates or motion space compatibility. A vector with one full-width solver can share a motion with its bare member.
+- A paged motion handle can still read at an explicit time while another voice plays the same run.
+
+- A seek or read ahead before a subject’s first meeting keeps its original target answer, including refusals.
+
+- A taped binding drop takes effect at its recorded place, so earlier bound cues can replay and restored subjects can be dropped again.
+
+- Switching tape branches settles parked voice promises even when the next entries have the same timestamp.
+
+- Motion meeting removals expire when the frames that could restore them leave a paused history window.
+
+- Wake listeners can drop a binding and cut the voice whose cue woke the mix.
+
+- Nested probes keep both reads’ state for the same subject, and a nested pull keeps open subject slots stable.
+
+- Voices in an arc take starting velocity from earlier siblings they replace, including velocity those siblings inherited.
+
+- Dropping a subject keeps its motion run while another mix continues to play it.
+
+- A finished child keeps the rate it left with when its owner seeks.
+
+- Nested target probes after a seek no longer see parked voices from the previous chain.
+
+- Rebuilding a waiting subject no longer delays cleanup after another subject is dropped.
+
+- Dropping or fading a subject releases its paging key after a seek before its first meeting.
+
+- A fade or mute that leaves a natural fade in progress preserves stateless readback.
+
+- A failed `setting.keep` initializer rolls back the entries it initialized, preserving saved state order.
+
+- A reentrant `keyOf` keeps the first registered key for the subject.
+
+- A replacement on a shared motion keeps its borrowed velocity when the donor parts that subject.
+
+- Replaying a replacement cue reuses the velocity the donor originally lent.
+
+- A timed fade settles `played` when the last pass ends, even if the fade continues.
+- A finite voice ramping from rest near its end completes when it reaches the end.
+
+- The timed voice queue releases peak reference storage as its workload shrinks.
+- Quiet children stay available when an owner’s reversal switches them back onto a clock inside their passes.
+
+- Crossing queries honor an owner’s absolute start floor and date a held first reading at that floor.
+
+- Natural exit marks include the return leg of a reversing voice or owner ramp and honor freezing at either edge.
+
+- Clock inversion follows reverse rates through owners and keeps unreached fit ends out of the past.
+
+- Arc marks forecast forward crossings through two locally backward clocks.
+
+- Host-time lookup keeps crossings that occurred before a backward clock jump.
+
+- Child opening dates follow an owner’s first eligible start, including when a rewound group reopens.
+
+- Host-time lookup reports an unreachable reading behind the first clock when it starts from rest.
+
+- A pending voice ramping from rest into reverse opens at its last pass unless explicitly positioned.
+- Arc marks and blend handoffs retain their recorded times when old clocks are compacted.
+
+- Clock trimming keeps backward crossings used to reach a staggered first frame or retire a waiting child.
+
+- Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
+
+- Waits omit the old exit anchor once a host fade begins and report it again after a rise.
+
+- History skips unread custom easing callbacks and uses recorded inputs if playback needs them.
+
+- A general probe that uses a lane’s cached blend selector now counts toward the selector’s next sampling gap.
+
+- History preserves the played weight when an input returns different values within one weight read.
+
+- Nested probes and pulls no longer alter the enclosing weight’s recorded samples.
+
+- History keeps ball followers as played and lets transparent inputs over a ball follow its current position.
+
+- Paged voices retain their cue’s mute setting when the revival template has a different default.
+
+- Timing omits showing for discarded tape cues and their children.
+
+- Owned cues and arcs without a start use the owner’s current reading, including negative times.
+
+- Waits omit earliest anchors on voices whose placement does not use them.
+
+- Span documentation describes which child kinds a span accepts.
+
+- Catch-up documents how fixed steps replay each missed frame.
+
+- Timing documents that motion voices do not inherit an owner freeze.
+
+- Timing describes the empty stretch returned when no pass is reached.
+
+- Timing documents that loop overrides apply only to leaf voices.
+
+- Timing documents when its default subject selection can return a nominal interval.
+- History stores preserve older stagger bounds without keeping every change on a live span child.
+
+- Spans fit children to authored ends, including scheduled fades and ends relative to a show cue’s placed start.
+
+- History stores page expired versions of a repeatedly corrected live motion stretch and restore them for older reads.
+
+- Span fits use the stagger bounds known at the time of each cue and refit pending children after a probe changes those bounds.
+
+- Motion history keeps the poses an arc’s enter held before a fade opened it.
+
+- Transport projections and page restores isolate probes from live poses and deliver deferred wakes after all members finish reading.
+
+- A retired child’s handle keeps its final clock reading when an owner changes rate or seeks.
+
+- A stateless voice that depends on unrecorded inputs reports a held seek.
+
+- Replaying grouped placement calls preserves replacement plots and the indices originally returned by superseded calls.
+
+- An instant span spill preserves a custom fit’s immediate jump for an already skipped child.
+
+- Span shedding skips eligible ballast in latest-start order and avoids quadratic layout work for ordinary batches.
+
+- An unbounded speed hint can make room for overlapping span children before the span spills.
+
+- Staggered span children wait correctly when a custom fit pauses their predecessor.
+- Clock compaction gives freeze dates priority over unrelated seeks at the clock limit.
+
+- Rewinding within history restores an earlier stagger origin after a later seek resets it.
+
+- Clock compaction preserves stagger timing after an owner closes on a seek and opens again.
+
+- Projecting a recorded drop preserves the live finished voices’ subject records and index membership.
+
+- Clock compaction preserves the original freeze time when a seek lands on the frozen end from beyond it.
+
+- Shortening history immediately releases expired finished voices and their marks, including on parked mixes.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.
 
@@ -278,6 +431,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A probe or `pull` of a mix with many voices under owners or spans no longer walks all of them for each subject.
   1,000 subjects playing one-subject clips under staggered spans take 0.35 ms a frame, from 14.6.
+- A frame of many voices on array channels such as `vec` is about 3 to 6% faster, part of what 3.2.0 had lost.
+- A frame of many voices weighted by a signal is about 6% faster, which is what it had lost since 3.1.1.
 - Cueing many tweens or springs and drawing their first frame is about 15% faster, most of what it had lost since 3.1.1. A mix files a motion
   for later drops and seeks as its last voice leaves, not at every cue, and a voice's `setting` is lighter where its patch has no `step`.
 - **A start already played keeps its date in `marks`**, and with it the voice's `in`. Both were worked out by the owner's clock as it

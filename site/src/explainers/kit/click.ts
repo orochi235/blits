@@ -39,33 +39,105 @@ function taken(at: Element, stage: Element): boolean {
   return getComputedStyle(at).cursor !== getComputedStyle(stage).cursor;
 }
 
+interface Press {
+  id: number;
+  x: number;
+  y: number;
+  owner: Element | null;
+  dragged: boolean;
+  released: boolean;
+}
+
+/** The press each click came from, or null for a pointer that joined while another was held. */
+const presses = new WeakMap<MouseEvent, Press | null>();
+
+/** A click with normal modifiers, no drag, and a press belonging to this consumer. */
+export function isStageClick(e: MouseEvent, owner: Element | null = null): boolean {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
+    return false;
+  const press = presses.get(e);
+  if (press === null || (press && (press.dragged || press.owner !== owner))) return false;
+  const selection = document.getSelection();
+  return selection === null || selection.isCollapsed;
+}
+
 /**
  * Lets a click anywhere on `stage` that nothing else answers pause and resume its demo, and
  * leaves a drag or a text selection alone. Returns a function that lets go.
  */
 export function toggleOnClick(stage: HTMLElement, toggle: () => void): () => void {
-  let down: { x: number; y: number } | null = null;
+  let down: Press | null = null;
   const press = (e: PointerEvent) => {
-    down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+    if (down && !down.released && down.id !== e.pointerId) return;
+    if (down) forget();
+    const at = e.target;
+    if (e.button !== 0 || !(at instanceof Element) || !stage.contains(at)) return;
+    down = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      owner: at.closest(OWNS_CLICK) ?? (taken(at, stage) ? at : null),
+      dragged: false,
+      released: false,
+    };
+    window.addEventListener('pointermove', moved, true);
+    window.addEventListener('pointerup', released, true);
+    window.addEventListener('pointercancel', canceled, true);
+    window.addEventListener('click', remember, true);
+  };
+  const moved = (e: PointerEvent) => {
+    if (down && e.pointerId === down.id && !down.dragged)
+      down.dragged = Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP;
+  };
+  const released = (e: PointerEvent) => {
+    if (e.pointerId !== down?.id) return;
+    moved(e);
+    down.released = true;
+    stopMoving();
+  };
+  const canceled = (e: PointerEvent) => {
+    if (down && e.pointerId === down.id) {
+      down.dragged = true;
+      down.released = true;
+      stopMoving();
+    }
+  };
+  const stopMoving = () => {
+    window.removeEventListener('pointermove', moved, true);
+    window.removeEventListener('pointerup', released, true);
+    window.removeEventListener('pointercancel', canceled, true);
+  };
+  const forget = () => {
+    stopMoving();
+    window.removeEventListener('click', remember, true);
+    down = null;
+  };
+  const remember = (e: MouseEvent) => {
+    // A click from the keyboard or a script came from no press, so it leaves the held one alone.
+    if (down === null || e.detail === 0) return;
+    if (e instanceof PointerEvent) {
+      if (e.pointerId < 0) return;
+      if (e.pointerId !== down.id) {
+        presses.set(e, null);
+        return;
+      }
+    }
+    down.dragged ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) > SLOP;
+    presses.set(e, down);
+    forget();
   };
   const click = (e: MouseEvent) => {
-    const from = down;
-    down = null;
-    if (e.defaultPrevented || e.button !== 0) return;
-    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLOP) return;
-    const selection = document.getSelection();
-    if (selection !== null && !selection.isCollapsed) return;
     const at = e.target;
-    if (!(at instanceof Element) || !stage.contains(at) || taken(at, stage)) return;
-    toggle();
+    if (isStageClick(e) && at instanceof Element && stage.contains(at) && !taken(at, stage))
+      toggle();
   };
-  stage.addEventListener('pointerdown', press);
+  window.addEventListener('pointerdown', press, true);
   stage.addEventListener('click', click);
   stage.dataset.clickToggles = '';
   return () => {
     delete stage.dataset.clickToggles;
-    stage.removeEventListener('pointerdown', press);
+    window.removeEventListener('pointerdown', press, true);
+    forget();
     stage.removeEventListener('click', click);
   };
 }

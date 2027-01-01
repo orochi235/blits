@@ -1311,3 +1311,44 @@ it('asks for an unread staggered tween’s duration once per landsIn read', () =
   expect(h.landsIn).toBeCloseTo(80);
   expect(reads).toBe(1);
 });
+
+it.each([false, true])(
+  'reads a dependent motion at the projection cut (explicit time %s)',
+  (explicit) => {
+    const k = kit<{ x: number; y: number }>({ x: sum(), y: sum() });
+    const m = mix<Part, { x: number; y: number }>(k, { lanes: false, history: { ms: 1000, tape } });
+    const a = { id: 'a' };
+    const lead = tween<Part, { x: number; y: number }>('x', {
+      from: 0,
+      to: 10,
+      ms: 100,
+      ease: 'linear',
+    });
+    m.cue({ patch: lead, subjects: [a] });
+    m.cue({
+      subjects: [a],
+      patch: {
+        form: 'fn',
+        duration: 1000,
+        writes: ['y'],
+        at: (_phase, subject, setting) => ({
+          y: Number(lead.read(subject, explicit ? setting.elapsed : undefined)?.value ?? -1),
+        }),
+      },
+    });
+    m.sync(0);
+    m.probe(a);
+    m.sync(50);
+    const first = m.probe(a);
+    expect(first).toEqual({ x: 5, y: 5 });
+    m.sync(100);
+    lead.set(a, 20, 40);
+    expect(m.probe(a)).toEqual({ x: 14, y: 14 });
+    expect(m.project(50).probe(a)).toEqual(first);
+    lead.set(a, 30, 150);
+    expect(m.project(160).probe(a)).toEqual({ x: 28, y: 28 });
+    m.sync(110);
+    m.drop(a);
+    expect(m.project(50).probe(a)).toEqual(first);
+  },
+);

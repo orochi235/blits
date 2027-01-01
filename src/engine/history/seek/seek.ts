@@ -21,6 +21,8 @@ import { fixedStepOf } from '../../time/clock.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { pinVoice, place } from '../../time/place.js';
+import { trackBounds } from '../../time/span-staggers.js';
+import { trackEndFit } from '../../time/spans.js';
 import { announcedOnDrive, unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
@@ -33,7 +35,14 @@ import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { unarchiveRuns } from '../../voice/gone/revive.js';
 import { park as parkVoice } from '../../voice/phase.js';
 import { heldAt } from '../../voice/records/chain.js';
-import { listEarly, meet, origin, rememberKey } from '../../voice/records/held.js';
+import {
+  freshOf,
+  listEarly,
+  meet,
+  origin,
+  originate,
+  rememberKey,
+} from '../../voice/records/held.js';
 import { resweep, unchain } from '../../voice/records/idle.js';
 import { isRested } from '../../voice/records/record.js';
 import { writesStaggers } from '../../voice/stagger/ledger.js';
@@ -99,13 +108,25 @@ function restore<I, O>(
   const inputs = live.inputs?.filter((e) => e.at <= t && e.seq <= at.seq);
   const bandLog = live.bandLog;
   const snaps = live.snaps;
-  if (snaps === undefined) {
-    // Where a gpu side's fold had met the subject by then, that answer stands, not this later one.
+  if (live.metSeq > at.seq) {
+    // Where the GPU met the subject by this cut, its earlier answer stands.
     if (
-      live.metSeq > at.seq &&
-      (voice.patch.state !== undefined || mix.gpuAnswered?.(voice, subject) === true)
+      snaps === undefined &&
+      (mix.gpuAnswered?.(voice, subject) === true ||
+        (live.reaches && voice.patch.state !== undefined && voice.spec.target === undefined))
     )
       return undefined;
+    if (live.reaches && voice.patch.state !== undefined && voice.spec.target !== undefined) {
+      const h = freshOf(voice, subject, true);
+      h.delay = live.delay;
+      h.metSeq = Infinity;
+      h.inputs = inputs;
+      originate(mix, voice, h);
+      meet(mix, voice, h, t);
+      return h;
+    }
+  }
+  if (snaps === undefined) {
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
     const wasStepped = live.stepped;
@@ -397,7 +418,11 @@ function restoreVoice<I, O>(
         if (!(h.since <= restored.top) && listEarly(voice, subject, h)) refile(mix, voice);
         return h;
       },
-      (h) => voice.patch.state === undefined && h.snaps === undefined,
+      (h) =>
+        h.reaches
+          ? (voice.patch.state === undefined && h.snaps === undefined) ||
+            voice.spec.target !== undefined
+          : h.metSeq >= 0,
     );
     records = restored;
     voice.subjects = records;
@@ -840,6 +865,12 @@ function back<I, O>(
   }
   leapBack(mix, kept, seq);
   mix.cued = kept;
+  mix.staggerFits = null;
+  mix.endFits = null;
+  for (const voice of kept) {
+    trackBounds(mix, voice);
+    if (voice.outSet) trackEndFit(mix, voice);
+  }
   mix.gone = gone;
   resetGoneIndex(mix);
   scoredJoin(mix);

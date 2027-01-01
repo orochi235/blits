@@ -2,8 +2,9 @@
  "area": "core.voice.records.held",
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
+  "src/engine/voice/records/early.ts",
   "src/engine/voice/records/held.ts",
-  "src/engine/voice/records/record.ts"
+  "src/engine/voice/records/unreached.ts"
  ],
  "occasions": [
   {
@@ -91,6 +92,66 @@
    "costUsd": 0.2383088,
    "minutes": 1.3125,
    "at": "2026-12-23T00:53:56.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.31513399999999997,
+   "minutes": 2.120816666666667,
+   "at": "2026-12-27T06:46:21.244Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.41144479999999994,
+   "minutes": 2.4200833333333334,
+   "at": "2026-12-27T06:48:51.529Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.37718019999999997,
+   "minutes": 2.4316666666666666,
+   "at": "2026-12-27T06:51:23.115Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.4139498,
+   "minutes": 2.76275,
+   "at": "2026-12-27T06:54:12.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3808879,
+   "minutes": 2.260483333333333,
+   "at": "2026-12-27T06:56:30.581Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
   }
@@ -436,11 +497,17 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    9,
+    10,
+    13
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     9,
+     10,
+     13
     ]
    }
   },
@@ -637,6 +704,283 @@
      8
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A completed burst of meeting removals stays in the log after the paused frames it belongs to have expired",
+   "where": "src/engine/voice/records/held.ts:214 (metLeft)",
+   "severity": "medium",
+   "scenario": "With short history and a paused mix that still has an older frame at a different mix time, probe staggered spring subjects and drop each in the next numbered frame. After a burst of distinct subjects, stop creating removals but keep syncing while paused until the burst's frames age out. The oldest frame is still from before the pause, so trimMeetings cannot remove the entries from the middle. The sweep runs only on further removals, so the voice retains the burst's objects after their frames are gone, potentially for the rest of the pause.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "middle-frame pruning is triggered only by growth of the removal log",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Rebuilding a waiting record counts its origin twice",
+   "where": "src/engine/voice/records/early.ts:45 (Early.add)",
+   "severity": "low",
+   "scenario": "Probe two subjects with different positive staggers on a looping stateful voice, seek the handle with its default state rebuild while both subjects are still waiting, and probe the farther subject again. The seek's reorigin counts that record once and the rebuild's waits lists the same record again. Dropping the farther subject removes its single set entry but only decrements the count once, leaving the voice due at the dropped subject's origin. The nearer record then stays listed after its own origin has passed, potentially for the length of a long stagger that no live record still uses.",
+   "size": "function",
+   "cause": "deduplicated set insertion still increments the origin count",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/voice/records/early.ts",
+    "src/engine/voice/records/held.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A nested probe can replace the key of a meeting that already stood",
+   "where": "src/engine/voice/records/held.ts:145 (held)",
+   "severity": "medium",
+   "scenario": "On a mix with a history store, let an object subject's keyOf obtain a pose by probing that subject once, with a guard so the nested key lookup returns immediately. The inner lookup can return a provisional key and the outer lookup a different key derived from the pose. The nested meeting stands and is indexed under the inner key. The outer Keys.key call overwrites the subject-to-key mapping before the standing check returns the inner record. Dropping that subject deletes the outer key from the voice index and leaves the inner key behind. The first successful answer and the live record's key should agree.",
+   "fix": [
+    "src/engine/history/page-records.ts"
+   ],
+   "size": "function",
+   "cause": "key lookup commits after a reentrant lookup has registered the subject",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    13
+   ],
+   "sources": {
+    "codex": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Dropping a subject after rewinding its first meeting leaves its paging key registered",
+   "where": "src/engine/voice/records/held.ts:289 (rememberKey)",
+   "severity": "medium",
+   "scenario": "Use a store and tape with a long-lived stateful voice on string subjects. Probe a fresh ID, advance, seek back to a frame before its first probe, then drop the ID. The lazy restore returns no record at the cut, so dropIn skips unkey, even though rememberKey registered the ID on the discarded branch. Repeat with new IDs. The per-voice key set grows indefinitely and later paging still scans those IDs. Dropping the ID should remove its registration even when seeking has already removed the record.",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "size": "line",
+   "cause": "key cleanup depends on finding a record at the seek cut",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Removing a voice from a chain leaves its handle retaining later voices",
+   "where": "src/engine/voice/records/relink.ts:68 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "In a mix with lanes and history disabled, keep the first voice's handle. Probe a subject while that voice and its successor overlap, then probe after the first retires. The patch removes the first record from the chain but leaves its next pointer to the successor. Repeat with each successor overlapping the next voice before it retires. The one retained handle still owns the first voice's subject record and now keeps every successor's record and voice alive through those stale next pointers, even after the steps log has rolled over. Unlinking a record should release that reference.",
+   "size": "function",
+   "cause": "removed record retains its successor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.chain",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.records",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.records.relink",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D1",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A cue during relinking can be lost when the steps log rolls over",
+   "where": "src/engine/voice/records/relink.ts:54 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject and then add a general voice whose first target call for that subject cues another immediate general voice. Arrange for the steps list to have 64 entries when the target runs, with the subject's recorded version still in the tracked window. The cue replaces the list in push, but patch keeps iterating the old array and never visits the new voice. relink stamps the resulting chain with the latest version, so subsequent probes omit the new voice until another invalidation forces a full relink. The chain should include the new voice or remain stale for the next probe.",
+   "size": "function",
+   "cause": "cached log array survives rollover during a callback",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.chain",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.records",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.records.relink",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Cueing a named voice during a target callback loses the subject invalidation",
+   "where": "src/engine/voice/records/relink.ts:77 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject, then cue a general voice whose first target call cues an immediate voice naming that subject. Probe again. The named cue marks the cached head stale without appending a version step. The patch returns a chain without the named voice, and relink overwrites the stale marker with the current version. Subsequent probes keep using that incomplete chain even though the named voice is live. A subject invalidated during patching needs a full relink or must stay stale.",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "size": "function",
+   "cause": "subject invalidation during patching is discarded when publishing the head",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.chain",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.records",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D14",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.voice.records.relink",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D3",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The step log keeps retired voices and their subject state alive indefinitely.",
+   "where": "src/engine/voice/records/relink.ts:35 (Steps.push)",
+   "severity": "medium",
+   "scenario": "In a mix without history, play a short general voice with per-subject patch state on a large set of subjects. Let it retire, probe the subjects again to remove it from their chains, and drop the subjects. The retirement step still holds the entire voice, including its subject store. Dropping subjects no longer visits this retired voice, so its patch state stays reachable from the mix until enough unrelated voice changes trim the step log, even if the mix remains in use indefinitely.",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "size": "design",
+   "cause": "removal steps retain full voice objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.chain",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.records",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.records.relink",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D4",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A failed incremental relink can drop unchanged voices from the subject",
+   "where": "src/engine/voice/records/relink.ts:77 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject reached by two general voices, fade the first with over: 0, and sync to prune it without probing the subject. Then cue a general voice whose target throws on the next probe and succeeds on retry. The removal clears the old head's next pointer before the new target runs. When it throws, the mix still indexes the detached old head. The retry removes that head again from the truncated chain and installs the new voice without the unchanged second voice, which should still contribute.",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "size": "function",
+   "cause": "in-place removal before fallible relink work",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.chain",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.records",
+     "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+     "id": "D16",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
   }
  ],
  "carried": {
@@ -701,16 +1045,64 @@
    }
   ],
   "after": 5,
-  "lines": 1026
+  "lines": 1026,
+  "earlier": [
+   {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3856172,
+      "minutes": 2.520016666666667,
+      "at": "2026-12-07T04:24:20.518Z",
+      "findings": 4
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.45074440000000005,
+      "minutes": 3.19405,
+      "at": "2026-12-07T04:27:32.981Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4181224,
+      "minutes": 2.53905,
+      "at": "2026-12-07T04:30:05.890Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
  "lines": 502,
- "reviewAt": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+ "reviewAt": "5cb8f4fa37f81fd6fa4811d5680b5d9758b13f18",
  "fixMoves": [
   {
    "run": 398,
    "after": 3,
    "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
    "to": "8a9871515e3a1de8791f3a6907b6bca27ab574e6",
+   "changed": true
+  },
+  {
+   "run": 507,
+   "after": 8,
+   "from": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
+   "to": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
    "changed": true
   }
  ],
@@ -720,6 +1112,23 @@
    "from": "8a9871515e3a1de8791f3a6907b6bca27ab574e6",
    "to": "b8497cd8cbb9cb4daad6e09049e5b13a777ace17",
    "kept": 0.984
+  },
+  {
+   "after": 8,
+   "from": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "to": "5cb8f4fa37f81fd6fa4811d5680b5d9758b13f18",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "to": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "changed": false
   }
  ]
 }

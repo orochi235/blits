@@ -1,0 +1,643 @@
+{
+ "run": 1033,
+ "areas": [
+  {
+   "area": "core.motion.motions",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motion.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/then.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "question",
+       "line": "[D35] Stale width on recue (scour) | question (cache and history lifetime). The old stride still blocks a different-width cue. Selective invalidation needs a way to notify the GPU mirror about incompatible weakly cached runs while preserving runs that history can restore.",
+       "sha": null
+      },
+      {
+       "id": "D30",
+       "verdict": "question",
+       "line": "[D30] Starting hue velocity lost before cue (scour) | question (shared authored-release handling). Pre-cue settling still discards velocity. The shared fix needs to preserve the authored release and rederive any pre-cue stretches that depend on it.",
+       "sha": null
+      },
+      {
+       "id": "D29",
+       "verdict": "question",
+       "line": "[D29] Cached angle target survives a plain-channel cue (scour) | question (shared authored-release handling). The cache retains the wrapped target, and moving to a plain channel leaves it wrapped.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "question",
+       "line": "[D34] Duration callback cues after aiming (scour) | question (shared authored-release handling). A cue inside `ms` still arrives after aiming. Deriving the stretch after all callbacks requires the same authored data as D29 and D30.",
+       "sha": null
+      },
+      {
+       "id": "D32",
+       "verdict": "not a defect",
+       "line": "[D32] Projection starts a live run (scour) | not a defect (no longer applies). A throwaway test confirmed that ordinary projection samples an unread subject without starting its live run.",
+       "sha": null
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Dependent reads see future motion edits (scour) | fixed 4edc1e17a. Direct history reads reconstruct the selected stretch from the subject’s retained stretches and pending changes.",
+       "sha": "4edc1e17a"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.16997244166666667,
+     "minutes": 1.995901388888889
+    }
+   ]
+  },
+  {
+   "area": "core.fold.vec.memberspace",
+   "ledgerCommit": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/memberspace.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/members.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Bare solver and single-member vector compare unequal (scour) | fixed 1c40e13ed",
+       "sha": "1c40e13ed"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Empty members corrupt solver layout and landing bounds (scour) | fixed 1c40e13ed",
+       "sha": "1c40e13ed"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Per-axis settling drops an overshot affine form early (scour) | fixed b19dfd3d2",
+       "sha": "b19dfd3d2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Equal infinite member rests compare unequal (scour) | fixed f6a635d56",
+       "sha": "f6a635d56"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.33994488333333334,
+     "minutes": 3.991802777777778
+    }
+   ]
+  },
+  {
+   "area": "core.fold.vec.vecwide",
+   "ledgerCommit": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts",
+        "src/engine/lanes/qualify.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts",
+        "src/engine/fold/vec/vecwide.ts",
+        "src/engine/fold/vec/axes.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts",
+        "src/values/color/color.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/vec/vec.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Empty axis maps disable lanes (scour) | fixed f826a36bb, verified with a throwaway test.",
+       "sha": "f826a36bb"
+      },
+      {
+       "id": "D13",
+       "verdict": "question",
+       "line": "[D13] Lane angle means overwrite custom nested interpolation (scour) | question (role-specific turns). Lane role turns still come from motion geometry. A shared role plan needs to account for late callback overrides while preserving motion turns.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "question",
+       "line": "[D17] Ordered role travel ignores a live nested override (scour) | question (role plan invalidation). Cached ordered travel can outlive an override. This shares the role plan issue in D13 across lanes, general folds, and flat roles.",
+       "sha": null
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Uniformly weighted folds borrow merge buffers (scour) | fixed f2b555d98. Custom whole-vector merges that return an external buffer may copy its contents per fold, growing with the returned value.",
+       "sha": "f2b555d98"
+      },
+      {
+       "id": "D14",
+       "verdict": "question",
+       "line": "[D14] Laned roles accept short packed contributions (scour) | question (dynamic contribution width). Callback results arrive during sampling. The proposed width check would add a new check on the per-frame path, and the current callback type allows short arrays.",
+       "sha": null
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Packed folds bypass custom scalar folds (scour) | fixed 180297152. General vector folding checks the current callback per scalar member. The stock lane fast path still applies, and the general path cost was unmeasured.",
+       "sha": "180297152"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Array channels can be packed without a definite width (scour) | fixed 2dfacd0a5. The public type now requires a definite width or array rest.",
+       "sha": "2dfacd0a5"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Possibly absent rests qualify for required fields (scour) | fixed 049e368a2. The public type now requires definite member rests for a resting vector.",
+       "sha": "049e368a2"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Out-of-range discrete interpolation lookup throws (scour) | fixed 4a46c06f8, verified with a throwaway test.",
+       "sha": "4a46c06f8"
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.509917325,
+     "minutes": 5.987704166666667
+    }
+   ]
+  },
+  {
+   "area": "core.mix.signals.blend",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "src/engine/mix/hosts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] One fold can mix selector revisions (scour) | question (fold-scoped selector ownership). Revision is still checked per member. The shared fix needs to preserve the outer sample across nested reads and carry that sample through lane fills.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.solve",
+   "ledgerCommit": "e6856ffd296d0d87570914d072dcdd72d113eac9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/solve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D10",
+       "verdict": "not a defect",
+       "line": "[D10] Solved and cued landing described as equivalent (scour) | not a defect (no longer applies). The public docs distinguish the first qualifying time from the first qualifying frame.",
+       "sha": null
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Short buffers silently truncate solved samples (scour) | fixed 36af314da, verified with a throwaway test for landed, moving, and coasting runs.",
+       "sha": "36af314da"
+      },
+      {
+       "id": "D9",
+       "verdict": "not a defect",
+       "line": "[D9] Speed-settled coast reports motion at cutoff (scour) | not a defect (no longer applies). The exact-cutoff regression passes.",
+       "sha": null
+      },
+      {
+       "id": "D12",
+       "verdict": "not a defect",
+       "line": "[D12] Coast still moves at its exact landing time (scour) | not a defect (no longer applies). The exact landing sample returns rest and zero velocity.",
+       "sha": null
+      },
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Weakly damped spring misses its first settling window (scour) | not a defect (no longer applies). The search now bisects half-period indices, and the weak-damping regression passes.",
+       "sha": null
+      },
+      {
+       "id": "D8",
+       "verdict": "not a defect",
+       "line": "[D8] Underdamped turn search can repeat a turn (scour) | not a defect (no longer applies). Turns are built from integer half-period indices, and the reported case passes.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.509917325,
+     "minutes": 5.987704166666667
+    }
+   ]
+  },
+  {
+   "area": "core.time.place",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/drive.ts",
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "not a defect",
+       "line": "[D63] Numeric anchor misses a held-drive wake (scour) | not a defect (no longer applies). Cueing records numeric host edges, and the held-drive regressions pass.",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "not a defect",
+       "line": "[D65] Backdated out moves across an owner rate change (scour) | not a defect (no longer applies). Out placement uses the retained mix date, and the backdated-out regression passes.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.16997244166666667,
+     "minutes": 1.995901388888889
+    }
+   ]
+  },
+  {
+   "area": "core.types.place",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "113d905521774ce27d5d59a08bdeb77b344256e7",
+     "defects": [
+      {
+       "id": "D132",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts",
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D133",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/arcs.ts"
+       ]
+      },
+      {
+       "id": "D130",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      },
+      {
+       "id": "D131",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D132",
+       "verdict": "not a defect",
+       "line": "[D132] Arc reverse docs omit the history requirement (scour) | not a defect (no longer applies). The rate docs now explain when earlier parts can return.",
+       "sha": null
+      },
+      {
+       "id": "D133",
+       "verdict": "not a defect",
+       "line": "[D133] Empty exit cuts an arc fade short (scour) | not a defect (no longer applies). Fade classification skips empty segments, with an empty-exit regression in the tree.",
+       "sha": null
+      },
+      {
+       "id": "D130",
+       "verdict": "not a defect",
+       "line": "[D130] Open-hold docs omit implicit looping (scour) | not a defect (no longer applies). The hold docs cover implicit looping and explicit loop overrides for both hold forms.",
+       "sha": null
+      },
+      {
+       "id": "D131",
+       "verdict": "not a defect",
+       "line": "[D131] No-exit release docs omit the enter minimum (scour) | not a defect (no longer applies). The release docs cover the enter minimum and the reversing case.",
+       "sha": null
+      }
+     ],
+     "commits": 12,
+     "branch": "scour1033-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 20,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.33994488333333334,
+     "minutes": 3.991802777777778
+    }
+   ]
+  }
+ ],
+ "commit": "113d905521774ce27d5d59a08bdeb77b344256e7",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T18:19:57.933Z"
+}

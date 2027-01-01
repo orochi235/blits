@@ -1,0 +1,27 @@
+  waiting for room
+msb-uai  chosen: 5.7 cores free, 9.2G available (18.6G reported, 6.4G swapped, 22.8G held by jobs sent there) (varcount.sh: no past runs, declared 4.0 cores, worst 0.0G)
+  keiei    has 0.0 of its 8 cores free, too few to start on
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  studio   queued jobs already hold 9.0 of this node's 9.0 cores
+  teitou   has 0.0 of its 18 cores free, too few to start on
+  fleet    -12.4 cores spare: 5.7 free on 1 node, 16.2 wanted by 2 queued jobs, 2 held back for quick jobs
+  cost     no duration for this job against the fleet's -12.4 cores spare
+  base   6fd19095
+  delta  2 file(s), 0 deleted
+  sent   2 new file(s), 0 already there
+  commits sent directly, 37.6 KiB (not on origin)
+  updated blits-wt1 on msb-uai at 6fd19095 + 2 uncommitted file(s)
+  loaded 12.3s: other 5.7s, gate 2.8s, sync blits apply 1.3s, sync blits commits 1.0s, sync blits check 0.9s, sync blits diff 0.3s, sync blits upload 0.2s, start 0.1s
+  job    7ffcdb1e on msb-uai
+
+onto: v1-11-rows is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+base           71055   [70786 71055 71213]
+noprime        70422   [70402 70422 70670]
+inlstamp       70883   [70513 70883 71008]
+none5          68902   [68500 68902 69888]
+noflag         70424   [69636 70424 70540]
+nocheck        70425   [69792 70425 71213]
+notry          70737   [70586 70737 71472]
+noprobe        70570   [70248 70570 71472]
+none           69333   [69054 69333 69397]

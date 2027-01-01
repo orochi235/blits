@@ -65,8 +65,9 @@ const { position, rotation } = sim.mix.probe(box);
   twice, as with a `cue`.
 - **`sim.world()`** is the Rapier world as the last `sync` left it, for reading: raycasts, contact
   queries, debugging draws. A change made to it directly is not recorded, so a seek that replays from
-  a copy of the world made before it loses it, and one from a copy made after it keeps it. Make a
-  change that must replay through `impulse`, `drive`, `cue`, or `drop`.
+  a copy of the world made before it loses it, and one from a copy made after it keeps it. Copies
+  loaded from a history store use the body description’s `userData`. Make a change that must replay
+  through `impulse`, `drive`, `cue`, or `drop`.
 - **`sim.close()`** closes the mix and frees the Rapier worlds it holds, which live outside
   JavaScript's memory and are never collected. Call it in place of `sim.mix.close()` when done
   with the physics; the engine tells a driver nothing when its mix closes, so closing the mix
@@ -124,6 +125,9 @@ every `every` ms and a seek replays from the nearest one. A copy is Rapier's sna
 bytes and rebuilt into a world only when a replay needs it, so history costs memory in proportion
 to the world's size and `ms / every`. Each frame's pushes are logged beside it for the replay, back
 to the copy a replay at the edge of memory would start from.
+
+Physics history uses the Blits 3.3 transport’s numbered frames and prepared loads. Without those
+internals, Rapier retains the latest numbered hold and uses its time-based input log for replay.
 
 `history.store` works: the world pages out as plain data, its snapshot in base64. Give the mix a
 `name`, as every mix on a transport with a store needs; `physics` keys its own subjects, so it takes

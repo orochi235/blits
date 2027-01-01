@@ -150,6 +150,19 @@ it('follows the latest visibility and motion preference, and preserves the playb
   expect(stage().style.minHeight).toBe('');
 });
 
+it('leaves Space to the page when only the part below the stage is visible', async () => {
+  await render('guides/frame-loop.ts');
+  await loaded();
+  show(false);
+  vi.spyOn(host.querySelector('figure') as HTMLElement, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, -200, 100, 400),
+  );
+  vi.spyOn(stage(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, -200, 100, 100));
+  const press = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+  act(() => document.body.dispatchEvent(press));
+  expect(press.defaultPrevented).toBe(false);
+});
+
 it.each(['commit', 'failure', 'stop'])('preserves a restarting stage until %s', async (outcome) => {
   await render('guides/react.ts');
   await loaded();

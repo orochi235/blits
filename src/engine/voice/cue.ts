@@ -51,7 +51,14 @@ import {
 import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, trialFit } from '../time/span-plan.js';
-import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
+import { trackBounds } from '../time/span-staggers.js';
+import {
+  checkChild,
+  checkPatchChild,
+  type Fitting,
+  refit,
+  spanAnchorsMayMove,
+} from '../time/spans.js';
 import { forgetStart, startedAt } from '../time/started.js';
 import { lastOrder } from '../time/stints.js';
 import { checkHits } from '../time/transport/book-items.js';
@@ -253,7 +260,7 @@ function take<I, O>(
     const rehearsed =
       !mix.projecting &&
       (voices.some((voice) => voice.fitting !== null && voice.fitting.fit !== defaultFit) ||
-        (places && floorsMayMove(mix, voices)) ||
+        (places && spanAnchorsMayMove(mix, voices)) ||
         replacementFits(taking));
     if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
     if (taking !== undefined && !mix.projecting && !transport.replaying)
@@ -266,12 +273,8 @@ function take<I, O>(
       return taken(mix, part);
     });
     if (taping(mix)) {
-      // A host velocity callback may explicitly probe its live mix. A read ahead of an arc uses
-      // the answers the original batch took before changing either of its donors.
-      const loans =
-        parts.length === 0 || taking === undefined
-          ? undefined
-          : all.map((voice) => taking.get(voice)?.lent);
+      // A velocity callback can read live host state. Keep the answers the original cue took.
+      const loans = taking === undefined ? undefined : all.map((voice) => taking.get(voice)?.lent);
       recordCue(mix, handles, partHandles, loans);
     }
     return handles;
@@ -368,7 +371,7 @@ export function cueStart<I, O>(
   return anchored || owner?.fitting
     ? Number.POSITIVE_INFINITY
     : owner !== null
-      ? (spec.start ?? (local > 0 ? local : 0))
+      ? (spec.start ?? (Number.isFinite(local) ? local : 0))
       : spec.start !== undefined
         ? mixAt(mix, hostTime(mix.clock, spec.start))
         : Number.isNaN(mix.sampled)
@@ -418,7 +421,7 @@ function recordCue<I, O>(
       if (to === undefined) return;
       const first = handles.map(parked);
       const rest = parts.map(parked);
-      if (to === mix) recue(to, first, rest);
+      if (to === mix) recue(to, first, rest, loans);
       else {
         const copies = first.map((voice) => aheadOf(mix, to, voice));
         const arc = copies[0];
@@ -754,6 +757,7 @@ function join<I, O>(
     mix.owner ??= motionOwner(new WeakRef(mix));
     motion.cueing(mix.owner);
   }
+  trackBounds(mix, voice);
   if (taking !== undefined) replace(mix, voice, taking);
   if (voice.blend !== null && !voice.blend.of.members.includes(voice))
     voice.blend.of.members.push(voice);

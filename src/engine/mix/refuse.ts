@@ -29,12 +29,23 @@ export function askIn<I, R>(mix: Reader, fn: (subject: I) => R, subject: I): R {
 }
 
 /** Runs `fn`, which may ask callbacks, as a read of every one of `mixes`, which none may change. */
-export function readingEach<R>(mixes: readonly Reader[], fn: () => R): R {
-  for (const m of mixes) m.readDepth++;
+export function readingEach<R>(
+  mixes: readonly (Reader & { unwoken: boolean; wakeAfterRead(): void })[],
+  fn: () => R,
+): R {
+  const apart = mixes.map((m) => {
+    const was = m.apart;
+    if (m.readDepth++ === 0) m.apart = true;
+    return was;
+  });
   try {
     return fn();
   } finally {
-    for (const m of mixes) m.endRead();
+    mixes.forEach((m, i) => {
+      m.apart = apart[i] as boolean;
+      m.readDepth--;
+    });
+    for (const m of mixes) if (m.readDepth === 0 && m.unwoken) m.wakeAfterRead();
   }
 }
 

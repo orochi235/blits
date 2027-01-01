@@ -7,6 +7,7 @@ import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Reads } from '../mix/signals/taps.js';
 import type { Left, Parted, Parting, Snap, Subject } from '../subject/subject.js';
+import { type BoundsChange, restoreBounds, trackBounds } from '../time/span-staggers.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, type RevivalMotions, reviveVoice } from '../voice/gone/revive.js';
 import { type PagedStagger, type StaggerKey, trackStaggers } from '../voice/stagger/ledger.js';
@@ -254,6 +255,14 @@ function unpageVoice(
     voice.staggers = staggers;
     trackStaggers(mix, voice.id, staggers);
   }
+  const bounds = of('span-bounds');
+  if (bounds.length > 0) {
+    restoreBounds(
+      voice,
+      bounds.flatMap((r) => r.data as BoundsChange[]),
+    );
+    if (voice.state !== 'done') trackBounds(mix, voice);
+  }
   if (voice.log !== null)
     voice.log = before(
       of('controls')
@@ -352,8 +361,15 @@ function unpageVoice(
       clock,
     );
   if (released.length !== 0 && motion.released.length !== 0) mix.releasedMotions.add(motion);
-  for (const [key, list] of bySubject(of('stretch')))
-    motion.restretch(keys.subject(key), list.map(lifeData), clock);
+  const stretches = bySubject(of('stretch'));
+  const versions = bySubject(of('stretch-version'));
+  for (const key of new Set([...stretches.keys(), ...versions.keys()]))
+    motion.restretch(
+      keys.subject(key),
+      stretches.get(key)?.map(lifeData) ?? [],
+      clock,
+      versions.get(key)?.map(lifeData),
+    );
 }
 
 /**

@@ -9,6 +9,7 @@ import type {
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
+import { openingRate } from '../time/map.js';
 import { heading } from '../time/owner.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import { type Fade, handleFade } from './fade-options.js';
@@ -112,11 +113,12 @@ function appliesFrom<I, O>(voice: Voice<I, O>, now: number, mixNow: number): num
 }
 
 /** What a handle answers for a voice a history store paged out, which left long ago. */
-export interface Gone {
+export interface Gone<I> {
   weight: number;
   rate: number;
   played: boolean;
   takes: Takes;
+  read?: ((subject: I, at: number) => Motion<Value> | undefined) | undefined;
 }
 
 /**
@@ -127,7 +129,7 @@ export interface Gone {
 export class VoiceHandle<I, O> implements Handle<I> {
   readonly id: number;
   #voice: Voice<I, O> | null;
-  #gone: Gone | null = null;
+  #gone: Gone<I> | null = null;
   #cue: (() => boolean) | undefined;
   readonly #host: HandleHost<I, O>;
 
@@ -148,7 +150,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   /** Lets go of a voice a history store paged out. */
-  static page<I, O>(h: VoiceHandle<I, O>, gone: Gone): void {
+  static page<I, O>(h: VoiceHandle<I, O>, gone: Gone<I>): void {
     h.#voice = null;
     h.#gone = gone;
   }
@@ -262,7 +264,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   get rate(): number {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;
-    this.#host.restoreClock(voice);
+    if (voice.state !== 'done') this.#host.restoreClock(voice);
     const now = voice.state === 'done' ? voice.doneAt : this.#host.mixNow();
     if (voice.unstarted(now)) return voice.ramp?.from ?? voice.rate;
     return voice.rateAt(this.#host.nowFor(voice));
@@ -317,7 +319,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
       // A skip can already have begun the voice in this frame without any of it playing.
       // A fit later in the frame can still lay it out as an opening.
       if (voice.skipped && !voice.pendingSeek)
-        voice.openingElapsed = voice.openingAtRate(voice.ramp?.from ?? voice.rate);
+        voice.openingElapsed = voice.openingAtRate(openingRate(voice));
       if (voice.owner?.fitting) voice.rateWritten = true;
       this.#host.changed(voice, true);
       this.#host.settled(voice);
@@ -496,7 +498,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
     const done = this.#voice;
     const voice =
       this.#cued ?? (at !== undefined && done?.motion !== undefined && !done.parked ? done : null);
-    return voice === null ? undefined : this.#host.read(voice, subject, at);
+    if (voice !== null) return this.#host.read(voice, subject, at);
+    return at === undefined ? undefined : this.#gone?.read?.(subject, at);
   }
 }
 

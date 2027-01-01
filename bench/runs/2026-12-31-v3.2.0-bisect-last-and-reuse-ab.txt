@@ -1,0 +1,255 @@
+# fleet, 2026-12-31; see bench/README.md, "Regressions since v1.11.0"
+built bfe6cb312
+built 33984cdda
+built 8ebfc46e6
+built 6e79c6b23
+built a4817a7c7
+built 25382288a
+== round 1/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     1.832 ms/frame    183 ns/subject·voice  p50    1.629  p99    2.779  worst    3.371  first    27.8 ms  gc    3    1.2 ms     183.6 kB/frame
+== round 1/7 33984cdda
+ 1/1  spring     N= 10000 V=1     1.740 ms/frame    174 ns/subject·voice  p50    1.725  p99    2.187  worst    2.635  first    28.0 ms  gc    3    1.4 ms     180.8 kB/frame
+== round 1/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.736 ms/frame    174 ns/subject·voice  p50    1.726  p99    2.180  worst    2.592  first    27.9 ms  gc    7    4.1 ms     181.1 kB/frame
+== round 1/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     1.712 ms/frame    171 ns/subject·voice  p50    1.705  p99    2.162  worst    2.623  first    30.3 ms  gc    4    1.0 ms     180.7 kB/frame
+== round 1/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.679 ms/frame    168 ns/subject·voice  p50    1.667  p99    1.819  worst    3.446  first    29.1 ms  gc    3    1.0 ms     185.3 kB/frame
+== round 1/7 25382288a
+ 1/1  spring     N= 10000 V=1     1.769 ms/frame    177 ns/subject·voice  p50    1.718  p99    2.380  worst    2.623  first    28.2 ms  gc    4    1.1 ms     185.1 kB/frame
+== round 2/7 33984cdda
+ 1/1  spring     N= 10000 V=1     1.822 ms/frame    182 ns/subject·voice  p50    1.704  p99    2.569  worst    2.740  first    28.6 ms  gc    4    1.1 ms     184.0 kB/frame
+== round 2/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.698 ms/frame    170 ns/subject·voice  p50    1.691  p99    2.165  worst    2.587  first    28.0 ms  gc    3    0.9 ms     176.7 kB/frame
+== round 2/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     1.782 ms/frame    178 ns/subject·voice  p50    1.733  p99    2.305  worst    4.109  first    27.7 ms  gc    3    1.0 ms     189.2 kB/frame
+== round 2/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.756 ms/frame    176 ns/subject·voice  p50    1.723  p99    2.557  worst    2.636  first    27.9 ms  gc    3    1.0 ms     182.8 kB/frame
+== round 2/7 25382288a
+ 1/1  spring     N= 10000 V=1     1.726 ms/frame    173 ns/subject·voice  p50    1.705  p99    2.174  worst    2.738  first    29.0 ms  gc    3    1.0 ms     184.5 kB/frame
+== round 2/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     1.615 ms/frame    161 ns/subject·voice  p50    1.611  p99    2.066  worst    2.567  first    28.5 ms  gc    3    0.9 ms     186.1 kB/frame
+== round 3/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.784 ms/frame    178 ns/subject·voice  p50    1.708  p99    2.738  worst    3.207  first    28.5 ms  gc    3    1.5 ms     184.5 kB/frame
+== round 3/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     1.708 ms/frame    171 ns/subject·voice  p50    1.688  p99    2.151  worst    2.586  first    28.4 ms  gc    4    1.1 ms     180.4 kB/frame
+== round 3/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.696 ms/frame    170 ns/subject·voice  p50    1.688  p99    2.153  worst    2.575  first    28.1 ms  gc    3    0.9 ms     182.1 kB/frame
+== round 3/7 25382288a
+ 1/1  spring     N= 10000 V=1     1.739 ms/frame    174 ns/subject·voice  p50    1.732  p99    2.188  worst    2.637  first    29.0 ms  gc    3    0.9 ms     180.3 kB/frame
+== round 3/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     1.638 ms/frame    164 ns/subject·voice  p50    1.588  p99    2.256  worst    3.249  first    27.8 ms  gc    3    1.0 ms     180.7 kB/frame
+== round 3/7 33984cdda
+ 1/1  spring     N= 10000 V=1     1.724 ms/frame    172 ns/subject·voice  p50    1.701  p99    2.168  worst    2.570  first    27.9 ms  gc    3    0.9 ms     177.0 kB/frame
+== round 4/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     1.734 ms/frame    173 ns/subject·voice  p50    1.732  p99    2.180  worst    2.603  first    28.1 ms  gc    4    1.0 ms     183.8 kB/frame
+== round 4/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.735 ms/frame    173 ns/subject·voice  p50    1.712  p99    2.203  worst    2.845  first    30.6 ms  gc    3    1.0 ms     185.2 kB/frame
+== round 4/7 25382288a
+ 1/1  spring     N= 10000 V=1     1.739 ms/frame    174 ns/subject·voice  p50    1.725  p99    2.188  worst    2.644  first    28.1 ms  gc    4    1.2 ms     187.5 kB/frame
+== round 4/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     1.640 ms/frame    164 ns/subject·voice  p50    1.616  p99    2.424  worst    2.767  first    27.8 ms  gc    3    1.0 ms     188.6 kB/frame
+== round 4/7 33984cdda
+ 1/1  spring     N= 10000 V=1     1.710 ms/frame    171 ns/subject·voice  p50    1.701  p99    2.163  worst    2.724  first    28.2 ms  gc    3    0.9 ms     186.6 kB/frame
+== round 4/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.745 ms/frame    174 ns/subject·voice  p50    1.697  p99    2.421  worst    3.349  first    29.0 ms  gc    3    0.3 ms     183.5 kB/frame
+== round 5/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.742 ms/frame    174 ns/subject·voice  p50    1.701  p99    2.362  worst    3.394  first    28.0 ms  gc    3    1.0 ms     181.0 kB/frame
+== round 5/7 25382288a
+ 1/1  spring     N= 10000 V=1     2.765 ms/frame    276 ns/subject·voice  p50    2.531  p99    6.288  worst    8.785  first    77.6 ms  gc    3    0.7 ms     186.8 kB/frame
+== round 5/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     2.081 ms/frame    208 ns/subject·voice  p50    2.050  p99    3.536  worst    4.573  first    37.0 ms  gc    3    1.3 ms     180.7 kB/frame
+== round 5/7 33984cdda
+ 1/1  spring     N= 10000 V=1     2.080 ms/frame    208 ns/subject·voice  p50    2.039  p99    2.996  worst   14.256  first    29.6 ms  gc    3    1.0 ms     181.6 kB/frame
+== round 5/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.851 ms/frame    185 ns/subject·voice  p50    1.718  p99    2.567  worst    4.679  first    39.7 ms  gc    3    1.5 ms     185.7 kB/frame
+== round 5/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     1.679 ms/frame    168 ns/subject·voice  p50    1.666  p99    2.135  worst    2.592  first    28.2 ms  gc    3    1.0 ms     183.5 kB/frame
+== round 6/7 25382288a
+ 1/1  spring     N= 10000 V=1     1.729 ms/frame    173 ns/subject·voice  p50    1.720  p99    2.188  worst    2.604  first    27.8 ms  gc    3    1.0 ms     188.5 kB/frame
+== round 6/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     1.647 ms/frame    165 ns/subject·voice  p50    1.589  p99    2.526  worst    3.412  first    27.9 ms  gc    3    1.2 ms     181.1 kB/frame
+== round 6/7 33984cdda
+ 1/1  spring     N= 10000 V=1     1.707 ms/frame    171 ns/subject·voice  p50    1.694  p99    2.160  worst    2.594  first    27.9 ms  gc    3    1.0 ms     179.2 kB/frame
+== round 6/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.702 ms/frame    170 ns/subject·voice  p50    1.674  p99    1.974  worst    3.859  first    27.7 ms  gc    3    1.2 ms     194.4 kB/frame
+== round 6/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     2.093 ms/frame    209 ns/subject·voice  p50    2.079  p99    3.015  worst    4.400  first    38.4 ms  gc    3    1.7 ms     183.2 kB/frame
+== round 6/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.701 ms/frame    170 ns/subject·voice  p50    1.681  p99    2.151  worst    2.565  first    28.5 ms  gc    3    1.0 ms     189.2 kB/frame
+== round 7/7 bfe6cb312
+ 1/1  spring     N= 10000 V=1     2.047 ms/frame    205 ns/subject·voice  p50    1.921  p99    5.826  worst    7.104  first    27.8 ms  gc    3    1.3 ms     183.5 kB/frame
+== round 7/7 33984cdda
+ 1/1  spring     N= 10000 V=1     1.747 ms/frame    175 ns/subject·voice  p50    1.698  p99    2.425  worst    2.751  first    40.1 ms  gc    3    1.1 ms     175.8 kB/frame
+== round 7/7 8ebfc46e6
+ 1/1  spring     N= 10000 V=1     1.729 ms/frame    173 ns/subject·voice  p50    1.726  p99    2.189  worst    2.597  first    28.2 ms  gc    4    1.0 ms     178.7 kB/frame
+== round 7/7 6e79c6b23
+ 1/1  spring     N= 10000 V=1     1.753 ms/frame    175 ns/subject·voice  p50    1.695  p99    2.487  worst    3.149  first    29.1 ms  gc    3    1.2 ms     187.8 kB/frame
+== round 7/7 a4817a7c7
+ 1/1  spring     N= 10000 V=1     1.692 ms/frame    169 ns/subject·voice  p50    1.672  p99    2.017  worst    3.556  first    28.9 ms  gc    7    4.1 ms     185.6 kB/frame
+== round 7/7 25382288a
+ 1/1  spring     N= 10000 V=1     1.715 ms/frame    171 ns/subject·voice  p50    1.664  p99    2.836  worst    4.084  first    28.5 ms  gc    3    1.0 ms     190.3 kB/frame
+SPLIT
+built 31523e79f
+built 2f92a042c
+built b7586c29e
+built 7c5b77a3a
+built 9e8aa237a
+== round 1/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.413 ms/frame    214 ns/subject·voice  p50    5.618  p99   10.703  worst   14.187  first    35.5 ms  gc   15    8.1 ms    2435.2 kB/frame
+== round 1/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     6.531 ms/frame    218 ns/subject·voice  p50    5.648  p99   12.727  worst   16.912  first    32.8 ms  gc   15    7.8 ms    2433.6 kB/frame
+== round 1/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     6.022 ms/frame    201 ns/subject·voice  p50    5.463  p99   10.148  worst   17.137  first    33.7 ms  gc   15    7.9 ms    2436.3 kB/frame
+== round 1/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     6.770 ms/frame    226 ns/subject·voice  p50    5.791  p99   13.433  worst   17.239  first    33.2 ms  gc   30   10.1 ms    3385.8 kB/frame
+== round 1/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     6.476 ms/frame    216 ns/subject·voice  p50    5.764  p99   12.365  worst   17.181  first    40.4 ms  gc   31   10.1 ms    3379.5 kB/frame
+== round 2/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     6.287 ms/frame    210 ns/subject·voice  p50    5.556  p99   10.870  worst   13.425  first    32.5 ms  gc   15    8.1 ms    2435.3 kB/frame
+== round 2/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     5.975 ms/frame    199 ns/subject·voice  p50    5.425  p99   11.798  worst   17.950  first    40.2 ms  gc   15    8.6 ms    2436.1 kB/frame
+== round 2/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     6.673 ms/frame    222 ns/subject·voice  p50    5.940  p99   11.627  worst   15.895  first    33.9 ms  gc   30   10.3 ms    3381.6 kB/frame
+== round 2/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     6.138 ms/frame    205 ns/subject·voice  p50    5.743  p99    9.833  worst   12.621  first    32.5 ms  gc   31    9.8 ms    3381.6 kB/frame
+== round 2/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.465 ms/frame    216 ns/subject·voice  p50    5.524  p99   12.023  worst   15.495  first    32.5 ms  gc   15    7.6 ms    2436.4 kB/frame
+== round 3/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     6.596 ms/frame    220 ns/subject·voice  p50    5.622  p99   12.150  worst   16.152  first    33.6 ms  gc   15    8.3 ms    2434.8 kB/frame
+== round 3/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     6.361 ms/frame    212 ns/subject·voice  p50    5.761  p99   11.618  worst   16.635  first    34.2 ms  gc   29    9.9 ms    3381.5 kB/frame
+== round 3/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     6.501 ms/frame    217 ns/subject·voice  p50    6.091  p99   10.210  worst   14.960  first    37.6 ms  gc   30   10.0 ms    3389.7 kB/frame
+== round 3/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.276 ms/frame    209 ns/subject·voice  p50    5.565  p99   11.419  worst   14.718  first    34.1 ms  gc   15    8.5 ms    2436.3 kB/frame
+== round 3/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     6.453 ms/frame    215 ns/subject·voice  p50    5.619  p99   12.433  worst   15.818  first    33.7 ms  gc   21   13.7 ms    2438.6 kB/frame
+== round 4/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     6.790 ms/frame    226 ns/subject·voice  p50    5.948  p99   12.648  worst   13.548  first    38.9 ms  gc   31   11.0 ms    3387.5 kB/frame
+== round 4/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     7.033 ms/frame    234 ns/subject·voice  p50    5.957  p99   14.131  worst   18.885  first    35.5 ms  gc   31   11.3 ms    3380.6 kB/frame
+== round 4/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.217 ms/frame    207 ns/subject·voice  p50    5.501  p99   11.172  worst   14.065  first    34.1 ms  gc   15    8.4 ms    2438.3 kB/frame
+== round 4/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     6.745 ms/frame    225 ns/subject·voice  p50    5.950  p99   10.951  worst   13.857  first    34.1 ms  gc   30   10.1 ms    3389.9 kB/frame
+== round 4/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     6.541 ms/frame    218 ns/subject·voice  p50    5.829  p99   13.303  worst   14.065  first    32.6 ms  gc   38   14.4 ms    3379.0 kB/frame
+== round 5/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     6.528 ms/frame    218 ns/subject·voice  p50    5.787  p99   11.758  worst   13.262  first    34.2 ms  gc   31   10.2 ms    3382.6 kB/frame
+== round 5/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.366 ms/frame    212 ns/subject·voice  p50    5.495  p99   11.241  worst   13.517  first    33.4 ms  gc   15    8.1 ms    2442.6 kB/frame
+== round 5/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     5.864 ms/frame    195 ns/subject·voice  p50    5.410  p99    9.260  worst   12.309  first    35.6 ms  gc   15    8.0 ms    2436.0 kB/frame
+== round 5/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     6.407 ms/frame    214 ns/subject·voice  p50    5.698  p99   11.389  worst   13.611  first    33.1 ms  gc   15    8.3 ms    2434.6 kB/frame
+== round 5/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     7.137 ms/frame    238 ns/subject·voice  p50    6.001  p99   14.178  worst   16.384  first    35.0 ms  gc   30   10.2 ms    3381.9 kB/frame
+== round 6/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.626 ms/frame    221 ns/subject·voice  p50    5.626  p99   12.668  worst   15.941  first    34.9 ms  gc   15    8.5 ms    2436.0 kB/frame
+== round 6/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     6.327 ms/frame    211 ns/subject·voice  p50    5.530  p99   12.428  worst   13.367  first    33.2 ms  gc   15    8.3 ms    2437.0 kB/frame
+== round 6/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     6.508 ms/frame    217 ns/subject·voice  p50    5.855  p99   10.664  worst   13.677  first    33.2 ms  gc   31   10.2 ms    3379.3 kB/frame
+== round 6/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     6.565 ms/frame    219 ns/subject·voice  p50    5.831  p99   12.649  worst   13.940  first    33.0 ms  gc   31   10.5 ms    3379.4 kB/frame
+== round 6/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     7.340 ms/frame    245 ns/subject·voice  p50    6.134  p99   12.415  worst   14.598  first    42.5 ms  gc   30   10.5 ms    3384.5 kB/frame
+== round 7/7 2f92a042c
+ 1/1  signal     N= 10000 V=3     7.209 ms/frame    240 ns/subject·voice  p50    5.630  p99   16.320  worst   23.901  first    33.0 ms  gc   15   10.4 ms    2435.6 kB/frame
+== round 7/7 b7586c29e
+ 1/1  signal     N= 10000 V=3     6.414 ms/frame    214 ns/subject·voice  p50    5.580  p99   13.179  worst   19.615  first    33.0 ms  gc   15    9.0 ms    2438.5 kB/frame
+== round 7/7 7c5b77a3a
+ 1/1  signal     N= 10000 V=3     6.560 ms/frame    219 ns/subject·voice  p50    5.817  p99   12.823  worst   15.851  first    36.2 ms  gc   30   10.8 ms    3382.3 kB/frame
+== round 7/7 9e8aa237a
+ 1/1  signal     N= 10000 V=3     6.182 ms/frame    206 ns/subject·voice  p50    5.807  p99    9.878  worst   11.435  first    32.8 ms  gc   30    9.8 ms    3382.5 kB/frame
+== round 7/7 31523e79f
+ 1/1  signal     N= 10000 V=3     6.541 ms/frame    218 ns/subject·voice  p50    5.941  p99   12.402  worst   13.839  first    37.0 ms  gc   31   10.2 ms    3379.4 kB/frame
+SPLIT
+built v3.1.1
+built 0067d2175
+built .
+== round 1/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.554 ms/frame    155 ns/subject·voice  p50    1.543  p99    1.774  worst    2.731  first    27.5 ms  gc    3    1.0 ms     178.9 kB/frame
+== round 1/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.673 ms/frame    122 ns/subject·voice  p50    3.395  p99    5.197  worst   20.926  first    27.2 ms  gc   15   10.0 ms    2514.0 kB/frame
+== round 1/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.776 ms/frame    178 ns/subject·voice  p50    1.730  p99    2.429  worst    3.504  first    28.6 ms  gc    3    1.0 ms     188.3 kB/frame
+== round 1/7 0067d2175
+ 1/1  fn         N= 10000 V=3     4.513 ms/frame    150 ns/subject·voice  p50    4.110  p99    8.409  worst   24.762  first    28.9 ms  gc   26   26.3 ms    2552.4 kB/frame
+== round 1/7 .
+ 1/1  spring     N= 10000 V=1     1.725 ms/frame    173 ns/subject·voice  p50    1.721  p99    1.899  worst    2.619  first    28.8 ms  gc    3    0.4 ms     188.9 kB/frame
+== round 1/7 .
+ 1/1  fn         N= 10000 V=3     3.739 ms/frame    125 ns/subject·voice  p50    3.397  p99    6.910  worst   18.956  first    33.6 ms  gc    9    7.9 ms    2518.1 kB/frame
+== round 2/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.767 ms/frame    177 ns/subject·voice  p50    1.763  p99    1.959  worst    2.653  first    28.3 ms  gc    6    5.7 ms     189.3 kB/frame
+== round 2/7 0067d2175
+ 1/1  fn         N= 10000 V=3     4.033 ms/frame    134 ns/subject·voice  p50    3.591  p99    7.789  worst   23.357  first    35.2 ms  gc   26   23.9 ms    2539.9 kB/frame
+== round 2/7 .
+ 1/1  spring     N= 10000 V=1     1.672 ms/frame    167 ns/subject·voice  p50    1.663  p99    1.928  worst    2.609  first    39.0 ms  gc    1    0.2 ms     198.7 kB/frame
+== round 2/7 .
+ 1/1  fn         N= 10000 V=3     3.611 ms/frame    120 ns/subject·voice  p50    3.355  p99    6.482  worst   19.053  first    30.0 ms  gc    9    7.4 ms    2522.3 kB/frame
+== round 2/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.591 ms/frame    159 ns/subject·voice  p50    1.573  p99    1.890  worst    3.295  first    27.0 ms  gc    3    0.9 ms     181.5 kB/frame
+== round 2/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.677 ms/frame    123 ns/subject·voice  p50    3.339  p99    6.873  worst   19.957  first    29.8 ms  gc   16    9.8 ms    2512.0 kB/frame
+== round 3/7 .
+ 1/1  spring     N= 10000 V=1     1.753 ms/frame    175 ns/subject·voice  p50    1.716  p99    2.462  worst    3.504  first    29.6 ms  gc    3    0.4 ms     176.5 kB/frame
+== round 3/7 .
+ 1/1  fn         N= 10000 V=3     3.588 ms/frame    120 ns/subject·voice  p50    3.375  p99    5.994  worst   18.526  first    37.9 ms  gc    9    7.7 ms    2521.1 kB/frame
+== round 3/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.609 ms/frame    161 ns/subject·voice  p50    1.563  p99    2.458  worst    3.212  first    26.9 ms  gc    3    0.9 ms     184.7 kB/frame
+== round 3/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.404 ms/frame    113 ns/subject·voice  p50    3.132  p99    5.367  worst   21.338  first    27.5 ms  gc   14    7.5 ms    2509.0 kB/frame
+== round 3/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.785 ms/frame    179 ns/subject·voice  p50    1.746  p99    2.378  worst    2.625  first    29.0 ms  gc    4    1.1 ms     182.0 kB/frame
+== round 3/7 0067d2175
+ 1/1  fn         N= 10000 V=3     3.881 ms/frame    129 ns/subject·voice  p50    3.684  p99    5.376  worst   19.667  first    33.3 ms  gc   26   18.3 ms    2563.4 kB/frame
+== round 4/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.623 ms/frame    162 ns/subject·voice  p50    1.562  p99    2.446  worst    2.762  first    26.8 ms  gc    3    1.0 ms     174.3 kB/frame
+== round 4/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.655 ms/frame    122 ns/subject·voice  p50    3.377  p99    7.095  worst   19.388  first    27.9 ms  gc   15    8.4 ms    2505.6 kB/frame
+== round 4/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.711 ms/frame    171 ns/subject·voice  p50    1.694  p99    2.018  worst    2.641  first    30.2 ms  gc    3    0.4 ms     177.3 kB/frame
+== round 4/7 0067d2175
+ 1/1  fn         N= 10000 V=3     3.677 ms/frame    123 ns/subject·voice  p50    3.461  p99    4.899  worst   23.758  first    29.7 ms  gc   26   21.2 ms    2560.4 kB/frame
+== round 4/7 .
+ 1/1  spring     N= 10000 V=1     1.683 ms/frame    168 ns/subject·voice  p50    1.667  p99    1.886  worst    2.668  first    30.9 ms  gc    1    0.2 ms     194.3 kB/frame
+== round 4/7 .
+ 1/1  fn         N= 10000 V=3     3.681 ms/frame    123 ns/subject·voice  p50    3.419  p99    6.548  worst   20.470  first    31.5 ms  gc    9    7.7 ms    2534.6 kB/frame
+== round 5/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.750 ms/frame    175 ns/subject·voice  p50    1.740  p99    2.201  worst    2.646  first    28.1 ms  gc    4    1.2 ms     178.8 kB/frame
+== round 5/7 0067d2175
+ 1/1  fn         N= 10000 V=3     4.043 ms/frame    135 ns/subject·voice  p50    3.612  p99    7.612  worst   24.408  first    29.4 ms  gc   26   23.2 ms    2551.6 kB/frame
+== round 5/7 .
+ 1/1  spring     N= 10000 V=1     1.755 ms/frame    176 ns/subject·voice  p50    1.751  p99    1.928  worst    2.630  first    28.2 ms  gc    1    0.1 ms     190.5 kB/frame
+== round 5/7 .
+ 1/1  fn         N= 10000 V=3     3.721 ms/frame    124 ns/subject·voice  p50    3.370  p99    6.926  worst   21.526  first    29.9 ms  gc    9    8.4 ms    2521.5 kB/frame
+== round 5/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.623 ms/frame    162 ns/subject·voice  p50    1.572  p99    2.217  worst    3.097  first    26.8 ms  gc    3    0.9 ms     174.8 kB/frame
+== round 5/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.516 ms/frame    117 ns/subject·voice  p50    3.208  p99    6.400  worst   21.521  first    29.5 ms  gc   14    8.3 ms    2511.6 kB/frame
+== round 6/7 .
+ 1/1  spring     N= 10000 V=1     1.717 ms/frame    172 ns/subject·voice  p50    1.678  p99    2.369  worst    3.003  first    28.5 ms  gc    1    0.2 ms     193.3 kB/frame
+== round 6/7 .
+ 1/1  fn         N= 10000 V=3     3.970 ms/frame    132 ns/subject·voice  p50    3.636  p99    7.092  worst   19.107  first    31.0 ms  gc    9    7.7 ms    2524.8 kB/frame
+== round 6/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.626 ms/frame    163 ns/subject·voice  p50    1.562  p99    2.419  worst    3.717  first    27.9 ms  gc    3    1.2 ms     181.4 kB/frame
+== round 6/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.406 ms/frame    114 ns/subject·voice  p50    3.137  p99    6.250  worst   22.943  first    28.1 ms  gc   14    8.6 ms    2515.2 kB/frame
+== round 6/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.733 ms/frame    173 ns/subject·voice  p50    1.725  p99    1.932  worst    2.643  first    28.3 ms  gc    6    9.1 ms     190.9 kB/frame
+== round 6/7 0067d2175
+ 1/1  fn         N= 10000 V=3     3.853 ms/frame    128 ns/subject·voice  p50    3.511  p99    6.895  worst   26.997  first    29.2 ms  gc   26   22.9 ms    2540.0 kB/frame
+== round 7/7 v3.1.1
+ 1/1  spring     N= 10000 V=1     1.779 ms/frame    178 ns/subject·voice  p50    1.673  p99    2.623  worst    3.396  first    37.2 ms  gc    3    1.0 ms     184.5 kB/frame
+== round 7/7 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.724 ms/frame    124 ns/subject·voice  p50    3.419  p99    6.129  worst   22.389  first    32.2 ms  gc   14    9.0 ms    2508.9 kB/frame
+== round 7/7 0067d2175
+ 1/1  spring     N= 10000 V=1     1.893 ms/frame    189 ns/subject·voice  p50    1.879  p99    2.153  worst    2.970  first    31.3 ms  gc    1    0.2 ms     183.3 kB/frame
+== round 7/7 0067d2175
+ 1/1  fn         N= 10000 V=3     4.231 ms/frame    141 ns/subject·voice  p50    3.926  p99    6.788  worst   25.929  first    32.5 ms  gc   26   24.6 ms    2549.7 kB/frame
+== round 7/7 .
+ 1/1  spring     N= 10000 V=1     2.027 ms/frame    203 ns/subject·voice  p50    1.813  p99    3.967  worst    7.507  first    30.5 ms  gc    1    0.2 ms     191.3 kB/frame
+== round 7/7 .
+ 1/1  fn         N= 10000 V=3     3.809 ms/frame    127 ns/subject·voice  p50    3.605  p99    8.358  worst   20.970  first    32.5 ms  gc    9    7.8 ms    2536.6 kB/frame

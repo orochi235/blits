@@ -447,20 +447,26 @@ describe('records a seek takes back that nothing asks for again', () => {
 });
 
 it.each([{}, 'a'])('reclassifies a pending record for %j on the next rewind', (subject) => {
-  for (const reaches of [false, true]) {
+  for (const [reaches, outlasts] of [
+    [false, false],
+    [false, true],
+    [true, false],
+    [true, true],
+  ] as const) {
     const records = new Restored<object | string>(
       new Store(),
       (_key, held) => held,
       (held) => held,
-      () => true,
+      () => outlasts,
     );
     const left = new Leavings<object | string>();
     const held = wholeRecord(null, reaches, undefined);
     held.metSeq = 2;
     left.push({ subject, at: 40, seq: 4, sync: true, held, ramp: null, parted: null });
     records.back(30, { seq: 3, strict: false }, left);
-    expect(records.back(10, { seq: 1, strict: false }, null)).toBe(reaches);
-    if (reaches) expect(records.expire(41)).toBe(false);
+    expect(records.back(10, { seq: 1, strict: false }, null)).toBe(outlasts);
+    expect(records.peek(subject)).toBe(outlasts ? held : undefined);
+    if (outlasts) expect(records.expire(41)).toBe(false);
     expect(records.get(subject)).toBeUndefined();
   }
 });

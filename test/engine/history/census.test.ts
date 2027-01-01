@@ -144,6 +144,8 @@ const UNMOVED: string[] = [
   ...(process.env.BLITS_LANES === 'off' ? ['mix.pulledSlots', 'voice.laned'] : []),
   // A voice under history shares no record, and has one for each subject it does not reach.
   'mix.sharers',
+  'mix.staggerFits',
+  'mix.endFits',
   'mix.unshared',
   'voice.deltas',
   'voice.everyone',
@@ -154,6 +156,8 @@ const UNMOVED: string[] = [
   'voice.unreachedBits',
   'voice.weights',
   // These scenes do not place an absolute floor on a stationary span or keep an owner for a quiet return.
+  'voice.fitBounds',
+  'voice.fitLimit',
   'voice.floorSeenAt',
   'voice.returnFrom',
   'voice.returnsAt',

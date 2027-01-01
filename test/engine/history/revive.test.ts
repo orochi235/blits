@@ -804,3 +804,70 @@ it('lists the marks of a voice that left before the first sync until history pas
   for (let t = 70; t <= 400; t += 10) m.sync(t);
   expect(m.gone).toHaveLength(0);
 });
+
+it('pages rebuilt versions of a stretch that stays current', async () => {
+  const store = memoryStore();
+  const m = mix<string, P>(K, { history: { ms: 50, tape, store } });
+  const p = motion();
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe('a');
+  p.to('a', 100, 1000);
+  const shown: [number, number][] = [];
+  for (let i = 0; i < 24; i++) {
+    const at = 1000 + i * 10;
+    m.sync(at);
+    shown.push([at, m.probe('a').x]);
+    m.sync(at + 1);
+    p.set('a', i + 2, 900);
+    m.probe('a');
+  }
+  let versions = 0;
+  let current = motionOf(p)?.pack('a')?.stretches.at(-1);
+  expect(current?.at).toBe(1000);
+  while (current?.prior !== undefined) {
+    versions++;
+    current = current.prior.segment;
+  }
+  expect(versions).toBeLessThan(8);
+  for (const [at, x] of shown.slice(0, 3)) {
+    await m.prepare(at);
+    expect(m.project(at).probe('a').x).toBeCloseTo(x, 9);
+  }
+  const [at, x] = shown[1] as [number, number];
+  await m.prepare(at);
+  m.seek(at);
+  expect(m.probe('a').x).toBeCloseTo(x, 9);
+  m.seek(1231);
+  m.drop('a');
+  m.sync(1400);
+  await m.prepare(at);
+  expect(m.project(at).probe('a').x).toBeCloseTo(x, 9);
+});
+
+it('reads a shared run through a paged handle while another voice plays it', async () => {
+  const store = memoryStore();
+  const shared = motion(4);
+  const subjects = ['a'];
+  const m = archive(store, () => ({ patch: shared, subjects, loop: true }));
+  m.sync(0);
+  const h = m.cue({ patch: shared, subjects, loop: true, as: as('first') });
+  const back = m.cue({ patch: shared, loop: true });
+  m.sync(20);
+  m.probe('a');
+  m.probe('b');
+  h.fade({ over: 0 });
+  const before = h.read('a', 10);
+  expect(before?.value).toBe(4);
+  m.sync(160);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  expect(h.read('a', 10)).toEqual(before);
+  expect(h.read('b', 10)).toBeUndefined();
+  expect(h.read('a')).toBeUndefined();
+  back.fade({ over: 0 });
+  expect(h.read('a', 10)).toBeUndefined();
+  await m.prepare(10);
+  m.seek(10);
+  expect(h.read('a', 10)).toEqual(before);
+  m.close();
+});

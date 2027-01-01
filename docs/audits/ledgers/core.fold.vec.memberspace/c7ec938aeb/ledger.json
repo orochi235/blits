@@ -1,0 +1,902 @@
+{
+ "area": "core.fold.vec.memberspace",
+ "commit": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+ "files": [
+  "src/engine/fold/vec/members.ts",
+  "src/engine/fold/vec/memberspace.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "gemini",
+   "model": "gemini-4-neon",
+   "by": {
+    "harness": "gemini",
+    "model": "neon",
+    "version": "4"
+   },
+   "kind": "review",
+   "file": "reviews/01-gemini.md",
+   "costUsd": 3.5019539,
+   "minutes": 12.121699999999999,
+   "at": "2027-01-01T17:46:28.638Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A composed motion applies the length threshold separately to each stretch",
+   "where": "src/engine/fold/vec/memberspace.ts:55 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Start a spring on `vec([sum(), quat(), sum()])` with `settleBy: 'length'` and `settle: 0.1`. At zero speed, 0.08 units from the goal on each straight axis and already at the target rotation, all three stretches report landed and snap. The combined straight-axis distance is about 0.113, so the documented length threshold should keep the spring moving at that point.",
+   "size": "design",
+   "cause": "independent settle checks replace the whole-vector threshold",
+   "confidence": "sure",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/laws/spaces.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A nested angle takes the long route in a motion",
+   "where": "src/engine/fold/vec/members.ts:126 (memberTurns)",
+   "severity": "medium",
+   "scenario": "Tween `vec([sum(), vec([angle(), sum()])])` from `[0, 350, 0]` to `[0, 10, 0]`. The outer member table exposes no turn for the nested angle, so the tween's target remains 10° and the heading is 180° halfway through a linear tween. The short route passes through 360° halfway through.",
+   "size": "function",
+   "cause": "turn discovery stops at immediate scalar members",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replacing a motion on a nested quaternion sums its component rates",
+   "where": "src/engine/fold/vec/members.ts:114 (rotationsOf)",
+   "severity": "medium",
+   "scenario": "Two tagged motions on `vec([sum(), vec([quat(), sum()])])` carry the same physical rotation and angular velocity using opposite quaternion signs. A replacement should inherit the sum of both angular velocities. The outer vector reports no quaternion offset, so the equal and opposite quaternion derivatives are added as ordinary components and cancel.",
+   "size": "function",
+   "cause": "rotation offset discovery skips composite members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Rest checks miss equivalent rotations and angles inside nested vectors",
+   "where": "src/engine/fold/vec/members.ts:77 (restsIn)",
+   "severity": "medium",
+   "scenario": "A channel `vec([sum(), vec([angle(), quat()])])` receives `[0, 360, 0, 0, 0, -1]`. It is physically at rest, but the nested member is checked by ordinary component equality, so the mix's rest check rejects it.",
+   "size": "function",
+   "cause": "rest comparison skips nested member arithmetic",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A zero-width member can hide a wide member from axis folding",
+   "where": "src/engine/fold/vec/members.ts:27 (isWide)",
+   "severity": "low",
+   "scenario": "Give `vec([vec(0, sum()), vec(2, sum())])` axis weights `[0.5, 0.5]`. The two members occupy two axes overall, so `isWide` returns false and weighted folding asks `axisAt` for scalar channels that `vecWide` never registered. Reading the missing channel's scale throws instead of folding the two-axis member at half weight.",
+   "size": "line",
+   "cause": "comparing total width with member count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A width mismatch in one member disables another member's motion space",
+   "where": "src/engine/fold/vec/memberspace.ts:27 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Tween on `vec([quat(), ink()])` using packed nine-number endpoints with distinct unit quaternions. Ink reports a four-axis hue space but has five rest axes, so the composite space is dropped. The quaternion is interpolated as four straight numbers and its midpoint is off the unit sphere.",
+   "size": "design",
+   "cause": "a member space width mismatch discards the whole composite space",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D13",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A length-settled spring snaps while the combined translation and rotation are still outside tolerance",
+   "where": "src/engine/fold/vec/memberspace.ts:94 (solve)",
+   "severity": "medium",
+   "scenario": "Spring `vec([sum(), quat()])` with zero initial speed, `settleBy: 'length'`, and `settle: 0.1`. Start 0.08 units from the scalar goal and 0.08 radians from the rotation goal. Each part independently falls within 0.1 and snaps on the initial sample, even though the combined distance in the solve coordinates is about 0.113.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/geometry/sphere.ts",
+    "src/engine/fold/vec/memberspace.ts",
+    "src/values/geometry/affine.ts",
+    "src/values/color/lch.ts"
+   ],
+   "size": "design",
+   "cause": "structured members are omitted from the joint distance and speed checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D17",
+     "sightings": [
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A quaternion's position changes when a straight axis snaps",
+   "where": "src/engine/fold/vec/memberspace.ts:74 (solve)",
+   "severity": "medium",
+   "scenario": "With the default axis settle rule and settle 0.1, release a spring with its rotation already at goal, its first scalar 0.08 from goal, its second scalar 0.2 from goal, and zero speed. On `vec([sum(), quat(), sum()])` the first scalar snaps on the release sample. On `vec([sum(), sum(), quat()])` the same scalar starts at 0.08 and follows the curve because the other scalar keeps their shared stretch moving. Permuting independent members should only permute the result.",
+   "size": "function",
+   "cause": "straight runs snap independently based on adjacency",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D18",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The vector overload accepts a fixed-tuple replacement member whose width it cannot lay out",
+   "where": "src/engine/fold/vec/members.ts:28 (arrayMember)",
+   "severity": "medium",
+   "scenario": "Construct `vec([last<[number, number]>(), sum()])`. Its inferred value is a three-number tuple, so `merge([1, 2, 3], [4, 5, 6])` typechecks. The replacement member has no rest or recorded width, so the vector uses the narrow path and returns `[4, 7]`. The declared layout would return `[4, 5, 9]`.",
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/channels.ts"
+   ],
+   "size": "design",
+   "cause": "tuple type information supplies a width that the runtime channel does not carry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D20",
+     "sightings": [
+      4,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A five-axis ink member inside a vec loses its hue motion",
+   "where": "src/engine/fold/vec/memberspace.ts:37 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Tween `vec([sum(), ink()])` between two opaque, equal-chroma colors with opposite hues, using the five-number values produced by the ink channel's scale method. The ink space reports four axes, so the vec drops it and linearly interpolates the stored numbers. At the midpoint the hue components cancel and the color renders gray. The ink contract and the vec motion contract call for travel around the hue at retained chroma.",
+   "fix": [
+    "src/engine/fold/vec/memberspace.ts",
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/lch.ts",
+    "test/engine/fold/vec-members.test.ts"
+   ],
+   "size": "design",
+   "cause": "structured space dispatch requires the solver width to equal the member's stored width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D21",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A mixed rotation drift stops below-threshold parts even when their joint speed exceeds settle",
+   "where": "src/engine/fold/vec/memberspace.ts:211 (spaceOfMembers release)",
+   "severity": "medium",
+   "scenario": "Start a spring on `vec([sum(), quat()])` at the identity, with stiffness and damping 0, `settleBy: 'length'`, settle 0.1, and velocity `[0.08, 0.04, 0, 0, 0]`. The straight speed is 0.08 and the rotation vector speed is 0.08 radians per second, for a joint speed over 0.1. Release zeroes the straight speed by itself, and the sphere solver independently zeroes the rotation speed, so the vector stays still instead of drifting.",
+   "fix": [
+    "src/values/geometry/sphere.ts",
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/lch.ts"
+   ],
+   "size": "design",
+   "cause": "drift release thresholds each space separately even in joint length mode",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D28",
+     "sightings": [
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A vector drops a member's custom test for being at rest",
+   "where": "src/engine/fold/vec/members.ts:107 (restsIn)",
+   "severity": "medium",
+   "scenario": "Give a custom sum channel a rest comparator that treats values within 0.01 of zero as resting. A contribution of 0.005 is at rest when the channel stands alone. In `vec([customSum, sum()])` the equivalent contribution `[0.005, 0]` keeps the pose out of rest because the vector compares the member's coordinates with a hard-coded tolerance.",
+   "size": "design",
+   "cause": "member equality callback bypassed",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/lanes/lanes.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D31",
+     "sightings": [
+      8,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A packed ordered ink tween interpolates the stored RGB layers instead of turning the hue",
+   "where": "src/engine/fold/vec/memberspace.ts:65 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Pack `ink(overlay({ layers: 1 }))` next to `sum()`, and tween between the full-width red and blue stacks produced by the ink channel's `scale(oklab(rgb), 1)`. Each stack has six numbers, while the ink hue space has four. The width check discards the hue space, leaving the tween to interpolate the stored linear-RGB layer components directly. The packed ink therefore differs from the hue travel the same member supplies through its own `lerp`.",
+   "fix": [
+    "src/values/motion/laws/spaces.ts",
+    "src/values/color/stacked-modes.ts"
+   ],
+   "size": "design",
+   "cause": "packed ordered ink has no stored-width hue solver",
+   "confidence": "sure",
+   "recurs": "D21",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.vec",
+     "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+     "id": "D34",
+     "sightings": [
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Packing a custom array channel that has no rest calls its arithmetic with numbers instead of arrays",
+   "where": "src/engine/fold/vec/members.ts:33 (arrayMember)",
+   "severity": "medium",
+   "scenario": "Define a custom `Channel<number[]>` with no rest, with `merge(a, b) { return a.concat(b); }` and a midpoint-step `lerp`. The public `vec([custom, sum()])` overload accepts it. Calling the result's `merge([1, 2, 3], [4, 5, 6])` passes `1` and `4` to the custom merge and throws. The packed channel needs a declared member width or a type that excludes members whose width cannot be known.",
+   "fix": [
+    "src/engine/fold/vec/vec.ts",
+    "src/types/channel.ts"
+   ],
+   "size": "design",
+   "cause": "an unknown stored width defaults to a scalar",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D22",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A role keeps using a packed ordered color's old interpolation after its channel is customized",
+   "where": "src/engine/fold/vec/members.ts:85 (remember)",
+   "severity": "medium",
+   "scenario": "Construct `vec([color(overlay({ layers: 2 })), sum()])`, keeping the color channel in a variable, then set that channel's `lerp` to a midpoint step before creating the mix. Cue two members of one role with different packed colors at equal weights. The vector role still blends the colors through the ordered mode's original travel instead of taking the new step. A standalone role on that same color channel detects the changed lerp, and ordinary vector interpolation uses the new callback too.",
+   "fix": [
+    "src/engine/fold/roles/first.ts",
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/vec/members.ts"
+   ],
+   "size": "design",
+   "cause": "role travel cached before the member callback changes",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "gemini": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D23",
+    "sightings": [
+     1,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D16",
+   "claim": "A packed affine drift can discard rotation whose speed is above the length threshold",
+   "where": "src/engine/fold/vec/memberspace.ts:265 (spaceOfMembers release)",
+   "severity": "medium",
+   "scenario": "On `vec([affine(), quat()])`, start a spring with zero stiffness and damping, `settleBy: 'length'` and `settle: 0.1`. Give its affine matrix a uniform scale of 0.25 and velocity `[0, 0.05, -0.05, 0, 0, 0]`, with the quaternion stationary. The affine solver's angular rate is 0.2 radians per second, so the transform should turn. The composite release uses the matrix entries' speed of about 0.071 and zeros the whole velocity before the solver sees it.",
+   "fix": [
+    "src/values/geometry/affine.ts",
+    "src/values/geometry/parts.ts"
+   ],
+   "size": "design",
+   "cause": "matrix entry rates substituted for affine solve rates",
+   "confidence": "sure",
+   "recurs": "D17",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D24",
+    "sightings": [
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A moving rotation can make a nearby straight axis snap early",
+   "where": "src/engine/fold/vec/memberspace.ts:196 (spaceOfMembers, solve)",
+   "severity": "medium",
+   "scenario": "Adapt the straight-axis settling test in `test/engine/fold/vec-members.test.ts` to `vec([sum(), quat()])`, starting the straight axis at 0.08 and the rotation one radian from its goal, with zero velocity and `settle: 0.1`. At release the straight axis snaps to 0 while the stretch reports it is still moving. In an ordinary vector, an axis equally close keeps its solved position while another axis is outside the threshold. The straight axis should retain its solved position until the stretch can land.",
+   "size": "function",
+   "cause": "the straight-axis snap checks only the straight stretches",
+   "confidence": "sure",
+   "recurs": "D11",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D26",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Packed transforms after the first 24 lose their retarget form",
+   "where": "src/engine/fold/vec/memberspace.ts:82 (spaceOfMembers)",
+   "severity": "low",
+   "scenario": "Animate a packed vector with 25 affine transforms as members. Retarget two identical transforms at indices 0 and 24 when their x scales are negative, toward the same nearby target. The first transform carries its alternate decomposition across the retarget. The 25th starts with form 0, which can switch the decomposition and change how it travels through zero. Both members should preserve the form across the same retarget, or the unsupported width should be refused.",
+   "fix": [
+    "src/values/motion/laws/stretch.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "form bits are silently truncated to the run flag capacity",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D27",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Reading a packed ink tween from another tween's easing can overwrite the outer sample",
+   "where": "src/engine/fold/vec/memberspace.ts:90 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Play two tweens on separate mixes that share the same vec([ink(), sum()]) channel, with distinct packed ink stops and distinct easings. Give the outer tween a custom easing that reads the inner tween at 25 ms and returns u. Read the outer tween at its midpoint with motion.read, which samples the easing again for velocity. Those calls leave the shared easing memo on the inner tween. The ink solver writes the outer color and velocity, then calls left again, reentering the inner tween. Both composite solves have the same xs and vs, so the inner tween overwrites the scratch arrays before the outer solve copies them into its result. Each read should return its own tween's sample.",
+   "size": "function",
+   "cause": "shared output scratch across reentrant member solves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D29",
+    "sightings": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An undamped packed spring can report a finite landing bound when it can never land",
+   "where": "src/engine/fold/vec/memberspace.ts:229 (lands)",
+   "severity": "low",
+   "scenario": "Use vec([sum(), quat()]) with an undamped spring at stiffness 100 and mass 1, at rest initially, with a displacement of 0.08 on the sum and 0.08 radians on the quaternion. Set settleBy: 'length' and settle: 0.1. The joint distance and speed cannot both reach 0.1 in the same phase, so landed stays false. Each member individually starts within both thresholds, so lands takes the maximum of two zero bounds and landsIn returns 0 instead of Infinity.",
+   "fix": [
+    "src/values/geometry/sphere.ts",
+    "src/values/motion/laws/spaces.ts"
+   ],
+   "size": "design",
+   "cause": "landing estimates omit joint length across solver spaces",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.vec.members",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D31",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A packed affine retarget under per-axis settling drops its overshot form while a sibling member is still moving",
+   "where": "src/engine/fold/vec/memberspace.ts:246 (spaceOfMembers / forms)",
+   "severity": "high",
+   "scenario": "A spring with default per-axis settling (`law[1] > 0`, e.g., `settle: 1e-3`) on `vec([sum(), affine()])` where `sum` is still far from its target while `affine` has overshot past `scaleX = 0` to a small negative `scaleX` (e.g., `sx = -0.0002` near target `scaleX = 0.0001` with `|y| <= settle` and `|v| <= settle` on all 6 affine parts), retargeted at time `t` toward a same-hand target within a quarter turn → `solve` (lines 128–133, 196–229) defers snapping whenever `law[1] !== 0`, so because `!straightStill` it returns `false` and hands the retarget the unsnapped overshot matrix (`sx < 0`); `forms` (line 246) checks `(law[1] as number) < 0` instead of `(law[1] as number) !== 0`, so `joint` is `false`, `solve` is skipped, and `formOfParts` runs with `deferSettle = false`, sees `affine` alone is within per-axis settle (`still === true`), and returns `0`; the new stretch then starts from the unsnapped overshot matrix without its form bit and flips half a turn instead of continuing through `scaleX = 0` as `solve` and `forms` should agree on.",
+   "size": "line",
+   "cause": "joint-settle guard in forms excludes per-axis settling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "gemini": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Zero-width members in a spaced vec make `lands` return NaN under per-axis settling and break `sameSpace`",
+   "where": "src/engine/fold/vec/memberspace.ts:74 (spaceOfMembers / append)",
+   "severity": "medium",
+   "scenario": "`vec([quat(), vec([])])` or `vec([quat(), vec(0, sum())])` (zero array width is explicitly permitted by `checkArrayWidth` and skipped in `rolefold.ts`) cued with a damped spring under default per-axis settling (`law[1] > 0`, `!length`), queried via `mix.landsIn()` / `lands` → `append` pushes a 0-axis straight stretch `{ at: 4, axes: 0, space: null }` into `parts`, and `lands` (line 314) calls `landsAfter(law, 0, straightDistances, straightSpeeds)` where `axes = 0` sets `still = 0` and falls into the log path computing `(-Infinity) - (-Infinity) = NaN`, poisoning `most` so `lands` returns `NaN` instead of the quaternion's landing bound; the spurious 0-axis stretch also causes `sameSpace` to reject sharing a motion patch between `vec([quat(), vec([])])`, `vec([vec([]), quat()])`, and `vec([quat()])`.",
+   "size": "line",
+   "cause": "empty straight stretch emitted for zero-axis member",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "gemini": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "`sameSpace` rejects sharing a motion patch between a bare spaced channel and a single-member `vec` wrapping it",
+   "where": "src/engine/fold/vec/memberspace.ts:46 (sameSpace)",
+   "severity": "low",
+   "scenario": "A single `spring`, `tween`, or `glide` patch cued on `quat()` and `vec([quat()])` (or `affine()` and `vec([affine()])`, or `color({ lerp: 'oklch' })` and `vec([color({ lerp: 'oklch' })])`) → `spaceOfMembers` wraps the single full-width solver in a composite `Space` stored in `stretches` with no `key`, so `sameSpace(SPHERE, composite)` sees `sameSolver` false and `stretches.get(SPHERE)` undefined and returns `false`, causing `Motions.checkChannel` to throw even though both channels move identical axes in the same single solver space (unlike `vec([sum(), sum()])` vs `vec(2, sum())`).",
+   "size": "function",
+   "cause": "single-stretch composite space not equated with its bare solver",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "gemini": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "`restsIn` treats equal infinite member values and rests as not at rest",
+   "where": "src/engine/fold/vec/members.ts:167 (near)",
+   "severity": "low",
+   "scenario": "A custom channel resting at `Infinity` (e.g., a `min` channel) or `-Infinity` packed in `vec([minCh, angle()])` at `[Infinity, 360]`, `vec([minCh, quat()])` at `[Infinity, 0, 0, 0, -1]`, or `vec([minCh, customWithEquals])` at rest → `restsAt` falls into `restsIn`, whose `near` computes `Math.abs(Infinity - 1 * Infinity) < 1e-9` (`NaN < 1e-9`) and returns `false`, disagreeing with `fold.ts:nearRest` (`if (v === rest) return true`) and `rest-equality.ts:near` (`if (a === b) return true`), which report `true`.",
+   "size": "line",
+   "cause": "missing exact equality check before subtraction in near",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "gemini": [
+     1
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.fold.vec.members",
+  "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+  "reviewAt": "fd103fe7627d62596aad7a16f03a34de57f8a8e6",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.36384510000000003,
+    "minutes": 2.8787166666666666,
+    "at": "2026-12-29T01:50:05.930Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3390167,
+    "minutes": 1.9564,
+    "at": "2026-12-29T01:52:22.694Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.37544210000000006,
+    "minutes": 2.7289,
+    "at": "2026-12-29T01:55:24.339Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.4437527,
+    "minutes": 3.2634000000000003,
+    "at": "2026-12-29T01:58:59.962Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.5377162,
+    "minutes": 4.0661000000000005,
+    "at": "2026-12-29T02:03:25.018Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.433609,
+    "minutes": 2.59455,
+    "at": "2026-12-29T02:06:11.309Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   }
+  ],
+  "after": 6,
+  "lines": 800,
+  "earlier": [
+   {
+    "area": "core.fold.vec",
+    "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.21040679999999998,
+      "minutes": 2.1007666666666664,
+      "at": "2026-12-07T02:40:24.550Z",
+      "findings": 10
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.2618356,
+      "minutes": 2.1529666666666665,
+      "at": "2026-12-07T02:42:35.201Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.2450252,
+      "minutes": 2.4823500000000003,
+      "at": "2026-12-07T02:45:05.048Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 11
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.465907,
+      "minutes": 2.2459333333333333,
+      "at": "2026-12-09T03:22:52.241Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.42220579999999996,
+      "minutes": 2.322583333333333,
+      "at": "2026-12-09T03:25:12.293Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.46699100000000004,
+      "minutes": 2.3081666666666667,
+      "at": "2026-12-09T03:27:31.494Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 6
+     },
+     {
+      "n": 7,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/07-codex.md",
+      "costUsd": 0.44836879999999996,
+      "minutes": 2.9505166666666667,
+      "at": "2026-12-27T11:24:51.332Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 8
+     },
+     {
+      "n": 8,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/08-codex.md",
+      "costUsd": 0.3915762,
+      "minutes": 2.712133333333333,
+      "at": "2026-12-27T11:27:39.325Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 6
+     },
+     {
+      "n": 9,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/09-codex.md",
+      "costUsd": 0.3023617,
+      "minutes": 2.38335,
+      "at": "2026-12-27T11:30:04.049Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 10,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/10-codex.md",
+      "costUsd": 0.3218613,
+      "minutes": 1.8242666666666667,
+      "at": "2026-12-27T11:31:56.646Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 11,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/11-codex.md",
+      "costUsd": 0.3498274,
+      "minutes": 1.9859333333333336,
+      "at": "2026-12-27T11:34:04.535Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 4
+     }
+    ],
+    "after": 11,
+    "lines": 960
+   }
+  ]
+ },
+ "lines": 580
+}

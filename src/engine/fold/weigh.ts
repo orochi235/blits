@@ -564,9 +564,34 @@ export function weighOwned<I, O>(
   );
 }
 
+/** No read to take. Not `undefined`, which a host's weight can return: that is a read, and not one to make again. */
+const NO_READ = Symbol('no read');
+
+/** The signal read a fill carried over to the general path for this frame, if it still holds. */
+function carriedBase<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  signal: Signal<I>,
+): number | typeof NO_READ {
+  const read = laneBases.get(held);
+  if (read === undefined) return NO_READ;
+  laneBases.delete(held);
+  if (read.frame !== mix.frame) unlessRead(mix, voice, subject, held, read);
+  return read.frame === mix.frame &&
+    read.seeks === voice.seeks &&
+    (read.inputs === reading.inputs || !inputChangedSince(signal, read.inputs))
+    ? read.value
+    : NO_READ;
+}
+
 /**
  * What a voice's own weight is multiplied by for a subject, before its fade and ramp: its signal's
  * read, or 1 where its weight is a number. `slot` is the subject's number when lanes ask.
+ *
+ * Kept under V8's 460 bytes of bytecode, past which it is never inlined and `now` and the weight are
+ * boxed each call, 32 B a subject and voice: a path few reads take goes in a function of its own.
  */
 export function base<I, O>(
   this: Mixer<I, O>,
@@ -581,33 +606,20 @@ export function base<I, O>(
   const signal = typeof voice.spec.weight === 'function' ? voice.spec.weight : null;
   if (signal === null) return 1;
   if (slot < 0 && voice.keeping) {
-    const read = laneBases.get(held);
-    if (read !== undefined) {
-      laneBases.delete(held);
-      if (read.frame !== this.frame) unlessRead(this, voice, subject, held, read);
-      if (
-        read.frame === this.frame &&
-        read.seeks === voice.seeks &&
-        (read.inputs === reading.inputs || !inputChangedSince(signal, read.inputs))
-      )
-        return read.value;
-    }
+    const carried = carriedBase(this, voice, subject, held, signal);
+    if (carried !== NO_READ) return carried;
   }
   const steadyStep = voice.patch.step !== undefined && !signal.input && voice.blend === null;
   if (steadyStep && held.stepWeightAt === now && held.probed === now && held.seeks === voice.seeks)
     return held.stepWeight;
-  const was = held.replay?.[sampledIndex(held.replay, now)];
-  if (was && typeof was.value === 'number') return was.value;
-  const records = this.keepsInputs && !was && signal.input === true;
+  if (held.replay !== undefined || (this.keepsInputs && signal.input === true)) {
+    const recorded = recordedBase(this, voice, subject, now, held, slot, signal);
+    if (recorded !== NO_READ) return recorded;
+  }
   let base: number;
   const outer = reading.weight;
   reading.weight = this.aside ? null : (voice as unknown as Voice<unknown, unknown>);
   try {
-    if (was || records) {
-      const split = inputsUnder(signal);
-      if (split !== null)
-        return splitBase(this, voice, subject, held, slot, split, was?.value as Reads | undefined);
-    }
     base =
       voice.blend === null
         ? signal(subject, voice.setting as Setting)
@@ -619,9 +631,43 @@ export function base<I, O>(
     held.stepWeightAt = now;
     held.stepWeight = base;
   }
-  if (records) recordInput(this, voice, subject, held, base);
   // Callers multiply the voice's weight in: a product returned from here is a fresh heap number
   // each read, 16 B (bench `signal` row, 2026-11-09).
+  return base;
+}
+
+/**
+ * `base` for a weight read back from what was recorded, or read live and recorded. `NO_READ` where neither
+ * applies: nothing recorded by `now` for a signal that records nothing, or a record the signal can't replay.
+ */
+function recordedBase<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  now: number,
+  held: Subject<unknown>,
+  slot: number,
+  signal: Signal<I>,
+): number | typeof NO_READ {
+  const was = held.replay?.[sampledIndex(held.replay, now)];
+  if (was && typeof was.value === 'number') return was.value;
+  if (!was && !(mix.keepsInputs && signal.input === true)) return NO_READ;
+  const split = inputsUnder(signal);
+  if (was && split === null) return NO_READ;
+  let base: number;
+  const outer = reading.weight;
+  reading.weight = mix.aside ? null : (voice as unknown as Voice<unknown, unknown>);
+  try {
+    if (split !== null)
+      return splitBase(mix, voice, subject, held, slot, split, was?.value as Reads | undefined);
+    base =
+      voice.blend === null
+        ? signal(subject, voice.setting as Setting)
+        : mix.blended(voice, subject, held, slot);
+  } finally {
+    reading.weight = outer;
+  }
+  recordInput(mix, voice, subject, held, base);
   return base;
 }
 

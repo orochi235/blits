@@ -169,7 +169,7 @@ export default function Live({ of }: { of: string }) {
   }, [allowed, failed, of, run]);
 
   useEffect(() => {
-    const el = figure.current;
+    const el = stage.current;
     if (el === null || run === null || failed) return;
     return onSpace({ el, toggle });
   }, [failed, run, toggle]);

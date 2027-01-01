@@ -25,7 +25,17 @@ export interface Segment {
   /** The change that released it; undefined for a subject's first stretch. */
   change?: Change;
   /** The version in force before a later host change rebuilt this stretch. */
-  prior?: { by: Change; segment: Segment };
+  prior?: { by: Change; segment: Segment; order?: number };
+}
+
+let versionOrder = 0;
+
+export function nextVersion(): number {
+  return ++versionOrder;
+}
+
+export function restoredVersion(order: number | undefined): void {
+  if (order !== undefined) versionOrder = Math.max(versionOrder, order);
 }
 
 export interface Change {
@@ -239,7 +249,7 @@ export const FORMS = 24;
  */
 export interface MotionOwner {
   /** The subject's voice time at the mix's latest frame; NaN where no frame of the voice met it. */
-  frame(id: number, subject: unknown): number;
+  frame(id: number, subject: unknown, waiting?: boolean): number;
   /** Whether the voice's clock runs back at the latest frame, for a subject it plays its patch on. */
   back(id: number, subject: unknown): boolean;
   /** Whether the voice still plays its patch on the subject, met or not. */
@@ -266,6 +276,7 @@ export interface MotionOwner {
   since(): number;
   /** Earliest frame still able to select older versions of a rebuilt stretch. */
   versionsFrom(): number;
+  versionPageFrom(): number | undefined;
   /** The first retained frame at this mix time, if memory still holds it. */
   firstFrame(at: number): number | undefined;
   /** The number of the frame the mix is playing. */
@@ -284,7 +295,12 @@ export interface MotionOwner {
   /** Save a retired voice’s runs before another cue takes ownership of its patch. */
   archive(id: number): void;
   /** History leaving memory for a subject, which a mix with a history store pages out. */
-  page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
+  page(
+    id: number,
+    stream: 'released' | 'stretch' | 'stretch-version',
+    subject: unknown,
+    out: Paging[],
+  ): void;
   /**
    * Throws where the mix is being read and plays `motion`, which a change to it would change.
    */

@@ -8,6 +8,8 @@ import { standsFor } from '../../mix/signals/signals.js';
 import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
+import { trackBounds } from '../../time/span-staggers.js';
+import { trackEndFit } from '../../time/spans.js';
 import { copyStart } from '../../time/started.js';
 import { carryProjectedWakes } from '../../time/transport/doze.js';
 import { copyJoin } from '../../time/transport/joined.js';
@@ -130,8 +132,12 @@ function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
     for (const v of list) {
       if (v.state !== 'done') continue;
       const owner = v.owner === null ? undefined : byId.get(v.owner.id);
-      c.gone.push(owner === undefined ? v : Object.create(v, { owner: { value: owner } }));
+      const copy = v.copy(new Masked(v.subjects));
+      copy.owner = owner ?? v.owner;
+      copy.keyed = null;
+      c.gone.push(copy);
     }
+  ownBlends(c.gone);
   c.departed.copyFrom(mix.departed, (id) => byId.get(id) as Voice<unknown, unknown> | undefined);
 }
 
@@ -198,6 +204,8 @@ export function ownCopy<I, O>(
 ): void {
   if (v.bound !== null) copy.bound = copyBound(c, copy, v.bound, current);
   copyStart(v, copy);
+  trackBounds(c, copy);
+  if (copy.outSet) trackEndFit(c, copy);
 }
 
 /** Gives a projection's copy what it reads of the live mix as it is, before its voices are copied. */

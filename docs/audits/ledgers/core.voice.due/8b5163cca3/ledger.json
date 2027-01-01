@@ -3,7 +3,8 @@
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
   "src/engine/voice/due.ts",
-  "src/engine/voice/ref.ts"
+  "src/engine/voice/ref.ts",
+  "src/engine/voice/replaces.ts"
  ],
  "occasions": [
   {
@@ -199,6 +200,54 @@
    "at": "2026-12-27T05:52:36.928Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.44612090000000004,
+   "minutes": 2.4222666666666663,
+   "at": "2026-12-29T07:13:51.986Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.4307778,
+   "minutes": 2.5194666666666667,
+   "at": "2026-12-29T07:16:26.446Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3447257,
+   "minutes": 1.8620666666666668,
+   "at": "2026-12-29T07:18:20.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.44031560000000003,
+   "minutes": 2.531933333333333,
+   "at": "2026-12-29T07:20:53.728Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1342,6 +1391,529 @@
      16
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "A replacing cue can remove its predecessor before the replacement's future start",
+   "where": "src/engine/voice/replaces.ts:25 (checkReplaces)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a tagged voice on a subject and cue a replacement spring on that subject with start: 500. The caller compares the start to the still-NaN mix clock, passes starts as true, and replace immediately retires the earlier voice. The replacement waits until its future start, although this combination should be rejected at cue time.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "line",
+   "cause": "future-start check compares against an uninitialized clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D46",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D5",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Replaying a replacement in a projection writes into the live motion patch.",
+   "where": "src/engine/voice/replaces.ts:59 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, cue a replacement with staggered subjects, seek back before its cue, and project across the cue. The projected voice shares the parked voice's motion patch. Its replacement replay calls lend on that shared patch, changing the initial velocities for subjects whose stretches have yet to be built. A projected velocity read can also call slot on a shared source patch for an earlier same-moment cue. These writes should be local to the projection.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/values/motion/easing/velocity.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "replacement replay uses live motion storage for both sides of the handoff",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D47",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D9",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A second replacement that uses the same motion patch erases the velocity the first subject inherited",
+   "where": "src/engine/voice/replaces.ts:60 (replace)",
+   "severity": "medium",
+   "scenario": "Cue a replacement spring on a with a 50 ms stagger and a tagged predecessor moving on a. Before a first runs, cue a second replacement using that spring patch on b, with its own tagged predecessor. Both replacement subjects pass the fresh-run check. The second motion.lend call replaces the patch's entire table. When a's stagger ends it starts at the spring's own velocity, losing the velocity inherited at its cue.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/engine/voice/cue.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "design",
+   "cause": "patch-wide loan table overwritten by each cue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D48",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D17",
+       "sightings": [
+        4,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Replaying a replacement can inherit speed from a subject that has already faded out",
+   "where": "src/engine/voice/replaces.ts:49 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, probe a spring on a, start a 50 ms subject fade on a and keep the spring voice playing on b. Sync past the fade end, then cue a replacement spring on a. Live playback has parted a and lends it nothing. Seek back to a frame while the fade ran and project across the replacement cue. The projection leaves the completed ramp in parts and never marks a as parted. The replacement's velocity lookup can still see a as reached and inherit the old moving run.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "replay treats finished subject ramps as eligible velocity sources",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D49",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D18",
+       "sightings": [
+        4,
+        6,
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Replacing an owner's last child retires the owner before the new child can join",
+   "where": "src/engine/voice/replaces.ts:68 (leave)",
+   "severity": "medium",
+   "scenario": "Start a plain `mix.owns` owner with one tagged spring on a named subject. Cue a fresh spring on that subject with the same owner and `replaces` set to the tag. The cue validates the owner, then replaces its last child before adopting the new one. Retiring the old child recursively retires the now-empty owner, and the new child is subsequently adopted by that done owner. The owner should remain live across the handoff so its handle, lifetime, and future children still work.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "old child removed before replacement adoption",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D50",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D22",
+       "sightings": [
+        5,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A replacement leaves quiet owned voices that can reappear",
+   "where": "src/engine/voice/replaces.ts:70 (leave)",
+   "severity": "medium",
+   "scenario": "On a mix with history, let a tagged child with one named subject finish its passes and stay quiet while a sibling keeps its plain owner alive. Cue a fresh spring replacing the tag for that subject. The old child qualifies for replacement and the whole-voice branch calls `beginFade`, which ignores quiet voices. Seek the owner's clock back into the old child's passes and it contributes again. The replacement should remove the old child from the current branch at the replacement cue.",
+   "size": "function",
+   "cause": "replacement uses a fade that skips quiet children",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D51",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D24",
+       "sightings": [
+        5,
+        8
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "When a replacement samples a donor subject that has not been probed, a shared replacement motion patch never receives the borrowed velocity",
+   "where": "src/engine/voice/replaces.ts:50 (replace)",
+   "severity": "medium",
+   "scenario": "Immediately after syncing, cue a spring with initial velocity 100 for A and tag it `move`. In the same frame, before probing, cue the very same spring instance again for A with `replaces: 'move'`. The freshness check passes because A has no run yet. Reading the unframed donor creates its run at velocity 100, then `lend` supplies the extra 100 only to runs created afterward. The replacement uses the already-created run at 100 instead of starting at 200.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "the lender read allocates a run between validation and loan installation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D52",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D31",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Projecting through a replacement cue ignores retargets of its patch made after the replacement",
+   "where": "src/engine/voice/replaces.ts:59 (replace)",
+   "severity": "medium",
+   "scenario": "With a tape, cue a spring that replaces a tagged donor, probe it, retarget it with `spring.to`, and advance. Seek back before the replacement cue and project to a frame after the retarget. Replaying the cue installs a motion loan, which makes the contribution use `sampleThen` on a fresh run. That path never reads the replayed motion changes in `reading.ahead`. The projected pose follows the initial spring target after live playback has turned toward the new one.",
+   "fix": [
+    "src/engine/history/then.ts",
+    "src/engine/lanes/keys/moved.ts"
+   ],
+   "size": "function",
+   "cause": "loan sampling bypasses replayed changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D53",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.cue",
+      "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+      "id": "D49",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.fade",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D39",
+       "sightings": [
+        12
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A timed fade delays `played` past the end of the voice's passes",
+   "where": "src/engine/voice/due.ts:290 (dueOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms patch at mix time 0 and fade it out over 500 ms at mix time 20. Sync at mix time 100. The fading voice has no queue entry until 520, so its `played` promise is still pending when its last pass ends. Visiting the voice at 100 resolves `played` true while leaving the fade in progress.",
+   "size": "function",
+   "cause": "fading branch schedules the fade end and skips the pass edge",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A partial takeover erases the velocity just borrowed from a shared patch",
+   "where": "src/engine/voice/replaces.ts:173 (replace)",
+   "severity": "medium",
+   "scenario": "Immediately after a sync, cue a glide with initial velocity 100, tag it `moving`, and name subjects A and B. Before probing, cue the same glide on A with `replaces: 'moving'`. The unframed donor lends 100 and the new voice should start A at 200. The loan is installed before the donor parts A. The recipient has yet to join the motion's players, so parting releases A from the patch and deletes the loan. A starts at 100.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "takeover installs the loan before donor cleanup",
+   "confidence": "sure",
+   "recurs": "D47",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A ramp from rest can leave a finite voice scheduled at infinity",
+   "where": "src/engine/voice/due.ts:320 (dueOf)",
+   "severity": "medium",
+   "scenario": "Cue a finite patch with duration `(0.1 + 0.2) * 1000` ms, rate 0 and seek 300 ms. After a frame, ramp the voice to rate 1 over 100 ms. The actual edge is still ahead at 300.00000000000006 ms, but subtracting the rounding allowance places the query behind the ramp's 300 ms anchor. The inverse returns infinity for that query, so later forward frames skip the voice even after its last pass ends.",
+   "size": "line",
+   "cause": "rounding allowance moves the inverse query behind a stationary ramp anchor",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "src/engine/voice/due.ts"
+   ]
+  },
+  {
+   "id": "D56",
+   "claim": "A replay can take a different replacement velocity from the original cue",
+   "where": "src/engine/voice/replaces.ts:137 (takeover)",
+   "severity": "medium",
+   "scenario": "In a taped mix, let a tagged function patch report its velocity from a host-controlled speed, then cue a spring replacing it while the speed is 100. Change the host speed to 200 and seek to before the replacement. When the tape replays the cue, the takeover asks the donor again and can add 200 to the spring's initial velocity. The replay should use the 100 the cue took. A single replacement also recalculates its loan when projected from before its cue.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "single cues omit recorded loans and live tape replay does not forward them",
+   "confidence": "sure",
+   "recurs": "D48",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Draining the timed heap leaves its reference array at peak length",
+   "where": "src/engine/voice/due.ts:197 (trimHeap)",
+   "severity": "low",
+   "scenario": "Cue a large batch of finite voices, sync past all their ends, then keep the mix for a small ongoing workload. The time and token buffers shrink, but the reference array still has one slot per entry at peak load. Pop and prune write undefined into vacated slots and never shorten the array, so the queue retains that storage until it is cleared.",
+   "size": "line",
+   "cause": "heap trimming omits the reference array",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     21
+    ]
+   },
+   "fix": [
+    "src/engine/voice/due.ts"
+   ]
+  },
+  {
+   "id": "D58",
+   "claim": "A replacement in an arc batch removes its earlier sibling without inheriting its velocity",
+   "where": "src/engine/voice/replaces.ts:140 (takeover)",
+   "severity": "medium",
+   "scenario": "Sync at 0 and cue an arc with two enter voices on the same subject. Give the first a glide starting at 300 and tag it `moving`. Give the second a zero-velocity spring with `replaces: 'moving'`. The second collects the first in `going` and removes it on entry, but its velocity lookup scans only `mix.cued`, where the first is absent during preflight. The spring starts at zero instead of 300. Separate cues at the same mix time carry the starting velocity across.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "donor removal and velocity lookup use different candidate lists",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A blend selector's copied setting loses keep",
+   "where": "src/engine/voice/sample-setting.ts:132 (SelectorSetting.keep)",
+   "severity": "medium",
+   "scenario": "In a stateful blend selector, spread the setting as in the frame-gap snapshot test and forward the copy to a helper that updates its accumulator through setting.keep. TypeScript exposes keep on the copy because it is a public getter, but object spread skips the prototype getter. The helper throws instead of accessing the blend's state.",
+   "fix": [
+    "src/engine/voice/sample-setting.ts"
+   ],
+   "size": "function",
+   "cause": "keep is inherited by a setting that supports copying by spread",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.fade",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D55",
+     "sightings": [
+      13,
+      14,
+      16
+     ]
+    }
+   }
   }
  ],
  "carried": {
@@ -1430,7 +2002,7 @@
   "lines": 989
  },
  "lines": 815,
- "reviewAt": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
+ "reviewAt": "2c051d05c346cb4b0b0aaf26b1a48b4c3356112b",
  "fixMoves": [
   {
    "run": 397,
@@ -1444,6 +2016,13 @@
    "after": 10,
    "from": "8d89d2955ce2e776306f4d51c4b3ec49501aa586",
    "to": "e30cf7ef138ba91e4f421ff6a3a154f1cc2cfbc4",
+   "changed": true
+  },
+  {
+   "run": 794,
+   "after": 17,
+   "from": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
+   "to": "8cbf72f282b6a695c3a60006bf83110531a35f44",
    "changed": true
   }
  ],
@@ -1460,6 +2039,13 @@
    "to": "8ec03a463cb2304874ae99dc4845a3a0779cdf2f",
    "kept": 0.815,
    "lost": 1
+  },
+  {
+   "after": 17,
+   "from": "8cbf72f282b6a695c3a60006bf83110531a35f44",
+   "to": "2c051d05c346cb4b0b0aaf26b1a48b4c3356112b",
+   "kept": 1,
+   "gained": 1
   }
  ],
  "spotFixes": [

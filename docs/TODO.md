@@ -18,6 +18,11 @@ Owner tags:
 
 ## Engine
 
+- **[agent] `main` fails hardening** (2027-01-01, measured at `6b83656c4`; the tree of `0067d2175` with the speed branch passed): 16
+  tests in `back`, `callbacks`, `replay-fuzz` and `timing` (`BLITS_HARDENING=1 npx vitest run`). In `back`, a seek back reads values
+  that differ from what was played, as scene 248: 0.1 against 0.38. It came with the scour landings since. Bisect one scene
+  by first parents of `main`. Closes when all of them pass again, with no failure added to a `KNOWN` list.
+
 - **[agent] Keep the pull trail per subject, as probes are kept** (2026-12-21, scour `core.lanes.pull.trail` D36 D37
   D38 D40 D42, one cause). Pull keeps its history per batch and by position, holding subjects strongly: an order is
   stamped on the whole batch as it ends, so an outer pull outranks a read nested in it (`pull.ts` `++mix.sampleOrder`,
@@ -293,10 +298,15 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs against 2, which is
   the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s `tweens`, `fns` and `named` are
   within 5% of 3.1.1 on a quiet node, or a README bullet says why not.
-- **[agent] What is still slower than v1.11.0** (2026-12-16, `bench/README.md`, "Regressions since v1.11.0"):
-  `signal` 10,000×3 at about 1.07, its rounds overlapping; `spring` 10,000×1 at 1.06 to 1.07 in two solo runs, never
-  bisected; and `fns`'s second frame after cueing, 2.0 to 2.4 ms against 2.8 to 3.1, never bisected. Closes
-  when each is within 5% or has a README bullet saying why not.
+- **[agent] `main` slowed across the scour landings after `0067d2175`** (2027-01-01, keiei, `FRAMES=1600`, 7 rounds,
+  `bench/runs/2027-01-01-main-after-scour-and-v1-11-rows.txt`): `e8a8cf9a5` reads `spring` 1.23, `tween` 1.30, `fn` 1.17 and `signal`
+  1.20 of 3.1.1; with the speed branch merged, 1.17, 1.26, 1.19 and 1.14, where that branch alone read 1.04, 1.03, 1.08 and
+  about 1.00. Bisect `tween` 10,000x1 by first parents, counting instructions with `bench/retired.sh`. Closes when each is back within
+  5% of what the branch read alone, or has a README bullet saying why not.
+- **[agent] What is still slower than v1.11.0** (2026-12-31, keiei, `bench/README.md`, "Regressions since v1.11.0"): `fns`'s second
+  frame after cueing reads 3.5 ms against 3.2, and its cue 17.0 against 11.9 (nine rounds), neither bisected. `signal`, `spring` and
+  `tween` are within 5% of 3.1.1, and the README says why `fn` stays at 1.08. Closes when each of the two is within 5% or has a README
+  bullet saying why not.
 - **[agent] Fold `mean` channels on lanes** (2026-12-11): a voice writing a `mean` goes off lanes
   for `'kind'`, since lanes vouch only stock numeric ops. A lane needs a running weight per subject
   and slot beside its value, and `pull`'s copy-out the NaN for an unwritten one that `last` uses.

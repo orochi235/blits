@@ -39,6 +39,7 @@ import { standStill } from '../../mix/touch.js';
 import { timeRounding } from '../../trace/trace-time.js';
 import { expireReleased } from '../../voice/gone/lives.js';
 import { Parked } from '../../voice/phase.js';
+import { sweepCutMeetings } from '../../voice/records/held.js';
 import { pruneStaggers } from '../../voice/stagger/ledger.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
@@ -182,6 +183,7 @@ export class Transport implements TransportApi {
   seq = 0;
   /** Under history, the frames a seek or read back may reach, oldest first. */
   frames = new Frames();
+  private meetingCuts = 0;
   /** Host time at the last sync: the host's timestamp less every gap `rebase` took out. */
   u = Number.NaN;
   offset = 0;
@@ -1206,6 +1208,8 @@ export class Transport implements TransportApi {
     this.kept();
     const history = this.history;
     let asking = now;
+    const cut = this.meetingCuts !== this.frames.cuts;
+    this.meetingCuts = this.frames.cuts;
     if (history !== undefined && !this.projecting)
       for (const m of this.members) {
         const ms = m.opts.history?.ms;
@@ -1214,11 +1218,15 @@ export class Transport implements TransportApi {
           asking = Math.min(asking, m.sampled);
           m.readDepth++;
           try {
-            forget(m);
+            forget(m, shortened);
             pruneStaggers(m, now - ms);
           } finally {
             m.endRead();
           }
+        }
+        if (cut) {
+          sweepCutMeetings(m, m.cued);
+          sweepCutMeetings(m, m.gone);
         }
         const clock = clockOf(this);
         for (const motion of m.releasedMotions) {

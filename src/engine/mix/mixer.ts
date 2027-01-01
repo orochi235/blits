@@ -45,6 +45,7 @@ import {
   lerpInto,
   namesOf,
   numericOf,
+  Reuse,
   reusesHeld,
   STOCK_BAND,
   type StockScalar,
@@ -680,8 +681,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly roleStoredWidths: (number | undefined)[];
   /** By slot, how a role takes its members where the channel's `lerp` alone would not do. */
   readonly roleTravels: (RoleTravel | undefined)[];
-  /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest. */
-  readonly reuses: boolean[];
+  /** By slot, whether a fold resets the array `out` holds to rest rather than copying rest; null for never. */
+  readonly reuses: (Reuse | null)[];
   /** The channels whose rest is an array, the only ones a probe writes into an array `out` holds. */
   readonly arrayNames: readonly string[];
   readonly arrayRests: ReadonlySet<unknown>;
@@ -714,6 +715,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** How many reads have marked the owners above what they read: see `laneOwnerWeights`. */
   ownerMarks = 0;
   owesFit = false;
+  staggerFits: Set<Voice<I, O>> | null = null;
+  endFits: Set<Voice<I, O>> | null = null;
   private readonly pausedSample = { at: 0, seq: 0, before: 0 };
 
   /** The current paused run on this mix's sampling clock, bounded by retained frame numbers. */
@@ -749,7 +752,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       return last === undefined ? undefined : last.at + last.axes;
     });
     this.roleTravels = this.channels.map(roleTravelOf);
-    this.reuses = this.channels.map((c) => reusesHeld(c));
+    this.reuses = this.channels.map((c) => (reusesHeld(c) ? new Reuse(c) : null));
     this.arrayRests = new Set(this.channels.map((c) => c.rest).filter(Array.isArray));
     this.arrayNames = this.names.filter((_, i) => {
       const c = this.channels[i] as Channel<unknown>;
@@ -1236,7 +1239,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       const one = query.channel === undefined ? channelUnder(this, subject, tag) : undefined;
       const channel = query.channel ?? one?.channel;
       if (channel === undefined) return undefined;
-      const under = velocityUnder(this, subject, tag, channel, undefined, undefined, one?.made);
+      const under = velocityUnder(this, subject, tag, channel, one?.made);
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
     });
@@ -1298,7 +1301,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     );
     try {
       for (const voice of this.cued) {
-        voice.written = true;
         fadeVoice(this, voice, voice.holding === null ? fade : owners);
       }
       record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));

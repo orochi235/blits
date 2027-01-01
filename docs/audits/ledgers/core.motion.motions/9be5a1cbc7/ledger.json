@@ -1062,7 +1062,7 @@
   }
  ],
  "lines": 919,
- "reviewAt": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+ "reviewAt": "01f6692b4a214e59b8e9572342549c9f1550a614",
  "fixMoves": [
   {
    "run": 91,
@@ -1077,6 +1077,13 @@
    "from": "90fe74cdc2d77d0c3fd8e5ad1a96bb21a394ba75",
    "to": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "changed": true
+  },
+  {
+   "run": 773,
+   "after": 15,
+   "from": "2adb51625bcfdf7bf09faf10979ed36641730d20",
+   "to": "01f6692b4a214e59b8e9572342549c9f1550a614",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1085,6 +1092,17 @@
    "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "to": "2adb51625bcfdf7bf09faf10979ed36641730d20",
    "kept": 0.853
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "01f6692b4a214e59b8e9572342549c9f1550a614",
+   "to": "01f6692b4a214e59b8e9572342549c9f1550a614",
+   "changed": false
   }
  ]
 }

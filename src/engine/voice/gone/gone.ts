@@ -14,7 +14,7 @@ export class GoneIndex<I, O> {
   of: readonly Voice<I, O>[] | null = null;
   count = 0;
   general: Voice<I, O>[] = [];
-  named = new Filed<I, Voice<I, O>>('goneGroup');
+  named = new Filed<I, Voice<I, O>>();
   /** The latest `doneSeq` in `of`, and how far any voice's falls before one listed ahead of it. */
   latest = Number.NEGATIVE_INFINITY;
   slack = 0;
@@ -61,8 +61,7 @@ function remove<I, O>(ix: GoneIndex<I, O>, out: readonly Voice<I, O>[]): void {
 export function resetGoneIndex<I, O>(mix: Mixer<I, O>): void {
   const ix = mix.goneIx;
   ix.general = [];
-  ix.named.release();
-  ix.named = new Filed('goneGroup');
+  ix.named = new Filed();
   ix.count = 0;
   ix.of = mix.gone;
   ix.latest = Number.NEGATIVE_INFINITY;
@@ -131,6 +130,7 @@ export function expireGone<I, O>(
   mix: Mixer<I, O>,
   reach: number,
   page?: (mix: Mixer<I, O>, v: Voice<I, O>, reach: number) => boolean,
+  shortened = false,
 ): void {
   const ix = goneIndex(mix);
   const frames = mix.transport.frames;
@@ -152,7 +152,7 @@ export function expireGone<I, O>(
   const list = mix.gone;
   // In chronological in-memory history, compact once the expired front is a share of the list.
   if (!gaps && page === undefined && ix.slack === 0 && list.length > 0) {
-    const threshold = list[Math.ceil(list.length / 8) - 1] as Voice<I, O>;
+    const threshold = list[shortened ? 0 : Math.ceil(list.length / 8) - 1] as Voice<I, O>;
     if (!expired(threshold)) return;
   }
   const edge = Math.max(first, through) + ix.slack;

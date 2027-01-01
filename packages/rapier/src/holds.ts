@@ -19,7 +19,6 @@ export interface AuthoredOptions<B> {
   paged: boolean;
   /** Every voice waiting or playing in the mix. */
   voices(): readonly Handle<object>[];
-  bodyOf(key: number): B | undefined;
   /** Whether the live world has the body. */
   present(body: B): boolean;
   /** Where the mix shows the body now. */
@@ -34,13 +33,13 @@ export interface AuthoredOptions<B> {
 export class Authored<B extends Held> {
   // By voice id, which a replayed cue and a voice paged back in keep, where their handles may be new.
   // The mix knows which of them play, so none of their handles is kept once it has finished.
-  private readonly cued = new Map<number, B>();
+  private readonly cued = new Map<number, { body: B; at: number }>();
   /** The voices of `cued` in the mix, by body. */
   private readonly playing = new Map<B, Handle<object>[]>();
   /** Whether the mix may have voices of `cued` back, or have lost some, that `playing` does not show. */
   private moved = false;
-  /** Each body's pose the last frame its voices held it. */
-  private readonly held = new Map<B, { pose: Placed; at: number }>();
+  /** The sample time of the poses in `holding`. */
+  private heldAt = Number.NaN;
   // When each voice of `cued` was first seen out of the mix, with no store. A seek back can make it
   // play again, so its id is let go only once history can no longer reach its end.
   private readonly doneAt = new Map<number, number>();
@@ -49,8 +48,12 @@ export class Authored<B extends Held> {
 
   constructor(private readonly opts: AuthoredOptions<B>) {}
 
-  track(body: B, voice: Handle<object>): void {
-    this.cued.set(voice.id, body);
+  track(body: B, voice: Handle<object>, at: number): void {
+    this.cued.set(voice.id, { body, at });
+    this.watch(body, voice);
+  }
+
+  private watch(body: B, voice: Handle<object>): void {
     const playing = this.playing.get(body);
     if (playing === undefined) this.playing.set(body, [voice]);
     else playing.push(voice);
@@ -65,7 +68,7 @@ export class Authored<B extends Held> {
   clear(): void {
     this.cued.clear();
     this.playing.clear();
-    this.held.clear();
+    this.heldAt = Number.NaN;
     this.doneAt.clear();
     this.holding = {};
   }
@@ -77,15 +80,14 @@ export class Authored<B extends Held> {
     this.playing.clear();
     const ids = new Set<number>();
     for (const v of this.opts.voices()) {
-      const body = this.cued.get(v.id);
-      if (body === undefined) continue;
-      this.track(body, v);
+      const cue = this.cued.get(v.id);
+      if (cue === undefined) continue;
+      this.watch(cue.body, v);
       ids.add(v.id);
     }
-    for (const body of this.held.keys()) if (!this.playing.has(body)) this.held.delete(body);
     if (this.opts.paged) return;
-    for (const id of this.cued.keys())
-      if (ids.has(id)) this.doneAt.delete(id);
+    for (const [id, cue] of this.cued)
+      if (ids.has(id) || at < cue.at) this.doneAt.delete(id);
       else this.finished(id, at);
   }
 
@@ -96,12 +98,7 @@ export class Authored<B extends Held> {
   /** Takes up the holds a logged frame applies, read at the end of the frame at `at`. */
   adopt(holds: Holds, at: number): void {
     this.holding = holds;
-    this.held.clear();
-    for (const k in holds) {
-      const body = this.opts.bodyOf(+k);
-      const h = holds[k];
-      if (body !== undefined && h !== undefined) this.held.set(body, { pose: h.now, at });
-    }
+    this.heldAt = at;
   }
 
   /** The holds the frame at `at` leaves for the steps after it, which become `holding`. */
@@ -118,7 +115,6 @@ export class Authored<B extends Held> {
       }
       if (playing.length === 0) {
         this.playing.delete(body);
-        this.held.delete(body);
         continue;
       }
       const p = this.opts.shownOf(body);
@@ -129,24 +125,26 @@ export class Authored<B extends Held> {
         this.opts.weightOf(body.simulated) > 0 ||
         !playing.some((v) => this.opts.weightOf(v) > 0)
       ) {
-        this.held.delete(body);
         continue;
       }
       const now = { position: [...p.position], rotation: copyOf(p.rotation) };
-      const last = this.held.get(body);
       const prior = this.holding[body.key];
       // A frame taking no time keeps the speed the hold had, as it moves the body no further.
-      if (last !== undefined && at === last.at)
+      if (prior !== undefined && at === this.heldAt)
         holds[body.key] = {
           now,
-          before: prior?.before,
-          dt: prior?.dt ?? 0,
-          speedAt: prior?.speedAt ?? prior?.now,
+          before: prior.before,
+          dt: prior.dt,
+          speedAt: prior.speedAt ?? prior.now,
         };
-      else holds[body.key] = { now, before: last?.pose, dt: last === undefined ? 0 : at - last.at };
-      this.held.set(body, { pose: now, at });
+      else
+        holds[body.key] = {
+          now,
+          before: prior?.now,
+          dt: prior === undefined ? 0 : at - this.heldAt,
+        };
     }
-    this.holding = holds;
+    this.adopt(holds, at);
     for (const [id, end] of this.doneAt)
       if (end < at - keep || keep === 0) {
         this.doneAt.delete(id);

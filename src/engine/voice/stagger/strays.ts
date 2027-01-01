@@ -13,6 +13,7 @@ import { forkEnded } from '../../history/tape/stagger-branches.js';
 import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { refuseInRead } from '../../mix/refuse.js';
+import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { nowFor } from '../../time/now.js';
 import { awaitProjectedWake, dozing, motionWake, motionWakeAt } from '../../time/transport/doze.js';
@@ -118,10 +119,13 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
  */
 export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
   return {
-    frame(id, subject) {
+    frame(id, subject, waiting) {
       const m = mix.deref();
-      const v = m === undefined ? undefined : cuedById(m, id);
-      return m === undefined || v === undefined ? Number.NaN : frameOf(m, v, subject as I);
+      if (m === undefined) return Number.NaN;
+      const copy = reading.copies?.get(m) as Mixer<I, O> | undefined;
+      const stood = copy ?? m;
+      const v = cuedById(stood, id);
+      return v === undefined ? Number.NaN : frameOf(stood, v, subject as I, waiting);
     },
     back(id, subject) {
       const m = mix.deref();
@@ -190,6 +194,10 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       return m !== undefined && m.transport.pager !== null
         ? Number.NEGATIVE_INFINITY
         : (m?.transport.keepsFrom() ?? Number.POSITIVE_INFINITY);
+    },
+    versionPageFrom() {
+      const m = mix.deref();
+      return m?.transport.pager != null ? m.transport.memoryFrom() : undefined;
     },
     firstFrame(at) {
       return mix.deref()?.transport.frames.firstAt(at)?.seq;

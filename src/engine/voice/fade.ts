@@ -30,7 +30,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import { startOf } from '../time/place.js';
-import { leftAt, lingers, refit } from '../time/spans.js';
+import { leftAt, lingers, refit, trackEndFit } from '../time/spans.js';
 import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
@@ -97,6 +97,17 @@ export function fadeAsks<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade<
   return false;
 }
 
+// An unplaced voice can retire from a host fade before it has a clock for a ramp.
+const fadedBeforePlacement = new WeakSet<object>();
+
+export function hostSetOut<I, O>(voice: Voice<I, O>): boolean {
+  return (
+    voice.outSet ||
+    voice.out?.host === true ||
+    (voice.state === 'done' && !Number.isFinite(voice.doneAt) && fadedBeforePlacement.has(voice))
+  );
+}
+
 /** Fades a voice, or one subject out of it. */
 export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade<I>): void {
   if (fade.kind === 'subject') {
@@ -110,10 +121,13 @@ export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade
     voice.outOnDrive = fade.onDrive ?? undefined;
   }
   forkStaggers(mix);
-  if (fade.kind === 'rest') beginFade(mix, voice, { at: 'rest', deadline: fade.deadline });
-  else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);
-  else beginFade(mix, voice, { over: fade.over });
-  voice.written = true;
+  const changed =
+    fade.kind === 'rest'
+      ? beginFade(mix, voice, { at: 'rest', deadline: fade.deadline, host: true })
+      : fade.at !== undefined
+        ? fadeAt(mix, voice, fade.at, fade.over)
+        : beginFade(mix, voice, { over: fade.over, host: true });
+  if (changed) voice.written = true;
 }
 
 /** Starts one subject's ramp out of a voice, or takes it out at once for a ramp of 0. */
@@ -370,8 +384,8 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
     const out = voice.out;
     unrecord(mix, voice, subject, held);
     if (voice.out !== out) noteControls(mix, voice);
-    unkey(mix, voice, subject);
   }
+  if (!mix.projecting) unkey(mix, voice, subject);
   unmeet(mix, voice, subject, held);
   if (head === undefined) return;
   unlink(mix, head);
@@ -390,19 +404,21 @@ export function beginFade<I, O>(
     opening?: boolean;
     stays?: boolean;
     authored?: boolean;
+    host?: boolean;
     afterWrites?: boolean;
     deferEnd?: boolean;
     ran?: boolean;
   },
   at?: number,
-): void {
+): boolean {
   // Under history an owner can keep a quiet voice whose last frame a fade would bring back.
-  if (leftAlone(voice, nowFor(mix, voice))) return;
+  if (leftAlone(voice, nowFor(mix, voice))) return false;
   // Before the first sync, a voice no anchor has placed yet has shown nothing: it leaves at once,
   // since a fade stamped at its unknown start would never end.
   if (at === undefined && !Number.isFinite(nowFor(mix, voice))) {
+    if (opts.host) fadedBeforePlacement.add(voice);
     retire(mix, voice);
-    return;
+    return true;
   }
   const over = fadeMsFor(mix, opts.over ?? voice.fade.out ?? 0);
   // A voice is linked into its subjects' chains once it plays, and a fading one plays.
@@ -433,7 +449,11 @@ export function beginFade<I, O>(
     voice.out.soon = voice.soonest;
     voice.out.late = voice.latest;
   }
-  if (opts.authored) voice.out.authored = true;
+  if (opts.authored) {
+    voice.out.authored = true;
+    trackEndFit(mix, voice);
+  }
+  if (opts.host) voice.out.host = true;
   if (opts.ran) voice.out.ran = true;
   rememberFade(mix, voice, voice.out, opts.afterWrites === true || at === undefined);
   cutMoved(mix, voice);
@@ -452,6 +472,7 @@ export function beginFade<I, O>(
     else if (voice.arc !== null) retireArc(mix, voice, end);
     else retire(mix, voice, end);
   }
+  return true;
 }
 
 /**
@@ -611,21 +632,28 @@ export function fadeAt<I, O>(
   voice: Voice<I, O>,
   at: number,
   over: number | undefined,
-): void {
-  if (voice.state === 'done' || voice.state === 'fading') return;
+): boolean {
+  if (voice.state === 'done' || voice.state === 'fading') return false;
   const now = nowSoFar(mix);
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
     const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);
-    beginFade(mix, voice, { over, authored: true, afterWrites: from === now }, from);
+    const changed = beginFade(
+      mix,
+      voice,
+      { over, authored: true, host: true, afterWrites: from === now },
+      from,
+    );
     mix.stir();
-    return;
+    return changed;
   }
   voice.outAt = at;
   voice.outOver = over ?? Number.NaN;
   voice.outSet = true;
+  trackEndFit(mix, voice);
   cutMoved(mix, voice);
   noted(mix, voice);
+  return true;
 }
 
 /**

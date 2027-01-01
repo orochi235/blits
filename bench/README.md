@@ -550,7 +550,43 @@ already had it. Time a release against the last release.
   running back): only a subject before its start needs the answer, and the call boxes `now`. Asked only then,
   `rated` 1,000×3 1,244 → 1,194 kB a frame (1,181 at v1.11.0) and 1.056 → 1.027 in ms, `keys-` 1.036 → 1.008
   (`runs/2026-12-16-rated-first-frame-ab.txt`).
-- **What is left is `signal` at 1.07, its rounds overlapping, and `glow` at 1.04**, with no one cause found.
+- **What was left then was `signal` at 1.07, its rounds overlapping, and `glow` at 1.04**, with no one cause found.
+- **3.2.0 slowed every row timed again** (2026-12-31, keiei, seven rounds). Through 3.1.1, `fn` 10,000×3, `spring` 10,000×1 and `signal`
+  10,000×3 read 0.99–1.05× v1.11.0 by mean; 3.2.0, 3.3.0 and `0067d2175` read 1.08–1.19×. Bisected by median frame to two fixes:
+  - `33984cdda` (a channel's `copy` replaced while the mix runs is used) took `spring` up about 5%: it asks `reusesHeld` for every
+    subject. Keeping the answer with the methods it was given for (`Reuse`) took `fn` from 1.08 to 1.02× 3.1.1 (U 7), and `spring` only
+    from 1.11 to 1.10 (U 13) (`runs/2026-12-31-v3.2.0-bisect-last-and-reuse-ab.txt`). Moving the making of a new array out of `filled`
+    took `spring` from 1.09 to 1.06 (U 7, `runs/2026-12-31-copyout-split-and-weight-marker.txt`). Why it helps isn't known: V8 inlines
+    `filled` with or without it (`runs/2026-12-31-copyout-inlining.txt`).
+  - `7c5b77a3a` (a mix stays awake for a follower easing a subject no longer read) took `signal` up 4–5% (U 7): its `reading.weight`
+    marker took `base` (`fold/weigh.ts`) from 409 bytes of bytecode past the 460 V8 will inline, so each call boxed `now` and the weight,
+    32 B a subject and voice. `signal`'s kB shows it: each run is near 2,437 or 3,381 kB a frame, and the median frame follows, about 0.4 ms
+    apart. 3.1.1 draws either; after that commit every run was 3,381. Taking the marker off a later tree had cleared it wrongly, as `base`
+    had by then outgrown the limit without it. With its rare paths moved out, `base` is 383 bytes, and `signal` went from 1.064 to
+    1.003× 3.1.1 (U 10 of 7 rounds, under 9 being significant; `runs/2026-12-31-base-inlined-ab.txt`).
+    One double is still boxed, 2,915 kB in most runs. It is not the marker, its `finally`, the step weight or `confirmSample`
+    (`runs/2027-01-01-signal-variants.txt`).
+  - `fn` read 1.09 in that run, not the 1.02 above, and `spring` 1.075. Neither has a function that outgrew the limit since 3.1.1 to
+    blame (`bench/toolong.sh`, `runs/2027-01-01-toolong-v3.1.1.txt`): `call` (`lanes/keys/fill.ts`) did, but 3.1.1 never inlined it
+    either, and at 458 bytes it still isn't.
+  - **`fn`'s rest is the price of a fix, and stays.** At 1,600 frames, where rounds are far steadier than at 300, it reads 1.079× 3.1.1
+    (U 0 of 9 rounds, `runs/2027-01-01-fn-1600-frames.txt`), 1.05 of it from `2d629783c` (a sample a fill made counts toward `dt` only once
+    a probe reads it; `runs/2027-01-01-fn-commits-in-dd51bdbb8.txt`). That commit also boxed a double, which the next one undid. What is
+    left is 3% more instructions, spread over five places of 0.3 to 0.9% each: raising the flag, checking it, `primeLaned` asking it, the
+    probe's stamp, and the `try` round the patch call (`runs/2027-01-01-fn-bookkeeping-instructions.txt`, `bench/varcount.sh`). Without them
+    a patch is handed a wrong `dt`. Leaving the flag up between fills, to save a store, gained nothing (U 55 of 11 rounds,
+    `runs/2027-01-01-fn-flag-left-up-ab.txt`).
+  - **`spring` is back within 5%.** At 1,600 frames it is level with 3.1.1 through `d2ec3a55f` and 1.089 at 3.2.0
+    (`runs/2027-01-01-spring-1600-frames.txt`). Five things a probe does for each subject made up what the two fixes above had left
+    (`runs/2027-01-01-spring-additions-instructions.txt`), the largest `filled` asking `Reuse`, which meets every shape a channel has in one
+    place. Written into the compiled copier, one place a channel, the same five comparisons took `spring` from 1.063 to 1.038 (U 0 of 9
+    rounds) and `tween` 10,000×1 from 1.097 to 1.033 (U 2; `runs/2027-01-01-reuse-in-copier-ab.txt`). Writing `stampRead` out by hand
+    looked 1% better in one count and level in the next.
+- **Look at kB before ms.** A row whose kB a frame steps by 16 B a subject and voice has a double newly boxed: list what V8 refuses for
+  size at both builds with `bench/toolong.sh`, and size a function with `bench/bytecode.sh`. The sampling heap profiler can't tell, as
+  both builds box alike under it.
+- **Time a bisect on a node whose rounds are steady.** On a shared msb-uai one build's `signal` rounds ranged 4.8 to 9.1 ms, and that run
+  seemed to clear a commit that keiei then named.
 - **A bisect on ms is only as good as its node is steady.** `signal`'s read v1.11.0 at 4.28 ms and later builds at
   3.75 as teitou sped up, and named the last build timed before that
   (`runs/2026-12-16-bisect-rated-glow-signal.txt`). Check a culprit against what it changes, and settle it

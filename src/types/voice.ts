@@ -17,7 +17,7 @@ export interface FadeSpec {
 }
 
 /**
- * How a span's child may give way so the span keeps its budget. A child is a voice or owner
+ * How a span's child may give way so the span keeps its budget. A child is a voice, a span, or an arc with a finite hold
  * held by a span, and the span's fit reads this. Anything it does not allow, it will not do. Read only under a span.
  *
  * @category score
@@ -29,7 +29,7 @@ export interface SpanHints {
   slower?: number;
   /** Whether it may start before the one before it ends, even where the span's order would not. */
   overlap?: boolean;
-  /** Whether it may jump to its end instead of playing. A plain owner, arc, or span is never skipped. */
+  /** Whether it may jump to its end instead of playing. An arc or span is never skipped. */
   ballast?: boolean;
   /** How hard its own length holds against the span's budget. Default `weak`. */
   priority?: Strength;
@@ -156,8 +156,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * both kinds of catch-up, so a late first probe can skip earlier steps. `fresh` starts it from the probe that first meets it,
    * with fresh state and no catch-up, on the `stepMs` grid counted from the origin: cheaper for a
    * subject met long after its voice started, and probe-dependent by design. A subject met on time,
-   * and a handle `seek`'s rebuild, step the same either way. `frames` steps it once in each frame
-   * its {@link MixOptions.history | `history`} still holds that it went unread in, by that frame's gap and at that frame's time, so it reads what
+   * and a handle `seek`'s rebuild, step the same either way. `frames` replays each unread frame
+   * its {@link MixOptions.history | `history`} still holds, using that frame’s timing and the
+   * `stepMs` grid when set. This lets it read what
    * it would have read had it been asked for every frame: see {@link CatchUp}. Default: the mix's
    * {@link MixOptions.catchUp | `catchUp`}.
    */
@@ -390,8 +391,8 @@ export interface BlendMember<I, O, H = unknown> {
 /**
  * How a patch that steps catches a subject up over mix time it was not read in. `exact` takes the gap
  * in one step, or on the `stepMs` grid. `fresh` starts a subject first met late from that read, and is
- * `exact` for one read before. `frames` steps once in each frame between, by that frame's gap, with
- * `setting.timestamp`, `elapsed` and `pass` as they were in it: for a patch whose state turns on the
+ * `exact` for one read before. `frames` replays each frame between, using that frame's gap
+ * and timing. Without `stepMs` it steps once per frame. With `stepMs` it uses the fixed grid: for a patch whose state turns on the
  * gaps it was stepped by, read only now and then. It needs `history`, whose frames it takes; mix time
  * older than those is one step. A frame the tape plays again partway through a sync is not one of them. Signals and host fields are read at the frame that reads, as
  * `stepMs` steps read them, so a weight that follows its input is not carried through the frames.
@@ -491,7 +492,7 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   hits?: readonly Hit[];
   /** Named marks at times on its own clock, as a voice's `marks`. */
   marks?: Readonly<Record<string, number>>;
-  /** The owner it plays under, so owners nest. */
+  /** The owner it plays under. A span accepts spans and finite arcs but refuses plain owners. */
   owner?: OwnerHandle<I> & { release?: never };
 }
 
@@ -524,8 +525,8 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
   fit?: Fit;
   /**
    * What happens where the fit leaves the children too long for a span at least `strong`.
-   * `instant` skips children weaker than the span, and `overrun` lets them run long. A plain owner,
-   * arc, or span plays on through a spill. Default `instant`.
+   * `instant` skips children weaker than the span, and `overrun` lets them run long. An arc or span
+   * plays on through a spill. Default `instant`.
    */
   spill?: 'instant' | 'overrun';
 }
@@ -537,15 +538,15 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
  */
 export interface FitResult {
   /** Its budget, ms on its own clock; Infinity for none. */
-  budget: number;
+  readonly budget: number;
   /** Where its children end, ms on its own clock from its start. */
-  length: number;
+  readonly length: number;
   /** How far `length` runs past the budget, 0 where it does not. */
-  over: number;
+  readonly over: number;
   /** How many children it jumps to their end. */
-  skipped: number;
+  readonly skipped: number;
   /** Whether the fit failed and {@link SpanSpec.spill | `spill`} decided. */
-  fell: boolean;
+  readonly fell: boolean;
 }
 
 /**
@@ -707,7 +708,7 @@ export interface Handle<I = unknown> {
    * Moves this voice's clock, forward or back, and for an owner every clock it holds. By default
    * each subject's state (a patch's `state`, what `setting.keep` holds) is made fresh and stepped
    * again from the voice's start up to `elapsed` on its next probe; `state: 'keep'` leaves it where
-   * it was. Answers how sure the state now is: `exact` for a voice with none, or rebuilt under
+   * it was. Answers how sure the state now is: `exact` for a voice with neither state nor external dependencies, or rebuilt under
    * `stepMs` with no {@link MixOptions.maxDt | `maxDt`}; `stepped` where it was caught up in one step or holds signal state;
    * `held` where it was kept, or depends on host fields or an input weight the rebuild cannot know.
    * A voice still pending starts on time, already at `elapsed`, and one that freezes before shows

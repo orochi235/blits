@@ -77,8 +77,6 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   subjects: { back: 'logged', copy: 'own' },
   named: { back: 'fixed', copy: 'share' },
   // Its place in an index a seek makes anew.
-  group: { back: 'derived', copy: 'blank', stale: true },
-  goneGroup: { back: 'derived', copy: 'blank', stale: true },
   slots: { back: 'fixed', copy: 'share' },
   axes: { back: 'fixed', copy: 'share' },
   built: { back: 'fixed', copy: 'share' },
@@ -168,8 +166,9 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   latest: { back: 'host', copy: 'share' },
   soonest: { back: 'host', copy: 'share' },
   // Those met by the end of its cue frame, which a replay places it by.
-  cueStaggers: { back: 'host', copy: 'share' },
-  fitStaggers: { back: 'host', copy: 'share' },
+  boundsHistory: { back: 'host', copy: 'share' },
+  fitBounds: { back: 'logged', copy: 'share' },
+  fitLimit: { back: 'logged', copy: 'share' },
   restedCount: { back: 'derived', copy: 'share' },
   followersMoving: { back: 'scratch', copy: 'blank' },
   followersRebuilt: { back: 'scratch', copy: 'blank' },
@@ -249,6 +248,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   arc: { back: 'fixed', copy: 'share' },
   hold: { back: 'logged', copy: 'share' },
   stopsAt: { back: 'logged', copy: 'share' },
+  stopChanges: { back: 'logged', copy: 'share' },
   released: { back: 'logged', copy: 'share' },
   stilled: { back: 'logged', copy: 'share' },
   part: { back: 'fixed', copy: 'share' },
@@ -460,6 +460,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   owners: { back: 'derived', copy: 'own' },
   ownerMarks: { back: 'count', copy: 'blank' },
   owesFit: { back: 'derived', copy: 'share' },
+  staggerFits: { back: 'derived', copy: 'own' },
+  endFits: { back: 'derived', copy: 'own' },
   pausedSample: { back: 'scratch', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },
   outs: { back: 'host', copy: 'blank' },
@@ -518,6 +520,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   seq: { back: 'clock', copy: 'own' },
   // A seek adds the frame it begins.
   frames: { back: 'logged', copy: 'blank' },
+  // Remembers the frame cut revision the voices' meetings were last swept at.
+  meetingCuts: { back: 'host', copy: 'blank' },
   u: { back: 'clock', copy: 'own' },
   offset: { back: 'clock', copy: 'share' },
   left: { back: 'clock', copy: 'blank' },

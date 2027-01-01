@@ -73,7 +73,7 @@ describe('voice records', () => {
       m.seek(32);
       expect(m.probe(a).x).toBe(0);
       m.seek(0);
-      expect(m.probe(a).x).toBe(1);
+      expect(m.probe(a).x).toBe(0);
     },
   );
 
@@ -192,3 +192,158 @@ it.each([false, true])(
     expect(second.weightOf(a)).toBe(1);
   },
 );
+
+it.each(['strings', 'objects'])('counts each waiting origin once for %s', (kind) => {
+  const m = mix<string | Part, Pose>(K, { lanes: false });
+  const near = kind === 'strings' ? 'near' : {};
+  const far = kind === 'strings' ? 'far' : {};
+  const h = m.cue({
+    patch: patch<string | Part, Pose, object>(1000, () => ({ x: 1 }), {
+      state: () => ({}),
+      writes: ['x'],
+    }),
+    stagger: (s) => (s === near ? 100 : 10000),
+    loop: true,
+    freeze: 'before',
+  });
+  m.sync(0);
+  m.probe(near);
+  m.probe(far);
+  h.seek(0);
+  m.probe(far);
+  const voice = VoiceHandle.voiceOf(h as VoiceHandle<string | Part, Pose>);
+  expect(voice?.early?.size).toBe(2);
+  m.drop(far);
+  m.sync(110);
+  expect(voice?.early).toBeNull();
+  m.close();
+});
+
+it.each([true, false])('hides a parked chain from a nested target probe (lanes %s)', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+  const a = {};
+  m.sync(0);
+  m.sync(100);
+  m.cue({ patch: one, freeze: 'before' });
+  expect(m.probe(a).x).toBe(1);
+  m.sync(120);
+  m.seek(0);
+  let fail = true;
+  m.cue({
+    patch: one,
+    target: (subject) => {
+      const reached = m.probe(subject).x === 0;
+      if (fail) {
+        fail = false;
+        throw new Error('target');
+      }
+      return reached;
+    },
+  });
+  expect(() => m.probe(a)).toThrow('target');
+  expect(m.probe(a).x).toBe(1);
+  m.close();
+});
+
+it.each([true, false])(
+  'keeps both nested and outer state on the same subject (lanes %s)',
+  (lanes) => {
+    const m = mix<string, Pose>(K, { lanes });
+    let nested = false;
+    let first = true;
+    const outer = {};
+    const inner = {};
+    m.sync(0);
+    m.cue({
+      patch: patch<string, Pose>(
+        500,
+        (_phase, subject, setting) => {
+          if (nested) {
+            return { x: ++setting.keep(inner, () => ({ n: 0 })).n };
+          }
+          if (first) {
+            first = false;
+            nested = true;
+            m.probe(subject);
+            nested = false;
+          }
+          return { x: ++setting.keep(outer, () => ({ n: 0 })).n };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe('a').x).toBe(1);
+    m.sync(20);
+    expect(m.probe('a').x).toBe(2);
+    m.close();
+  },
+);
+
+it('keeps a borrowed subject slot stable across a nested pull', () => {
+  const m = mix<string, Pose>(kit({ x: { ...sum(), merge: (a, b) => a + b } }), {
+    lanes: true,
+  }) as Mixer<string, Pose>;
+  let nested = false;
+  let exercise = false;
+  let slot = -1;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, Pose>(
+      500,
+      (_phase, subject) => {
+        if (exercise && !nested && subject === 'a') {
+          nested = true;
+          m.pull(['a'], { x: new Float64Array(1) });
+          nested = false;
+          expect(m.chains.get('a')?.slot).toBe(slot);
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.probe('dummy');
+  m.probe('a');
+  m.probe('b');
+  slot = m.chains.get('a')?.slot ?? -1;
+  expect(slot).toBeGreaterThan(0);
+  m.drop('dummy');
+  m.sync(20);
+  exercise = true;
+  m.probe('a');
+  m.close();
+});
+
+it('keeps both target answers before first sight, with fresh patch state', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const a = { enabled: true };
+  const b = { enabled: false };
+  let calls = 0;
+  m.sync(0);
+  m.cue({
+    target: (subject) => {
+      calls++;
+      return subject.enabled === true;
+    },
+    patch: patch<Part, Pose, { count: number }>(
+      100,
+      (_phase, _subject, setting) => ({ x: ++setting.state.count }),
+      { writes: ['x'], state: () => ({ count: 0 }) },
+    ),
+  });
+  m.sync(16);
+  m.sync(32);
+  expect(m.probe(a).x).toBe(1);
+  expect(m.probe(b).x).toBe(0);
+  m.sync(48);
+  expect(m.probe(a).x).toBe(2);
+  a.enabled = false;
+  b.enabled = true;
+  expect(m.project(16).probe(a).x).toBe(1);
+  expect(m.project(16).probe(b).x).toBe(0);
+  m.seek(16);
+  expect(m.probe(a).x).toBe(1);
+  expect(m.probe(b).x).toBe(0);
+  expect(calls).toBe(2);
+  m.close();
+});

@@ -51,6 +51,7 @@ export function readOf<I, O>(
   channel: keyof O,
   at?: number,
   handoff = false,
+  planned?: Loan<I>,
 ): Motion<Value> | undefined {
   const depth = requests.length;
   for (let i = depth - 3; i >= 0; i -= 3) {
@@ -65,7 +66,7 @@ export function readOf<I, O>(
   }
   requests.push(voice, subject, at);
   try {
-    return readRequested(mix, voice, subject, channel, at, handoff);
+    return readRequested(mix, voice, subject, channel, at, handoff, planned);
   } finally {
     requests.length = depth;
   }
@@ -78,6 +79,7 @@ function readRequested<I, O>(
   channel: keyof O,
   at: number | undefined,
   handoff: boolean,
+  planned: Loan<I> | undefined,
 ): Motion<Value> | undefined {
   const patch = voice.patch;
   const motion = motionOf<I>(patch);
@@ -97,7 +99,7 @@ function readRequested<I, O>(
       reading.aheadRuns = mix.transport.aheadRuns;
     }
     try {
-      const loan = mix.projecting ? voice.motionLoan : undefined;
+      const loan = planned ?? (mix.projecting ? voice.motionLoan : undefined);
       const started = reading.aheadRuns?.get(motion)?.has(subject) === true;
       if (loan !== undefined || started || (beforeFrame && motion.known(subject) === undefined))
         return when === undefined ? undefined : freshRead(motion, subject, when, loan, back);
@@ -284,21 +286,14 @@ export function velocityUnder<I, O>(
   subject: I,
   tag: string,
   channel: keyof O,
-  below = Number.POSITIVE_INFINITY,
-  gone?: (voice: Voice<I, O>, subject: I) => boolean,
   made?: ReadonlyMap<Voice<I, O>, Motion<Value>>,
 ): Under | undefined {
   let sum: number[] | undefined;
   let first: number[] | undefined;
   let scalar = true;
   const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
-  for (const v of mix.cued) {
-    if (v.id >= below) break;
-    if (gone?.(v, subject)) continue;
-    const read =
-      made === undefined
-        ? lentBy(mix, v, subject, tag, channel, Number.isFinite(below))
-        : made.get(v);
+  for (const v of made?.keys() ?? mix.cued) {
+    const read = made === undefined ? lentBy(mix, v, subject, tag, channel, false) : made.get(v);
     if (read === undefined) continue;
     const vel = axes(read.velocity);
     scalar &&= typeof read.velocity === 'number';
@@ -329,9 +324,21 @@ function lentBy<I, O>(
   handoff: boolean,
 ): Motion<Value> | undefined {
   if (!lends(mix, voice, subject, tag)) return undefined;
+  return donorRead(mix, voice, subject, channel, handoff);
+}
+
+/** Reads an eligible donor, optionally with its still-uninstalled starting loan. */
+export function donorRead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  channel: keyof O,
+  handoff: boolean,
+  planned?: Loan<I>,
+): Motion<Value> | undefined {
   const fade = voice.parts?.get(subject);
   if (fade !== undefined && fade.at + fade.over <= nowFor(mix, voice)) return undefined;
-  return readOf(mix, voice, subject, channel, undefined, handoff);
+  return readOf(mix, voice, subject, channel, undefined, handoff, planned);
 }
 
 /** What `velocityUnder` sums. */

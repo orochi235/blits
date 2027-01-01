@@ -49,6 +49,7 @@ import type { Mixer } from './mixer.js';
 import { prunePlaces } from './plot.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
+import { passEdgeAt } from './turn-exit.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;
@@ -482,12 +483,8 @@ function visitOne<I, O>(
     // A turning clock can have been outside its passes earlier in the frame, through any owner.
     const from = willStart ? Math.max(mix.movedTo, startedAt(voice, now)) : mix.movedTo;
     if (from < now) {
-      const end = voice.edge(false);
-      const startEdge = voice.edge(true);
-      const forward = Number.isFinite(end) ? nextForward(voice, end, from, now) : Infinity;
-      const backward = Number.isFinite(startEdge)
-        ? nextBackward(voice, startEdge, from, now)
-        : Infinity;
+      const forward = passEdgeAt(voice, false, from, now);
+      const backward = passEdgeAt(voice, true, from, now);
       exit = Math.min(forward, backward);
       if (exit < voice.outAt && voice.out === null) {
         voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
@@ -914,7 +911,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 }
 
 /** Lets go of the voices that have left and that history no longer reaches. */
-export function forget<I, O>(mix: Mixer<I, O>): void {
+export function forget<I, O>(mix: Mixer<I, O>, shortened = false): void {
   const history = mix.opts.history;
   if (history && !mix.projecting) {
     prunePlaces(mix);
@@ -925,7 +922,7 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
     for (const voice of mix.cued) trimMeetings(mix, voice);
     for (const voice of mix.gone) trimMeetings(mix, voice);
   }
-  forgetGone(mix);
+  forgetGone(mix, shortened);
 }
 
 /** Expires the history a held sync has aged out without moving its mix. */
@@ -938,10 +935,15 @@ export function forgetHeld<I, O>(mix: Mixer<I, O>): void {
 }
 
 /** Expires gone voices even on a held frame that had no work to move. */
-export function forgetGone<I, O>(mix: Mixer<I, O>): void {
+export function forgetGone<I, O>(mix: Mixer<I, O>, shortened = false): void {
   const history = mix.opts.history;
   if (history === undefined || mix.gone.length === 0) return;
-  expireGone(mix, mix.transport.memoryFrom(), mix.transport.pager === null ? undefined : pageVoice);
+  expireGone(
+    mix,
+    mix.transport.memoryFrom(),
+    mix.transport.pager === null ? undefined : pageVoice,
+    shortened,
+  );
 }
 
 /** Warns when the first sync lands past the end of a voice cued before it with no start of its own. */

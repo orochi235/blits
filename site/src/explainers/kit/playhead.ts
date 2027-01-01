@@ -8,6 +8,14 @@ const AT = 1e-6;
 export type Repeat = 'boomerang' | 'loop' | 'once';
 export const REPEATS: readonly Repeat[] = ['boomerang', 'loop', 'once'];
 
+/** Where a replacement run takes over, including the rate it will turn forward at. */
+export interface RunPosition {
+  t: number;
+  way: 1 | -1;
+  rate: number;
+  forward: number;
+}
+
 interface Synced<I, O> {
   frame: Frame<I, O>;
   /** True where a run played once has reached its end. */
@@ -36,6 +44,19 @@ export class Playhead<I, O, C> {
   /** Explainer ms into the run. */
   get t(): number {
     return this.time;
+  }
+
+  position(): RunPosition {
+    this.readWay();
+    return { t: this.time, way: this.way, rate: this.player.rate, forward: this.forward };
+  }
+
+  resume(position: RunPosition): Frame<I, O> {
+    const frame = this.seek(position.t);
+    this.forward = position.forward;
+    this.way = position.way;
+    this.player.turn(position.rate);
+    return frame;
   }
 
   /** Jumps to `to`, held within the run, and returns the frame there. */

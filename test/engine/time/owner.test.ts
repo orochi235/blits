@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { input, level } from '../../../src/engine/mix/signals/signals.js';
 import { crossingWith } from '../../../src/engine/time/clock.js';
-import { endReached } from '../../../src/engine/time/map.js';
+import { endReached, passReturn } from '../../../src/engine/time/map.js';
 import { clockAt } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
@@ -1688,3 +1688,18 @@ it.each(['fade', 'backward'] as const)(
     expect(run(false)).toEqual(run(true));
   },
 );
+
+it('forecasts a quiet child returning to a previous clock inside its pass', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(100) });
+  m.cue({ owner, patch: counted(1000) });
+  m.sync(50);
+  child.seek(200);
+  m.sync(80);
+  owner.rate = -1;
+  const voice = m.cued.find((v) => v.id === child.id);
+  if (voice === undefined) throw new Error('missing child');
+  expect(passReturn(voice, 80)).toBeCloseTo(110);
+});

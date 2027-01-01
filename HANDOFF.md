@@ -17,12 +17,35 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-31 — the `Speed` section of the TODO, one entry at a time
+## 2027-01-01 — `main` fails hardening and has slowed
 
 **Mike asked** (2026-12-31), with the `Speed` section of `docs/TODO.md` named as next, starting with the first frame: "yes to both, then
-continue". The first frame and the `spans` row are merged. **Next is "What is still slower than v1.11.0"** there, whose numbers are the
-`signal`, `spring` and `fns` rows of `bench/frame.mjs` against v1.11.0 (`bench/README.md`, "Regressions since v1.11.0"). Each merge, push and
-release waits on its own go; he gave one for merging and pushing `spans-row`, and it covers nothing after it.
+continue". On 2027-01-01 he said "yes" to merging branch `v1-11-rows`, then "then stage the handoff". It is merged into local `main`.
+He was told a push is a separate go, and has not given one.
+
+Merging turned up two things wrong with `main` itself, both from scour landings after `0067d2175`, and both filed in `docs/TODO.md`:
+
+- **First: `main` fails hardening**, 16 tests in `back`, `callbacks`, `replay-fuzz` and `timing`. A seek back reads values that were not
+  played. The number to move is the failures from `BLITS_HARDENING=1 npx vitest run`, sent with `onto do`. That these come first is the
+  agent's call, as they are wrong answers; Mike was told of them and has not ordered them.
+- **Then: `main` slowed.** The number is the median frame against v3.1.1 from `bench/lineage.sh 7 v3.1.1 <main's sha> . -- spring:10000
+  tween:10000 fn:10000:3 signal:10000:3` with `FRAMES=1600`, tabled by `p50.mjs` below.
+- **Then `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
+
+**How to measure:**
+- At `FRAMES=1600` a row's rounds are far steadier than at the default 300. Time on keiei (`--only keiei --quiet --max-cores 2`), once
+  `onto status` shows it idle.
+- To take a cost apart, count instructions: `bench/retired.sh` by revision, `bench/varcount.sh` by edit, either beside other jobs. One
+  count under 1% is noise, and counts from two nodes don't compare.
+- `.playwright-mcp/v1-11-rows/` in the main checkout (gitignored) has `p50.mjs`, which tables a `lineage.sh` output by median frame,
+  `u.mjs <output> <rev> <rev>`, its rank test, and `inldiff.mjs`, which diffs what V8 inlined between builds from `bench/inltrace.sh`. In
+  zsh pass revisions as an array: an unquoted `$P` goes through as one word.
+
+**What `v1-11-rows` did:** `signal`, `spring` and `tween` came within 5% of 3.1.1 before `main` was merged in, and `bench/README.md` says why
+`fn` stays at 1.08. An agent reviewed it and found one defect, a weight returning `undefined` read twice, fixed with a test.
+
+**Scour priorities:** on 2027-01-01 Mike asked the agent to choose the priority 1 areas and set them. It set 18 in `core` by what a defect
+there would cost (`skulkr priority ls`). At 1 an area keeps its place above a queue's cut, so a running drain may return to it.
 
 **Everything under "Unreleased" in `CHANGELOG.md` is merged and not released.** A release needs Mike's own go.
 

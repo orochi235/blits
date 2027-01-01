@@ -192,3 +192,67 @@ it('cuts a quiet bound child under an owner so an owner seek cannot revive it', 
   expect(h.state).toBe('done');
   expect(m.probe(subject).x).toBe(0);
 });
+
+it('registers a bound cue before a wake listener can drop it', () => {
+  const m = mix<object, Pose>(K);
+  m.sync(0);
+  expect(m.inert).toBe(true);
+  const self = bind(m, {});
+  const seen: number[] = [];
+  const off = m.onWake(() => {
+    self.drop();
+    seen.push(m.voices().length);
+  });
+  const h = self.cue({ patch: push(2), loop: true });
+  off();
+  expect(seen).toEqual([0]);
+  expect(h.state).toBe('done');
+  m.close();
+});
+
+it('replays a bound cue before a later binding drop', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = {};
+  const self = bind(m, subject);
+  m.sync(0);
+  m.sync(20);
+  m.call('bound cue', () => {
+    self.cue({ patch: push(2), loop: true });
+  });
+  m.sync(40);
+  expect(m.probe(subject).x).toBe(2);
+  m.sync(60);
+  self.drop();
+  m.sync(80);
+  m.seek(10);
+  expect(() => self.cue({ patch: push(2) })).toThrow(/dropped/);
+  m.sync(110);
+  expect(m.probe(subject).x).toBe(2);
+  m.sync(160);
+  expect(m.probe(subject).x).toBe(0);
+  m.close();
+});
+
+it('drops an ordinary subject restored before a binding drop', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 1000, tape } });
+  const subject = {};
+  const self = bind(m, subject);
+  m.sync(0);
+  const owners = new WeakMap<object, number>();
+  const target = (s: object) => {
+    owners.set(s, (owners.get(s) ?? 0) + 1);
+    return true;
+  };
+  m.cue({ patch: push(2), target, loop: true });
+  m.sync(20);
+  m.probe(subject);
+  m.sync(40);
+  self.drop();
+  m.sync(60);
+  m.seek(20);
+  const before = owners.get(subject) ?? 0;
+  self.drop();
+  m.probe(subject);
+  expect(owners.get(subject)).toBe(before + 1);
+  m.close();
+});

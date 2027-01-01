@@ -1,0 +1,557 @@
+{
+ "run": 1026,
+ "areas": [
+  {
+   "area": "rapier.frames",
+   "ledgerCommit": "b624dd4612c4d4b95c911040986144dc215dd376",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts",
+        "packages/rapier/src/frames.ts",
+        "src/engine/history/paging.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts",
+        "src/engine/history/frames.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts",
+        "packages/rapier/src/holds.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/frames.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/tape.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/tape.ts",
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/holds.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/holds.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/README.md",
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/store.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/world.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/world.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/world.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Prepared inputs across a rebase | scour | fixed 53344d485. Preparation expiry checks restored holds and sorts the survivors once.",
+       "sha": "53344d485"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Seekable paused holds | scour | fixed 53344d485. Preparation expiry checks restored holds and sorts the survivors once.",
+       "sha": "53344d485"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Paused holds after a host clock reset | scour | fixed 53344d485. Preparation expiry checks restored holds and sorts the survivors once.",
+       "sha": "53344d485"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Restored holds from other pauses | scour | fixed 53344d485. Preparation expiry checks restored holds and sorts the survivors once.",
+       "sha": "53344d485"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] Outgoing hold on the final frame | scour | fixed f09e55678. Each history frame retains an outgoing pose sample reference and timestamp.",
+       "sha": "f09e55678"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] Pose sample time inside a split frame | scour | fixed f09e55678. Each history frame retains an outgoing pose sample reference and timestamp.",
+       "sha": "f09e55678"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Exact frame masked by an earlier tolerance match | scour | fixed 3fcdcf3ef. An ambiguous replay lookup can require a second logarithmic search.",
+       "sha": "3fcdcf3ef"
+      },
+      {
+       "id": "D42",
+       "verdict": "question",
+       "line": "[D42] Shared inputs cut before the fork | scour | question (branch exchange incomplete). Both suffix operations still cut at the playhead, so the exchange needs to preserve the shared prefix through the original fork.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Alternate replay with partial call IDs | scour | question (call identity resolution incomplete). Timestamp alternatives are still collected based on method availability, so a call with a missing ID can lose its alternate identity.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "question",
+       "line": "[D37] Pending nested fork mistaken for the call just replayed | scour | question (nested branch exchange incomplete). The pending branch can still take precedence over the replayed call, and the later exchange needs the identity of the sibling whose frames are being displaced.",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Extra cap budget after a seek-only split | scour | fixed 3ea414199.",
+       "sha": "3ea414199"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Authored cue expires before its hold | scour | fixed 5a8d3faf0.",
+       "sha": "5a8d3faf0"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] Failed pose probe partially commits a sample | scour | fixed 4083075a8.",
+       "sha": "4083075a8"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Direct body user data lost on snapshot restore | scour | fixed 49571f61d. Capturing or shelving a world reads and retains one value reference per present body.",
+       "sha": "49571f61d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Pending load retains repeated rewrites | scour | fixed 2ad71f435. Paging constructs one key per physics record and updates one map per pending load. The throwaway reproduction passed after the fix.",
+       "sha": "2ad71f435"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Retried step uses a stale hold | scour | fixed 46500521b.",
+       "sha": "46500521b"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] Cleanup failure repeats a successful step | scour | fixed 64e05a0d5. Each step checks for outstanding cleanup, and a failure retains one step’s push entries per affected world until recovery.",
+       "sha": "64e05a0d5"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Cleanup failure leaves later pushes installed | scour | fixed 64e05a0d5. Each step checks for outstanding cleanup, and a failure retains one step’s push entries per affected world until recovery.",
+       "sha": "64e05a0d5"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1026-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.743203142857143,
+     "minutes": 25.876619047619045
+    }
+   ]
+  },
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+     "defects": [
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Later keep seek erases an origin needed by a rewind | scour | fixed 421f3d5d1. Compaction retains origin answers from the history cut and retained control window.",
+       "sha": "421f3d5d1"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Clock limit displaces an exact freeze date | scour | fixed d024ca560. At the hard limit, compaction checks gaps between protected dates for crossings that would change.",
+       "sha": "d024ca560"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Seek closes an owner and erases the next stagger crossing | scour | fixed 4278d5cf2.",
+       "sha": "4278d5cf2"
+      },
+      {
+       "id": "D16",
+       "verdict": "question",
+       "line": "[D16] Backward stagger crossing omitted | scour | question (backward crossing protection incomplete). The trim ask still uses the static hold flag, while the fold can request the crossing for a started voice running backward.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "question",
+       "line": "[D26] Waiting child loses its retirement crossing | scour | question (owner crossing protection incomplete). A plain owner can still lose the backward crossing at zero that its waiting child reads.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "question",
+       "line": "[D17] Released arc loses its coast crossing | scour | question (release-bounded crossing protection incomplete). The trimmer still lacks the first forward crossing from the release time for the coast boundary.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "question",
+       "line": "[D21] Arc part loses its blend handoff date | scour | question (shared arc boundary calculation incomplete). Compaction still protects bare arc edges while the part-end reader also uses the blend handoff.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "question",
+       "line": "[D19] Owner compaction moves a child’s opening | scour | question (child opening propagation incomplete). The child’s cue-bounded arrival still needs to pin the owner’s actual passage through the opening.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "question",
+       "line": "[D22] Owner compaction moves a child’s mark | scour | question (child mark propagation incomplete). The owner still gets the child’s origin zone, which can refer to an earlier passage than the forward mark crossing.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "question",
+       "line": "[D23] Owner compaction moves a child’s freeze sample | scour | question (child freeze propagation incomplete). The owner still protects the first origin where the child can freeze at a later forward crossing.",
+       "sha": null
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Seek onto a frozen end changes its arrival date | scour | fixed b7066128c.",
+       "sha": "b7066128c"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1026-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4648541714285715,
+     "minutes": 6.900431746031745
+    }
+   ]
+  },
+  {
+   "area": "core.voice.gone.gone",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/filed.ts",
+        "src/engine/history/tape/copy.ts",
+        "src/engine/voice/gone/gone.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/time/transport/transport.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Projected drop corrupts live gone membership | scour | fixed 23f9449d9. Wide voices use one weak-map membership entry per index, and projections allocate views of retained finished voices and their fades.",
+       "sha": "23f9449d9"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Shortening history leaves finished voices resident | scour | fixed 950a1ffa0.",
+       "sha": "950a1ffa0"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1026-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.23242708571428575,
+     "minutes": 3.4502158730158725
+    }
+   ]
+  },
+  {
+   "area": "core.time.transport.stamps",
+   "ledgerCommit": "1a5c4bedc0c2955028785522d78285274ff33936",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/tape/tape.ts",
+        "src/engine/time/transport/transport.ts",
+        "src/engine/history/tape/stagger-branches.ts",
+        "src/types/transport.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "question",
+       "line": "[D31] Saved branch loses its joined mix | scour | question (branch membership restoration incomplete). Replacement still deletes join metadata, so restoring it needs coordinated changes to replay, projection, seek rollback and tape eviction.",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1026-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 29,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  }
+ ],
+ "commit": "c7ec938aeb11a50a50e4899cb84a00a82c9d8130",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T17:42:21.072Z"
+}

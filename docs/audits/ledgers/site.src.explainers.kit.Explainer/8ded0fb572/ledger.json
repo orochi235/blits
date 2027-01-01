@@ -3,11 +3,12 @@
  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
  "files": [
   "site/src/explainers/kit/Explainer.tsx",
-  "site/src/explainers/kit/click.ts",
-  "site/src/explainers/kit/frameStore.ts",
   "site/src/explainers/kit/hooks.ts",
-  "site/src/explainers/kit/prefs.ts",
-  "site/src/explainers/kit/space.ts"
+  "site/src/explainers/kit/ledger-rows.ts",
+  "site/src/explainers/kit/players.ts",
+  "site/src/explainers/kit/playhead.ts",
+  "site/src/explainers/kit/scene.ts",
+  "site/src/explainers/kit/voice-switches.ts"
  ],
  "occasions": [
   {
@@ -2134,10 +2135,1051 @@
      13
     ]
    }
+  },
+  {
+   "id": "D80",
+   "claim": "Switching a voice from the keyboard drops focus from its checkbox",
+   "where": "site/src/explainers/kit/ledger-rows.ts:26 (rows)",
+   "severity": "medium",
+   "scenario": "Tab to Pulse on the Home explainer and press Space → its row changes from a voice-index key to an off-name key. React replaces the focused checkbox, so a second Space cannot turn Pulse back on without refocusing it.",
+   "size": "function",
+   "cause": "switch row identity depends on playback state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Ledger",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D61"
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "The explainer kit uses an independent demo clock.",
+   "where": "site/src/explainers/kit/scene.ts:3 (FRAME)",
+   "severity": "medium",
+   "scenario": "Open a kit explainer that hides frames or rebases its mix. The kit advances a separate 60 Hz explainer frame counter and exposes separate explainer and mix times, so the time shown and used to schedule events can diverge from the mix clock. CLAUDE.md requires the mix or transport to own demo time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/courses.ts",
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "independent frame-based timebase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.Ledger",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D10",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "The explainer player runs on its own clock and computes repeat motion in the frame loop",
+   "where": "site/src/explainers/kit/playhead.ts:81 (Playhead.sync)",
+   "severity": "high",
+   "scenario": "Every running explainer accumulates animation timestamp deltas in the playhead, uses modulo or reflection to compute loop and boomerang positions, and feeds those positions to Player.at. Player.step then synthesizes its own sync timestamp at player.ts:245. CLAUDE.md requires frame sync with the actual timestamp, the mix or transport as the clock, and looping implemented through blits.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/Time.tsx"
+   ],
+   "size": "design",
+   "cause": "independent playhead and synthetic host clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Once playback stops when the debugger-held mix has yet to reach the end",
+   "where": "site/src/explainers/kit/playhead.ts:92 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Hold the mix near the end in the debugger while the explainer plays once. The next animation delta can cross the requested end even though seek follows the held mix and returns a frame before the end. The returned ended flag stops playback on that earlier frame.",
+   "size": "function",
+   "cause": "completion uses the requested step instead of the resulting position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Resuming a loop from an end scrub immediately jumps to the start",
+   "where": "site/src/explainers/kit/playhead.ts:31 (advance)",
+   "severity": "low",
+   "scenario": "Scrub a paused loop to its duration and resume. The first sync has dt=0 and computes duration modulo duration, returning the start frame before any time has passed, despite the documented first sync keeping the current position.",
+   "size": "function",
+   "cause": "modulo wraps the inclusive endpoint on a zero-delta sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D3",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "A throwing twin factory leaks the newly created main player",
+   "where": "site/src/explainers/kit/players.ts:35 (usePlayers)",
+   "severity": "low",
+   "scenario": "The main player attaches successfully, then the twin factory throws for the current config. The effect never returns a cleanup, leaving the main mix registered and its scene attachment active after React handles the error.",
+   "size": "function",
+   "cause": "setup acquires the main player before installing failure cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D9",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Looping across an unplayed end skips the tail of the scene",
+   "where": "site/src/explainers/kit/playhead.ts:92 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Play a 1000 ms loop to 980 ms, then deliver a frame 40 ms later. The only request sent to Player is for 20 ms. It seeks backward without ever playing the frames from 980 ms through the boundary, so a scene event due on the final frame never runs on that lap.",
+   "size": "design",
+   "cause": "repeat calculation retains only the destination of a boundary crossing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D10",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A debugger seek can leave the playhead outside the timeline bounds.",
+   "where": "site/src/explainers/kit/playhead.ts:104 (Playhead.moved)",
+   "severity": "low",
+   "scenario": "Seek the mix past the explainer's duration in the debugger. The returned frame is outside the timeline and moved sets the slider time directly to that value. A seek through Playhead.seek can do the same when it follows a pending debugger seek, even though it clamps the input before calling the player.",
+   "size": "function",
+   "cause": "debugger-derived time bypasses the timeline clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D25",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "After a slow frame, once-mode playback overshoots and shows motion past the slider's end",
+   "where": "site/src/explainers/kit/playhead.ts:104 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Select Once and let a slow browser frame cross the duration by several samples on a scene with continuing motion. Player.sync has already sampled the later time when Playhead.sync clamps its slider and reports ended. The displayed pose and trace remain past the endpoint, while dragging the same slider to its end samples the endpoint.",
+   "size": "function",
+   "cause": "only the playhead number is clamped at completion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D49",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "The Time twin player keeps advancing while the main mix is held",
+   "where": "site/src/explainers/kit/players.ts:44 (usePlayers)",
+   "severity": "medium",
+   "scenario": "During the Time comparison, hold the main mix from the debug panel for a second. The main playhead follows the held clock, but Explainer calls sync on the twin's independent playhead with the same wall timestamp. The twin advances, potentially entering or leaving the hidden interval while the main panel is still showing a different score moment. The two transports must stay separate for the rebase demo, but the twin is meant to follow the main score time.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "twin live playback is driven independently instead of following main score time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D29",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D52",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A fractional seek moves the slider while the held mix stays where it was",
+   "where": "site/src/explainers/kit/playhead.ts:71 (Playhead.seek)",
+   "severity": "low",
+   "scenario": "Hold a visible mix in the debugger on a sample boundary, allow the player to observe the hold, then drag the slider a few milliseconds forward within the same sample. Player.seek declines to move a held mix and returns the existing frame. Since its sample number equals the requested sample, Playhead.seek accepts the requested fraction and the slider advances despite the transport remaining at its held time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "a matching sample number is treated as proof of a successful fractional seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D55",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A slow sync can leave repeat playback stuck past the end instead of wrapping",
+   "where": "site/src/explainers/kit/playhead.ts:113 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Leave a looping explainer active through a long main-thread stall that advances its mix far enough to expire the start and end of the run from history. Player.sync advances before the wrap is attempted. The requested wrapped position is then older than anything seekKept can restore, so Player.back falls back to a frame already beyond the end. The following ticks repeat the same failed wrap, leaving the slider pinned at the end.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "the outgoing sync can expire the tape needed to wrap",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D56",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A long frame can evict the loop start from the tape before the wrap seeks back to it",
+   "where": "site/src/explainers/kit/playhead.ts:94 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "In loop mode near the end of an explainer, stall the browser main thread for more than the player's one-second history margin. The next sync advances the mix beyond the end before calculating the wrapped time. For a stall long enough that the wrapped target is earlier than the new horizon, the rewind lands on the oldest retained frame instead of the wrapped target. Subsequent wraps can keep landing near or past the end as the horizon advances.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "overshoot committed before the loop boundary is handled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D57",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "The paused slider rounds a debugger seek down to a sample boundary, so it shows a different position from the mix",
+   "where": "site/src/explainers/kit/playhead.ts:127 (Playhead.moved)",
+   "severity": "low",
+   "scenario": "Pause an explainer and use the debugger to seek to 505 ms into a run. The player reads the pose and reports the mix at 505 ms, but the slider shows 500 ms because it takes the time label of the sample slot. A seek from the explainer slider to the same position preserves 505 ms.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "sample time substituted for exact clock position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.player",
+     "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+     "id": "D63",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "The hidden-tab comparison advances its twin independently of the main score",
+   "where": "site/src/explainers/kit/players.ts:39 (usePlayers)",
+   "severity": "medium",
+   "scenario": "In the Hide Tab explainer with the debug panel open, change the rate of the “without rebase()” mix. The “with rebase()” half keeps advancing at its own rate and can show a different point in the simulated tab gap. The comparison calls for both takes at the same score time, with the difference coming from rebase behavior. The demos also require a shared transport under CLAUDE.md.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/Time.tsx",
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "design",
+   "cause": "independent clocks and playheads for side-by-side takes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D20",
+     "sightings": [
+      1,
+      2,
+      3,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Looping restores an older playback rate at the wrap",
+   "where": "site/src/explainers/kit/playhead.ts:113 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Select Loop, let an explainer play through its first few frames at 1×, and change the mix to 2× in the panel midway through the lap. The wrap seeks into a frame recorded at 1×, which restores that rate. The following sync does not reapply 2×, so the new lap starts slower and can then speed up when it replays the old rate change. The selected playback rate should carry through the wrap.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "lap seek omits the rate write required after restoring history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D21",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A late frame can advance Once playback past the timeline end.",
+   "where": "site/src/explainers/kit/playhead.ts:101 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Set Catch-up to Once and let a delayed animation frame arrive at 6200 ms after the preceding frame at 5950 ms. The timeline readout clamps to 6.00 s, but the returned frame was probed at about 6200 ms, so the stopwatch values exceed six seconds and the chart playhead is past the endpoint. The final displayed sample should be at the end of the run.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "ended frame uses unclamped live sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D24",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A delayed wrap can discard the start of the next run before seeking back to it.",
+   "where": "site/src/explainers/kit/playhead.ts:94 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Let the 6000 ms Catch-up explainer reach 5900 ms in Loop mode and stall animation frames for 7.4 s. The next sync takes the mix to 13300 ms before seeking to the wrapped time of 1300 ms. That time is outside the mix's 7000 ms history, so Player falls back to retained state well after the requested position.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "full overshoot advances history before wrap",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D25",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Scrubbing backward on a boomerang's return leg can restart at zero",
+   "where": "site/src/explainers/kit/playhead.ts:65 (Playhead.seek)",
+   "severity": "medium",
+   "scenario": "Let an explainer turn around, then use its scrubber to choose an earlier point in the score. The scrub seeks into tape recorded at a positive rate, restoring that rate while the playhead still records the reverse leg. On the next sync the reverse branch sees the positive rate and jumps to zero instead of continuing from the scrubbed position.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts"
+   ],
+   "size": "function",
+   "cause": "scrub restores tape rate without reconciling playback direction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D72",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D41",
+     "sightings": [
+      4,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A delayed animation frame discards all elapsed playback time",
+   "where": "site/src/explainers/kit/playhead.ts:85 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "A focused explainer stays playing but browser work blocks animation frames for 1.2 seconds while the score is partway through. The next callback halts and rebases the player, so it redraws at the old score time. The mix should sync through the elapsed time while playback is active.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/playhead.test.ts"
+   ],
+   "size": "function",
+   "cause": "timestamp gap treated as an explicit pause",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D73",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D42",
+     "sightings": [
+      4,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "A boomerang loses the elapsed time beyond its return to the start",
+   "where": "site/src/explainers/kit/playhead.ts:94 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "On the reverse leg at score time 40 ms and rate −1, a 100 ms frame interval crosses the start and leaves 60 ms for the forward leg. The playhead seeks to zero and anchors there at the current timestamp, so the forward leg loses those 60 ms even though the forward-to-backward turn accounts for overshoot.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/playhead.test.ts"
+   ],
+   "size": "design",
+   "cause": "return turn receives only the clamped replay position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D74",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D43",
+     "sightings": [
+      4,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A non-grid endpoint wraps on the first frame after resuming",
+   "where": "site/src/explainers/kit/playhead.ts:110 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "In the Score explainer, choose a tempo that puts the score end between two frame samples, press End on the timeline, and resume in Loop mode. The scrub anchors the mix at the first grid point beyond the duration. The first resumed sync advances no time, but the raw mix time exceeds the duration and triggers a wrap. An aligned endpoint waits until time passes.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/playhead.test.ts"
+   ],
+   "size": "function",
+   "cause": "repeat boundary compares the rounded mix position with the unrounded score endpoint",
+   "confidence": "sure",
+   "recurs": "D15",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D75",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D44",
+     "sightings": [
+      4,
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "A boomerang skips the first interval on its return leg",
+   "where": "site/src/explainers/kit/playhead.ts:126 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Play a 1000 ms boomerang through its turn at 1000 ms, then deliver the next animation frame at 1017 ms → the turn's seek makes the Player require a rebase, and its first reverse sync rebases at 1017 ms and leaves the pose at the turn. The return frame should already be at 983 ms. The forward wrap explicitly anchors at the turning frame's timestamp.",
+   "size": "function",
+   "cause": "reverse clock left unanchored at the turn",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/playhead.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D77",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D46",
+     "sightings": [
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Pausing the mix on a boomerang's return leg sends the explainer back to zero",
+   "where": "site/src/explainers/kit/playhead.ts:95 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "While a boomerang is traveling backward at mid-run, write zero to its mix rate using the same rate setter exercised by playhead.test.ts when changing the return speed → the reverse sync leaves it at the current time, but the rate check treats it as the start, seeks zero, and writes a positive rate. The held pose and zero rate should survive the sync.",
+   "size": "function",
+   "cause": "zero rate treated as return-leg completion",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/playhead.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D47",
+     "sightings": [
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "A loop can replay old panel rate changes on subsequent laps",
+   "where": "site/src/explainers/kit/playhead.ts:126 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "In Loop mode, set the mix rate to 2 midway through a lap as in playhead.test.ts, then put it back to 1 before wrapping to an early frame recorded at rate 1 → Player.seek's preserve-rate check sees equal rates and skips the rate write, leaving the old rate changes on the tape ahead without a host rate driving the replay. The next lap can speed up again with no new rate input. A whole-score loop needs the rate write even when the seek restored the same rate, as CLAUDE.md specifies.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "conditional rate restoration leaves prior-lap tape ahead",
+   "confidence": "sure",
+   "recurs": "D21",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D48",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Loop and boomerang can turn before running an event at an off-grid endpoint",
+   "where": "site/src/explainers/kit/playhead.ts:119 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Use the end event exercised by playhead.test.ts on a 1010 ms scene, a duration also exercised by that suite. If a browser frame arrives at score time 1012 ms, Player.sync processes sample 1000 ms and leaves the 1010 ms event pending. Loop and Boomerang turn immediately, so neither passes the 1016.67 ms sample that accepts the event. Once explicitly seeks through that sample and runs the event.",
+   "size": "function",
+   "cause": "repeat boundary checked against continuous time before the final event sample",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D49",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A loop cannot restart when a slow frame ages its opening out of history",
+   "where": "site/src/explainers/kit/playhead.ts:126 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Run the 400 ms ledgered loop from playhead.test.ts at its tested rate of 2 and get a 900 ms browser frame gap just before the first wrap → the sync crosses the end and advances more than the 1400 ms history window, but the gap is below Playhead's halt threshold. The wrap seeks an early lap position that has already aged out, stays at or beyond the end, and keeps attempting wraps. Playback should restart when the opening is gone.",
+   "fix": [
+    "site/src/explainers/kit/playhead.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "wrap assumes the target survives the sync that crossed the end",
+   "confidence": "likely",
+   "recurs": "D32",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D81",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D50",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "The playhead documents the wake subscription as a seek subscription",
+   "where": "site/src/explainers/kit/playhead.ts:148 (Playhead.onWoken)",
+   "severity": "low",
+   "scenario": "A caller following the comment registers onWoken to update a paused view in response to panel seeks. The method delegates to the main mix's wake listener, which also runs on unrelated clock changes. The actual seek subscription is onSought.",
+   "size": "line",
+   "cause": "wrong callback documented",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D82",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D51",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "Scene options accept a listing choice the kit always overrides",
+   "where": "site/src/explainers/kit/scene.ts:37 (Scene.options)",
+   "severity": "low",
+   "scenario": "Return `{ listed: false }` from a scene's options to hide its mixes from the panel. The declared type accepts the engine's listing option, but Player always spreads its own listing choice afterward, so an interactive run still registers every mix. The scene API should reject the option if listing belongs to the player.",
+   "size": "design",
+   "cause": "kit-owned listing flag remains in the scene's options type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.ink",
+    "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+    "id": "D84",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.scene",
+     "commit": "cfe35f1303ec037b8fea47426ab910344779e0c5",
+     "id": "D53",
+     "sightings": [
+      7
+     ]
+    }
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.scene",
+    "id": "D63"
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A drag that returns to where it started toggles playback",
+   "where": "site/src/explainers/kit/click.ts:40 (toggleOnClick)",
+   "severity": "medium",
+   "scenario": "On a non-pickable explainer canvas, press the primary mouse button, move well beyond 5 pixels, then return to the start and release on the canvas. A mouse click delivered on release passes the endpoint check and pauses or resumes the demo despite the drag.",
+   "fix": [
+    "site/src/explainers/kit/click.ts"
+   ],
+   "size": "function",
+   "cause": "only endpoint displacement is measured",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D58"
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "A click claim remains after the owning listener is removed",
+   "where": "site/src/explainers/kit/click.ts:15 (claimClicks)",
+   "severity": "low",
+   "scenario": "Use the documented demo.on API to attach a click handler to the supplied root itself. Live reuses that root when the run is replaced. The previous run removes its listener, but the next run still has data-clicks on its root, so plain clicks anywhere in its output fail to pause or resume it.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "click ownership has no teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D4",
+    "sightings": [
+     1,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D59"
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Glow's pointer-capture workaround disables click-to-pause on the card row",
+   "where": "site/src/explainers/kit/click.ts:16 (claimClicks)",
+   "severity": "medium",
+   "scenario": "Click a Channel, Patch, Voice, or Mix card in Glow. Glow registers a row-level pointerdown handler through d.on solely to release implicit pointer capture. claimClicks marks the entire row as handling clicks, so taken rejects the stage click even though the row has no click action.",
+   "fix": [
+    "site/src/live/demo.ts",
+    "site/src/live/examples/glow.ts",
+    "site/src/styles/guide-patch-library.css"
+   ],
+   "size": "design",
+   "cause": "pointer listener presence conflated with click ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D7",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D60"
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "Releasing a press just outside a stage control can toggle playback",
+   "where": "site/src/explainers/kit/click.ts:44 (toggleOnClick)",
+   "severity": "medium",
+   "scenario": "Press the edge of the explainer's overlaid Play button, move a few pixels off the button onto the canvas, and release. A mouse click can target their common ancestor, the stage. The button never receives activation, but the stage toggles playback anyway because the press was within slop and only the click target is checked for ownership. Moving off the button before release should cancel the action.",
+   "size": "function",
+   "cause": "click ownership ignores the press target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D10",
+    "sightings": [
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D61"
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Clicking a passive Inks swatch fails to pause the demo",
+   "where": "site/src/explainers/kit/click.ts:23 (taken)",
+   "severity": "low",
+   "scenario": "Click one of the colored swatches in the live Inks demo. The swatch is a display-only div with no click handler, but its explicit default cursor differs from the stage's pointer cursor, so the click is ignored. The stage shortcut should work there as it does on the neighboring labels.",
+   "size": "function",
+   "cause": "cursor used as a proxy for event ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.prefs",
+    "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "site.src.explainers.kit.Ledger",
+    "id": "D62"
+   }
+  },
+  {
+   "id": "D114",
+   "claim": "Two frame store subscriptions using the same callback share one lifetime, so ending one ends the other",
+   "where": "site/src/explainers/kit/frameStore.ts:27 (createFrameStore)",
+   "severity": "low",
+   "scenario": "Two consumers register the same refresh function with a frame store and each keeps its unsubscribe function. When the first consumer unmounts, its unsubscribe deletes the shared Set entry, so a subsequent frame change does not notify the remaining consumer. The second registration should survive until its own unsubscribe.",
+   "size": "function",
+   "cause": "subscriptions keyed by callback identity",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/frameStore.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Ledger",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D48",
+    "sightings": [
+     1,
+     2,
+     4,
+     5,
+     6
+    ]
+   }
   }
  ],
  "lines": 883,
- "reviewAt": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
+ "reviewAt": "990847be8232003a7d79d6314baa22abfd1990f3",
  "fixMoves": [
   {
    "run": 11,
@@ -2158,6 +3200,13 @@
    "after": 8,
    "from": "9928de423da9835595e20ba521ded172253c1e87",
    "to": "5dba85df8cf6b9aac6f4c5110511b31da4e40e39",
+   "changed": true
+  },
+  {
+   "run": 724,
+   "after": 13,
+   "from": "69b5fa99958104247c6c0b73dd90518bbfe457d3",
+   "to": "990847be8232003a7d79d6314baa22abfd1990f3",
    "changed": true
   }
  ],

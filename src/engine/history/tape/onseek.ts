@@ -155,7 +155,6 @@ function recordCall<I, O>(
       transport.idsTop = top;
       by.sharedGrids = undefined;
       by.placeCursor = 0;
-      by.dropCursor = 0;
       calling.set(transport, by);
       try {
         runCall(fn);

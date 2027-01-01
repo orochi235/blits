@@ -1,7 +1,7 @@
 import type { Watcher } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { isVec, numericOf } from '../fold/channels.js';
-import { axesRest, nearRest } from '../fold/fold.js';
+import { axesRest, nearRest } from '../fold/rest-equality.js';
 import { restsIn } from '../fold/vec/members.js';
 import type { Store } from '../history/seek/store.js';
 import { ballsStand, type SpatialInput } from '../mix/signals/around.js';

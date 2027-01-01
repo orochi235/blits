@@ -46,6 +46,11 @@ export interface Claim {
    * where it has passed, which places the child there.
    */
   floor?: number;
+  /** An authored exit on the span clock. Times are from now, except a length from the child's start. */
+  limit?:
+    | { kind: 'end'; at: number }
+    | { kind: 'out'; at: number; over: number }
+    | { kind: 'length'; over: number };
 }
 
 /**
@@ -123,13 +128,18 @@ export interface Layout {
   length: number;
 }
 
-/** Remaining time at the rate it will play at. An infinite claim cannot be sped up. */
-export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
-  return (kid.canSkip !== false && plan.skip[i]) || kid.natural === 0
-    ? 0
-    : kid.natural === Number.POSITIVE_INFINITY
-      ? kid.natural
-      : kid.natural / (kid.pinned ? 1 : (plan.rate[i] as number));
+/** Remaining time at the rate it will play at, ending where an authored exit caps it. */
+export function plannedLength(kid: Claim, plan: FitPlan, i: number, start: number): number {
+  if ((kid.canSkip !== false && plan.skip[i]) || kid.natural === 0) return 0;
+  const length =
+    kid.natural === Infinity ? Infinity : kid.natural / (kid.pinned ? 1 : (plan.rate[i] as number));
+  return kid.limit === undefined ? length : Math.min(length, lengthLimit(kid.limit, start));
+}
+
+function lengthLimit(limit: NonNullable<Claim['limit']>, start: number): number {
+  if (limit.kind === 'length') return limit.over;
+  const left = Math.max(0, limit.at - start);
+  return limit.kind === 'out' ? left + limit.over : left;
 }
 
 /**
@@ -164,13 +174,19 @@ export function laidOut(
   let length = 0;
   let prevAt = 0;
   let prevLen = 0;
+  let prevRate = 1;
+  let prevNatural = 0;
   let prevPlayed = 0;
+  let prevLimited = false;
   let placed = false;
   let prev = -1;
   kids.forEach((k, i) => {
-    const len = plannedLength(k, plan, i);
     const share = k.overlap ? Math.min(plan.share, base) : base;
-    const after = prevAt + shareDelay(share, prevLen, prevPlayed);
+    const after =
+      prevAt +
+      (share === 1
+        ? prevLen
+        : shareDelay(share, prevNatural, prevPlayed, prevRate, prevLimited ? prevLen : Infinity));
     const jump = k.canSkip !== false && plan.skip[i] ? plan.jump?.[i] : undefined;
     const t =
       k.state === 'playing' || jump === 'now'
@@ -181,6 +197,7 @@ export function laidOut(
               placed && span.order !== 'together' ? after : Number.NEGATIVE_INFINITY,
               k.floor ?? 0,
             );
+    const len = plannedLength(k, plan, i, t);
     at.push(t);
     afters?.push(
       placed && span.order !== 'together'
@@ -192,7 +209,10 @@ export function laidOut(
       prev = i;
       prevAt = t;
       prevLen = len;
-      prevPlayed = (k.played ?? 0) / (k.pinned ? 1 : (plan.rate[i] as number));
+      prevLimited = k.limit !== undefined;
+      prevNatural = k.canSkip !== false && plan.skip[i] ? 0 : k.natural;
+      prevPlayed = k.played ?? 0;
+      prevRate = k.pinned ? 1 : (plan.rate[i] as number);
       placed = true;
     }
   });
@@ -200,10 +220,23 @@ export function laidOut(
 }
 
 /** Delay from now until a playing predecessor reaches the requested share. */
-function shareDelay(share: number, left: number, played: number): number {
-  if (share === 0) return 0;
-  if (share === 1) return left;
-  return Math.max(0, share * left - (1 - share) * played);
+function shareDelay(
+  share: number,
+  left: number,
+  played: number,
+  rate = 1,
+  limit = Infinity,
+): number {
+  if (share === 0 || left === 0) return 0;
+  if (limit < Infinity) {
+    if (share === 1) return limit;
+    const scaledPlayed = played === 0 ? 0 : played / rate;
+    const capped = Math.max(0, share * limit - (1 - share) * scaledPlayed);
+    return Math.min(capped, shareDelay(share, left, played, rate));
+  }
+  if (left === Infinity) return Infinity;
+  const distance = share === 1 ? left : Math.max(0, share * left - (1 - share) * played);
+  return distance === 0 ? 0 : distance / rate;
 }
 
 const fits = (span: SpanClaim, kids: readonly Claim[], plan: FitPlan): boolean =>
@@ -247,9 +280,13 @@ function growsAtLimit(
 ): boolean {
   const base = shareOf(span.order, span.share);
   let prevEnd = 0;
+  let prevRate = 1;
+  let prevNatural = 0;
   let prevPlayed = 0;
+  let prevLimited = false;
   let prevAt = Number.NEGATIVE_INFINITY;
   let growsAt = false;
+  let growsEnd = false;
   let growing: Claim | undefined;
   for (const [i, k] of kids.entries()) {
     const t = shortest.at[i] as number;
@@ -260,23 +297,44 @@ function growsAtLimit(
       k.state === 'pending' &&
       jump === undefined &&
       span.order !== 'together' &&
-      (growsAt ||
+      ((share === 1 ? growsEnd : growsAt) ||
         (growing !== undefined && shareDelay(share, growing.natural, growing.played ?? 0) > 0)) &&
-      prevAt + shareDelay(share, prevEnd, prevPlayed) >= (k.floor ?? 0);
-    const len = plannedLength(k, plan, i);
+      prevAt +
+        (share === 1
+          ? prevEnd
+          : shareDelay(
+              share,
+              prevNatural,
+              prevPlayed,
+              prevRate,
+              prevLimited ? prevEnd : Infinity,
+            )) >=
+        (k.floor ?? 0);
+    const len = plannedLength(k, plan, i, t);
     const takesTime =
       !skip &&
       !k.pinned &&
       plan.rate[i] === Infinity &&
       k.natural > 0 &&
-      Number.isFinite(k.natural);
-    if (t + len === shortest.length && (waits || takesTime)) return true;
+      Number.isFinite(k.natural) &&
+      (k.limit === undefined || lengthLimit(k.limit, t) > 0);
+    const endsAtLimit =
+      k.limit !== undefined &&
+      k.limit.kind !== 'length' &&
+      t < k.limit.at &&
+      len === lengthLimit(k.limit, t);
+    const endsLater: boolean = takesTime || (waits && !endsAtLimit);
+    if (t + len === shortest.length && endsLater) return true;
     if (jump === undefined) {
       prevAt = t;
       prevEnd = len;
+      prevLimited = k.limit !== undefined;
+      growsEnd = endsLater;
+      prevNatural = skip ? 0 : k.natural;
       growsAt = waits;
       growing = takesTime ? k : undefined;
-      prevPlayed = (k.played ?? 0) / (k.pinned ? 1 : (plan.rate[i] as number));
+      prevPlayed = k.played ?? 0;
+      prevRate = k.pinned ? 1 : (plan.rate[i] as number);
     }
   }
   return false;
@@ -301,12 +359,25 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
       const limit = at(top);
       const shortest = layout(span, kids, limit);
       const budget = span.left + plan.allow;
-      if (
-        shortest.length > budget ||
-        (shortest.length === budget && growsAtLimit(span, kids, limit, shortest))
-      )
+      if (finiteFit(limit, shortest)) top = Number.MAX_VALUE;
+      else {
         top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest.length + 1);
-      else top = Number.MAX_VALUE;
+        // Leave enough room for condensation when it can fit at a finite rate.
+        if (kids.some((k) => k.overlap)) {
+          const condensed = { ...limit, share: 0 };
+          if (finiteFit(condensed, layout(span, kids, condensed))) {
+            top = least(top, Number.MAX_VALUE, (f) => fits(span, kids, { ...at(f), share: 0 }));
+          }
+        }
+        return at(top);
+      }
+
+      function finiteFit(candidate: FitPlan, laid: Layout): boolean {
+        return (
+          laid.length < budget ||
+          (laid.length === budget && !growsAtLimit(span, kids, candidate, laid))
+        );
+      }
     }
     return at(least(1, top, (f) => fits(span, kids, at(f))));
   }
@@ -346,14 +417,37 @@ export function condense(): Fit {
  */
 export function shed(): Fit {
   return (span, kids, plan) => {
-    let p = plan;
-    for (let i = kids.length - 1; i >= 0 && !fits(span, kids, p); i--) {
-      if (!(kids[i] as Claim).ballast || p.skip[i]) continue;
-      const s = p.skip.slice();
-      s[i] = true;
-      p = { ...p, skip: s };
+    const { at, length } = layout(span, kids, plan);
+    if (length <= span.left + plan.allow + 1e-9) return plan;
+    const candidates: number[] = [];
+    kids.forEach((k, i) => {
+      if (k.ballast && k.canSkip !== false && !plan.skip[i]) candidates.push(i);
+    });
+    candidates.sort((a, b) => (at[b] as number) - (at[a] as number) || b - a);
+    if (candidates.length === 0) return plan;
+    const skipping = (count: number): FitPlan => {
+      const skip = plan.skip.slice();
+      for (let i = 0; i < count; i++) skip[candidates[i] as number] = true;
+      return { ...plan, skip };
+    };
+    // A jump can remove a link from the chain and bring a different floor into play.
+    if (candidates.some((i) => plan.jump?.[i] !== undefined)) {
+      const skip = plan.skip.slice();
+      const next = { ...plan, skip };
+      for (const i of candidates) {
+        skip[i] = true;
+        if (fits(span, kids, next)) break;
+      }
+      return next;
     }
-    return p;
+    let lo = 0;
+    let hi = candidates.length;
+    while (hi - lo > 1) {
+      const mid = lo + Math.floor((hi - lo) / 2);
+      if (fits(span, kids, skipping(mid))) hi = mid;
+      else lo = mid;
+    }
+    return skipping(hi);
   };
 }
 
@@ -456,7 +550,11 @@ export function settle(
       ...plan,
       skip: kids.map((k, i) => plan.skip[i] === true || spills(k)),
       jump: kids.map((k, i) =>
-        spills(k) ? ((k.floor ?? 0) <= span.left ? 'floor' : 'now') : plan.jump?.[i],
+        spills(k)
+          ? (plan.skip[i] && plan.jump?.[i] === 'now') || (k.floor ?? 0) > span.left
+            ? 'now'
+            : 'floor'
+          : plan.jump?.[i],
       ),
     },
     fell: true,

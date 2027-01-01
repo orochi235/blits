@@ -116,6 +116,78 @@
    "at": "2026-12-27T05:24:04.692Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4551007,
+   "minutes": 3.2220166666666668,
+   "at": "2026-12-29T08:52:21.823Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.37863549999999996,
+   "minutes": 2.4922333333333335,
+   "at": "2026-12-29T08:54:53.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5180718,
+   "minutes": 3.1659,
+   "at": "2026-12-29T08:58:04.378Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4283001,
+   "minutes": 2.358966666666667,
+   "at": "2026-12-29T09:00:27.361Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4620715,
+   "minutes": 2.99815,
+   "at": "2026-12-29T09:03:28.494Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6228749,
+   "minutes": 4.10735,
+   "at": "2026-12-29T09:07:36.380Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1540,7 +1612,8 @@
     5,
     6,
     7,
-    10
+    10,
+    16
    ],
    "sources": {
     "codex": [
@@ -1548,7 +1621,8 @@
      5,
      6,
      7,
-     10
+     10,
+     16
     ]
    }
   },
@@ -1570,14 +1644,16 @@
     4,
     5,
     9,
-    10
+    10,
+    16
    ],
    "sources": {
     "codex": [
      4,
      5,
      9,
-     10
+     10,
+     16
     ]
    }
   },
@@ -1799,6 +1875,199 @@
      10
     ]
    }
+  },
+  {
+   "id": "D60",
+   "claim": "A backward pace jump can erase an earlier forward crossing from time lookup",
+   "where": "src/engine/time/map.ts:218 (readsBefore)",
+   "severity": "medium",
+   "scenario": "Use the retained Pace clock exercised in test/engine/time/transport/pace.test.ts. Sync at host 0, run at rate 1, and call hold(100, 100, 1, 40) to jump from mix 100 to 40 at host 100 and resume at rate 1. timeOf(80) returns host 140 although the clock first read mix 80 at host 80. The shortcut compares the two anchor readings, 0 and 40, and skips the old clock without reading its departure value of 100. Retained transport host-time lookup uses this same inversion.",
+   "size": "line",
+   "cause": "forward shortcut treats the jump landing as the old clock's endpoint",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Crossing search can report a child reading before its anchored owner opens",
+   "where": "src/engine/time/map.ts:498 (met)",
+   "severity": "medium",
+   "scenario": "Use the remap case in test/engine/time/origin-floor.test.ts where the outer owner holds at local 100 from mix 100 to 900, an inner owner is anchored to open at mix 300 with seek 0, and a child starts at inner time 0. After the anchor is resolved, crossing(child, 0, -Infinity, 250, 1) can trace child time 0 to inner time 0, inner time 0 to outer local time 100, and the first edge of the outer plateau back to mix 100. The inner owner is hidden at mix 100 and through mix 250, so the result should be -Infinity. The local visibility check accepts the inner owner's local start and the mix-time search never checks its floor.",
+   "size": "function",
+   "cause": "crossing visibility checks the local start without the mix-time start floor",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Opening search misses a nested owner's own reopening",
+   "where": "src/engine/time/map.ts:992 (firstReturn)",
+   "severity": "medium",
+   "scenario": "Start an outer owner at mix time 0 and a group under it at outer time 100 with an opening seek of 80. Run the outer owner backward below 100, cue a child of the now-hidden group with start 50, and turn the outer owner forward while it is still below 100. The group reopens reading 80, so the child is eligible then. The forward crossing of 50 on the group's clock lies before its start and is hidden, and no seek is made at reopening. openingFrom returns Infinity, so startedAt cannot date the child's opening on that pass.",
+   "size": "function",
+   "cause": "reopening search starts at the queried clock's parent",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A reversing ancestor dates a nested remap plateau at its far edge",
+   "where": "src/engine/time/map.ts:75 (through)",
+   "severity": "medium",
+   "scenario": "At mix time 0, give a root owner elapsed 400 and rate -1, then ramp it to +1 over 1600 ms. Under it, put a rate-1 group with explicit start 0 and the 400 ms remap from the owner tests that holds child time 100 over own times 100–300. Cue a child at group time 100. The root reaches 300 on its descending leg at about 107.18 ms, so the group begins reading 100 there. The child's start mark instead rounds to 400 ms, when the root reaches 100. The root reports backs=false during its reversing ramp, so through chooses the forward edge of the inner plateau before it maps the root's descending and ascending crossings.",
+   "size": "design",
+   "cause": "remap edge chosen before the ancestor leg is known",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "src/engine/time/map.ts"
+   ]
+  },
+  {
+   "id": "D64",
+   "claim": "A child cued while its group is rewound can lose its opening time",
+   "where": "src/engine/time/map.ts:932 (openingFrom)",
+   "severity": "medium",
+   "scenario": "Start an inner group at outer time 100 with `seek: 50`. Keep the outer group alive with another child. After the inner group has played, reverse the outer group to local time 75, cue a child into the inner group with `start: 25`, and turn the outer group forward again. The inner group is hidden until outer time 100, then comes back reading 50. The child can start at that frame. The continuous search for inner time 25 finds only a crossing below the inner group's start, the outer rate change is not a seek, and `firstReturn` starts at the inner group's owner. The opening search therefore misses the inner group's own return and can date the child's fade or first stateful read at Infinity.",
+   "size": "function",
+   "cause": "reopening search skips the clock whose reading is being tested",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A transport ramping from rest assigns a timestamp to a mix time it never read",
+   "where": "src/engine/time/map.ts:245 (firstReadOn)",
+   "severity": "medium",
+   "scenario": "On a new bare transport, set rate 0, ramp to 1 over 100 ms, and first sync at host time 100. Sync at 150 and ask `when(90)`. The oldest clock reads 100 throughout its approach and only rises after that, yet `firstReadOn` chooses `timeWith` and returns host time 100, where `time(100)` is 100. An inverse for 90 should report Infinity.",
+   "size": "function",
+   "cause": "forward dating treats a zero-rate approach as a pre-anchor crossing",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A child appears to open when its parent starts by moving backward off the child's start",
+   "where": "src/engine/time/map.ts:918 (openedAt)",
+   "severity": "medium",
+   "scenario": "Schedule a group to start at mix time 100 with seek 100 and rate -1. While it waits, ramp it to +1 over 100 ms and cue a child at group time 100. At mix time 100 the group reads exactly 100 and runs backward, so startsOn refuses the start. The child can start when the ramp brings group time back to 100 at mix time 200. openedAt instead returns 100 through firstPast's equality check, so the path that dates records from opening can start their history on the wrong pass.",
+   "size": "function",
+   "cause": "opening before the cue date is handled differently from opening after the cue date",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A quiet child can be retired before reversing onto an in-pass clock",
+   "where": "src/engine/time/map.ts:1086 (passReturn)",
+   "severity": "medium",
+   "scenario": "With history enabled, cue a 100 ms child and a long sibling under a rate-1 owner. At owner time 50, seek the child to elapsed 200 and sync to 80 so it is held quiet beyond its pass. Reverse the owner and fade the sibling out. As the owner falls below 50, the child would switch back to its original clock and land inside the pass. The current stint never reads elapsed 100 while in force and the original stint's crossing of 100 is outside its effective interval. `passReturn` therefore returns Infinity, allowing the owner to release both before the clock switch.",
+   "fix": [
+    "src/engine/time/map.ts"
+   ],
+   "size": "function",
+   "cause": "return prediction checks continuous crossings only",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "An arc running forward through two negative rates loses its upcoming coast mark",
+   "where": "src/engine/time/map.ts:58 (nextReach)",
+   "severity": "medium",
+   "scenario": "Start a group and a nested arc at time 0, giving the arc a 100 ms active hold, no enter, and a 25 ms exit. At mix time 60, turn both handles to rate -0.5 and seek the arc to elapsed 90. The arc now advances at 0.25 elapsed ms per mix ms, reaching the coast at mix time 100 while the group is still above the arc's start. Before then, arc mark projection falls back to Voice.timeAt(100), which calls nextReach without a direction. Its forward inverse returns Infinity for the negative-rate arc, so the upcoming coast mark is missing.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "line",
+   "cause": "the mark's clock inverse defaults to forward on a locally backward clock",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "carried": {
@@ -1954,7 +2223,7 @@
   "lines": 612
  },
  "lines": 808,
- "reviewAt": "06cf411592c3db745443b83f7ba71983dc13a1e7",
+ "reviewAt": "d618a05808b6ad8fb9d3c6a09f39483e004cf5fb",
  "fixMoves": [
   {
    "run": 392,
@@ -1983,6 +2252,13 @@
    "from": "9f4cdd49d4d7c92d40901a076e6185ee7ccd8321",
    "to": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
    "changed": true
+  },
+  {
+   "run": 803,
+   "after": 10,
+   "from": "06cf411592c3db745443b83f7ba71983dc13a1e7",
+   "to": "ca0de0873f33e44051af7ca0589913a468aaec02",
+   "changed": true
   }
  ],
  "drifts": [
@@ -1997,6 +2273,12 @@
    "from": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
    "to": "06cf411592c3db745443b83f7ba71983dc13a1e7",
    "kept": 0.896
+  },
+  {
+   "after": 10,
+   "from": "ca0de0873f33e44051af7ca0589913a468aaec02",
+   "to": "d618a05808b6ad8fb9d3c6a09f39483e004cf5fb",
+   "kept": 0.94
   }
  ],
  "spotFixes": [
@@ -2025,6 +2307,15 @@
    "after": 10,
    "from": "06cf411592c3db745443b83f7ba71983dc13a1e7",
    "to": "06cf411592c3db745443b83f7ba71983dc13a1e7",
+   "changed": false
+  },
+  {
+   "id": "D49",
+   "run": null,
+   "verdict": "filed",
+   "after": 16,
+   "from": "d618a05808b6ad8fb9d3c6a09f39483e004cf5fb",
+   "to": "d618a05808b6ad8fb9d3c6a09f39483e004cf5fb",
    "changed": false
   }
  ]

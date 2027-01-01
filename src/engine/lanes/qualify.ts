@@ -12,6 +12,7 @@ import {
   type Numeric,
   numericGeometry,
   numericOf,
+  Reuse,
 } from '../fold/channels.js';
 import { roleTravelOf } from '../fold/roles/first.js';
 import { angleRoleTravel, turnsOf } from '../fold/vec/axes.js';
@@ -314,6 +315,7 @@ function requalify<I, O>(
       rawStack: blends.get(channel)?.kind === 'stack',
       role: turns === null ? role : angleRoleTravel(channel, role),
       channel,
+      reuse: new Reuse(channel),
       foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
       scalar,
       rest: typeof rest === 'number' ? rest : (rest[0] as number),
