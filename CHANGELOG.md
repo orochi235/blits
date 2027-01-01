@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Fixed-step rebuild history** expires superseded generations when their frames are discarded, including during grid pauses and repeated same-frame scrubs. Generations for paged frames stay available.
+
 - **Paged fixed-step sends** use exact transport frame times so a grid cannot hide an earlier send count on seek.
 
 - **Owners, arcs, and named layered cues** work on engines that support their playing patches, even without function-patch support.

@@ -192,3 +192,17 @@ it('expires pause frames and their generations before they can be paged', async 
   m.seek(0);
   expect(m.probe('a').x).toBe(at);
 });
+
+it('discards superseded same-frame rebuilds while a scrubber holds the mix', () => {
+  const { m } = playing(false);
+  const live = m as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  m.probe('a');
+  for (let i = 0; i < 100; i++) {
+    h.seek(i * 10);
+    m.probe('a');
+  }
+  const held = live.chains.get('a');
+  expect(held && live.stepBatches?.get(held)?.length).toBeLessThanOrEqual(2);
+});

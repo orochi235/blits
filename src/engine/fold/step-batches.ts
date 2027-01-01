@@ -38,7 +38,13 @@ function generation(logs: StepBatches[], held: Subject<unknown>): StepBatches | 
   return undefined;
 }
 
-const sweptCuts = new WeakMap<StepBatches[], number>();
+interface Sweep {
+  cuts: number;
+  first: number | undefined;
+  limit: number;
+}
+
+const swept = new WeakMap<StepBatches[], Sweep>();
 
 /** Drops generations that neither a reachable frame nor a retained snapshot can use. */
 function trimGenerations<I, O>(
@@ -46,25 +52,23 @@ function trimGenerations<I, O>(
   held: Subject<unknown>,
   logs: StepBatches[],
 ): void {
-  const frames = mix.transport.frames;
-  if (frames.cuts === 0 || sweptCuts.get(logs) === frames.cuts) return;
-  sweptCuts.set(logs, frames.cuts);
-  const first = frames.first;
-  // When the oldest retained time is still the pause, front cuts came from Frames.push;
-  // those frames never went through the pager.
-  const firstLive = first?.at === mix.sampled ? first.seq : -Infinity;
+  const { frames, pager } = mix.transport;
+  const first = pager === null ? frames.first?.seq : undefined;
+  const prior = swept.get(logs);
+  if (prior?.cuts === frames.cuts && prior.first === first && logs.length < prior.limit) return;
   let kept = 0;
   for (let i = 0; i < logs.length - 1; i++) {
     const log = logs[i] as StepBatches;
     const next = logs[i + 1] as StepBatches;
     if (
-      frames.landsBetween(Math.max(firstLive, log.seq), next.seq) ||
+      frames.reaches(log.seq, next.seq, pager !== null) ||
       held.snaps?.some((snap) => matches(log, snap.held))
     )
       logs[kept++] = log;
   }
   logs[kept++] = logs[logs.length - 1] as StepBatches;
   logs.length = kept;
+  swept.set(logs, { cuts: frames.cuts, first, limit: Math.max(16, 2 * kept) });
 }
 
 export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): StepBatches {
@@ -84,7 +88,10 @@ export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): St
       head: 0,
       rows: [],
     };
-    logs.push(log);
+    const previous = logs.at(-1);
+    if (previous?.seq === log.seq && !held.snaps?.some((snap) => matches(previous, snap.held)))
+      logs[logs.length - 1] = log;
+    else logs.push(log);
   }
 
   // A new generation makes earlier ones irrelevant once every retained copy is newer.
