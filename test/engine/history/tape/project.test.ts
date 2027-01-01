@@ -292,6 +292,47 @@ describe('project back', () => {
     },
   );
 
+  it('keeps the state-reading signal’s weight when an exact sample pages out', async () => {
+    const store = memoryStore();
+    const m = mix<string, { x: number }>(kit({ x: sum() }), {
+      history: { ms: 30, every: 0, tape, store },
+    });
+    let samples = 0;
+    const owner = {};
+    m.sync(0);
+    m.cue({
+      patch: patch<string, { x: number }, { steps: number }>(
+        1000,
+        (_phase, _subject, settings) => {
+          samples++;
+          const kept = settings.keep(owner, () => ({ reads: 0 }));
+          return { x: 10 * ++kept.reads };
+        },
+        {
+          writes: ['x'],
+          state: () => ({ steps: 0 }),
+          step: (state) => {
+            state.steps++;
+          },
+          pack: (state) => state,
+          unpack: (state) => state as { steps: number },
+        },
+      ),
+      weight: (_subject, setting) => ((setting.state as { steps: number }).steps === 0 ? 1 : 0.5),
+    });
+    m.sync(20);
+    const frame = m.seq;
+    expect(m.probe('a').x).toBe(10);
+    m.sync(25);
+    expect(m.project({ frame }).probe('a').x).toBe(10);
+    m.drop('a');
+    m.sync(100);
+    await m.prepare({ frame });
+    const before = samples;
+    expect(m.project({ frame }).probe('a').x).toBe(10);
+    expect(samples).toBe(before);
+  });
+
   const callback = () => 'retry';
   const tag = Symbol('tag');
   const cycle = { callback, self: undefined as unknown };

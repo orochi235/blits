@@ -1170,3 +1170,23 @@ it('refuses a promise returned only when a recorded call is replayed', () => {
   expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
   expect(m.now).toBe(300);
 });
+
+it('refuses a promise-returning call when a debugger hold releases it', () => {
+  const { m } = played(100);
+  const hold = watched()
+    .entries()
+    .find(({ mix }) => mix === m)
+    ?.hold();
+  if (hold === undefined) throw new Error('missing watched mix');
+  let ran = false;
+  const run = (): unknown => {
+    ran = true;
+    return Promise.resolve();
+  };
+  m.call('async from a hold', run);
+  expect(ran).toBe(false);
+  const errors = thrownLater(() => hold.free());
+  expect(ran).toBe(true);
+  expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
+  m.close();
+});

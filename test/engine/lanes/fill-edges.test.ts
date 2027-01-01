@@ -8,6 +8,7 @@ import { level } from '../../../src/engine/mix/signals/signals.js';
 import { wholeRecord } from '../../../src/engine/voice/records/record.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix } from '../../../src/types.js';
+import { color, oklab } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -1308,7 +1309,7 @@ it('keeps a skipped signal clock through projection and seek', () => {
 });
 
 it('keeps the outer keyed delta through a nested subject read', () => {
-  type Two = { x: number; y: number };
+  type Two = { x: number; y: number; position: [number, number] };
   const poses = [false, true].map((lanes) => {
     const a = { id: 0 };
     const b = { id: 1 };
@@ -1324,7 +1325,7 @@ it('keeps the outer keyed delta through a nested subject read', () => {
         return from + (to - from) * u;
       },
     });
-    const m = mix<Part, Two>(kit({ x: sum(), y }), { lanes });
+    const m = mix<Part, Two>(kit({ x: sum(), y, position: vec([sum(), sum()]) }), { lanes });
     m.cue({ patch: keys<Part, Two>(100, [{ at: 0, delta: { x: 1 } }]) });
     for (const t of [0, 10, 20]) {
       m.sync(t);
@@ -1335,8 +1336,8 @@ it('keeps the outer keyed delta through a nested subject read', () => {
       stagger: (part) => (part === b ? 10 : 0),
       seek: 50,
       patch: keys<Part, Two>(100, [
-        { at: 0, delta: { x: 0, y: 0 } },
-        { at: 1, delta: { x: 100, y: 100 } },
+        { at: 0, delta: { x: 0, position: [0, 0], y: 0 } },
+        { at: 1, delta: { x: 100, position: [100, -100], y: 100 } },
       ]),
     });
     armed = true;
@@ -1348,13 +1349,18 @@ it('keeps the outer keyed delta through a nested subject read', () => {
 });
 
 it('keeps the outer subject in its band after a nested first fold', () => {
+  const tint = oklab(0x40e020);
+  type Tint = { x?: number[] };
   for (const lanes of [false, true]) {
-    const m = mix<Part, { x?: number }>(kit({ x: last() }), {
+    const m = mix<Part, Tint>(kit({ x: color(last()) }), {
       lanes,
       band: { on: 0.6, off: 0.4 },
-    });
+    }) as Mixer<Part, Tint>;
     const [a, b, c] = [{ id: 0 }, { id: 1 }, { id: 2 }] as const;
-    m.cue({ weight: 0, patch: keys<Part, { x?: number }>(100, [{ at: 0, delta: { x: 1 } }]) });
+    m.cue({
+      weight: 0,
+      patch: keys<Part, Tint>(100, [{ at: 0, delta: { x: tint } }]),
+    });
     for (const t of [0, 10, 20]) {
       m.sync(t);
       for (const part of [a, b, c]) m.probe(part);
@@ -1363,22 +1369,23 @@ it('keeps the outer subject in its band after a nested first fold', () => {
     const h = m.cue({
       weight: 0.8,
       stagger: () => 0,
-      patch: patch<Part, { x?: number }>(
+      patch: patch<Part, Tint>(
         100,
         (_phase, part) => {
           if (part === a && !nested) {
+            if (lanes) expect(m.lanes?.meeting).toBe(true);
             nested = true;
-            expect(m.probe(b).x).toBe(2);
+            expect(m.probe(b).x).toEqual(tint);
           }
-          return { x: 2 };
+          return { x: tint };
         },
         { writes: ['x'] },
       ),
     });
-    expect(m.probe(a).x).toBe(2);
+    expect(m.probe(a).x).toEqual(tint);
     expect(nested).toBe(true);
     h.weight = 0.5;
-    expect(m.probe(a).x).toBe(2);
+    expect(m.probe(a).x).toEqual(tint);
     h.weight = 0.3;
     expect(m.probe(a).x).toBeUndefined();
   }

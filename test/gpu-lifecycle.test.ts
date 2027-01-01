@@ -953,3 +953,30 @@ it('bounds a nested query after a field callback reports an input change', async
     m.close();
   }
 });
+
+it('restages a voice’s timing codes when a seek brings it back', async () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const m = mix<number, { x: number }>(K, {
+    engine: gpu(fake),
+    history: { ms: 1000, tape: createHistory },
+  });
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: keys(100, [{ at: 0, delta: { x: 1 } }]),
+    subjects: list,
+    stagger: (i) => i % 4,
+  });
+  m.sync(16);
+  expect(fake.made('codes')).toBe(1);
+  m.sync(200);
+  expect(fake.destroyed).toContain('codes');
+  m.seek(16);
+  side.channel('x');
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  expect(fake.made('codes')).toBe(2);
+  m.close();
+});
