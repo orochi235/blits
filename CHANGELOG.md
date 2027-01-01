@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A pending child removed by its owner at its scheduled opening has no start or in mark.
+
 - Placement checks follow custom marks through initial seeks and layered cues, and ignore inherited properties on the marks object.
 
 - Mixes can sleep when an undamped vector spring’s entire orbit stays within its length tolerance.

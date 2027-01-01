@@ -266,7 +266,9 @@ export function markOf<I, O>(
     const opened = mark === 'start' ? start : Math.min(start, openedAt(voice));
     if (opened > partEnd(mix, voice)) return undefined;
   }
-  if (mark === 'start') return canceledStart(mix, voice, start, uncut) ? undefined : start;
+  if ((mark === 'start' || mark === 'in') && canceledStart(mix, voice, start, uncut))
+    return undefined;
+  if (mark === 'start') return start;
   if (voice.state === 'done' && mark === 'end')
     return Math.min(sinceOpened(voice, start, voice.doneAt), limitOf(mix, voice, uncut));
   if (
@@ -343,7 +345,7 @@ function canceledStart<I, O>(
       out === null ? fadeOutMs(mix, voice, true) : out.rest ? (out.deadline ?? Infinity) : out.over;
     if (at + over <= start) return true;
   }
-  return voice.owner !== null && limitOf(mix, voice, uncut, Infinity) < start;
+  return voice.owner !== null && limitOf(mix, voice, uncut, Infinity) <= start;
 }
 
 /**

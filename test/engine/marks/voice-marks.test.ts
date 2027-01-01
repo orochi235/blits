@@ -356,3 +356,16 @@ it('anchors a sibling from the reading of a seek that lands on a custom mark', (
   });
   expect(m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp).toBe(300);
 });
+
+it('omits start and in when an owner removes a pending child at its opening', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({ owner, start: 100, patch: still });
+  owner.fade({ at: 100, over: 0 });
+  const opens = () =>
+    m.marks(0, 500).filter((k) => k.voice === h.id && (k.mark === 'start' || k.mark === 'in'));
+  expect(opens()).toEqual([]);
+  m.sync(100);
+  expect(opens()).toEqual([]);
+});
