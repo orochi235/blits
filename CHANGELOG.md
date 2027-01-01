@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Catch-up documents how fixed steps replay each missed frame.
+
 - Timing documents that motion voices do not inherit an owner freeze.
 
 - Timing describes the empty stretch returned when no pass is reached.

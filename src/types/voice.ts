@@ -156,8 +156,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * both kinds of catch-up, so a late first probe can skip earlier steps. `fresh` starts it from the probe that first meets it,
    * with fresh state and no catch-up, on the `stepMs` grid counted from the origin: cheaper for a
    * subject met long after its voice started, and probe-dependent by design. A subject met on time,
-   * and a handle `seek`'s rebuild, step the same either way. `frames` steps it once in each frame
-   * its {@link MixOptions.history | `history`} still holds that it went unread in, by that frame's gap and at that frame's time, so it reads what
+   * and a handle `seek`'s rebuild, step the same either way. `frames` replays each unread frame
+   * its {@link MixOptions.history | `history`} still holds, using that frame’s timing and the
+   * `stepMs` grid when set. This lets it read what
    * it would have read had it been asked for every frame: see {@link CatchUp}. Default: the mix's
    * {@link MixOptions.catchUp | `catchUp`}.
    */
@@ -390,8 +391,8 @@ export interface BlendMember<I, O, H = unknown> {
 /**
  * How a patch that steps catches a subject up over mix time it was not read in. `exact` takes the gap
  * in one step, or on the `stepMs` grid. `fresh` starts a subject first met late from that read, and is
- * `exact` for one read before. `frames` steps once in each frame between, by that frame's gap, with
- * `setting.timestamp`, `elapsed` and `pass` as they were in it: for a patch whose state turns on the
+ * `exact` for one read before. `frames` replays each frame between, using that frame's gap
+ * and timing. Without `stepMs` it steps once per frame. With `stepMs` it uses the fixed grid: for a patch whose state turns on the
  * gaps it was stepped by, read only now and then. It needs `history`, whose frames it takes; mix time
  * older than those is one step. A frame the tape plays again partway through a sync is not one of them. Signals and host fields are read at the frame that reads, as
  * `stepMs` steps read them, so a weight that follows its input is not carried through the frames.
