@@ -161,6 +161,19 @@ const SHORT_WAY = `fn blits_short_way(d: f32, turn: f32) -> f32 {
   if (s < -turn * 0.5) { s = s + turn; }
   return s;
 }
+fn blits_fold_angle(d: f32, turn: f32, low: f32) -> f32 {
+  let whole = floor(d / turn + 0.5);
+  let local = fma(-whole, turn, d) - whole * low;
+  let side = select(-0.5, 0.5, local >= 0.0);
+  let odd = whole + side;
+  let edge = fma(-odd, turn, d) - odd * low;
+  let exp = i32((bitcast<u32>(d) >> 23u) & 255u) - 127;
+  let band = ldexp(1.0, exp - 24);
+  if (abs(edge) <= band) { return -turn * 0.5; }
+  if (side > 0.0 && edge > 0.0) { return local - turn; }
+  if (side < 0.0 && edge < 0.0) { return local + turn; }
+  return local;
+}
 fn blits_role_turn(x: f32, y: f32, wx: f32, wy: f32, turn: f32) -> f32 {
   let x0 = blits_short_way(x, turn);
   let y0 = blits_short_way(y, turn);
@@ -185,11 +198,12 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   const plain = typeof channel.rest === 'number';
   if (n !== undefined && n.turn !== undefined && n.op === 'sum' && n.axes === 1 && plain) {
     const t = angleDivisor(n.turn);
+    const low = literal(n.turn - Math.fround(n.turn));
     return {
       axes: 1,
       rest: [0],
       helpers: SHORT_WAY,
-      fold: `acc[0] = acc[0] + blits_short_way(v[0], ${t}) * w;`,
+      fold: `acc[0] = acc[0] + blits_fold_angle(v[0], ${t}, ${low}) * w;`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
       roleTurn: t,
       keyTurn: n.turn,
@@ -201,12 +215,13 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     if (!(t0 > 0) || n.turns.some((t) => t !== t0) || !Array.isArray(channel.rest))
       return undefined;
     const t = angleDivisor(t0);
+    const low = literal(t0 - Math.fround(t0));
     return {
       axes: n.axes,
       oneAxisVector: n.axes === 1,
       rest: (channel.rest as number[]).slice(),
       helpers: SHORT_WAY,
-      fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_short_way(v[a], ${t}) * w; }`,
+      fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_fold_angle(v[a], ${t}, ${low}) * w; }`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
       roleTurn: t,
       keyTurn: t0,

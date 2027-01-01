@@ -24,6 +24,22 @@ export function shortWay32(d: number, turn: number): number {
   return s;
 }
 
+/** Final contribution wrap, including values whose f32 rounding interval contains the cut. */
+export function foldAngle32(d: number, turn: number): number {
+  const high = f32(turn);
+  const low = f32(turn - high);
+  const whole = Math.floor(f32(f32(d / high) + 0.5));
+  const local = f32(f32(d - whole * high) - f32(whole * low));
+  const side = local >= 0 ? 0.5 : -0.5;
+  const odd = f32(whole + side);
+  const edge = f32(f32(d - odd * high) - f32(odd * low));
+  const band = f32(2 ** (Math.floor(Math.log2(Math.abs(d))) - 24));
+  if (Math.abs(edge) <= band) return -high / 2;
+  if (side > 0 && edge > 0) return f32(local - high);
+  if (side < 0 && edge < 0) return f32(local + high);
+  return local;
+}
+
 /** A short arc's ends relative to the nearest half-turn cut, before either angle is packed. */
 export function keyArc(from: number, to: number, turn: number): readonly [number, number] {
   const start = shortWay(from, turn);
@@ -58,7 +74,7 @@ export function heldAngleStrays(
     const cpu = shortWay(u === 1 ? to : from + travel * u, turn);
     const gpu =
       q === 1 ? angleStop(to, turn) : keyAngle32(f32(f32(a * f32(1 - q)) + f32(b * q)), packedTurn);
-    return differs(shortWay32(gpu, packedTurn), cpu);
+    return differs(foldAngle32(gpu, turn), cpu);
   };
   if (kind === CURVES.points) {
     for (const { ya, yb } of pointPieces(curve.slice(CURVE_WIDTH), 0, 1))

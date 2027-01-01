@@ -168,3 +168,50 @@ test('angle: partial weights keep smoothly interpolated keys on their side of th
     gpuMix.close();
   }
 });
+
+test('radian shader angles at odd half turns fold on the cut', async (device) => {
+  type Radians = { hue: number; axes: [number, number] };
+  const turn = 2 * Math.PI;
+  const authored = shaderPatch<C, Radians, { k: number }>(1000, {
+    params: { k: 'f32' },
+    wgsl: 'out.hue = params.k; out.axes = array<f32, 2>(params.k, -params.k);',
+    at: (_phase, _c, _s, p) => ({ hue: p.k, axes: [p.k, -p.k] }),
+    writes: ['hue', 'axes'],
+  });
+  for (const weight of [1, 0.5]) {
+    const around = Math.fround(3 * Math.PI);
+    const step = 2 ** -20;
+    const cuts = [1, 3, 5, 7, -1, -3, -5, -7].map((n) => [n * Math.PI, -1, -1]);
+    for (const [k = 0, scalar = 0, opposite = 0] of [
+      ...cuts,
+      [around - step, 1, -1],
+      [around + step, -1, 1],
+    ]) {
+      const rule = angle({ turn });
+      const m = mix<C, Radians>(kit({ hue: rule, axes: vec([rule, rule]) }), {
+        engine: gpu({ device }),
+      });
+      const side = gpuOf(m);
+      side.subjects(cells, () => ({}));
+      m.sync(0);
+      m.cue({ patch: authored.with({ k }), weight, subjects: cells });
+      side.channel('hue');
+      await side.ready;
+      for (const [name, axes] of [
+        ['hue', 1],
+        ['axes', 2],
+      ] as const) {
+        const ch = side.channel(name);
+        if (ch === null) throw new Error(`${name} did not fold on the GPU`);
+        const got = await readBack(device, ch.buffer, ch.offset, axes * 4);
+        for (const [i, value] of got.entries())
+          close(
+            value,
+            (i === 0 && axes === 2 ? opposite : scalar) * Math.PI * weight,
+            `${name} at ${k} and ${weight}`,
+          );
+      }
+      m.close();
+    }
+  }
+});

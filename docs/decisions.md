@@ -493,6 +493,10 @@ runs at the precision of its runtime.
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
   plus and minus 2^-26 pack to that pair too, and do add up to 1.
+- **A GPU angle contribution within half an f32 step of an odd half-turn reads on the cut.**
+  The fold uses both parts of the authored turn to measure the gap. A value on the cut
+  contributes the negative half-turn, including a shader value whose precision cannot distinguish it
+  from that edge. Packed keys keep an authored positive-side value outside this band.
 - **Two role members that face each other across the wheel run on the CPU where f32 would turn them the other way round**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.channels` D32 and D34). Held there, they would stay half a turn wrong
   for as long as the voices last, and the kernel cannot get back the side that packing lost. It is asked of each pair of
