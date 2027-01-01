@@ -1364,10 +1364,303 @@
      16
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "Rewinding an owned child past a ramp's turn also undoes the earlier ramp command",
+   "where": "src/engine/time/span-clock.ts:19 (unfit)",
+   "severity": "medium",
+   "scenario": "At owner time 100, ramp a playing child from +1 to -1 over 100 ms. Advance past owner time 150 so the child clock is reanchored at the turn, then run the owner back to 125. The child restores the clock from before the rate command and reads 125 ms (assuming it began at owner time 0), although the ramp should still be active there and read 118.75 ms. On moving forward again, the stored post-turn clock comes back at 150 and skips the first half of the ramp again.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "design",
+   "cause": "the turn replaces the anchor used as the undo boundary without storing the pre-turn ramp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.time.owner",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D14",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D14",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A new rate written at a restored anchor leaves a superseded later rate queued",
+   "where": "src/engine/time/span-clock.ts:25 (unfit)",
+   "severity": "medium",
+   "scenario": "Set a playing owned child's rate to 2 at owner time 100 and to 3 at 200. Run the owner back to exactly 100, where the child has restored its rate-2 clock. Write rate 4 there and run the owner forward again. Because the write occurs at the restored anchor, the handle skips replacing and leaves the old rate-3 clock in later. At 200 the child jumps back to the old elapsed and rate instead of continuing on the new rate-4 branch.",
+   "fix": [
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "line",
+   "cause": "same-anchor rate replacement does not discard later clocks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.time.owner",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D15",
+       "sightings": [],
+       "from": {
+        "area": "core.time.owner",
+        "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+        "id": "D15",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A backdated child fade refits its span against the wrong clock",
+   "where": "src/engine/time/span-clock.ts:91 (readingAt)",
+   "severity": "medium",
+   "scenario": "Start a span at rate 1 with a live child and another queued behind it. At mix time 200 set the span rate to 2, then call the live child's `fade({ at: 150, over: 0 })`. Retirement refits the surviving queue from mix time 150. The span actually read 150 there, but the refit reads 100 by extrapolating backward from the new rate anchor. This uses the wrong remaining budget and can place the queued child 50 span ms too early.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "retroactive refit reads the current clock across a rate change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.time.owner",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D21",
+       "sightings": [
+        1,
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Restoring an owner's rate leaves descendant fades fitted to the displaced clock",
+   "where": "src/engine/time/span-clock.ts:16 (unfit)",
+   "severity": "medium",
+   "scenario": "Use nested rate-1 owners and probe a leaf with stagger 300 and a 100 ms fade in before its subject starts. At mix time 100 set the inner owner's rate to 2. At 120 reverse the outer owner, then at 150 turn it forward from local 90. Recomputing the waiting leaf's origin during that last rate write gives mix time 360 on the inner owner's restored rate-1 clock. At 160 the inner owner's rate-2 segment returns, which puts the leaf's actual origin at 260. unfit reorigins only the inner owner. The already-probed leaf still has fade origin 360 and shows zero weight at 270, while a subject first probed then fades from 260.",
+   "size": "function",
+   "cause": "automatic clock restoration omits descendants from origin invalidation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.time.owner",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.time.origin",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D49",
+       "sightings": [
+        10,
+        13
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A historical span refit can read a child clock written after the refit time.",
+   "where": "src/engine/time/span-clock.ts:59 (readingAt)",
+   "severity": "medium",
+   "scenario": "Nest a span inside an owner, turn the outer owner backward and change the span rate while it runs back. Then backdate a span child's fade to before that rate write, as in the historical refit test. The held rate stint applies from minus infinity in owner-local time, and the historical lookup uses no mix-time cutoff. The refit computes the span's budget using a clock written after the fade time.",
+   "size": "line",
+   "cause": "historical stint selection omits the write-time cutoff",
+   "confidence": "sure",
+   "recurs": "D10",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.time.owner",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D22",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Restoring an arc's pose hold leaves the enter voice on a clock written after the hold point",
+   "where": "src/engine/time/span-clock.ts:20 (unfit)",
+   "severity": "medium",
+   "scenario": "Give an arc an enter part with duration 100 ms, a longer enter patch, no active part, and an open hold. Start a long fade during enter so the enter patch plays past 100 ms. Change the enter voice's rate at owner time 150 ms, then raise the arc while that fade is still in progress. Raising restores the enter voice's stop at 100 ms. The voice samples at 100 ms, but unfit still selects its stint using the owner's raw reading above 150 ms, so the held pose is evaluated by extrapolating the new rate backward. It should use the stint that applies at 100 ms.",
+   "size": "line",
+   "cause": "stint selection bypasses the pose hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D54",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A span fit advances a pending span before its anchored start",
+   "where": "src/engine/time/span-clock.ts:54 (readingAt)",
+   "severity": "medium",
+   "scenario": "Anchor an owned span to a future mark on another voice while its owner is paused. The anchor records both the owner's stationary reading as the span's start and the future mix time as its start floor. Resume the owner before the mark, then cue a child into the still-pending span. The trial and actual fit treat the span as already advancing once its owner's reading exceeds the local start. They place the child from that fictitious elapsed time and can change how much of a fixed span budget it gets, even though the engine still bars the span from starting until the floor.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "line",
+   "cause": "pending start check ignores the absolute start floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.time.origin",
+     "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
+     "id": "D57",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A parent seek during sleep can undo a child's rate write before it wakes",
+   "where": "src/engine/time/span-clock.ts:22 (unfit)",
+   "severity": "medium",
+   "scenario": "Let a live owner pause at local time 100 and let its mix sleep. Set its live child's rate from 1 to 2, then seek the paused owner back to 50 with state: 'keep' in the same sleep. The seek restores the child to its earlier stint because 50 is below 100. At wake the child's active anchor is no longer its sleep anchor, so wakeVoice does not move the rate write to the wake. The child remains at rate 1 until the owner reaches 100 again, though the write made in the sleep should count from the wake.",
+   "fix": [
+    "src/engine/time/transport/doze.ts",
+    "src/engine/time/stints.ts"
+   ],
+   "size": "design",
+   "cause": "stint restoration treats a sleeping write's provisional local boundary as final",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.stints",
+    "commit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+    "id": "D73",
+    "sightings": [
+     6
+    ]
+   }
   }
  ],
  "lines": 753,
- "reviewAt": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+ "reviewAt": "415416b7cb74c9e45d6dd273941a3151425054f1",
  "fixMoves": [
   {
    "run": 101,
@@ -1388,6 +1681,13 @@
    "after": 11,
    "from": "bbc0d39996bdce20bc63235bb8e9338cafe725ed",
    "to": "eb7758e9d89b2be67a87e2d309fe2ab841a560a7",
+   "changed": true
+  },
+  {
+   "run": 696,
+   "after": 16,
+   "from": "43a1f131e5c073d20e2897f39e95de2a1e6dacdd",
+   "to": "415416b7cb74c9e45d6dd273941a3151425054f1",
    "changed": true
   }
  ],

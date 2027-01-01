@@ -1,0 +1,587 @@
+{
+ "run": 993,
+ "areas": [
+  {
+   "area": "core.time.spans",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0067d217568d68a1787d5daf059788f248d5c935",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "src/engine/voice/handle.ts",
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/spans.ts",
+        "src/engine/time/place.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/resolve.ts",
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts",
+        "src/engine/voice/gone/revive.ts",
+        "src/engine/history/census.ts",
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/span-plan.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] Refit loses a waiting child’s seek (scour) | fixed `b8740bbdf` | Resource-cost: Each voice, clock stint, and saved controls entry holds one additional opening time.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Parent queue passes a nested span waiting on an anchor (scour) | fixed `041c68578` | Resource-cost: A waiting-state change can refit ancestor layouts. CPU and temporary memory grow with the children in those spans.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] Span fit ignores an authored early end (scour) | question (open) The solver still prices natural duration. The fade cap depends on where the solver places the child.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Paused span starts a follower before its predecessor’s mark (scour) | fixed `e7ab757a2`",
+       "sha": null
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Nested span’s trial misses a throw after placement (scour) | fixed `3498e704c` | Resource-cost: Cue-time rehearsal of a custom fit copies transport mix state. CPU and temporary memory grow with active mix state.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "not a defect",
+       "line": "[D37] Replacement retires a donor before a throwing fit (scour) | not a defect (no longer applies) Commit `a9738d917` already rehearses replacements that can refit a donor’s span.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "question",
+       "line": "[D34] Earlier replay fits see later stagger bounds (scour) | question (open) Each child still retains one fitted snapshot for its cue frame, so playback cannot recover the bounds known to each fit.",
+       "sha": null
+      },
+      {
+       "id": "D36",
+       "verdict": "question",
+       "line": "[D36] Rehearsal misses a stagger-dependent throw (scour) | question (open) Rehearsal still selects its stagger bounds through the projection path. It needs the bounds known at the corresponding live call.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Budget cuts short an explicit span fade (scour) | fixed `a3ac43124` | Resource-cost: Budget expiry can scan quiet children for a return and walk the span and owner clock histories.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Span retires at Infinity after a seek and ramp (scour) | fixed `a3ac43124` | Resource-cost: Budget expiry can scan quiet children for a return and walk the span and owner clock histories.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Reversing span retires before a quiet child returns (scour) | fixed `a3ac43124` | Resource-cost: Budget expiry can scan quiet children for a return and walk the span and owner clock histories.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] Queue uses the old end after discovering a stagger (scour) | question (open) Stagger growth still leaves the layout current. Replay needs the frame when the larger bounds first affected the fit.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour993-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 531,
+       "total": 531
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.435060690909091,
+     "minutes": 12.572436363636362
+    }
+   ]
+  },
+  {
+   "area": "core.fold.contribution",
+   "ledgerCommit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0067d217568d68a1787d5daf059788f248d5c935",
+     "defects": [
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/fold/catch-up.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/fold/step-sends.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts",
+        "src/engine/history/history.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/pull/probes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Rebuilt voice inherits its old frame gap (scour) | fixed `5f25b9b04` | Resource-cost: Subject records and saved samples hold the origin’s mix time and frame. Stepping reads compare those stamps.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Retrying a sampler shortens its frame gap (scour) | fixed `5f25b9b04` | Resource-cost: Subject records and saved samples hold the origin’s mix time and frame. Stepping reads compare those stamps.",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] Nested probe repeats a step in progress (scour) | fixed `eaa8e99e2` | Resource-cost: Each subject record carries a flag that contribution checks and each step sets and clears.",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "question",
+       "line": "[D67] Catch-up uses the latest reduced-motion setting (scour) | question (open) Missed frames still use the reading frame’s reduction mode. Replay would need the mode sampled for each frame.",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "question",
+       "line": "[D64] Catch-up steps through frames when the voice was frozen (scour) | question (open) Missed frames still use the current eligibility and endpoint. Those need to be computed on each historical clock.",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] Reduced replay skips a callback after it throws (scour) | fixed `f53d7a0de`",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Empty step history suppresses unread frame catch-up (scour) | fixed `2db9969aa`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Reduced replay changes a frozen endpoint’s callback timestamp (scour) | fixed `6b46329ea`",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] Historical projection retargets from a future pose (scour) | fixed `5119f0f78` | Resource-cost: Probe rows hold two additional frame numbers, and saved poses and pulls retain their read frame.",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Grid removal retargets from an older read (scour) | fixed `5119f0f78` | Resource-cost: Probe rows hold two additional frame numbers, and saved poses and pulls retain their read frame.",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Frozen retarget converts speed before its staggered start (scour) | fixed `6f8e51708`",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "question",
+       "line": "[D65] Seeking into an unread gap suppresses unsent events (scour) | question (open) Frame-based steps still use the event timestamp for suppression. They lack a retained cutoff for when the events were actually delivered.",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "question",
+       "line": "[D76] Rewind reuses step state from a different clock (scour) | question (open) Reuse still lacks a comparison of the voice’s and its owners’ clock histories over the reused steps.",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Fresh reduced read loses its fixed-grid origin (scour) | fixed `44d354b35`",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] Paused scrubbing retains superseded step generations (scour) | fixed `da641c950`",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Pull-only channel bypasses retarget velocity filtering (scour) | fixed `b3fd9bf31`",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour993-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 531,
+       "total": 531
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.1525910363636367,
+     "minutes": 18.858654545454545
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.places",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0067d217568d68a1787d5daf059788f248d5c935",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "question",
+       "line": "[D38] Seek to a mix drop keeps later sibling placements (scour) | question (open) Placement rewind still cuts at the frame number. Sibling placements and the other affected journals need a shared cut at the drop’s tape position.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour993-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 531,
+       "total": 531
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.history.tape.copy",
+   "ledgerCommit": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0067d217568d68a1787d5daf059788f248d5c935",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "test/engine/history/tape/project.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "question",
+       "line": "[D44] Live band changes leak into an existing projection (scour) | question (open) First reads still seed role and voice bands from mutable live state. The relevant writers need to preserve the versions held by outstanding projections.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour993-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 531,
+       "total": 531
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.history.unpage-voice",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0067d217568d68a1787d5daf059788f248d5c935",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage.ts",
+        "src/engine/history/seek/restored.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Wider load decodes snapshots already resident (scour) | fixed `da3e0c968` | Resource-cost: Staging temporarily indexes merged leavings and candidate snapshots by subject life. Memory grows with resident leavings and loaded rows.",
+       "sha": null
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] Lazy subject restore can throw during archive installation (scour) | fixed `da3e0c968` | Resource-cost: Staging temporarily indexes merged leavings and candidate snapshots by subject life. Memory grows with resident leavings and loaded rows.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour993-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 41,
+      "testFiles": {
+       "failed": 0,
+       "passed": 531,
+       "total": 531
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.35876517272727276,
+     "minutes": 3.1431090909090904
+    }
+   ]
+  }
+ ],
+ "commit": "0067d217568d68a1787d5daf059788f248d5c935",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T02:34:21.135Z"
+}
