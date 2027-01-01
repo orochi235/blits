@@ -81,7 +81,9 @@ the machine being used.
 - The `spans` row of `bench/frame.mjs` read 14.6 ms a frame and now reads 0.35 (2026-12-31, studio, five rounds against
   `b412954b6`, `runs/2026-12-31-spans-owner-weights-ab.txt`), the other rows at 0.91–1.02×, none significant. Nine tenths of it was
   `laneOwnerWeights` asking every voice under every owner about each subject read, from `52363751d` on; it now goes up from the voices
-  lanes hold for the subject. Every lane over several subjects is still asked about each subject read.
+  lanes hold for the subject. `pairs`, whose voices name two subjects each, went from 6.2 to 0.56, and `pairsfree`, with one of them
+  owned, reads 1.02× (`runs/2026-12-31-spans-pairs-ab.txt`). A first cut asked every such lane about every subject, which `spans` can't
+  show: time `pairsfree` after touching it.
 - `bench/inputs.mjs` times weights that read input signals, with and without `history.inputs` (`+rec`). Run it with
   `AB_BENCH=bench/inputs.mjs bench/ab.sh`. Recording the inputs under a weight apart (2026-12-27, four rounds against
   `866227c75`, `runs/2026-12-27-weight-inputs-ab.txt`) read 1.61× on `ball+rec`, a recorded level times a ball, the one row

@@ -73,7 +73,7 @@ test.each([false, true])(
 test.each([1, 2])('a read asks only the voices on its subject, each naming %i', (names) => {
   const asked = (n: number) => {
     const many: Part[] = Array.from({ length: n }, (_, i) => ({ id: `q${i}` }));
-    const m = mix<Part, Pose>(K);
+    const m = mix<Part, Pose>(K, { lanes: true });
     m.sync(0);
     const owner = m.owns({ owner: m.owns({}), weight: 0.5 });
     for (let i = 0; i < n; i++)

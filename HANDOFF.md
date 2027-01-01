@@ -19,10 +19,16 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## 2026-12-31 — the `Speed` section of the TODO, one entry at a time
 
-**Mike asked** (2026-12-31), once `bounded-steps` was ready and the `Speed` section of `docs/TODO.md` was named as next, starting with
-the first frame: "yes to both, then continue". The first frame is merged, so **the `spans` row is next**, the second entry there: about
-1,100 one-subject clips under 110 staggered spans cost near 60 times what `named` does a voice, and it was never profiled. The number to
-move is the `spans` row of `bench/frame.mjs`; `cpuprof.sh spans` on the fleet comes first. Each merge, push and release waits on its own go.
+**Mike asked** (2026-12-31) for the `Speed` section of `docs/TODO.md` in order: "yes to both, then continue". The first frame is merged, and
+the `spans` row is done on `spans-row`, which **waits on his go to merge**. The next entry is "What is still slower than v1.11.0".
+Each merge, push and release waits on its own go.
+
+**`spans-row`** (2026-12-31, `.worktrees/spans-row`): `spans` 14.6 to 0.35 ms a frame. `laneOwnerWeights` (`src/engine/fold/weigh.ts`) walked every voice
+under every owner for each subject read; it now starts from the voices naming the subject and goes up.
+- The suite and hardening ran with the old walk beside the new one, throwing on any difference, and found none. Lint, types, bundles, the suite
+  with lanes on and off, and hardening passed. `test:gpu` was not run; nothing in `src/gpu` changed.
+- An agent reviewed the first commit and found the lanes it still walked; the fix for that, the second engine commit, has no review.
+- Owners are now recorded child first. Where an owner's fade easing throws mid-read, a different owner keeps a stale weight until the next read.
 
 **`first-frame` is merged and pushed, not released** (2026-12-31). Asked whether to have an agent review it and then merge it with the 5% goal
 unmet, Mike said: "yes to both", and then "y" to pushing `main`. Neither go covers the next ones.
@@ -35,7 +41,6 @@ unmet, Mike said: "yes to both", and then "y" to pushing `main`. Neither go cove
   callback that throws partway through a seek's replay.
 - `bench/leave.mjs` times voices leaving. A tween that only reaches its end holds there and never leaves, so a bench of the end must fade.
 - Time one thing on a node at once: suites sent out beside a timing run spoiled two of them. Wait for `onto status` to show the node free.
-- The worktree and branch can go; so can `bounded-steps`, `dep-alerts`, `muted` and `required-rest`, if `git branch --merged main` lists them.
 
 **`muted` on a voice (`kit` D102) is in `main`** (2026-12-31). The typecheck,
 the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is within noise of `main`
