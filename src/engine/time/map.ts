@@ -628,10 +628,11 @@ function nextRun<I, O>(
   from: number,
   to: number,
   direction: number,
+  by = FIRST_RUN,
 ): number {
   let lo = from;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) lo = Math.max(lo, v.rebuiltAt);
-  return search(voice, elapsed, direction, lo, to, FIRST_RUN, Infinity);
+  return search(voice, elapsed, direction, lo, to, by, Infinity);
 }
 
 /** The first mix time from `from` on an owner takes what it holds through its local time `t`, either way; Infinity for none. */
@@ -1371,11 +1372,21 @@ export function forwardMark<I, O>(voice: Voice<I, O>, elapsed: number, from: num
 /** The next crossing into a quiet voice's passes, through its full clock chain. */
 export function passReturn<I, O>(voice: Voice<I, O>, now: number): number {
   const at = voice.elapsedAt(now);
+  const start = voice.beginless ? -Infinity : (voice.out?.soon ?? voice.soonest);
   const end = voice.span + (voice.out?.late ?? voice.latest);
-  if (Number.isFinite(end) && at >= end)
-    return plain(voice) ? Infinity : nextBackward(voice, end, now);
-  const start = voice.out?.soon ?? voice.soonest;
-  return !voice.beginless && at <= start ? nextForward(voice, start, now) : Infinity;
+  let back = Number.isFinite(end) && at >= end;
+  if (back ? plain(voice) : !(at <= start)) return Infinity;
+  for (let from = now; ; ) {
+    const reached = nextRun(voice, back ? end : start, from, Infinity, back ? -1 : 1, FIRST);
+    if (!Number.isFinite(reached)) return Infinity;
+    // On an owned clock switch, the old clock can still be in force at the boundary itself.
+    const landed = elapsedAt(voice, reached);
+    if (landed >= start && landed <= end) return reached;
+    from = past(reached);
+    const read = elapsedAt(voice, from);
+    if (read >= start && read <= end) return reached;
+    back = read > end;
+  }
 }
 
 /**

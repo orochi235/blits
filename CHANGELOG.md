@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Quiet children stay available when an owner’s reversal switches them back onto a clock inside their passes.
+
 - Crossing queries honor an owner’s absolute start floor and date a held first reading at that floor.
 
 - Natural exit marks include the return leg of a reversing voice or owner ramp and honor freezing at either edge.
