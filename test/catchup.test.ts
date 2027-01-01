@@ -508,12 +508,16 @@ describe("catchUp: 'frames'", () => {
     (stateful) => {
       const run = (read: (t: number) => boolean) => {
         const m = mix<Part, Pose>(K, keeps());
+        const step = (
+          _s: unknown,
+          _dt: number,
+          _subject: Part,
+          setting: { send(event: string): void },
+        ) => setting.send('step');
         m.cue({
-          patch: patch<Part, Pose, object>(0, () => ({}), {
-            writes: [],
-            state: stateful ? () => ({}) : undefined,
-            step: (_s, _dt, _subject, setting) => setting.send('step'),
-          }),
+          patch: stateful
+            ? patch<Part, Pose, object>(0, () => ({}), { writes: [], state: () => ({}), step })
+            : patch<Part, Pose>(0, () => ({}), { writes: [], step }),
         });
         for (const t of FRAMES) {
           m.sync(t);
