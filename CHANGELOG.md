@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- A packed vector with a possibly undefined member rest can only fill an optional kit field.
+
 - Packing a custom array channel in `vec([…])` requires a definite array rest or stored width in its type.
 
 - Span fit results are read-only so edits cannot corrupt the report restored by a seek.

@@ -202,7 +202,7 @@ export function vec<const A extends readonly (Channel<number> | Channel<number[]
     readonly [K in keyof A]: [WithoutWidth<A[K]>] extends [never] ? A[K] : never;
   },
 ): (Extract<A[number], Omissible<unknown>> extends never
-  ? [A[number]] extends [{ readonly rest: unknown }]
+  ? [A[number]] extends [{ readonly rest: number | readonly number[] }]
     ? Resting<VecOf<A>>
     : Channel<VecOf<A>>
   : Omissible<VecOf<A>>) &

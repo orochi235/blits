@@ -740,6 +740,17 @@ it('requires a definite width or rest for custom array members', () => {
   expect(check).toBeTypeOf('function');
 });
 
+it('requires each packed member to have a definite rest for required fields', () => {
+  const check = (rest: number | undefined) => {
+    const maybe = vec([{ ...sum(), rest }, sum()]);
+    // @ts-expect-error the packed rest may be absent
+    kit<{ v: [number, number] }>({ v: maybe });
+    kit<{ v?: [number, number] }>({ v: maybe });
+    kit<{ v: [number, number] }>({ v: vec([sum(), sum()]) });
+  };
+  expect(check).toBeTypeOf('function');
+});
+
 it('uses the current scale of a repeated vector member in both folds', () => {
   const axis = sum();
   const channel = vec(2, axis) as unknown as Resting<number[]>;
