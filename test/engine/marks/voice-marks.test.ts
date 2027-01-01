@@ -385,3 +385,39 @@ it.each([false, true])('keeps coast after reversing a completed voice (frozen=%s
   h.rate = -1;
   expect(coast()).toBe(100);
 });
+
+it('dates a mark where a paused voice first moves forward through it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: still, rate: 0, seek: 50, marks: { hit: 50 } });
+  const hit = () => m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'hit')?.timestamp;
+  expect(hit()).toBeUndefined();
+  m.sync(40);
+  h.rate = 1;
+  expect(hit()).toBe(40);
+});
+
+it('keeps the played mark when both its voice and owner reverse', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({ owner, patch: still, marks: { hit: 50 } });
+  m.sync(80);
+  h.rate = -2;
+  owner.rate = -1;
+  expect(m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'hit')?.timestamp).toBe(50);
+});
+
+it('keeps a mark crossed after a reverse opening when an owner seeks past it', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({ seek: 300, rate: -1 });
+  const h = m.cue({ owner, patch: still, start: 100, freeze: 'both', marks: { hit: 250 } });
+  m.sync(250);
+  owner.rate = 1;
+  m.sync(600);
+  const hit = () => m.marks(0, 1000).find((k) => k.voice === h.id && k.mark === 'hit')?.timestamp;
+  expect(hit()).toBe(550);
+  owner.seek(500);
+  expect(hit()).toBe(550);
+});

@@ -666,3 +666,21 @@ it('lists a custom mark on the first forward run after a paused opening goes bac
   at(m, 70);
   expect(marksOf(m, 'paused').hit).toBe(60);
 });
+
+it('keeps the played exit start when seeking farther into a released arc', () => {
+  const m = make({ history: { ms: 1000, tape } });
+  const h = m.arc({
+    hold: 'open',
+    active: { patch: part('b', 100) },
+    exit: { patch: part('c', 100), name: 'exit' },
+  });
+  m.sync(200);
+  h.rate = -1;
+  h.release();
+  m.sync(220);
+  h.rate = 1;
+  m.sync(250);
+  expect(marksOf(m, 'exit').start).toBe(240);
+  h.seek(230);
+  expect(marksOf(m, 'exit').start).toBe(240);
+});

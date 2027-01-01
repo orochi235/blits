@@ -1036,7 +1036,12 @@ function firstReturn<I, O>(
 }
 
 /** The last mix time after `after` a seek put a voice short of `elapsed`, which sends a record there back before its start. */
-function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): number {
+function lastShort<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  after: number,
+  landed = false,
+): number {
   let best = after;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
     const stints = v.stints ?? [];
@@ -1045,7 +1050,10 @@ function lastShort<I, O>(voice: Voice<I, O>, elapsed: number, after: number): nu
       const { since } = s;
       if (s.soughtBy <= best || since <= best) break;
       // It can have landed short where another made then took it on from there.
-      if (soughtThen(s) && elapsedAt(voice, since, orderOf(s)) < elapsed) best = since;
+      if (soughtThen(s)) {
+        const at = elapsedAt(voice, since, orderOf(s));
+        if (at < elapsed || (landed && at === elapsed)) best = since;
+      }
     }
   }
   return best;
@@ -1293,6 +1301,12 @@ export function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: numb
   return jumped < ran
     ? datedOn(voice, elapsed, jumped, momentAt(voice, elapsed, jumped, false))
     : ran;
+}
+
+/** The first forward crossing a mark keeps, starting over only after a seek to it or short of it. */
+export function forwardMark<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
+  if (!Number.isFinite(from)) return from;
+  return firstSince(voice, elapsed, lastShort(voice, elapsed, from, true));
 }
 
 /** The next crossing into a quiet voice's passes, through its full clock chain. */

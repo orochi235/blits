@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Custom marks and released arc exits keep played dates through reversals and seeks past them. Paused cues report their marks when the clock first moves forward through them.
+
 - Reversing a completed voice preserves its coast mark while frozen or fading naturally.
 
 - Layered cue marks use the reading of the layer that supplied the mark, including after the layer departs.

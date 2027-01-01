@@ -3,7 +3,14 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Cued, Target } from '../time/anchor.js';
 import { elapsedWith, fadeMsFor, passesOf, rateWith, spanOf } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerMarks, cueLayersOf } from '../time/cue-layer.js';
-import { crossing, nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
+import {
+  crossing,
+  forwardMark,
+  nextBackward,
+  nextForward,
+  openedAt,
+  originOf,
+} from '../time/map.js';
 
 import { clockAt, ownerReadingAt } from '../time/origin.js';
 import { turnedBack } from '../time/owner.js';
@@ -32,7 +39,7 @@ export function customMarkNames<I, O>(spec: Cued<I, O>): readonly string[] {
 }
 
 export function ownMark(
-  marks: Readonly<Record<string, number>> | undefined,
+  marks: Readonly<Partial<Record<MarkName, number>>> | undefined,
   mark: MarkName,
 ): number | undefined {
   return marks !== undefined && Object.hasOwn(marks, mark) ? marks[mark] : undefined;
@@ -257,7 +264,7 @@ export function markOf<I, O>(
   let start = Number.isFinite(voice.start) ? markedStart(voice) : voice.start;
   const release = voice.part === 2 ? voice.owner?.released : null;
   if (release?.back && Number.isFinite(voice.start))
-    start = nextForward(voice.owner as Voice<I, O>, voice.start, release.at);
+    start = forwardMark(voice.owner as Voice<I, O>, voice.start, release.at);
   if (!Number.isFinite(start)) {
     if (mark !== 'out' && mark !== 'end') return undefined;
     return unplacedMark(mix, voice, mark, uncut);
@@ -515,15 +522,14 @@ function insideOf<I, O>(
   const { from, opened, startedBack } = markStart(voice, start);
   const elapsed = markElapsed(voice, from, mark);
   if (elapsed === undefined) return undefined;
-  // Its clock runs back by its own rate, or by an odd number of owners running back.
-  const back = backsAtExit(voice);
-  // One cued running back never ran forward through the mark it stood on.
-  if (back && elapsed <= from && nextForward(voice, elapsed, start) === Infinity) return undefined;
-  const t = startedBack
-    ? nextForward(voice, elapsed, opened)
-    : voice.backs && !back
-      ? voice.reaches(elapsed)
+  const crossed =
+    startedBack || voice.beginless
+      ? forwardMark(voice, elapsed, opened)
       : originOf(voice, elapsed, true);
+  const t =
+    crossed === Infinity && !startedBack && voice.backs && !backsAtExit(voice)
+      ? voice.reaches(elapsed)
+      : crossed;
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if (t >= Math.min(end ?? Infinity, limitOf(mix, voice))) return undefined;
@@ -563,7 +569,7 @@ export function markStart<I, O>(
     if (stage.way > 0) break;
     if (Number.isFinite(stage.to)) low = Math.min(low, readStage(stage, stage.to));
   }
-  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: way < 0 };
+  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: true };
 }
 
 /**
