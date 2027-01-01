@@ -258,6 +258,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: chains',
     'engine/mix/mixer.ts: restStamps',
     'engine/subject/numbers.ts: refs',
+    'engine/voice/stagger/stray-motions.ts: bySubject',
   ],
   'history no longer reaching it, or a seek': [
     'engine/history/host-touches.ts: subjects',
@@ -331,6 +332,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/debug/tap.ts: pending',
     'engine/subject/named.ts: held',
     'engine/voice/gone/filed.ts: byList',
+    'engine/voice/stagger/stray-motions.ts: asking',
     'engine/voice/stagger/strays.ts: left',
   ],
 };
