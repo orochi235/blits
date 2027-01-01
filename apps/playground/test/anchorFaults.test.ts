@@ -1,6 +1,7 @@
 import {
   cuedIn,
   heldEnd,
+  heldVoiceEnd,
   placementAnswer,
   settledMarks,
   waitsOnSelf,
@@ -275,4 +276,17 @@ it('probes a blend passes edit with every member still cued', () => {
     blends: { tone: BY },
   };
   expect(heldEnd(c, owner, { voice: lead, edit: 'passes' })).toBe(500);
+});
+
+it('settles joins before using a cut or the marks it places', () => {
+  const end = { any: [{ with: 'stop' }, { after: 'open' }] };
+  const clip = v('clip', { patch: { ...patch, period: 2000 }, anchor: { end } });
+  const c = comp([
+    clip,
+    v('stop', { start: 500 }),
+    v('open', { loop: true }),
+    v('follow', { anchor: { start: { after: 'clip' } } }),
+  ]);
+  expect(heldVoiceEnd(c, clip, end)).toBe(500);
+  expect(settledMarks(c).get('follow')?.start).toBe(500);
 });

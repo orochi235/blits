@@ -125,8 +125,21 @@ export function heldVoiceEnd(c: Composition, v: Voice, end: Anchor): number | un
     const voice = VoiceHandle.voiceOf(h);
     if (voice === null) return undefined;
     // Read the target before placement clamps it to the probe's own late start.
-    const { at } = resolve(built.mix, readAnchor(end, 'end'), voice, undefined, 'out', false);
-    return at !== undefined && at < LATE ? at : undefined;
+    const mix = built.mix;
+    const target = readAnchor(end, 'end');
+    let deadline: number | undefined;
+    playUntil(
+      built,
+      late.announced ?? [],
+      [end],
+      (at, consider) => {
+        deadline = resolve(mix, target, voice, undefined, 'out', false).at;
+        if (deadline !== undefined) consider(deadline);
+        return deadline !== undefined && deadline <= at;
+      },
+      LATE,
+    );
+    return deadline !== undefined && deadline < LATE ? deadline : undefined;
   } finally {
     close(built);
   }
@@ -140,43 +153,61 @@ function marksIn(
   items: readonly Item[],
   announcements: readonly Announced[],
 ): Settled['marks'] {
-  const marks = new Map<string, Placed>();
-  const times = announcements.map((a) => a.at);
-  let minShift = 0;
-  let maxShift = 0;
-  const waits = items.flatMap((x) =>
-    EDGES.flatMap((edge) => {
+  const anchors: Anchor[] = [];
+  const waits = items.flatMap((x) => {
+    const handle = built.handles.get(x.id) ?? built.groupHandles.get(x.id);
+    if (handle === undefined) return [];
+    return EDGES.flatMap((edge) => {
       const anchor = x.anchor?.[edge];
       if (typeof anchor !== 'object') return [];
-      for (const leaf of leavesOf(anchor)) {
-        const shift = shiftOf(leaf);
-        minShift = Math.min(minShift, shift);
-        maxShift = Math.max(maxShift, shift);
-      }
-      return [{ id: x.id, mark: edge === 'in' ? 'start' : edge === 'end' ? 'out' : edge }] as const;
-    }),
+      anchors.push(anchor);
+      return [{ handle, edge }];
+    });
+  });
+  return playUntil(built, announcements, anchors, (at, consider) =>
+    waits.reduce((done, { handle, edge }) => {
+      const wait = built.mix.waits(handle)[edge];
+      if (wait?.at !== undefined) consider(wait.at);
+      return done && wait?.state !== 'waiting' && !(wait?.at !== undefined && wait.at > at);
+    }, true),
   );
+}
+
+/** Run through known edges and the latest time an open branch could still beat them. */
+function playUntil(
+  built: Built,
+  announcements: readonly Announced[],
+  anchors: readonly Anchor[],
+  settled: (at: number, consider: (t: number) => void) => boolean,
+  limit = Infinity,
+): Settled['marks'] {
+  const marks = new Map<string, Placed>();
+  let minShift = 0;
+  let maxShift = 0;
+  for (const anchor of anchors)
+    for (const leaf of leavesOf(anchor)) {
+      const shift = shiftOf(leaf);
+      minShift = Math.min(minShift, shift);
+      maxShift = Math.max(maxShift, shift);
+    }
   let at = 0;
   for (;;) {
-    for (const [id, placed] of placedOf(built)) {
-      const known = marks.get(id) ?? (Object.create(null) as Placed);
-      Object.assign(known, placed);
-      marks.set(id, known);
-    }
-    if (!waits.some(({ id, mark }) => marks.get(id)?.[mark] === undefined)) break;
+    for (const [id, placed] of placedOf(built)) marks.set(id, placed);
     let next = Infinity;
     let last = 0;
     const consider = (t: number) => {
-      if (!Number.isFinite(t)) return;
+      if (!Number.isFinite(t) || t >= limit) return;
       if (t > at) next = Math.min(next, t);
       last = Math.max(last, t);
     };
-    for (const t of times) consider(t);
+    if (settled(at, consider)) break;
+    for (const { at: time } of announcements) consider(time);
     for (const known of marks.values())
       for (const t of Object.values(known)) if (t !== undefined) consider(t);
     const past = last + maxShift - minShift + Math.max(1, Math.abs(last) * Number.EPSILON);
-    if (next === Infinity && !(past > at)) break;
-    at = next === Infinity ? past : next;
+    const ahead = next === Infinity ? Math.min(past, limit - 1) : next;
+    if (!(ahead > at) || !Number.isFinite(ahead)) break;
+    at = ahead;
     built.transport.sync(at);
   }
   return marks;
