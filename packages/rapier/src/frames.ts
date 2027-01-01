@@ -165,7 +165,8 @@ export class FrameLog implements Pages {
         }
       } else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
-        if (!this.aside.has(key)) this.aside.set(key, { from: r.at, frames: r.data as Frame[] });
+        if (!this.aside.has(key))
+          this.aside.set(key, { from: r.at, frames: (r.data as Frame[]).map((f) => ({ ...f })) });
       }
     }
     let start = Number.NEGATIVE_INFINITY;
@@ -251,9 +252,48 @@ export class FrameLog implements Pages {
   }
 
   /** Moves the frames after `from` aside under their tape branch's id. */
-  stash(branch: number, from: number): void {
-    const frames = this.cutAfter(from);
-    if (frames.length > 0) this.aside.set(String(branch), { from, frames });
+  stash(branch: number, from: number, siblings: readonly number[] = []): void {
+    for (const sibling of siblings) {
+      if (sibling === branch) continue;
+      const key = String(sibling);
+      const kept = this.aside.get(key);
+      if (kept === undefined || kept.from <= from) continue;
+      const start = this.lowerBound((frame) => frame.at <= from);
+      const end = this.lowerBound((frame) => frame.at <= kept.from);
+      const prefix = this.list.slice(start, end).map((frame) => ({ ...frame }));
+      const split = this.splitFrame(end, kept.from);
+      if (split !== undefined && split.at > from) prefix.push(split);
+      this.aside.set(key, { from, frames: prefix.concat(kept.frames) });
+    }
+    this.aside.set(String(branch), { from, frames: this.cutAfter(from) });
+  }
+
+  /** Exchanges the live sibling at this fork with the selected sibling. */
+  pick(branch: number, from: number, siblings: readonly number[], nested = false): void {
+    if (!this.kept(branch)) return;
+    const live = this.liveSibling(siblings);
+    if (live === undefined) return;
+    if (nested) {
+      // The frame before the replayed ancestor might precede this fork. The earliest saved
+      // divergence bounds the nested exchange to history that can differ between its siblings.
+      let fork = Infinity;
+      for (const id of siblings)
+        fork = Math.min(fork, this.aside.get(String(id))?.from ?? Infinity);
+      from = Math.max(from, fork);
+    }
+    this.stash(live, from, siblings);
+    this.unstash(branch, from);
+  }
+
+  /** The sibling whose frames are in the live log, including siblings that played no steps. */
+  liveSibling(siblings: readonly number[]): number | undefined {
+    let live: number | undefined;
+    for (const id of siblings) {
+      if (this.kept(id)) continue;
+      if (live !== undefined) return undefined;
+      live = id;
+    }
+    return live;
   }
 
   /** Whether the branch has frames aside. */
@@ -305,17 +345,25 @@ export class FrameLog implements Pages {
    * `from`. Answers whether it did.
    */
   private split(start: number, from: number): boolean {
+    const left = this.splitFrame(start, from);
+    if (left === undefined) return false;
+    const old = this.list[start] as Frame;
+    if (left.source !== undefined) old.source = left.source;
+    this.list.splice(start, 0, left);
+    return true;
+  }
+
+  /** Copies a frame's prefix without changing the frame or the log. */
+  private splitFrame(start: number, from: number): Frame | undefined {
     const old = this.list[start];
     const before = this.list[start - 1];
     if (old === undefined || before === undefined || !(before.at < from && from < old.at))
-      return false;
+      return undefined;
     const step = this.stepAt(from);
-    if (step <= (before.step ?? this.stepAt(before.at))) return false;
+    if (step <= (before.step ?? this.stepAt(before.at))) return undefined;
     const left = before.left ?? { at: before.at, holds: old.holds };
-    old.source ??= { at: old.at, seq: old.seq };
-    const { source } = old;
-    this.list.splice(start, 0, { ...old, at: from, step, left, shared: true, source, cut: true });
-    return true;
+    const source = old.source ?? { at: old.at, seq: old.seq };
+    return { ...old, at: from, step, left, shared: true, source, cut: true };
   }
 
   /**

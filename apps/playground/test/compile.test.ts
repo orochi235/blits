@@ -864,6 +864,27 @@ it('records a fault for a function patch that writes an authored color array', (
   }
 });
 
+it.each(['() => [40, 0]', '(p) => p === 0 ? [40, 0] : { offset: [40, 0] }'])(
+  'faults an array returned by a function patch: %s',
+  (at) => {
+    const built = compile(comp([functionVoice('move', ['offset'], at)]), subjects);
+    try {
+      built.transport.sync(0);
+      const subject = subjects[0] as (typeof subjects)[number];
+      expect(built.mix.probe(subject).offset).toEqual([0, 0]);
+      expect(built.faults.get('move')?.first).toBe('at takes an object');
+      if (at.startsWith('(p)')) {
+        const count = built.faults.get('move')?.count;
+        built.transport.sync(100);
+        expect(built.mix.probe(subject).offset).toEqual([40, 0]);
+        expect(built.faults.get('move')?.count).toBe(count);
+      }
+    } finally {
+      close(built);
+    }
+  },
+);
+
 it('continues reading declared channels after an output getter throws', () => {
   const c = comp([
     functionVoice(

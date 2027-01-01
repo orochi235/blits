@@ -1008,6 +1008,9 @@ runs at the precision of its runtime.
 
 ## Site
 
+- An explainer control edit that rebuilds its run carries the current time, playback direction and
+  rate into the replacement, including the forward rate a boomerang resumes at its next turn.
+
 - **Live demo setup is synchronous** (2026-12-29). Use `d.load` for asynchronous assets so the
   mount owns the continuation and reports failures through the demo’s retry notice.
 

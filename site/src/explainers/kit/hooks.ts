@@ -70,6 +70,7 @@ export function useFocused(): boolean {
     const blur = () => setOn(false);
     window.addEventListener('focus', focus);
     window.addEventListener('blur', blur);
+    setOn(document.hasFocus());
     return () => {
       window.removeEventListener('focus', focus);
       window.removeEventListener('blur', blur);

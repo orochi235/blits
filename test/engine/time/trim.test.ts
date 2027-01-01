@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { arcMark, partEnd } from '../../../src/engine/marks/arcs.js';
 import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
@@ -647,6 +648,56 @@ describe('what a voice last went through, once its clocks are let go of', () => 
       expect(read(m, voice)).toBeCloseTo(before as number, 6);
     });
 
+  it.each([false, true])('keeps the return to a delayed first frame (owned: %s)', (owned) => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = owned ? m.owns({}) : undefined;
+    const h = m.cue({ owner, patch: counted(), stagger: (s) => s.delay });
+    const voice = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+    for (const delay of [0, 100]) m.probe({ delay });
+    m.sync(200);
+    h.rate = -0.1;
+    m.sync(300);
+    h.rate = -2;
+    m.sync(385);
+    const whole = [...(voice.stints ?? [])];
+    const crossing = (v: Voice<Part, Pose>) => lastRunBack(v, 100, 200, m.now);
+    expect(crossing(voice)).toBeCloseTo(345);
+    for (let i = 0; i < 4 * MOST; i++) {
+      h.rate = i % 2 === 0 ? -0.001 : -0.002;
+      const last = voice.stints?.at(-1);
+      if (last) whole[last.n] = last;
+      m.sync(386 + i);
+    }
+    const twin = Object.assign(Object.create(Object.getPrototypeOf(voice)), voice, {
+      stints: whole,
+    }) as Voice<Part, Pose>;
+    expect(crossing(twin)).toBeCloseTo(345);
+    expect(crossing(voice)).toBeCloseTo(crossing(twin));
+    expect(voice.stints?.length).toBeLessThanOrEqual(LIMIT + MOST);
+  });
+
+  it("keeps where a plain owner's ramp ran back out of its start", () => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ owner, patch: counted(), freeze: 'before' });
+    m.cue({ owner, patch: counted(), start: 500 });
+    const voice = m.cued.find((v) => v.handle === owner) as Voice<Part, Pose>;
+    m.sync(200);
+    owner.rate = -0.25;
+    m.sync(300);
+    owner.rate = -2;
+    owner.ramp(2, 1000);
+    m.sync(400);
+    const crossing = (v: Voice<Part, Pose>) => lastRunBack(v, 0, 0, m.now);
+    const before = crossing(voice);
+    expect(before).toBeGreaterThan(300);
+    expect(before).toBeLessThan(400);
+    for (let i = 0; i < 4 * MOST; i++) owner.ramp(2 + (i % 2) / 10, 1000);
+    expect(crossing(voice)).toBeCloseTo(before);
+  });
+
   it('keeps a seek forward that landed short of a stagger as where a record starts over from', () => {
     const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
     m.sync(0);
@@ -878,4 +929,75 @@ it('keeps a used freeze date when unrelated seeks fill the clock budget', () => 
   }
   expect(voice.stints?.length).toBeLessThanOrEqual(LIMIT + MOST);
   expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
+});
+
+it.each([
+  [false, false],
+  [true, false],
+  [false, true],
+])('keeps a released arc’s forward coast date (owned: %s, sought: %s)', (owned, sought) => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = owned ? m.owns({}) : undefined;
+  const h = m.arc({
+    owner,
+    enter: { patch: counted(300) },
+    active: { patch: counted(200), loop: true },
+    exit: { patch: counted(1000) },
+    hold: 'open',
+    blend: 100,
+  });
+  const arc = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+  m.sync(600);
+  h.rate = -1;
+  m.sync(750);
+  h.release();
+  m.sync(760);
+  h.rate = 1;
+  m.sync(860);
+  if (sought) {
+    h.seek(460, { state: 'keep' });
+    m.sync(950);
+  }
+  h.rate = -1;
+  m.sync(1090);
+  const read = (v: Voice<Part, Pose>) => [arcMark(m, v, 0, 'coast'), arcMark(m, v, 0, 'out')];
+  const coast = sought ? 900 : 820;
+  expect(read(arc)).toEqual([coast, coast]);
+  const whole = [...(arc.stints ?? [])];
+  for (let i = 0; i < 4 * MOST; i++) {
+    h.rate = i % 2 ? -0.02 : 0.01;
+    const last = arc.stints?.at(-1);
+    if (last) whole[last.n] = last;
+    m.sync(1091 + i);
+  }
+  const twin = Object.assign(Object.create(Object.getPrototypeOf(arc)), arc, {
+    stints: whole,
+  }) as Voice<Part, Pose>;
+  expect(read(arc)).toEqual(read(twin));
+  expect(read(twin)).toEqual([coast, coast]);
+});
+
+it('keeps where the enter finishes blending into an active arc part', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 300, every: 50, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const h = m.arc({
+    enter: { patch: counted(500), duration: 1000 },
+    active: { patch: counted(100), loop: true },
+    hold: 'open',
+    blend: 200,
+  });
+  const arc = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+  const enter = arc.holding?.children.find((v) => v.part === 0) as Voice<Part, Pose>;
+  let date = Infinity;
+  for (let i = 1; i <= 4 * MOST; i++) {
+    m.sync(i * FRAME);
+    h.rate = wobble(i);
+    if (i === 150) {
+      date = partEnd(m, enter);
+      expect(date).toBeGreaterThan(1000);
+      expect(date).toBeLessThan(i * FRAME);
+    }
+  }
+  expect(partEnd(m, enter)).toBeCloseTo(date, 6);
 });

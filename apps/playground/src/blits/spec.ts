@@ -268,7 +268,7 @@ function patchOf(
       const checks = writes.map((ch) => [ch, refusalOf(ch, 'to', kit)] as const);
       const mixed = (...a: unknown[]) => {
         const out: unknown = authored(...a);
-        if (typeof out !== 'object' || out === null) {
+        if (typeof out !== 'object' || out === null || Array.isArray(out)) {
           fault('at takes an object');
           return {};
         }

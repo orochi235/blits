@@ -1,0 +1,429 @@
+{
+ "run": 1038,
+ "areas": [
+  {
+   "area": "site.src.explainers.kit.Explainer",
+   "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/click.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/Explainer.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/playhead.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/space.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/space.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/hooks.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "site/src/explainers/kit/prefs.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Out-and-back drag toggles playback (scour) | fixed `59baa7a6b`",
+       "sha": null
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Press on a control toggles the stage on release (scour) | fixed `59baa7a6b`",
+       "sha": null
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Dragging across the Mix canvas changes selection (scour) | fixed `59baa7a6b`",
+       "sha": null
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Debugger seeks leave offscreen stage readers stale (scour) | fixed `362f2d278`",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Dynamic schema controls can be hidden (scour) | fixed `242939547`, with the base-schema requirement in `d751c2b3b`.",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "not a defect",
+       "line": "[D69] Picking the selected Mix lamp rebuilds the run (scour) | not a defect (no longer applies). Mix already treats lamp selection as a ledger-only edit and preserves the running players.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] A control edit reverses a returning boomerang (scour) | fixed `caa9c7985`",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "not a defect",
+       "line": "[D72] Scrubbing during a return jumps to the start on resume (scour) | not a defect (no longer applies). The playhead reads direction from the mix’s rate on sync, and existing tests cover scrubbing and debugger seeks.",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] Space claims a demo whose stage is offscreen (scour) | fixed `c5ba1b108`",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "not a defect",
+       "line": "[D71] Space claims a demo outside the pinch-zoom viewport (scour) | not a defect (no longer applies). Shortcut visibility already uses the visual viewport’s size and offsets.",
+       "sha": null
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Focus can change before the hook subscribes (scour) | fixed `6821eca66`",
+       "sha": null
+      },
+      {
+       "id": "D67",
+       "verdict": "not a defect",
+       "line": "[D67] Remounting can read a stale preference (scour) | not a defect (no longer applies). Storage events already invalidate the cache while no explainer is mounted.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1038-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 522,
+       "total": 522
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.10388474,
+     "minutes": 11.6537
+    }
+   ]
+  },
+  {
+   "area": "core.time.trim",
+   "ledgerCommit": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/trim.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Trimming loses a staggered subject’s return date (scour) | fixed `64053d250`. Trimming scans an extra backward zone for patches with a step callback and may retain more stints up to the existing hard limit.",
+       "sha": null
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] Trimming loses a waiting child’s retirement date (scour) | fixed `64053d250`. Trimming scans an extra backward zone for owners and may retain more stints up to the existing hard limit.",
+       "sha": null
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Trimming moves a released arc’s coast (scour) | fixed `4f432071d`, with the seek-boundary follow-up in `838f71ddd`. Trimming scans retained legs for each hold-dependent boundary and can retain more stints up to the existing limit.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Compaction moves an arc’s blend handoff (scour) | fixed `4f432071d`. Protecting blend handoffs can retain more stints up to the existing limit.",
+       "sha": null
+      },
+      {
+       "id": "D19",
+       "verdict": "question",
+       "line": "[D19] Compaction moves a child’s opening on a later pass (scour) | question (how should ancestor compaction preserve the eligible passage?). A throwaway regression moved the opening 65 ms earlier despite the existing start pin.",
+       "sha": null
+      },
+      {
+       "id": "D22",
+       "verdict": "question",
+       "line": "[D22] Compaction moves a child’s forward mark (scour) | question (how should ancestor compaction preserve the passage that answered the child’s mark?). A throwaway regression reproduced a 0.14 ms shift after compaction.",
+       "sha": null
+      },
+      {
+       "id": "D23",
+       "verdict": "question",
+       "line": "[D23] Compaction moves the freeze sample after a second end crossing (scour) | question (how should ancestor compaction preserve the child’s latest end crossing?). A throwaway regression reproduced a 0.029 ms shift after compaction.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1038-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 522,
+       "total": 522
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.36796158,
+     "minutes": 3.8845666666666663
+    }
+   ]
+  },
+  {
+   "area": "rapier.frames",
+   "ledgerCommit": "b624dd4612c4d4b95c911040986144dc215dd376",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/physics.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/tape.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/rapier/src/tape.ts",
+        "packages/rapier/src/physics.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Branch exchange drops inputs before the original divergence (scour) | fixed `3c175ed29`. Moving a divergence earlier copies the shared frame prefix for each affected sibling, increasing memory and paged data with prefix length and sibling count.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Partial tape IDs hide a replayed sibling (scour) | fixed `3c175ed29`. Reconciliation enumerates the current fork’s siblings when a call is pending.",
+       "sha": null
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] A nested pick can be assigned to the ancestor fork (scour) | fixed `217575737`, building on `3c175ed29`. Reconciliation enumerates the current fork’s siblings when a call is pending.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1038-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 522,
+       "total": 522
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.275971185,
+     "minutes": 2.913425
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.compile",
+   "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e0c5b78b94b851ff98d884e79386feb44257373b",
+     "defects": [
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/spec.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] An array returned from `at` silently produces an empty delta (scour) | fixed `4564919fb`. Each authored function patch sample that returns an object adds one array check.",
+       "sha": null
+      }
+     ],
+     "commits": 16,
+     "branch": "scour1038-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 522,
+       "total": 522
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.091990395,
+     "minutes": 0.9711416666666666
+    }
+   ]
+  }
+ ],
+ "commit": "e0c5b78b94b851ff98d884e79386feb44257373b",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T18:46:27.750Z"
+}
