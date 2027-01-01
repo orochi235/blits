@@ -185,7 +185,8 @@ export class Motions<I> {
   /** By subject number, the change that released the stretch it is playing; null until one has. */
   causes: (Change | undefined)[] | null = null;
   /** Changes to a committed run, so a release can detect a write by a nested sample. */
-  revisions: number[] = [];
+  // Room for one, as `Numbers.refs`: written at 0, an empty array reserves 17.
+  revisions: number[] = [0];
   prior: (Segment['prior'] | undefined)[] | null = null;
   /**
    * The latest cued of the voices playing the patch, by its mix and id; null where none plays it. The id

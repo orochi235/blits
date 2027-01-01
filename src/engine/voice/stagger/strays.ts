@@ -27,9 +27,28 @@ import { StraySubjects } from './stray-subjects.js';
 
 const askingLeast = new WeakSet<object>();
 
-export function rememberMotion<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
-  mix.playedMotions ??= new StraySubjects();
-  mix.playedMotions.add(motion);
+/**
+ * Every motion patch a mix has played that is still held somewhere, as its runs can outlive its
+ * voices. One a live voice plays is found in `playing`, and is filed here, weakly, only as it leaves:
+ * a weak entry costs a reference, a table entry and a registry cell, which every cue of a motion would pay.
+ * A read ahead's copy shares the live mix's, its own `playing` being empty.
+ */
+export class PlayedMotions<I> {
+  private left: StraySubjects<Motions<I>> | null = null;
+
+  constructor(private readonly playing: ReadonlyMap<Motions<I>, number>) {}
+
+  /** Files a motion no live voice plays. */
+  add(motion: Motions<I>): void {
+    this.left ??= new StraySubjects();
+    this.left.add(motion);
+  }
+
+  *[Symbol.iterator](): IterableIterator<Motions<I>> {
+    yield* this.playing.keys();
+    if (this.left === null) return;
+    for (const motion of this.left) if (!this.playing.has(motion)) yield motion;
+  }
 }
 
 export function dropFromPlayed<I, O>(
@@ -37,7 +56,6 @@ export function dropFromPlayed<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  if (mix.playedMotions === null) return;
   for (const patch of mix.playedMotions) mix.releaseIn(patch, subject, kept);
 }
 
@@ -48,6 +66,7 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
+    if (!mix.projecting) mix.playedMotions.add(motion);
     return;
   }
   mix.playing.set(motion, left);

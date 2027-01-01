@@ -31,9 +31,15 @@ export function coverageOf(channel: Channel<unknown>): Coverage | null {
   // Asked at every cue of a motion, and nearly always null, so the list waits for a color.
   let colors: Covered[] | undefined;
   let axes = 0;
+  // Members are mostly one channel over and over, as in `vec(3, sum())`.
+  let asked: Channel<unknown> | undefined;
+  let own: Coverage | null = null;
   for (const m of members) {
     axes = m.at + m.axes;
-    const own = coverageOf(m.of);
+    if (m.of !== asked) {
+      asked = m.of;
+      own = coverageOf(asked);
+    }
     if (own === null) continue;
     colors ??= [];
     if (own.axes === m.axes)
