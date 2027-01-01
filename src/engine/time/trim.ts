@@ -3,6 +3,7 @@ import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith, rampTurn, turnsAround } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
 import {
+  arrivesFrom,
   type Change,
   changesOf,
   clockVisible,
@@ -575,7 +576,10 @@ function passes(
     const over = prior === undefined ? 0 : (leg.first - prior.last) * way;
     if (ran !== null) {
       // Sought back to just there, it was already past it.
-      if (jumps && sought && over < 0 && way > 0 && ran[0] === leg.first) ran[0] = past(ran[0]);
+      if (jumps && sought && prior !== undefined && !arrivesFrom(prior.last, leg.first, way)) {
+        if (way > 0 && ran[0] === leg.first) ran[0] = past(ran[0]);
+        if (way < 0 && ran[1] === leg.first) ran[1] = shortOf(ran[1]);
+      }
       if (ran[0] <= ran[1]) take(ran[0], ran[1], slack, i, [leg.on]);
     }
     if (sinceSeek && sought) {
@@ -636,7 +640,14 @@ function misreads(
 ): boolean {
   const next = legs[to + 1];
   const { last } = runs[runs.length - 1] as Run;
-  const lands = next !== undefined && (next.landed || (stints[next.on] as Stint).sought);
+  const nextStint = next === undefined ? undefined : stints[next.on];
+  const lands = next !== undefined && (next.landed || nextStint?.sought === true);
+  const below =
+    nextStint?.sought === true && next !== undefined && next.a === nextStint.from
+      ? stints[nextBelow(stints, next.on)]
+      : undefined;
+  const left =
+    below === undefined || nextStint === undefined ? undefined : elapsedWith(below, nextStint.from);
   for (const { ask, now, cut } of asked) {
     const { way, jumps } = ask;
     for (const run of runs) {
@@ -647,6 +658,19 @@ function misreads(
         return true;
     }
     if (!jumps || !lands) continue;
+    if (left !== undefined) {
+      const ran = wayOf(next, way);
+      const edge = next.first;
+      const zone = ask.zones[firstPast(ask.zones, shortOf(edge))];
+      if (
+        ran !== null &&
+        ran[way > 0 ? 0 : 1] === edge &&
+        zone !== undefined &&
+        zone[0] <= past(edge) &&
+        arrivesFrom(left, edge, way) !== arrivesFrom(last, edge, way)
+      )
+        return true;
+    }
     const range = jumpRange(last, next.first, way);
     const passed = to + 1 < played ? cut : now;
     if (range !== null && misdated(passed, range[0], range[1], to + 1)) return true;

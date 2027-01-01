@@ -588,6 +588,31 @@ describe('what a voice last went through, once its clocks are let go of', () => 
       rates: [0.01, -0.01],
       read: end,
     },
+    'an end reached before a seek landing on it from above': {
+      spec: { patch: steps(100), freeze: 'after' },
+      at: {
+        200: rate(-1),
+        250: rate(1),
+        300: (h) => void h.seek(100, { state: 'keep' }),
+      },
+      from: 310,
+      rates: [0.01, 0.02],
+      read: end,
+    },
+    'an end reached by a seek landing on it from below': {
+      spec: { patch: steps(100), freeze: 'after' },
+      at: {
+        200: rate(-1),
+        250: rate(-2),
+        300: (h) => {
+          h.seek(100, { state: 'keep' });
+          h.rate = 1;
+        },
+      },
+      from: 310,
+      rates: [0.01, 0.02],
+      read: end,
+    },
     'an end, resting past it': {
       ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(490), from: 540 },
       ...{ rates: [0.01, -0.01], read: end },

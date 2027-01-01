@@ -464,7 +464,7 @@ function search<I, O>(
 function backTo(stints: readonly Stint[], i: number, elapsed: number, direction: number): boolean {
   const below = stints[nextBelow(stints, i)];
   if (below === undefined) return false;
-  return (elapsedWith(below, (stints[i] as Stint).from) - elapsed) * direction > 0;
+  return !arrivesFrom(elapsedWith(below, (stints[i] as Stint).from), elapsed, direction);
 }
 
 /** `met`, within the mix times the stint at `i` was the one in force at local time `at`. */
@@ -548,6 +548,11 @@ function readAt<I, O>(
   const rate = clock.ramp === null ? clock.rate : clock.ramp.from;
   const before = clock.anchorNow + (elapsed - clock.anchorElapsed) / rate;
   return rate * direction > 0 && before < clock.anchorNow ? before : Infinity;
+}
+
+/** Whether landing on an edge can start an arrival, given the reading before the seek. */
+export function arrivesFrom(left: number, edge: number, way: number): boolean {
+  return !((left - edge) * way > 0);
 }
 
 /** A seek crosses an edge strictly after departure and through landing in its direction. */

@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clock compaction preserves the original freeze time when a seek lands on the frozen end from beyond it.
+
 - Shortening history immediately releases expired finished voices and their marks, including on parked mixes.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.
