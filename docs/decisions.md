@@ -4,6 +4,11 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Pull treats intersecting shared buffer views as aliases
+
+Distinct SharedArrayBuffer wrappers can refer to the same memory. For intersecting byte
+ranges, pull writes rows in order and keeps each column's own values for later reads.
+
 ## Playback measures time spent running
 
 A sync credits each mix only for the time it runs on its transport after joining. A recorded jump

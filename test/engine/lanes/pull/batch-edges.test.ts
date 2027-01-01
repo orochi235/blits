@@ -167,7 +167,7 @@ it('refuses a patch that drops an earlier row mid-pull', () => {
   );
 });
 
-it('writes overlapping ordinary views in row order after warming the lane copy path', () => {
+it.each([false, true])('writes overlapping views in row order, shared %s', (shared) => {
   type Pose = { x: number; y: number };
   const m = mix<number, Pose>(kit({ x: sum(), y: sum() }), { lanes: true });
   const subjects = Array.from({ length: 150 }, (_, i) => i);
@@ -178,9 +178,10 @@ it('writes overlapping ordinary views in row order after warming the lane copy p
     m.sync(t);
     m.pull(subjects, separate);
   }
-  const shared = new Float64Array(n + 1);
-  m.pull(subjects, { x: shared.subarray(0, n), y: shared.subarray(1) });
-  expect([...shared]).toEqual([...new Array(n).fill(1), 10]);
+  const output = shared ? new SharedArrayBuffer(8 * (n + 1)) : new ArrayBuffer(8 * (n + 1));
+  const other = shared ? structuredClone(output) : output;
+  m.pull(subjects, { x: new Float64Array(output, 0, n), y: new Float64Array(other, 8, n) });
+  expect([...new Float64Array(output)]).toEqual([...new Array(n).fill(1), 10]);
 });
 
 it('sees directly owned hidden columns and checks their capacity', () => {

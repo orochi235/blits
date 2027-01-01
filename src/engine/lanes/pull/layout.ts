@@ -82,6 +82,23 @@ function extent(column: Column, rows: number): number {
   return Math.min(column.out.byteLength, rows * column.axes * Float64Array.BYTES_PER_ELEMENT);
 }
 
+const sharedLength =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, 'byteLength')?.get;
+
+function shared(buffer: ArrayBufferLike): boolean {
+  if (sharedLength === undefined) return false;
+  if (buffer instanceof SharedArrayBuffer) return true;
+  if (buffer instanceof ArrayBuffer) return false;
+  try {
+    sharedLength.call(buffer);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Whether row-major and column-major writes would visit the same destination twice: whether two
  * columns write a byte in common. A column that writes none overlaps nothing.
@@ -95,7 +112,10 @@ export function overlaps(columns: readonly Column[], rows: number): boolean {
     const end = start + width;
     for (let j = 0; j < i; j++) {
       const b = columns[j] as Column;
-      if (b.out.buffer !== a.out.buffer) continue;
+      const first = a.out.buffer;
+      const second = b.out.buffer;
+      // Distinct shared wrappers can refer to the same memory.
+      if (first !== second && !(shared(first) && shared(second))) continue;
       const other = b.out.byteOffset;
       const span = extent(b, rows);
       if (span > 0 && start < other + span && other < end) return true;
