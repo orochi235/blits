@@ -415,6 +415,7 @@ describe('voice table', () => {
         lags: far,
         mask: far + 2,
         shown: far + 4,
+        shownError: far + 5,
         codes: far + 8,
         anchor: 0,
         latest: 0,
@@ -423,13 +424,9 @@ describe('voice table', () => {
     };
     const t = tableOf(mixerOf(m), [...mixerOf(m).cued], [slot]);
     const bits = new Uint32Array(t.rows.buffer);
-    expect([Col.DELAYS, Col.MASK, Col.SHOWN, Col.EASE, Col.CODES].map((c) => bits[c])).toEqual([
-      far,
-      far + 2,
-      far + 4,
-      far + 6,
-      far + 8,
-    ]);
+    expect(
+      [Col.DELAYS, Col.MASK, Col.SHOWN, Col.SHOWN_ERROR, Col.EASE, Col.CODES].map((c) => bits[c]),
+    ).toEqual([far, far + 2, far + 4, far + 5, far + 6, far + 8]);
     const plain = tableOf(mixerOf(m), [...mixerOf(m).cued], [{ runner: 0, values: 0, sub: 0 }]);
     const none = new Uint32Array(plain.rows.buffer);
     expect([Col.DELAYS, Col.MASK, Col.SHOWN, Col.EASE, Col.CODES].map((c) => none[c])).toEqual([
