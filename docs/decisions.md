@@ -1860,4 +1860,3 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
 A patch layer that holds its last frame cannot also honor an explicit end. Show construction
 refuses that combination once the factory gives its layers. A cue can opt into ending with
 `freeze: 'before'`. Motions continue to use their scheduled limit.
-
