@@ -18,6 +18,25 @@ function segment(prefix: string, name: string): string {
   return prefix === '' ? name : `${prefix}.${name}`;
 }
 
+/** Object keys have no stable plot name. Symbols are labeled by their description. */
+function mapSegment(prefix: string, name: unknown): string | undefined {
+  if (name === null) return `${prefix}[null]`;
+  switch (typeof name) {
+    case 'string':
+      return segment(prefix, name);
+    case 'number':
+    case 'boolean':
+    case 'undefined':
+      return `${prefix}[${name}]`;
+    case 'bigint':
+      return `${prefix}[${name}n]`;
+    case 'symbol':
+      return `${prefix}[Symbol(${JSON.stringify(name.description) ?? ''})]`;
+    default:
+      return undefined;
+  }
+}
+
 type Visit = { pose: unknown; key: string } | { leave: object };
 
 /** Each numeric part of a pose under a flat key: `x`, `position[1]`, `color.l`. */
@@ -45,7 +64,8 @@ export function flatten(pose: unknown, out: Record<string, number> = {}, key = '
       const entries = pose instanceof Map ? [...pose] : Object.entries(pose);
       for (let i = entries.length - 1; i >= 0; i--) {
         const [k, v] = entries[i] as [unknown, unknown];
-        if (typeof k === 'string') stack.push({ pose: v, key: segment(key, k) });
+        const path = mapSegment(key, k);
+        if (path !== undefined) stack.push({ pose: v, key: path });
       }
     }
   }

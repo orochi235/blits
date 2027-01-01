@@ -179,3 +179,21 @@ it('plots numeric fields inside named map entries', () => {
     'landmarks.home.y': 3,
   });
 });
+
+it('distinguishes primitive map keys from string keys', () => {
+  const map = new Map<unknown, number>([
+    [12, 0.5],
+    ['12', 1],
+    [12n, 2],
+    [true, 3],
+    [Symbol('sensor'), 4],
+    [{}, 5],
+  ]);
+  expect(flatten(map, {}, 'sensor')).toEqual({
+    'sensor[12]': 0.5,
+    'sensor.12': 1,
+    'sensor[12n]': 2,
+    'sensor[true]': 3,
+    'sensor[Symbol("sensor")]': 4,
+  });
+});

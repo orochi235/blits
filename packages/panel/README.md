@@ -37,7 +37,8 @@ or pill shows a message that the dialog is blocking it. The controls return when
   - **Right side:** the picked subject's channels, then each voice's weight. A color channel,
     blend modes included, is a strip of the color it shows, with a thin strip per layer under an
     ordered mode; an `affine` channel is its parts (`x`, `y`, `rotate`, `skew`, `scaleX`,
-    `scaleY`); any other channel is one plot per number.
+    `scaleY`); any other channel is one plot per number. Maps use primitive keys as plot names
+    (symbols by description) and omit entries keyed by objects or functions.
     A channel's plot is marked "read, not shown" when the app did not read that channel of the
     subject that frame, so the panel read it.
   - **The plan**, above the plots: what the mix has scheduled around now, a lane per voice

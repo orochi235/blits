@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Plot numeric values under primitive map keys as well as string keys.
+
 - Preserve the adapter receiver for callbacks registered with `offer()`, including inherited methods.
 
 ## 3.3.0
