@@ -348,3 +348,20 @@ it('binds WGSL whitespace, table arguments, and helper types without renaming in
   expect(code).toMatch(/return blits_shader_\d+_pair\(0\.0, 0\.0\)/);
   expect(code).toContain('blits_number(vec2 < 0.5)');
 });
+
+it('requires table names when shader subject and pose types are explicit', () => {
+  shaderPatch<C, P>(0, {
+    // @ts-expect-error Explicit subject and pose types leave table names at their default.
+    tables: { grid: { width: 1, height: 1 } },
+    wgsl: '',
+    at: () => ({}),
+    writes: [],
+  });
+  const inferred = shaderPatch(0, {
+    tables: { grid: { width: 1, height: 1 } },
+    wgsl: 'out.y = table_grid(0.0, 0.0);',
+    at: (_phase, _subject: C, _setting, params) => ({ y: params.grid(0, 0) }),
+    writes: ['y'],
+  }).with({ grid: [7] });
+  expect(inferred.at(0, { x: 0 }, undefined as never)).toEqual({ y: 7 });
+});

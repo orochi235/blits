@@ -46,7 +46,9 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
    * `[0, height)`. Only the contents are per-voice: re-giving them through `with` does not
    * recompile the kernel.
    */
-  tables?: { [K in T]: { width: number; height: number } };
+  tables?: { [K in T]: { width: number; height: number } } & ([T] extends [never]
+    ? Record<string, never>
+    : unknown);
   /** The same math in JS, with the bound values and the subject's stagger in ms. */
   at(
     phase: number,
