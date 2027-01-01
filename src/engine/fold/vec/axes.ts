@@ -38,7 +38,7 @@ export function axisWeights(
   channels: readonly Channel<unknown>[],
 ): AxisWeights | null {
   if (given === undefined) return null;
-  const out: AxisWeights = new Array(channels.length).fill(undefined);
+  let out: AxisWeights | null = null;
   for (const name of Object.keys(given)) {
     const ws = given[name];
     if (ws === undefined) continue;
@@ -65,6 +65,7 @@ export function axisWeights(
           );
     const copy: AxisWeight = ws.slice();
     copy.uniform = uniform(ws);
+    out ??= new Array(channels.length).fill(undefined);
     out[slotOf.get(name) as number] = copy;
   }
   return out;

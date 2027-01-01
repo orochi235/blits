@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Empty axis weight maps no longer take voices off lanes.
+
 - Retargeting a packed affine spring preserves an overshot member’s form while the vector is still moving under per-axis settling.
 
 - Empty vector members no longer disrupt landing estimates or motion space compatibility. A vector with one full-width solver can share a motion with its bare member.
