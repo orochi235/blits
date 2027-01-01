@@ -192,3 +192,29 @@ it.each([false, true])(
     expect(second.weightOf(a)).toBe(1);
   },
 );
+
+it.each(['strings', 'objects'])('counts each waiting origin once for %s', (kind) => {
+  const m = mix<string | Part, Pose>(K, { lanes: false });
+  const near = kind === 'strings' ? 'near' : {};
+  const far = kind === 'strings' ? 'far' : {};
+  const h = m.cue({
+    patch: patch<string | Part, Pose, object>(1000, () => ({ x: 1 }), {
+      state: () => ({}),
+      writes: ['x'],
+    }),
+    stagger: (s) => (s === near ? 100 : 10000),
+    loop: true,
+    freeze: 'before',
+  });
+  m.sync(0);
+  m.probe(near);
+  m.probe(far);
+  h.seek(0);
+  m.probe(far);
+  const voice = VoiceHandle.voiceOf(h as VoiceHandle<string | Part, Pose>);
+  expect(voice?.early?.size).toBe(2);
+  m.drop(far);
+  m.sync(110);
+  expect(voice?.early).toBeNull();
+  m.close();
+});

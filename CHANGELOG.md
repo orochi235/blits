@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Rebuilding a waiting subject no longer delays cleanup after another subject is dropped.
+
 - Dropping or fading a subject releases its paging key after a seek before its first meeting.
 
 - A fade or mute that leaves a natural fade in progress preserves stateless readback.
