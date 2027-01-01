@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Anchored voices can start in the same frame that their target finishes a rest fade.
+
 - A grid change or an interrupted sync can land an eligible voice visit inside a grid cell.
 
 - A child retains its predicted exit when its reversing owner can still reach that edge.

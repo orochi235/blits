@@ -132,28 +132,70 @@ function visitTogether<I, O>(
   clock: number,
   recordReduction: boolean,
 ): void {
-  const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+  let anchored = 0;
   let changedMarks = false;
   let visited = 0;
   try {
     for (const mix of mixes) {
       prepareMove(mix, clock);
+      if (mix.anchored > 0) anchored += mix.cued.length;
       if (recordReduction) noteFrameReduction(mix, mix.sampled);
     }
     placeFrame(mixes);
     for (const mix of mixes) {
       const before = mix.markIx.moves;
       visitMove(mix, mix.sampled);
-      visited++;
-      if (shared && mix.markIx.moves !== before) changedMarks = true;
+      if (anchored === 0) {
+        finishMove(mix, mix.sampled);
+        visited++;
+      } else if (mix.markIx.moves !== before) changedMarks = true;
+    }
+    if (anchored > 0) {
+      if (changedMarks) visitPlaced(mixes, anchored);
+      for (const mix of mixes) {
+        finishMove(mix, mix.sampled);
+        visited++;
+      }
     }
   } catch (error) {
     for (let i = visited; i < mixes.length; i++) (mixes[i] as Mixer<I, O>).moveOwed = true;
     throw error;
   }
-  // A retirement can change the score a still-pending anchor reads. Refresh its placement
-  // after all members have visited, so the frame's published marks have the same answer.
-  if (changedMarks) placeTogether(mixes);
+}
+
+/** Lands newly due placements before retiring voices leave the frame's score. */
+function visitPlaced<I, O>(mixes: readonly Mixer<I, O>[], bound: number): void {
+  for (let round = 0; round <= bound; round++) {
+    const changed = new Map<Mixer<I, O>, Set<Voice<I, O>>>();
+    placeTogether(mixes, (mix, voice) => {
+      let voices = changed.get(mix);
+      if (voices === undefined) {
+        voices = new Set();
+        changed.set(mix, voices);
+      }
+      voices.add(voice);
+    });
+    let moved = false;
+    for (const mix of mixes) {
+      const voices = changed.get(mix);
+      if (voices === undefined) continue;
+      const now = mix.sampled;
+      const due: Voice<I, O>[] = [];
+      for (const voice of voices) {
+        if (
+          (voice.state === 'pending' && starts(voice, localAt(voice, now), now)) ||
+          ((voice.state === 'pending' || voice.state === 'live' || voice.state === 'frozen') &&
+            voice.outAt <= now)
+        )
+          due.push(voice);
+      }
+      if (due.length === 0) continue;
+      const before = mix.markIx.moves;
+      visitMove(mix, now, byId(due));
+      moved ||= mix.markIx.moves !== before;
+    }
+    if (!moved) break;
+  }
 }
 
 function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
@@ -176,12 +218,12 @@ function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
   if (mix.waking) wake(mix, now);
 }
 
-function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
+function visitMove<I, O>(mix: Mixer<I, O>, now: number, placed?: Voice<I, O>[]): void {
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
-  const rewound = !mix.projecting && now < mix.movedTo;
+  const rewound = placed === undefined && !mix.projecting && now < mix.movedTo;
   if (rewound) mix.due.clear();
-  const queued = !mix.projecting && !mix.walkAll && !rewound;
-  const visit = queued ? popDue(mix, now) : mix.cued;
+  const queued = placed === undefined && !mix.projecting && !mix.walkAll && !rewound;
+  const visit = placed ?? (queued ? popDue(mix, now) : mix.cued);
   let held: Voice<I, O>[] | null = null;
   try {
     for (const voice of visit) {
@@ -204,6 +246,9 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   } finally {
     if (queued) mix.due.finishEvery();
   }
+}
+
+function finishMove<I, O>(mix: Mixer<I, O>, now: number): void {
   mix.movedTo = now;
   mix.moveOwed = false;
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);

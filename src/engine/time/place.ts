@@ -105,11 +105,13 @@ export function startAt<I, O>(
  * again, and a target that has left keeps the time it last gave. Repeated so a chain of anchors
  * settles in one sync.
  */
-export function place<I, O>(mix: Mixer<I, O>): boolean {
-  let moved = settle(mix);
+type PlacedVoice<I, O> = (mix: Mixer<I, O>, voice: Voice<I, O>) => void;
+
+export function place<I, O>(mix: Mixer<I, O>, placed?: PlacedVoice<I, O>): boolean {
+  let moved = settle(mix, placed);
   // A span child newly placed by a refit is followed in this same sync.
   for (let round = 0; round < mix.cued.length && refloor(mix); round++) {
-    settle(mix);
+    settle(mix, placed);
     moved = true;
   }
   return moved;
@@ -122,7 +124,10 @@ export function placeFrame<I, O>(mixes: readonly Mixer<I, O>[]): void {
 }
 
 /** Settle pins before anchors, then follow chains across members before any voice starts. */
-export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
+export function placeTogether<I, O>(
+  mixes: readonly Mixer<I, O>[],
+  placed?: PlacedVoice<I, O>,
+): void {
   let anchored = 0;
   let voices = 0;
   for (const mix of mixes) {
@@ -135,7 +140,7 @@ export function placeTogether<I, O>(mixes: readonly Mixer<I, O>[]): void {
   if (anchored === 0) return;
   for (let round = 0; round <= voices; round++) {
     let moved = false;
-    for (const mix of mixes) if (mix.anchored > 0 && place(mix)) moved = true;
+    for (const mix of mixes) if (mix.anchored > 0 && place(mix, placed)) moved = true;
     if (!moved || anchored === 1) break;
   }
 }
@@ -299,7 +304,7 @@ function outNext<I, O>(
 }
 
 /** Places every anchored voice, in rounds until none moves. */
-function settle<I, O>(mix: Mixer<I, O>): boolean {
+function settle<I, O>(mix: Mixer<I, O>, placed?: PlacedVoice<I, O>): boolean {
   let any = false;
   for (let round = 0; round <= mix.cued.length; round++) {
     let moved = false;
@@ -311,10 +316,13 @@ function settle<I, O>(mix: Mixer<I, O>): boolean {
         const floorChanged = floor !== voice.startFloor;
         voice.startFloor = floor;
         if (!Number.isNaN(start)) {
-          if (startAt(mix, voice, start)) moved = true;
-          else if (floorChanged) {
+          if (startAt(mix, voice, start)) {
+            placed?.(mix, voice);
+            moved = true;
+          } else if (floorChanged) {
             mix.markIx.clockMoved(mix, voice);
             noted(mix, voice);
+            placed?.(mix, voice);
             moved = true;
           }
         }
@@ -332,6 +340,7 @@ function settle<I, O>(mix: Mixer<I, O>): boolean {
           voice.outOver = over;
           cutMoved(mix, voice);
           noted(mix, voice);
+          placed?.(mix, voice);
           moved = true;
         }
       }

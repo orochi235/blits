@@ -1963,3 +1963,9 @@ initialize from the current entries without receiving those queued changes. A st
 before the next delivery to that subscriber, even within the same change. Protocol 1 shares its
 queue and routes direct notifications from older copies into that queue through the subscriptions,
 using each change object's identity to deliver it only once.
+
+### End anchors can start in the frame that retires their target
+
+A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
+Playback and projection place dependent anchors again while the ended voice is still readable,
+and visit placements that became due before finishing the frame.

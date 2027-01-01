@@ -591,3 +591,31 @@ it.each([false, true])(
     expect(h.state).toBe('done');
   },
 );
+
+it('starts a chain of end anchors in the frame that retires a rest fade', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape }, lanes: false });
+  const a = part();
+  const lead = m.cue({
+    name: 'lead settles',
+    patch: patch<Part, Pose>(1000, (_p, subject) => ({ x: subject.value }), { writes: ['x'] }),
+    subjects: [a],
+  });
+  m.sync(0);
+  m.probe(a);
+  lead.fade({ at: 'rest' });
+  const follower = m.cue({
+    name: 'first follower',
+    patch: one(),
+    anchor: { start: { of: 'lead settles', mark: 'end' } },
+  });
+  const last = m.cue({
+    patch: one(),
+    anchor: { start: { of: 'first follower', mark: 'start' } },
+  });
+  a.value = 0;
+  m.sync(10);
+  m.probe(a);
+  m.sync(20);
+  expect(lead.state).toBe('done');
+  expect([follower.state, last.state]).toEqual(['live', 'live']);
+});
