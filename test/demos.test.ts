@@ -54,6 +54,9 @@ const reaches: Record<string, RegExp> = {
 };
 
 const reachReasons: Record<string, string[]> = {
+  'passes a seek through to the harness while marking the capped lane for paint': [
+    'live/guides/frame-loop-grid.ts: onSeek',
+  ],
   'written on `loop` alone, for a first page with no harness to explain': [
     'live/start-dom.ts: listener',
   ],
