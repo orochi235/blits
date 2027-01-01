@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Partially weighted GPU angle tweens keep the same side of the half-turn cut as CPU tweens.
+
 - GPU angle folds treat an f32-rounded odd half-turn as on the cut for radian and other custom turns.
 
 - GPU norms preserve near-cancelling weighted contributions and cancel equal opposite fractional powers across scales.

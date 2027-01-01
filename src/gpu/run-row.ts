@@ -13,7 +13,7 @@ import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { putTime, SECOND } from './anchors.js';
 import { join } from './region.js';
-import { angleStop } from './turns.js';
+import { angleStop, cutArc } from './turns.js';
 import { BRANCH_SHIFT, Branch, LENGTH_SETTLED, releaseLowAt } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
@@ -26,8 +26,10 @@ export const BOUND_AXES = (Math.log2(SECOND) - BRANCH_SHIFT) / 2;
  * and for a bounded glide when it crosses an edge. Time residuals follow the axis data.
  * The width is 0 where no subject has said how many axes.
  */
-export const runWidth = (form: Form, axes: number): number =>
-  axes < 0 ? 0 : releaseLowAt(form, axes) + 1 + (form === EASED ? 1 : form === BOUND ? axes : 0);
+export const runWidth = (form: Form, axes: number, turned = false): number =>
+  axes < 0
+    ? 0
+    : releaseLowAt(form, axes, turned) + 1 + (form === EASED ? 1 : form === BOUND ? axes : 0);
 
 /** `x` in f32, kept past `settle` where rounding both would have it within: one f32 step at most. */
 function clearOf(x: number, settle: number): number {
@@ -68,7 +70,7 @@ export function putRun<I>(
   if (law[0] !== EASED && (law[1] as number) < 0 && releaseSettled(law, n, seg))
     word |= LENGTH_SETTLED;
   const apart = o + 3 + 3 * n;
-  const releaseLow = o + releaseLowAt(law[0] as Form, n);
+  const releaseLow = o + releaseLowAt(law[0] as Form, n, motions.turns != null);
   if (law[0] === BOUND) {
     const tau = law[2] as number;
     for (let i = 0; i < n; i++) {
@@ -95,6 +97,14 @@ export function putRun<I>(
     const release = seg.x0[i] as number;
     const goal = seg.to[i] as number;
     const turn = motions.turns?.[i] ?? 0;
+    if (turn > 0 && law[0] === EASED) {
+      const [a, b] = cutArc(release, goal - release, turn);
+      putTime(rows, o + 3 + i, o + 3 + n + i, a);
+      putTime(rows, o + 3 + 2 * n + i, apart + i, b);
+      rows[apart + n + i] = angleStop(release, turn);
+      rows[apart + 2 * n + i] = angleStop(goal, turn);
+      continue;
+    }
     if (turn > 0) {
       const shifted = shortWay(goal, turn) + (release - goal);
       const turns = Math.round((shifted - shortWay(release, turn)) / turn);

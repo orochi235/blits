@@ -109,7 +109,7 @@ export class Mirror<I> {
     this.numbering = numbering;
     this.due = new Set();
     for (const s of numbering.slots) if (s >= 0 && this.isDue(s)) this.due.add(s);
-    this.stride = runWidth(m.shape.law[0] as Form, m.n);
+    this.stride = runWidth(m.shape.law[0] as Form, m.n, m.turns !== null);
     this.rows = new Float32Array(this.list.length * this.stride);
     this.touched.clear();
     this.firsts.clear();
@@ -131,7 +131,7 @@ export class Mirror<I> {
    */
   private shift(from: number, to: number): void {
     const { rows, stride, anchors, numbering, motions } = this;
-    const low = releaseLowAt(motions.shape.law[0] as Form, motions.n);
+    const low = releaseLowAt(motions.shape.law[0] as Form, motions.n, motions.turns !== null);
     for (let row = from, o = from * stride; row < to; row++, o += stride) {
       const at = numbering.releaseAt(row);
       if (at !== undefined) putTime(rows, o, o + low, at - this.anchorAt(row));

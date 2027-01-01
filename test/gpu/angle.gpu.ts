@@ -1,7 +1,7 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
-import { angle, keys, kit, mix, mixer, vec } from '../../src/index.js';
+import { angle, keys, kit, mix, mixer, tween, vec } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
 
 interface C {
@@ -207,11 +207,59 @@ test('radian shader angles at odd half turns fold on the cut', async (device) =>
         for (const [i, value] of got.entries())
           close(
             value,
-            (i === 0 && axes === 2 ? opposite : scalar) * Math.PI * weight,
+            (i === 1 && axes === 2 ? opposite : scalar) * Math.PI * weight,
             `${name} at ${k} and ${weight}`,
           );
       }
       m.close();
+    }
+  }
+});
+
+test('angle tweens keep the side of the cut at partial weight', async (device) => {
+  for (const bend of [1, -1]) {
+    for (const ease of [
+      'linear',
+      { steps: 2 },
+      {
+        linear: [
+          [0, 0],
+          [5, 0.5],
+          [1, 1],
+        ],
+      },
+    ] as const) {
+      const make = (engine: typeof mixer) => {
+        const m = mix<C, P>(kit({ hue: angle() }), { engine });
+        m.sync(0);
+        m.cue({
+          patch: tween<C, P>('hue', {
+            from: bend * (typeof ease === 'object' && 'linear' in ease ? 170 : 179.99),
+            to: bend * (typeof ease === 'object' && 'linear' in ease ? -20 : -179.990001),
+            ms: 1000,
+            ease,
+          }),
+          weight: 0.5,
+          subjects: cells,
+        });
+        return m;
+      };
+      const cpu = make(mixer);
+      const g = make(gpu({ device }));
+      const side = gpuOf(g);
+      side.subjects(cells, () => ({}));
+      side.channel('hue');
+      await side.ready;
+      for (const at of [0, 499.99, 500, 500.01, 750, 999.99, 1000]) {
+        g.sync(at);
+        cpu.sync(at);
+        const ch = side.channel('hue');
+        if (ch === null) throw new Error('tween is not on the GPU');
+        const [got = 0] = await readBack(device, ch.buffer, ch.offset, 4);
+        close(got, cpu.probe(cells[0] as C).hue, `${bend} bend at ${at}`);
+      }
+      g.close();
+      cpu.close();
     }
   }
 });

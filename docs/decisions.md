@@ -506,6 +506,8 @@ runs at the precision of its runtime.
   A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
   Smooth angle keys interpolate a signed offset from the cut, so the partial-weight fold sees
   the same side even when the angle itself would round across the cut. Each vector axis carries its own offset.
+  Angle tweens use the same reconstruction with split offsets from a cut, retaining whole turns
+  through interpolation and separate canonical values for both endpoints.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,

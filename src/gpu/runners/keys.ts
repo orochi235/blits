@@ -1,5 +1,6 @@
 import { CURVE_WIDTH, CURVES } from '../../values/motion/easing/easing.js';
 import { type ChannelLookup, cachedRunner, type Runner } from '../runner.js';
+import { KEY_ANGLE_WGSL } from '../wgsl/angle.js';
 import { type ChannelCode, freeTravel, helpersOf, lerpWgsl } from '../wgsl/channels.js';
 import { EASING_WGSL } from '../wgsl/easing.js';
 import { literal } from '../wgsl/literal.js';
@@ -20,14 +21,6 @@ fn blits_keys_ease(at: u32, a: f32, b: f32, p: f32) -> f32 {
     return min(jumps, f32(k) + values[at + 2u]) / jumps;
   }
   return blits_ease(at, u);
-}
-
-fn blits_keys_angle(offset: f32, turn: f32) -> f32 {
-  let half = turn * 0.5;
-  var local = offset;
-  if (abs(local) >= turn) { local = local % turn; }
-  let below = half - max(half * 0.0000002384185791015625, 1.401298464324817e-45);
-  return select(local - half, min(half + local, below), local < 0.0);
 }
 
 fn blits_keys_locate(s: u32, stride: u32, n: u32, p: f32) -> u32 {
@@ -100,7 +93,12 @@ export function keysRunner(
   codes: readonly ChannelCode[],
 ): Runner {
   return cachedRunner(channels, `keys:${writes.join(',')}`, () => ({
-    helpers: [EASING_WGSL, KEYS_WGSL, ...codes.flatMap((c) => helpersOf(c.helpers))],
+    helpers: [
+      EASING_WGSL,
+      KEYS_WGSL,
+      KEY_ANGLE_WGSL,
+      ...codes.flatMap((c) => helpersOf(c.helpers)),
+    ],
     wgsl: ['var t = blits_base;', ...writes.map((n, k) => track(n, codes[k] as ChannelCode))].join(
       ' ',
     ),

@@ -10,7 +10,9 @@ import {
 } from '../../values/motion/laws/closed.js';
 import { type Form, REFLECT } from '../../values/motion/laws/forms.js';
 import { MOTION_CURVE } from '../anchors.js';
+import { KEY_ANGLE_WGSL } from './angle.js';
 import { EASING_WGSL, MOTION_EASING_WGSL } from './easing.js';
+import { literal } from './literal.js';
 
 /**
  * What a law has moved by, in terms that never subtract one number from another near it, which would
@@ -147,12 +149,12 @@ fn blits_closed_bound(k: u32, branch: u32, cross: vec2f, y0: f32, v0: f32, t: f3
 
 /** A law's WGSL for a stretch of `n` axes, or why the GPU leaves the law on the CPU. */
 type LawCode =
-  | { readonly code: (n: number) => { helpers: string[]; body: string } }
+  | { readonly code: (n: number, turn?: number) => { helpers: string[]; body: string } }
   | { readonly why: string };
 
 /** Row offset of the release residual, after the per-axis values. */
-export const releaseLowAt = (form: Form, n: number): number =>
-  3 + (form === EASED ? 3 : form === BOUND ? 5 : 4) * n;
+export const releaseLowAt = (form: Form, n: number, turned = false): number =>
+  3 + (form === EASED ? (turned ? 6 : 3) : form === BOUND ? 5 : 4) * n;
 
 /**
  * A stretch's numbers on axis `a`, as `putRun` lays them, `persub[r ..]` holding its release time,
@@ -166,24 +168,42 @@ const placesOf = (n: number) => ({
   cross: `vec2f(persub[r + ${3 + 4 * n}u + a], persub[r + ${releaseLowAt(BOUND, n) + 1}u + a])`,
 });
 
-const easedLaw = (n: number) => {
-  const { x0, to } = placesOf(n);
+const easedLaw = (n: number, turn?: number) => {
+  const { x0, v0, to } = placesOf(n);
+  const turned = turn !== undefined;
   return {
-    helpers: [EASING_WGSL, MOTION_EASING_WGSL],
+    helpers: [EASING_WGSL, MOTION_EASING_WGSL, ...(turned ? [KEY_ANGLE_WGSL] : [])],
     body: [
-      `let ms = vec2f(persub[r + 2u], persub[r + ${releaseLowAt(EASED, n) + 1}u]);`,
+      `let ms = vec2f(persub[r + 2u], persub[r + ${releaseLowAt(EASED, n, turned) + 1}u]);`,
       'let u = elapsed.x / ms.x;',
       'var eased = 1.0;',
       // Before its release it stands at its start, whatever the easing gives at 0.
       `if (elapsed.x < 0.0) { eased = 0.0; } else if (blits_apart(elapsed.x, elapsed.y, ms.x, ms.y, motion_flags) < 0.0) { eased = blits_motion_ease(k + ${MOTION_CURVE}u, u, elapsed, ms, motion_flags); }`,
       `for (var a = 0u; a < ${n}u; a++) {`,
-      `  let goal = ${to}; let origin = ${x0};`,
-      '  if (eased == 0.0) { x[a] = origin; }',
-      '  else if (eased == 1.0) { x[a] = goal; }',
-      '  else if ((origin < 0.0) != (goal < 0.0)) {',
-      '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
-      '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
-      '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
+      ...(turned
+        ? [
+            `if (eased == 0.0) { x[a] = persub[r + ${3 + 4 * n}u + a]; }`,
+            `else if (eased == 1.0) { x[a] = persub[r + ${3 + 5 * n}u + a]; }`,
+            'else {',
+            `  let turn = vec2f(${literal(turn)}, ${literal(turn - Math.fround(turn))});`,
+            `  let origin = vec2f(${x0}, ${v0});`,
+            `  let to = vec2f(${to}, persub[r + ${3 + 3 * n}u + a]);`,
+            '  let travel = blits_diff(to, origin, motion_flags);',
+            '  let offset = blits_diff(origin, -blits_scale_time(travel, vec2f(eased, 0.0), motion_flags), motion_flags);',
+            '  let times = floor(offset.x / turn.x + 0.5);',
+            '  let local = blits_diff(offset, blits_scale_time(turn, vec2f(times, 0.0), motion_flags), motion_flags);',
+            '  x[a] = blits_keys_angle(local.x + local.y, turn.x);',
+            '}',
+          ]
+        : [
+            `  let goal = ${to}; let origin = ${x0};`,
+            '  if (eased == 0.0) { x[a] = origin; }',
+            '  else if (eased == 1.0) { x[a] = goal; }',
+            '  else if ((origin < 0.0) != (goal < 0.0)) {',
+            '    x[a] = fma(goal, eased, origin * (1.0 - eased));',
+            '  } else if (eased <= 0.5) { x[a] = fma(goal - origin, eased, origin); }',
+            '  else { x[a] = fma(origin - goal, 1.0 - eased, goal); }',
+          ]),
       '}',
     ].join(' '),
   };

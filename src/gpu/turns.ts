@@ -42,10 +42,14 @@ export function foldAngle32(d: number, turn: number): number {
 
 /** A short arc's ends relative to the nearest half-turn cut, before either angle is packed. */
 export function keyArc(from: number, to: number, turn: number): readonly [number, number] {
+  return cutArc(from, shortWay(to - from, turn), turn);
+}
+
+/** A possibly multi-turn arc, translated by whole turns to a cut near its midpoint. */
+export function cutArc(from: number, travel: number, turn: number): readonly [number, number] {
   const start = shortWay(from, turn);
-  const travel = shortWay(to - from, turn);
-  const cut = start + travel * 0.5 >= 0 ? turn / 2 : -turn / 2;
-  const a = start - cut;
+  const middle = start + travel * 0.5;
+  const a = start - turn / 2 - Math.round(middle / turn - 0.5) * turn;
   return [a, a + travel];
 }
 

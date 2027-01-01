@@ -11,13 +11,13 @@ import { lawOf, releaseLowAt } from '../wgsl/closed.js';
 import { widthOf } from './keys.js';
 
 /** Reads the split anchor and release times before evaluating a motion row. */
-export function motionClock(form: Form, axes: number): string[] {
+export function motionClock(form: Form, axes: number, turned = false): string[] {
   return [
     'let motion_flags = u32(persub[r + 1u]);',
     `let second = (motion_flags & ${SECOND}u) != 0u;`,
     `let t = select(values[k], values[k + ${SECOND_TIME}u], second);`,
     `let t_low = select(values[k + ${TIME_LOW}u], values[k + ${SECOND_LOW}u], second);`,
-    `let from_release = blits_diff(vec2f(t, t_low), vec2f(persub[r], persub[r + ${releaseLowAt(form, axes)}u]), motion_flags);`,
+    `let from_release = blits_diff(vec2f(t, t_low), vec2f(persub[r], persub[r + ${releaseLowAt(form, axes, turned)}u]), motion_flags);`,
     'let elapsed = blits_diff(from_release, lag, motion_flags);',
   ];
 }
@@ -28,20 +28,21 @@ export function motionClock(form: Form, axes: number): string[] {
 function motionRunner(
   channels: ChannelLookup,
   form: Form,
-  code: (axes: number) => { helpers: string[]; body: string },
+  code: (axes: number, turn?: number) => { helpers: string[]; body: string },
   axes: number,
   writes: string,
   coverage: Coverage | undefined,
+  turn: number | undefined,
 ): Runner {
-  return cachedRunner(channels, `motion:${form}:${axes}:${writes}`, () => {
-    const c = code(axes);
+  return cachedRunner(channels, `motion:${form}:${axes}:${writes}:${turn ?? 0}`, () => {
+    const c = code(axes, turn);
     const covers = coverage?.axes === axes ? coverWgsl(coverage, axes) : undefined;
     return {
       helpers: [...c.helpers, ...(covers?.helpers ?? [])],
       wgsl: [
         'let k = blits_base;',
         'let r = blits_sub;',
-        ...motionClock(form, axes),
+        ...motionClock(form, axes, turn !== undefined),
         `var x: array<f32, ${axes}>;`,
         c.body,
         covers?.body ?? '',
@@ -49,7 +50,7 @@ function motionRunner(
       ].join(' '),
       writes: [writes],
       fields: [],
-      stride: runWidth(form, axes),
+      stride: runWidth(form, axes, turn !== undefined),
       motionLag: true,
     };
   });
@@ -91,7 +92,15 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
     curve = data;
   }
   return {
-    runner: motionRunner(channels, form, made.code, axes, name, code.coverage),
+    runner: motionRunner(
+      channels,
+      form,
+      made.code,
+      axes,
+      name,
+      code.coverage,
+      form === EASED ? code.keyTurn : undefined,
+    ),
     values: motionValues(law, curve),
     perSubject: { motions },
   };
