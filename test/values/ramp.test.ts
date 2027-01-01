@@ -221,3 +221,16 @@ describe('placeStops', () => {
     expect(stops).toEqual([{ value: 1 }, { at: -1, value: 2, ease: 'ease' }]);
   });
 });
+
+it('places decimal runs at the correctly rounded coordinates in either direction', () => {
+  expect(places([0.1, undefined, undefined, 0.4])[1]).toEqual([0.2, 1]);
+  expect(places([0.4, undefined, undefined, 0.1])[1]).toEqual([0.2, 2]);
+  expect(
+    num([
+      { at: 0.1, value: 0 },
+      { value: 10, ease: { steps: 1 } },
+      { value: 20 },
+      { at: 0.4, value: 30 },
+    ])(0.2),
+  ).toBe(10);
+});
