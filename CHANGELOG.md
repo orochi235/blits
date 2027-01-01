@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Named show anchors** can filter a cue by its layers’ tags and writes and can refer to a named arc piece within the show.
+
 - **GPU meetings** rewind across registration gaps and require a fresh fold when a parted subject is revived.
 
 - **GPU answer history** releases unregistered object subjects once the host lets them go.

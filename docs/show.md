@@ -70,7 +70,9 @@ Settled from the code, all 2026-11-25:
   voices for, a boundary around them all carries the name, so an anchor to it reads the last layer's
   marks: `{ after: 'intro' }` starts once every layer has left. A layer keeps the name its kind gave
   it, unless a cue of the show has that name, and an anchor to it means that layer alone. This
-  holds for one voice too: where its kind named it, the boundary goes around it.
+  holds for one voice too: where its kind named it, the boundary goes around it. A query that names
+  the cue and also gives tags or writes matches if one layer meets all its selectors. A name given
+  to an arc piece also answers named anchors from other cues in the same show.
 - **A kind cue's end is placed, and its `fade.out` ends there**, as x-pcb's ramp out does and as
   blits' `Placement.end` does. `length` places it after the start (an anchored start shifted by
   `length`, which every anchor form allows); `end` places it outright. With neither, the cue lasts

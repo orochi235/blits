@@ -1854,3 +1854,9 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
 A patch layer that holds its last frame cannot also honor an explicit end. Show construction
 refuses that combination once the factory gives its layers. A cue can opt into ending with
 `freeze: 'before'`. Motions continue to use their scheduled limit.
+
+### Show anchors select cues and their layers
+
+A named boundary answers with its cue’s marks when one layer satisfies the query’s tag and
+channel selectors together. Queries without a name still select layers directly. A named arc
+piece is visible by name within its show and contributes marks in mix time.

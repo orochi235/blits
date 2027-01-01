@@ -1,7 +1,13 @@
 import { checkArcTiming } from './engine/marks/arc-cue.js';
 import { anchorOf, readAnchor, readTime, type Target } from './engine/time/anchor.js';
 import { rampTime } from './engine/time/clock.js';
-import { type CueLayer, cueLayer, cueLayerMarks } from './engine/time/cue-layer.js';
+import {
+  type CueLayer,
+  cueLayer,
+  cueLayerMarks,
+  cueOwner,
+  cueSelectors,
+} from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
   Anchor,
@@ -323,6 +329,10 @@ function playKind<I, O, H>(
       anchor: { start, end: { all: layers } },
       freeze: 'before',
       subjects: [],
+      [cueSelectors]: voices.map((voice) => ({
+        tags: voice.tags === undefined ? undefined : [...new Set(voice.tags)].sort(),
+        writes: voice.patch.writes,
+      })),
       [cueLayerMarks]: [...new Set(voices.flatMap((voice) => Object.keys(voice.marks ?? {})))],
     };
     mix.cue(boundary);
@@ -345,8 +355,9 @@ function playArc<I, O, H>(
     if (!pieces?.length) return undefined;
     return pieces.flatMap((piece, i) =>
       voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, cueNames, true).map(
-        (v): ArcVoice<I, O, H> => ({
+        (v): ArcVoice<I, O, H> & CueLayer => ({
           ...v,
+          ...(v.name !== undefined && { [cueOwner]: owner.id }),
           ...(piece.length !== undefined && { duration: piece.length }),
           ...(score !== undefined && { score }),
         }),

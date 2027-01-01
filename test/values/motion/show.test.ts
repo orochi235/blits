@@ -1051,3 +1051,64 @@ it.each([false, true])(
     expect(at(m, 230)[2]).toBe(1);
   },
 );
+
+it.each([false, true])(
+  'matches a named show cue by one layer’s selectors (history %s)',
+  (history) => {
+    const m = make(history ? { history: { ms: 5000, tape } } : {});
+    play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'layers' },
+          { kind: 'fc', start: { after: { name: 'intro', tag: 'title', writes: 'a' } } },
+          { kind: 'fb', start: { after: { name: 'intro', tag: 'title', writes: 'b' } } },
+        ],
+      },
+      {
+        ...KINDS,
+        layers: () => [
+          {
+            name: 'title-layer',
+            tags: ['title'],
+            patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }),
+          },
+          { patch: patch<Row, Pose>(200, () => ({ b: 1 }), { writes: ['b'] }) },
+        ],
+      },
+      { score: 'show' },
+    );
+    expect(at(m, 150)).toEqual([0, 1, 0]);
+    expect(at(m, 210)).toEqual([0, 0, 1]);
+  },
+);
+
+it.each([false, true])('answers arc piece names within a show (history %s)', (history) => {
+  const m = make(history ? { history: { ms: 5000, tape } } : {});
+  const show = play(
+    m,
+    {
+      cues: [
+        { name: 'title', enter: { kind: 'rise' } },
+        { kind: 'fc', start: { after: 'rise' }, length: 300 },
+        { kind: 'fa', length: 1000 },
+      ],
+    },
+    {
+      ...KINDS,
+      rise: () => ({
+        name: 'rise',
+        patch: patch<Row, Pose>(100, () => ({ b: 1 }), { writes: ['b'] }),
+      }),
+    },
+    { rate: 2 },
+  );
+  expect(at(m, 40)[2]).toBe(0);
+  expect(at(m, 60)[2]).toBe(1);
+  const late = m.cue({
+    owner: show,
+    patch: patch<Row, Pose>(100, () => ({ b: 2 }), { writes: ['b'] }),
+    anchor: { start: { after: 'rise' } },
+  });
+  expect(m.timing(late).plays?.from).toBe(50);
+});
