@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- If an authored pose probe throws, all held bodies calculate their next velocity from the last completed pose sample.
+
 - In-memory world snapshots retain direct assignments to a Rapier body’s `userData`.
 
 - Replaying a call at an exact logged frame uses that frame’s controls and holds when several frames are within the replay tolerance.

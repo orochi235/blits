@@ -341,7 +341,6 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     keep,
     paged: store !== undefined,
     voices: () => m.voices(),
-    bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
     shownOf: (body) => m.probe(body, shown, { role: ROLE, roleWeights }) as unknown as Placed,
     weightOf: (voice) => roleWeights.get(voice.id) ?? 0,

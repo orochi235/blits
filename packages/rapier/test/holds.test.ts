@@ -1,8 +1,9 @@
 import R2 from '@dimforge/rapier2d-compat';
-import { type HistoryStore, kit, patch } from '@msb235/blits';
+import { type Handle, type HistoryStore, kit, patch } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FrameLog } from '../src/frames.js';
+import { Authored } from '../src/holds.js';
 import { channels2, type Pose2, physics } from '../src/index.js';
 import { memory } from './scenes.js';
 
@@ -42,6 +43,39 @@ function posed(ms: number, store?: HistoryStore) {
   });
   return { sim, ball, read };
 }
+
+it('samples both hold velocities from the last completed frame when a probe throws', () => {
+  const bodies = [0, 1].map((key) => ({
+    key,
+    simulated: { id: key, state: 'playing' } as Handle<object>,
+    voice: { id: key + 2, state: 'playing' } as Handle<object>,
+  }));
+  let x = 0;
+  let fail = false;
+  const authored = new Authored<(typeof bodies)[number]>({
+    keep: () => 100,
+    paged: false,
+    voices: () => bodies.map((body) => body.voice),
+    present: () => true,
+    shownOf(body) {
+      if (fail && body.key === 1) throw new Error('probe failed');
+      return { position: [x, 0], rotation: 0 };
+    },
+    weightOf: (voice) => Number(voice.id >= 2),
+  });
+  for (const body of bodies) authored.track(body, body.voice);
+  authored.hold(0);
+  x = 10;
+  fail = true;
+  expect(() => authored.hold(10)).toThrow('probe failed');
+  x = 20;
+  fail = false;
+  authored.hold(20);
+  for (const key of [0, 1]) {
+    expect(authored.holding[key]?.before?.position).toEqual([0, 0]);
+    expect(authored.holding[key]?.dt).toBe(20);
+  }
+});
 
 it.each([false, true])(
   'lets go of the holds of a future left by a seek back, with a branch cut %s',
