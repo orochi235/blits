@@ -1363,3 +1363,14 @@ it('points past reordered fields to the changed event', () => {
   const right = { ready: true, mode: 'on', events: [...common, 'skipped'] };
   expect(apart(left, right)).toEqual(['"sent" at .events[90]', '"skipped" at .events[90]']);
 });
+
+
+it('locates detached storage beyond the preview', () => {
+  const detached = new ArrayBuffer(0);
+  structuredClone(detached, { transfer: [detached] });
+  const common = Array<number>(90).fill(1);
+  expect(apart([...common, detached], [...common, new ArrayBuffer(0)])).toEqual([
+    'detached storage at [90]',
+    'attached storage at [90]',
+  ]);
+});

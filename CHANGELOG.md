@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver diagnostics identify detached storage even beyond the output preview.
+
 - Driver diagnostics locate the changed field even when output keys were reordered.
 
 - Dropping a subject before the first sync removes it from the debugger’s known subjects.

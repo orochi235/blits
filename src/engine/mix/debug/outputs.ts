@@ -176,6 +176,12 @@ function difference(
         got: 'nothing',
         want: show(bp === undefined ? (b as Record<PropertyKey, unknown>)[k] : bp.fields.get(k)),
       };
+  if ((ap?.bytes === undefined) !== (bp?.bytes === undefined))
+    return {
+      path,
+      got: ap?.bytes === undefined ? 'detached storage' : 'attached storage',
+      want: bp?.bytes === undefined ? 'detached storage' : 'attached storage',
+    };
   if (ap?.bytes !== undefined && bp?.bytes !== undefined)
     for (let i = 0; i < ap.bytes.length; i++)
       if (ap.bytes[i] !== bp.bytes[i])
