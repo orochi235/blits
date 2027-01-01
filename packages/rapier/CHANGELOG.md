@@ -8,6 +8,9 @@ section here.
 
 ### Fixed
 
+- Switching physics tape branches preserves recorded inputs before the original divergence, including
+  when returning from storage. Replaying calls identifies the right fork when a tape omits some IDs.
+
 - Seeking across an authored hold no longer expires its cue while the hold is still seekable.
 
 - Physics keeps numbered holds and prepared inputs as long as the engine can seek to them, including across pauses and host-clock rebases.

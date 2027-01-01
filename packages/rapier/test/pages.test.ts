@@ -46,3 +46,25 @@ it('takes the later page of a branch paged again while the store loads', async (
   frames.unstash(7, 10);
   expect(frames.atStep(20)?.pushes).toEqual({ 0: [2] });
 });
+
+it('pages a branch again with the recorded prefix acquired at an earlier fork', async () => {
+  const store = physicsStore(memory());
+  const log = new FrameLog('test', Math.floor);
+  paging.get(store)?.add(log);
+  const record = (at: number, force: number, from: number) =>
+    log.record({ at, seq: at, pushes: { 0: [force] }, holds: {}, goals: {} }, from);
+  record(0, 0, -1);
+  record(10, 1, 0);
+  record(20, 2, 10);
+  record(30, 3, 20);
+  log.stash(1, 20, [1, 2]);
+  log.forget(100, store.page);
+  await store.load(10);
+  record(30, 4, 20);
+  log.stash(2, 10, [1, 2, 3]);
+  log.forget(100, store.page);
+  await store.load(10);
+  log.unstash(1, 10);
+  expect(log.atStep(15)?.pushes[0]).toEqual([2]);
+  expect(log.atStep(25)?.pushes[0]).toEqual([3]);
+});
