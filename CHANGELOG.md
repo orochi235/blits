@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU timing preserves held fade-in progress when a staggered voice first folds late in its fade-out.
+
 - GPU values staging reuses space at its placement limit and releases excess capacity when tables retire.
 
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.

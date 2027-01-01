@@ -161,7 +161,7 @@ class Block {
           reached[codes === null ? i : (codes[i] as number)] = 1;
       this.reached = reached;
     }
-    this.lay(now);
+    this.lay(fadeEnd(voice, now));
   }
 
   /** f32s the block takes in `persub`: `data`, then the codes. */

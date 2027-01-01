@@ -460,6 +460,22 @@ describe('Timings', () => {
     timings.upload(r.device, r.enc, r.buffer, false);
     expect(r.writes).toEqual([]);
   });
+  it('anchors a newly placed fade at its held fade-in time', () => {
+    const list = cells(1);
+    const { m, mixer, handles, voices, answers, timings } = setup(list, {
+      subjects: list,
+      stagger: () => 0,
+      fade: { in: 4 },
+    });
+    m.sync(1);
+    handles[0]?.fade({ over: 43_200_000 });
+    m.sync(21_600_000);
+    const [slot] = timings.place(mixer, voices, answers, 0) as [TimingSlot];
+    const r = uploaded(timings);
+    expect(slot.anchor).toBe(1);
+    expect(shownAt(r.u32, r.f32, slot, 0)).toBe(-1);
+  });
+
   it('reanchors origins near a short fade after a long delay', () => {
     const delay = 21_600_000;
     const list = cells(1);
