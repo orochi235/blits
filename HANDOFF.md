@@ -24,8 +24,8 @@ the first frame: "yes to both, then continue". The first frame is merged, so **t
 1,100 one-subject clips under 110 staggered spans cost near 60 times what `named` does a voice, and it was never profiled. The number to
 move is the `spans` row of `bench/frame.mjs`; `cpuprof.sh spans` on the fleet comes first. Each merge, push and release waits on its own go.
 
-**`first-frame` is merged, not pushed or released** (2026-12-31). Asked whether to have an agent review it and then merge it with the 5% goal
-unmet, Mike said: "yes to both". That covered the merge only, so **pushing `main` waits on Mike's go**.
+**`first-frame` is merged and pushed, not released** (2026-12-31). Asked whether to have an agent review it and then merge it with the 5% goal
+unmet, Mike said: "yes to both", and then "y" to pushing `main`. Neither go covers the next ones.
 - A motion patch is found through `mix.playing` while a voice plays it, and filed weakly in `PlayedMotions` (`strays.ts`) only as it leaves. A
   voice's setting has accessors only where its patch has a `step`.
 - `tweens`, `springs` and `fns` are still about 6 to 9% over 3.1.1, and the goal was 5%. The numbers and what is left are in the first entry under Speed.
