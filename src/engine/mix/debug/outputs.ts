@@ -1,16 +1,11 @@
 import { outputKeys, outputParts } from '../../history/host-equal.js';
-import { clone, cloneOutput, isolateShared } from './clone.js';
+import { cloneOutput } from './clone.js';
 
 export { Baseline } from './baseline.js';
 
 /** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
 export function snapshot(v: unknown): unknown {
-  try {
-    return isolateShared(clone(v));
-  } catch {
-    // Kept live, a reused output would compare equal to itself on every frame.
-    return cloneOutput(v);
-  }
+  return cloneOutput(v);
 }
 
 /** `String(v)`, or failing that, as a value with no conversion of its own reads. */
@@ -104,13 +99,13 @@ function rendered(v: unknown, room: number, within: Set<object>): string {
 }
 
 /**
- * How two outputs `same` tells apart read in a problem's sentence, `got` first. Where cut short they
- * read alike, each is its value where the two first differ, and where that is.
+ * The first semantic difference between two outputs, with previews as a fallback.
  */
 export function apart(got: unknown, want: unknown): [got: string, want: string] {
   const a = show(got);
   const b = show(want);
-  if (a !== b) return [a, b];
+  if (a !== b && !a.endsWith('...') && !b.endsWith('...')) return [a, b];
+
   try {
     const at = difference(got, want, '', new Map(), new Map());
     if (at !== undefined) {
@@ -120,7 +115,7 @@ export function apart(got: unknown, want: unknown): [got: string, want: string] 
   } catch {
     // A value that throws when read has nothing more to show.
   }
-  return [a, `another ${b}`];
+  return [a, a === b ? `another ${b}` : b];
 }
 
 interface Difference {
@@ -178,6 +173,12 @@ function difference(
         got: 'nothing',
         want: show(bp === undefined ? (b as Record<PropertyKey, unknown>)[k] : bp.fields.get(k)),
       };
+  if ((ap?.bytes === undefined) !== (bp?.bytes === undefined))
+    return {
+      path,
+      got: ap?.bytes === undefined ? 'detached storage' : 'attached storage',
+      want: bp?.bytes === undefined ? 'detached storage' : 'attached storage',
+    };
   if (ap?.bytes !== undefined && bp?.bytes !== undefined)
     for (let i = 0; i < ap.bytes.length; i++)
       if (ap.bytes[i] !== bp.bytes[i])

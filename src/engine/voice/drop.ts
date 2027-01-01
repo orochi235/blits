@@ -12,6 +12,7 @@ import {
   taping,
   unplayable,
 } from '../history/tape/tape.js';
+import { forgetEarlySubject } from '../mix/debug/early-reads.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { prunePlaces } from '../mix/plot.js';
@@ -139,6 +140,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
     this.restStamps?.delete(subject);
     if (chained !== undefined) this.chained--;
     this.chains.delete(subject);
+    forgetEarlySubject(this, subject);
     if (this.opts.history === undefined) this.unnumbered?.delete(subject);
     this.stir();
     // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out

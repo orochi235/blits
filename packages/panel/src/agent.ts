@@ -202,7 +202,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         ? 'dropped'
         : hold === null && entry?.held
           ? 'elsewhere'
-          : grid > 0
+          : grid > 0 || (hold === null && entry?.canSetGrid === false)
             ? 'transport'
             : 'no grid';
     const controls = {

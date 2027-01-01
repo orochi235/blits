@@ -1578,3 +1578,27 @@ it.each(['mute', 'handle'])(
     expect([owner.state, child.state]).toEqual(['done', 'done']);
   },
 );
+
+it('retries a retirement fit inside the same grid cell', () => {
+  const m = mix<Part, Pose>(K(), { grid: 20 });
+  let stage = 'initial';
+  m.sync(0);
+  const span = m.span({
+    order: 'together',
+    fit: (_span, _kids, plan) => {
+      if (stage === 'initial') return plan;
+      if (stage === 'throw') {
+        stage = 'retry';
+        boom();
+      }
+      return { ...plan, rate: plan.rate.map(() => 2) };
+    },
+  });
+  m.cue({ patch: line(40), owner: span });
+  const survivor = m.cue({ patch: line(200), owner: span });
+  m.sync(20);
+  stage = 'throw';
+  expect(() => m.sync(60)).toThrow('boom');
+  m.sync(70);
+  expect(survivor.rate).toBe(2);
+});

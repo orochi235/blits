@@ -1967,3 +1967,17 @@ captured them, since skipped reads did not necessarily sample those inputs.
 
 A stock motion solver has an identity shared by copies of the same release. A vector
 compares its member solvers by that same identity, along with their widths and layout.
+
+### Registry notifications follow the order of changes across releases
+
+A registry change takes its recipients when it is raised. A subscriber added during delivery can
+initialize from the current entries without receiving those queued changes. A stop takes effect
+before the next delivery to that subscriber, even within the same change. Protocol 1 shares its
+queue and routes direct notifications from older copies into that queue through the subscriptions,
+using each change object's identity to deliver it only once.
+
+### End anchors can start in the frame that retires their target
+
+A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
+Playback and projection place dependent anchors again after the ended voice enters history or the
+departed index, then visit placements that became due before finishing the frame.

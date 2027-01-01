@@ -115,6 +115,8 @@ section here.
 
 ### Fixed
 
+- The clock explains when a host transport grid prevents setting a mix grid, even if the visible grid is off.
+
 - Restore the hold and playback rate when a wake callback rebuilds a mix during close.
 
 - Keep the subject and plot already selected on a rebuilt mix when restoring its hold.

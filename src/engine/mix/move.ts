@@ -132,21 +132,71 @@ function visitTogether<I, O>(
   clock: number,
   recordReduction: boolean,
 ): void {
-  for (const mix of mixes) {
-    prepareMove(mix, clock);
-    if (recordReduction) noteFrameReduction(mix, mix.sampled);
-  }
-  placeFrame(mixes);
-  const shared = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+  let anchored = 0;
   let changedMarks = false;
-  for (const mix of mixes) {
-    const before = mix.markIx.moves;
-    visitMove(mix, mix.sampled);
-    if (shared && mix.markIx.moves !== before) changedMarks = true;
+  const sharedScore = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
+  let visited = 0;
+  try {
+    for (const mix of mixes) {
+      prepareMove(mix, clock);
+      if (mix.anchored > 0) anchored += mix.cued.length;
+      if (recordReduction) noteFrameReduction(mix, mix.sampled);
+    }
+    placeFrame(mixes);
+    for (const mix of mixes) {
+      const before = mix.markIx.moves;
+      visitMove(mix, mix.sampled);
+      const retired = mix.retired.length > 0;
+      finishMove(mix, mix.sampled);
+      visited++;
+      if (anchored > 0 && (retired || (sharedScore && mix.markIx.moves !== before)))
+        changedMarks = true;
+    }
+    if (changedMarks) {
+      visited = 0;
+      visitPlaced(mixes, anchored);
+    }
+  } catch (error) {
+    for (let i = visited; i < mixes.length; i++) (mixes[i] as Mixer<I, O>).moveOwed = true;
+    throw error;
   }
-  // A retirement can change the score a still-pending anchor reads. Refresh its placement
-  // after all members have visited, so the frame's published marks have the same answer.
-  if (changedMarks) placeTogether(mixes);
+}
+
+/** Lands newly due placements against the frame's updated score. */
+function visitPlaced<I, O>(mixes: readonly Mixer<I, O>[], bound: number): void {
+  for (let round = 0; round <= bound; round++) {
+    // Publish retired voices through history or the departed index before resolving their marks.
+    for (const mix of mixes) pruneRetired(mix);
+    const changed = new Map<Mixer<I, O>, Set<Voice<I, O>>>();
+    placeTogether(mixes, (mix, voice) => {
+      let voices = changed.get(mix);
+      if (voices === undefined) {
+        voices = new Set();
+        changed.set(mix, voices);
+      }
+      voices.add(voice);
+    });
+    let moved = false;
+    for (const mix of mixes) {
+      const voices = changed.get(mix);
+      if (voices === undefined) continue;
+      const now = mix.sampled;
+      const due: Voice<I, O>[] = [];
+      for (const voice of voices) {
+        if (
+          (voice.state === 'pending' && starts(voice, localAt(voice, now), now)) ||
+          ((voice.state === 'pending' || voice.state === 'live' || voice.state === 'frozen') &&
+            voice.outAt <= now)
+        )
+          due.push(voice);
+      }
+      if (due.length === 0) continue;
+      const before = mix.markIx.moves;
+      visitMove(mix, now, byId(due));
+      moved ||= mix.markIx.moves !== before;
+    }
+    if (!moved) break;
+  }
 }
 
 function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
@@ -169,12 +219,12 @@ function prepareMove<I, O>(mix: Mixer<I, O>, clock: number): void {
   if (mix.waking) wake(mix, now);
 }
 
-function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
+function visitMove<I, O>(mix: Mixer<I, O>, now: number, placed?: Voice<I, O>[]): void {
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
-  const rewound = !mix.projecting && now < mix.movedTo;
+  const rewound = placed === undefined && !mix.projecting && now < mix.movedTo;
   if (rewound) mix.due.clear();
-  const queued = !mix.projecting && !mix.walkAll && !rewound;
-  const visit = queued ? popDue(mix, now) : mix.cued;
+  const queued = placed === undefined && !mix.projecting && !mix.walkAll && !rewound;
+  const visit = placed ?? (queued ? popDue(mix, now) : mix.cued);
   let held: Voice<I, O>[] | null = null;
   try {
     for (const voice of visit) {
@@ -197,16 +247,17 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
   } finally {
     if (queued) mix.due.finishEvery();
   }
+}
+
+function finishMove<I, O>(mix: Mixer<I, O>, now: number): void {
   mix.movedTo = now;
+  mix.moveOwed = false;
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);
   mix.stirred = false;
   if (mix.asleep) mix.roused();
   mix.asleep = false;
   mix.inputs = reading.inputs;
-  if (mix.retired.length > 0) {
-    prune(mix);
-    mix.due.pruneRetired();
-  }
+  pruneRetired(mix);
   const effects = mix.transport.seekEffects;
   if (effects === null) forget(mix);
   else
@@ -219,6 +270,12 @@ function visitMove<I, O>(mix: Mixer<I, O>, now: number): void {
       }
     });
   sweepFiled(mix);
+}
+
+function pruneRetired<I, O>(mix: Mixer<I, O>): void {
+  if (mix.retired.length === 0) return;
+  prune(mix);
+  mix.due.pruneRetired();
 }
 
 /** Continues incremental removal of dead subject groups and of voices let go of, even when the pose holds. */
@@ -314,7 +371,7 @@ function ahead<I, O>(
     for (const o of back)
       descendants(o, (v) => {
         if (v.owner?.fitting !== null && v.owner !== null) {
-          if (!waiting.has(v) && meets(mix, v, now)) waiting.add(v);
+          if (!waiting.has(v) && eventDue(mix, eventAfterFit(mix, v, now), now)) waiting.add(v);
         } else if (v.state === 'pending' && v.spec.anchor !== undefined) visitOne(mix, v, now);
       });
     settle(mix, waiting.size === 0 ? null : [...waiting], now);
@@ -343,6 +400,7 @@ function ahead<I, O>(
   }
   // What was worked out in mix time from the clocks run forward is worked out again on their own.
   mix.frame = nextFrame();
+  if (mix.anchored > 0) place(mix);
   for (const o of back) {
     if (o.state !== 'done') schedule(mix, o);
     descendants(o, (v) => {
@@ -360,7 +418,13 @@ function ahead<I, O>(
  * Starts, ends and fades one voice as of `now`; with `wait`, a span's child, it does none of that
  * and answers true where the child `meets` now, to wait its turn.
  */
-function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait = false): boolean {
+function visitOne<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  now: number,
+  wait = false,
+  fadeThrough = now,
+): boolean {
   if (Number.isNaN(voice.opened)) {
     voice.opened = now;
     if (voice.freezesBefore) openWaiting(mix, voice);
@@ -384,6 +448,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   }
   const t = localAt(voice, now);
   const willStart = voice.state === 'pending' && starts(voice, t, now);
+  if (wait && mix.leapt === null && spanEvent(mix, voice, t, now) <= now) return true;
   if (
     voice.state === 'pending' &&
     voice.outAt <= now &&
@@ -396,7 +461,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
       voice.outAt,
     );
   else {
-    if (wait && meetsAt(voice, t, now, mix.leapt !== null)) return true;
+    if (wait && mix.leapt !== null && spanSeekEvent(voice, t, now, true) < Infinity) return true;
     if (willStart) begin(mix, voice, now);
     // Under history a child leaves only with its owner: here, one held by nothing that keeps it.
     else if (
@@ -496,7 +561,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (over) {
       // The fade starts when its passes ran out, not at the frame that noticed, so it plays
       // the same at any frame rate and a read at another time can find it.
-      if (voice.state === 'live' && voice.out === null) {
+      if ((voice.state === 'live' || voice.state === 'frozen') && voice.out === null) {
         if (back ? voice.freezesBefore : voice.freezesAfter) voice.state = 'frozen';
         else
           beginFade(
@@ -524,11 +589,11 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (voice.state === 'fading' && voice.out) {
     const { at, over, rest, deadline, restEmptied } = voice.out;
     if (rest) {
-      const out = deadline !== undefined && now >= at + deadline;
+      const out = deadline !== undefined && fadeThrough >= at + deadline;
       const settled = (voice.seen > 0 || restEmptied) && voice.restedCount >= voice.seen;
       if (out) retire(mix, voice, at + (deadline as number));
       else if (settled) retire(mix, voice);
-    } else if (now >= at + over) {
+    } else if (fadeThrough >= at + over) {
       if (voice.out.stays) {
         stay(mix, voice, at + over);
         // A seek during the fade put its clock back in its passes: it comes back from the fade's end.
@@ -549,113 +614,149 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   return false;
 }
 
-/**
- * Whether a span's child starts, comes back, or reaches the end of its passes by `now`: a fit from
- * an end earlier in the frame can move any of these, so they wait for the ends before them. One
- * kept quiet at its start comes back as its clock passes it. Past its end, or its start, on a clock
- * standing still, a seek of an owner took it there going forward; on one running back it has its
- * passes still to play. Takes first the changes a
- * fit made to it that its owner's clock has come back to, as `visitOne` would.
- */
-function meets<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
-  if (shifts(voice)) unfit(mix, voice, now);
-  return meetsAt(voice, ownerReading(voice.owner as Voice<I, O>, now), now);
-}
-
-/**
- * `meets`, given what its owner's clock reads at `now`, `t`, and whether a seek of an owner is still
- * to be settled, which can have taken it past its end whichever way its clock runs.
- */
-function meetsAt<I, O>(voice: Voice<I, O>, t: number, now: number, leapt = false): boolean {
-  if (voice.state === 'pending') return starts(voice, t, now);
-  if (voice.state !== 'live') return false;
+/** The next ordered event of a span child, or Infinity if none is due in this frame. */
+function spanEvent<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, now: number): number {
   const out = voice.out;
-  if (voice.fitting !== null) return lapses(voice, now);
-  if (!Number.isFinite(voice.span)) return false;
-  if (out !== null && !(out.stays === true && out.back === true)) return false;
-  const at = t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
-  const edge = out === null ? voice.span + voice.latest : voice.soonest;
-  if (!(at >= edge)) return false;
-  const way = heading(voice, now);
-  return way > 0 || ((leapt || way === 0) && at > edge);
+  if (voice.state === 'pending')
+    return Math.min(voice.outAt, starts(voice, t, now) ? startOf(voice) : Infinity);
+  if (voice.state === 'fading' && out !== null) {
+    if (!out.rest) return out.at + out.over;
+    const deadline = out.at + (out.deadline ?? Infinity);
+    if (deadline <= now) return deadline;
+    return (voice.seen > 0 || out.restEmptied) && voice.restedCount >= voice.seen ? now : Infinity;
+  }
+  if (voice.state !== 'live' && voice.state !== 'frozen') return Infinity;
+  if (voice.fitting !== null) return lapses(voice, now) ? lapseAt(voice, now) : Infinity;
+  const owner = voice.owner as Voice<I, O>;
+  const owned = heading(owner, now, true);
+  const heads = Math.sign(voice.rateAt(t)) * owned;
+  const back = heads < 0 || (heads === 0 && voice.directionAt(now) < 0);
+  const at = t === -Infinity ? t : elapsedWith(voice, t);
+  if (out !== null) {
+    if (!out.stays) return Infinity;
+    const edge = out.back ? voice.soonest : voice.span + voice.latest;
+    if (out.back ? heads <= 0 || at < edge : heads >= 0 || at > edge) return Infinity;
+    return Math.min(now, Math.max(out.at + out.over, voice.reaches(edge)));
+  }
+  let when = voice.outAt;
+  if (
+    (back ? !voice.freezesBefore && !voice.beginless : !voice.freezesAfter) &&
+    voice.spent(at, back) &&
+    (heads !== 0 || at !== voice.edge(back)) &&
+    !(back && voice.holding !== null && keeps(voice, now))
+  )
+    when = Math.min(when, Math.max(startOf(voice), Math.min(now, voice.endsAt(now))));
+  if (voice.holding === null && (voice.turns || owner.bendsClock) && mix.movedTo < now) {
+    const end = voice.edge(false);
+    const start = voice.edge(true);
+    if (!voice.freezesAfter && Number.isFinite(end))
+      when = Math.min(when, nextForward(voice, end, mix.movedTo, now));
+    if (!voice.freezesBefore && Number.isFinite(start))
+      when = Math.min(when, nextBackward(voice, start, mix.movedTo, now));
+  }
+  return when;
 }
 
-/**
- * Visits span children that start, come back or end within the frame in the order those happen,
- * one at a time, since a fit from each end can move the starts and ends after it. A start or a
- * return only does that here; a child a fit moves to meet `now`, or whose span starts, joins them.
- */
-function inTurn<I, O>(mix: Mixer<I, O>, held: Voice<I, O>[], now: number): void {
-  // A lone start of a child holding nothing moves nothing else: it starts and is visited.
-  const lone = held.length === 1 ? (held[0] as Voice<I, O>) : null;
-  if (lone !== null && lone.state === 'pending' && lone.holding === null) {
+/** The opening and exhaustion events that a forward seek settles on its temporary clocks. */
+function spanSeekEvent<I, O>(voice: Voice<I, O>, t: number, now: number, leapt = false): number {
+  if (voice.state === 'pending') return starts(voice, t, now) ? startOf(voice) : Infinity;
+  if (voice.state !== 'live') return Infinity;
+  const out = voice.out;
+  if (voice.fitting !== null) return lapses(voice, now) ? lapseAt(voice, now) : Infinity;
+  if (!Number.isFinite(voice.span) || (out !== null && !(out.stays && out.back))) return Infinity;
+  const at = t === -Infinity ? t : elapsedWith(voice, t);
+  const edge = out === null ? voice.span + voice.latest : voice.soonest;
+  if (!(at >= edge)) return Infinity;
+  const way = heading(voice, now);
+  if (!(way > 0 || ((leapt || way === 0) && at > edge))) return Infinity;
+  return out === null ? voice.endsAt(now) : voice.reaches(edge);
+}
+
+function eventAfterFit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): number {
+  if (shifts(voice)) unfit(mix, voice, now);
+  return mix.leapt === null
+    ? spanEvent(mix, voice, localAt(voice, now), now)
+    : spanSeekEvent(voice, ownerReading(voice.owner as Voice<I, O>, now), now);
+}
+
+function eventDue<I, O>(mix: Mixer<I, O>, at: number, now: number): boolean {
+  return mix.leapt === null ? at <= now : at < Infinity;
+}
+
+/** A refit from an end can change any event after it, so choose again after each visit. */
+function inTurn<I, O>(mix: Mixer<I, O>, waiting: Voice<I, O>[], now: number): void {
+  const lone = waiting.length === 1 ? waiting[0] : undefined;
+  if (
+    lone !== undefined &&
+    lone.state === 'pending' &&
+    lone.holding === null &&
+    (mix.leapt !== null || lone.outAt > now)
+  ) {
     begin(mix, lone, now);
-    if (!meets(mix, lone, now)) {
+    if (!eventDue(mix, eventAfterFit(mix, lone, now), now)) {
       visitOne(mix, lone, now);
       return;
     }
   }
-  // `held` is this frame's own list, so it is the one the children waiting their turn join.
-  const waiting = held;
+  // An event at a mathematical edge can round to the interior. Visit it at the frame's
+  // time in the final pass if visiting its date did not change its state or fade.
+  let blocked: Voice<I, O>[] | undefined;
   const ended: Voice<I, O>[] = [];
   for (;;) {
     let next: Voice<I, O> | undefined;
-    let when = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < waiting.length; i++) {
-      const v = waiting[i] as Voice<I, O>;
-      if (v.state === 'done' || ended.includes(v) || !meets(mix, v, now)) continue;
-      const t =
-        v.state === 'pending'
-          ? startOf(v)
-          : v.fitting !== null
-            ? lapseAt(v, now)
-            : v.out !== null
-              ? v.reaches(v.soonest)
-              : v.endsAt(now);
-      // At one time an end comes first, as a fit from it counts a start there as still to come.
-      if (next === undefined || t < when || (t === when && rank(v) < rank(next))) {
+    let when = Infinity;
+    for (const v of waiting) {
+      if (v.state === 'done' || blocked?.includes(v) || (mix.leapt !== null && ended.includes(v)))
+        continue;
+      const at = eventAfterFit(mix, v, now);
+      if (!eventDue(mix, at, now)) continue;
+      if (next === undefined || at < when || (at === when && rank(v) < rank(next))) {
         next = v;
-        when = t;
+        when = at;
       }
     }
     if (next === undefined) break;
-    if (next.state === 'pending') {
+    const state = next.state;
+    const out = next.out;
+    const returning = state === 'live' && out?.stays;
+    if (state === 'pending' && (mix.leapt !== null || startOf(next) <= when)) {
       begin(mix, next, now);
-      if (next.holding !== null) join(mix, next, now, waiting, ended);
-    } else if (next.out !== null) rouse(mix, next, now);
-    else {
+      if (next.holding !== null) join(mix, next, now, waiting);
+    } else if (returning) rouse(mix, next, now);
+    else if (next.fitting !== null && lapses(next, now) && lapseAt(next, now) === when)
+      release(mix, next, when);
+    else visitOne(mix, next, now, false, mix.leapt === null ? when : now);
+    if (
+      (next.state === state && next.out === out) ||
+      (mix.leapt !== null && !returning && next.state === 'live' && next.out?.stays)
+    ) {
+      blocked ??= [];
+      blocked.push(next);
+    }
+    if (state !== 'pending' && !returning) {
       ended.push(next);
-      if (next.fitting !== null) release(mix, next, when);
-      else visitOne(mix, next, now);
-      for (let o = next.owner; o?.fitting; o = o.owner) join(mix, o, now, waiting, ended);
+      for (let o = next.owner; o?.fitting; o = o.owner) join(mix, o, now, waiting);
     }
   }
-  byId(waiting);
-  for (let i = 0; i < waiting.length; i++) {
-    const v = waiting[i] as Voice<I, O>;
+  for (const v of byId(waiting))
     if (!ended.includes(v) && v.state !== 'done') visitOne(mix, v, now);
-  }
 }
 
-/** Adds to `waiting` the children of `o` that meet `now` and have not yet ended this frame. */
-function join<I, O>(
-  mix: Mixer<I, O>,
-  o: Voice<I, O>,
-  now: number,
-  waiting: Voice<I, O>[],
-  ended: Voice<I, O>[],
-): void {
+/** Adds newly eligible siblings and descendants after their span starts or refits. */
+function join<I, O>(mix: Mixer<I, O>, o: Voice<I, O>, now: number, waiting: Voice<I, O>[]): void {
   const children = (o.holding as Holding<Voice<I, O>>).children;
-  for (let i = 0; i < children.length; i++) {
-    const c = children[i] as Voice<I, O>;
-    if (c.state !== 'done' && !ended.includes(c) && !waiting.includes(c) && meets(mix, c, now))
-      waiting.push(c);
-  }
+  for (const child of children)
+    if (
+      child.state !== 'done' &&
+      !waiting.includes(child) &&
+      eventDue(mix, eventAfterFit(mix, child, now), now)
+    )
+      waiting.push(child);
 }
 
-/** Which of two events at one time comes first: an end before a start or return, then cue order. */
+/** Ends come before starts and returns at the same time, then cue order. */
 function rank<I, O>(v: Voice<I, O>): number {
-  return (v.state === 'pending' || v.out !== null ? 2 ** 40 : 0) + v.id;
+  return (v.state === 'pending' || (v.state === 'live' && v.out !== null) ? 2 ** 40 : 0) + v.id;
 }
 
 /** Starts each voice cued while the mix slept at `now`, the first sync after its cue. */

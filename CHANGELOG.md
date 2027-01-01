@@ -49,6 +49,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Implicit ramp stops round their exact positions once, including between decimal endpoints.
 - Preserve the clock and ordering of motion changes restored from a history store.
+- Span fits follow the order of backward exits and fade completions even when one frame crosses several.
+
+- Anchored voices can start in the same frame that their target finishes a rest fade.
+
+- A grid change or an interrupted sync can land an eligible voice visit inside a grid cell.
+
+- A child retains its predicted exit when its reversing owner can still reach that edge.
+
+- A voice frozen at one edge can finish at the other even when no frame visits the interior.
+
+- Children of a paused owner publish fade marks only when the restored owner clock can reach them.
+
+- Driver baselines share append-only entries with internal buffer and collection aliases.
+
+- Registry listeners receive changes in order across releases and skip changes raised before subscription.
+
+- The debugger reports grid write availability using the host clock, including retained future grids.
+
+- Historical debugger samples follow the inspected grid and stop when a replay drops the mix.
+
+- A historical debugger read leaves no projection for a later subject drop to settle.
+
+- Driver checks compare enumerable symbol-keyed output fields on every snapshot.
+
+- Driver diagnostics identify detached storage even beyond the output preview.
+
+- Driver diagnostics locate the changed field even when output keys were reordered.
+
+- Dropping a subject before the first sync removes it from the debugger’s known subjects.
+
+- Debugger subject lists keep the same roster as the cued voice.
 
 - Fades and retiring owners preserve the owner-clock readings that dated their exits, including same-frame seeks and subsequent changes to an anchor or rate.
 

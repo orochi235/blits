@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 import { boundariesIn } from '../../../src/engine/time/grid.js';
-import { keys, kit, mix, patch, sum, transport } from '../../../src/index.js';
+import { keys, kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
 import type { Mix, MixOptions, Transport } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -244,6 +244,11 @@ describe('grid writes', () => {
       expect([m.now, m.grid, x(m), m.project(m.now).probe(dot).x]).toEqual(was);
       // Read back or put back from before the drop, it is on the grids the tape recorded.
       expect(t.project(210).of(m).probe(dot).x).toBe(210);
+      const entry = watched()
+        .entries()
+        .find((entry) => entry.mix === (m as unknown));
+      expect(entry?.sampledAt?.(210)).toBe(210);
+      expect(entry?.read(dot, 210)).toEqual({ x: 210 });
       t.seek(210);
       expect(t.has(m)).toBe(true);
       expect([m.grid, x(m)]).toEqual([0, 210]);

@@ -1,4 +1,5 @@
 import { calling, muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
+import { shows } from '../mix/each.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
@@ -37,6 +38,15 @@ function futureSharedGrid(t: Transport, grid: number, joining: boolean): number 
     if (entry.sharedGrids !== undefined)
       for (const next of entry.sharedGrids) if (next !== grid) return next;
   }
+}
+
+/** Whether a host write of any grid to this mix is free of shared-clock conflicts. */
+export function canSetHostGrid(mix: Any): boolean {
+  const t = mix.transport;
+  return (
+    !t.shared ||
+    (gridForWrite(t.grids, t.now, false) === 0 && futureSharedGrid(t, 0, false) === undefined)
+  );
 }
 
 /** The first incompatible grid at the other level, if any. */
@@ -200,7 +210,9 @@ export function nextFrameAt(mix: Any, timestamp: number, hostFrames = false): nu
   const t = mix.transport;
   const held = t.debug?.held;
   const line = held?.lineAt(timestamp) ?? timestamp;
-  const at = byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
+  const at = needsVisit(mix, line, hostFrames)
+    ? line
+    : byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
@@ -243,6 +255,10 @@ export function nextFrameOn(t: Transport, timestamp: number, hostFrames = false)
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
+function needsVisit(mix: Any, timestamp: number, hostFrames: boolean): boolean {
+  return mix.moveOwed || (hostFrames && mix.grid > 0 && shows(mix, mix.clock.time(timestamp)));
+}
+
 function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean): number {
   if (t.members.length === 0)
     return byReplay(t, nextStepAt(t, null, timestamp, hostFrames), timestamp);
@@ -250,6 +266,7 @@ function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean)
   let resting = Number.POSITIVE_INFINITY;
   let awake = false;
   for (const m of t.members) {
+    if (needsVisit(m, timestamp, hostFrames)) return timestamp;
     const at = nextStepAt(t, m.grids, timestamp, hostFrames);
     // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
     if (awake && !(at < next)) continue;
