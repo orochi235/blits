@@ -293,10 +293,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs against 2, which is
   the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s `tweens`, `fns` and `named` are
   within 5% of 3.1.1 on a quiet node, or a README bullet says why not.
-- **[agent] The `spans` row costs 13.5 ms a frame at 1,000 subjects** (studio, 2026-12-22, `FRAMES` 100, 300 and
-  1500 all 13.5–14.2, so nothing piles up): about 1,100 one-subject clips under 110 staggered spans of one owner, near
-  60× `named`'s cost a voice. Never profiled. Closes when a `cpuprof.sh spans` run names what leads and it is cut, or
-  a README bullet says why a span's clip costs that.
 - **[agent] What is still slower than v1.11.0** (2026-12-16, `bench/README.md`, "Regressions since v1.11.0"):
   `signal` 10,000×3 at about 1.07, its rounds overlapping; `spring` 10,000×1 at 1.06 to 1.07 in two solo runs, never
   bisected; and `fns`'s second frame after cueing, 2.0 to 2.4 ms against 2.8 to 3.1, never bisected. Closes

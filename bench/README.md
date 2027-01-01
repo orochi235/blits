@@ -78,6 +78,10 @@ the machine being used.
   `AB_BENCH=bench/nest.mjs bench/ab.sh`. Lending every buffer through `src/nest.ts` (2026-12-18, nine rounds against
   `d870ecbef`, `runs/2026-12-18-nest.txt`) read 0.99–1.02×, geometric mean 1.003, no row significant. Reading through
   `Ambient.within` cost a closure, 128 B a read, so `Motions.read` uses `enter`.
+- The `spans` row of `bench/frame.mjs` read 14.6 ms a frame and now reads 0.35 (2026-12-31, studio, five rounds against
+  `b412954b6`, `runs/2026-12-31-spans-owner-weights-ab.txt`), the other rows at 0.91–1.02×, none significant. Nine tenths of it was
+  `laneOwnerWeights` asking every voice under every owner about each subject read, from `52363751d` on; it now goes up from the voices
+  lanes hold for the subject. Every lane over several subjects is still asked about each subject read.
 - `bench/inputs.mjs` times weights that read input signals, with and without `history.inputs` (`+rec`). Run it with
   `AB_BENCH=bench/inputs.mjs bench/ab.sh`. Recording the inputs under a weight apart (2026-12-27, four rounds against
   `866227c75`, `runs/2026-12-27-weight-inputs-ab.txt`) read 1.61× on `ball+rec`, a recorded level times a ball, the one row
