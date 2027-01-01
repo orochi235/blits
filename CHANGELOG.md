@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Switching tape branches settles parked voice promises even when the next entries have the same timestamp.
+
 - Motion meeting removals expire when the frames that could restore them leave a paused history window.
 
 - Wake listeners can drop a binding and cut the voice whose cue woke the mix.

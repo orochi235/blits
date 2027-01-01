@@ -387,22 +387,37 @@ describe('a voice handle', () => {
     expect(m.timing(h).shows).toBeDefined();
   });
 
-  it('settles at the next sync where the host picks a branch without its cue', async () => {
-    const m = solo();
-    m.touch(part);
-    m.sync(20);
-    m.seek({ frame: 1 });
-    const h = m.cue({ patch: line() });
-    const { done } = h;
-    m.sync(30);
-    m.seek({ frame: 1 });
-    const other = m.tape.branches().find((b: Any) => !b.current);
-    expect(other).toBeDefined();
-    m.tape.switchBranch(other.id);
-    expect(h.state).toBe('done');
-    m.sync(40);
-    expect(await settles(done)).toBeUndefined();
-  });
+  it.each([false, true])(
+    'settles on a branch without the cue (matching next stamp %s)',
+    async (sameStamp) => {
+      const m = solo();
+      m.touch(part);
+      m.sync(20);
+      m.seek({ frame: 1 });
+      const h = m.cue({ patch: line() });
+      const { done } = h;
+      m.sync(30);
+      m.seek({ frame: 1 });
+      const other = m.tape.branches().find((b: Any) => !b.current);
+      expect(other).toBeDefined();
+      if (sameStamp) {
+        // This tape nudges colliding branch timestamps. Present the collision only to the
+        // parked-voice tracker, leaving real timestamps intact for replay.
+        m.tape.idAt = () => m.tape.branches().find((b: Any) => b.current)?.id;
+        const stamp = vi.spyOn(m.tape, 'timestampAt').mockReturnValue(other.timestamp);
+        m.transport.parked.note(m.tape);
+        stamp.mockRestore();
+      }
+      m.tape.switchBranch(other.id);
+      if (sameStamp) {
+        m.transport.parked.look(m.transport);
+        delete m.tape.idAt;
+      }
+      expect(h.state).toBe('done');
+      m.sync(40);
+      expect(await settles(done)).toBeUndefined();
+    },
+  );
 
   it('keeps the rate it left at, though a ramp was under way', () => {
     const m = solo();
