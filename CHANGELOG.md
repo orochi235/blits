@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stateless voice that depends on unrecorded inputs reports a held seek.
+
 - Replaying grouped placement calls preserves replacement plots and the indices originally returned by superseded calls.
 
 - An instant span spill preserves a custom fit’s immediate jump for an already skipped child.

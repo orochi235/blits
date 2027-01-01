@@ -707,7 +707,7 @@ export interface Handle<I = unknown> {
    * Moves this voice's clock, forward or back, and for an owner every clock it holds. By default
    * each subject's state (a patch's `state`, what `setting.keep` holds) is made fresh and stepped
    * again from the voice's start up to `elapsed` on its next probe; `state: 'keep'` leaves it where
-   * it was. Answers how sure the state now is: `exact` for a voice with none, or rebuilt under
+   * it was. Answers how sure the state now is: `exact` for a voice with neither state nor external dependencies, or rebuilt under
    * `stepMs` with no {@link MixOptions.maxDt | `maxDt`}; `stepped` where it was caught up in one step or holds signal state;
    * `held` where it was kept, or depends on host fields or an input weight the rebuild cannot know.
    * A voice still pending starts on time, already at `elapsed`, and one that freezes before shows

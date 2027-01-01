@@ -283,8 +283,6 @@ const RANK = { exact: 0, stepped: 1, held: 2 } as const;
 /** How sure a seek leaves a voice's state: kept is held; rebuilt is exact only on a fixed step. */
 function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean): Doubt {
   const patch = voice.patch;
-  if (!voiceKeeps(voice)) return 'exact';
-  if (!rebuild) return 'held';
   const weight = voice.spec.weight;
   if (
     (patch.reads !== undefined && patch.reads.length > 0) ||
@@ -292,6 +290,8 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
     heldByInput(voice)
   )
     return 'held';
+  if (!voiceKeeps(voice)) return 'exact';
+  if (!rebuild) return 'held';
   if (voice.keeping) return 'stepped';
   if (patch.step === undefined) return 'exact';
   return fixedSteps(mix, voice) ? 'exact' : 'stepped';

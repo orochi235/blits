@@ -1973,3 +1973,8 @@ compares its member solvers by that same identity, along with their widths and l
 When uncondensed children cannot fit at any finite rate, retiming still leaves room for
 condensation if full overlap can fit at a finite rate. This prevents a feasible span from
 spilling. A custom fit that does not condense may receive a higher rate than it needs.
+
+### Seek certainty with external inputs
+
+A handle seek reports held when the output depends on host fields or an input weight the
+rebuild cannot recover. A stateless patch can still read a newer external value.
