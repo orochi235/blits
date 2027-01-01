@@ -1019,3 +1019,35 @@ describe('a show', () => {
     expect(h.state).toBe('done');
   });
 });
+
+it.each([false, true])(
+  'dates a layered cue’s end on the mix clock while paused (history %s)',
+  (history) => {
+    const m = make(history ? { history: { ms: 5000, tape } } : {});
+    const show = play(
+      m,
+      {
+        cues: [
+          { name: 'intro', kind: 'layered' },
+          { kind: 'fc', start: { after: 'intro' } },
+        ],
+      },
+      {
+        ...KINDS,
+        layered: () => [
+          { patch: patch<Row, Pose>(500, () => ({ a: 1 }), { writes: ['a'] }) },
+          { patch: patch<Row, Pose>(500, () => ({ b: 1 }), { writes: ['b'] }) },
+        ],
+      },
+    );
+    at(m, 100);
+    show.rate = 0;
+    show.cues[0][0]?.fade({ at: 150, over: 30 });
+    show.cues[0][1]?.fade({ at: 160, over: 60 });
+    expect(marksOf(m, 'intro').end).toBe(220);
+    at(m, 190);
+    expect(marksOf(m, 'intro').end).toBe(220);
+    expect(at(m, 200)[2]).toBe(0);
+    expect(at(m, 230)[2]).toBe(1);
+  },
+);

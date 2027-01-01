@@ -264,10 +264,13 @@ export function markOf<I, O>(
     if (mark === 'end') return finite(Math.min(at, taken));
     return at <= taken ? finite(at) : undefined;
   }
-  // A cue's boundary voice keeps its layers' start and end; every other mark is theirs.
-  if (mark !== 'end') {
-    const layers = cueLayersOf(voice.spec.anchor?.end);
-    if (layers !== undefined) return layerMark(mix, layers, mark);
+  // A cue's boundary reads its layers in mix time.
+  const layers = cueLayersOf(voice.spec.anchor?.end);
+  if (layers !== undefined) {
+    if (mark !== 'end') return layerMark(mix, layers, mark);
+    return finite(
+      Math.min(layerMark(mix, layers, mark, uncut) ?? Infinity, limitOf(mix, voice, uncut)),
+    );
   }
   if (mark === 'in') return inOf(mix, voice, start);
   if (mark === 'coast') return coastOf(mix, voice, start);
@@ -397,6 +400,7 @@ function layerMark<I, O>(
   mix: Mixer<I, O>,
   layers: readonly symbol[],
   mark: MarkName,
+  uncut: Uncut<I, O> = false,
 ): number | undefined {
   const every = (voiceMarks as readonly string[]).includes(mark);
   let last = -Infinity;
@@ -411,7 +415,9 @@ function layerMark<I, O>(
           break;
         }
     const at =
-      layer === undefined ? departed && departedMark(departed, mark) : markOf(mix, layer, mark);
+      layer === undefined
+        ? departed && departedMark(departed, mark)
+        : markOf(mix, layer, mark, uncut);
     if (!every) {
       const marks = layer?.spec.marks ?? departed?.marks;
       if (marks !== undefined && Object.hasOwn(marks, mark)) return at;

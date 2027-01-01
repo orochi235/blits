@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Layered show cues** report the last layer’s end in mix time, even while the show clock is paused.
+
 - **Fixed-step replay** preserves a rebuild’s restored send count if paging fails during the first probe.
 
 - **GPU folds** stop sampling the old subject list as soon as a target, stagger, or hosted callback replaces it.
