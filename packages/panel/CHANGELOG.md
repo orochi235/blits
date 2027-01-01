@@ -6,6 +6,10 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+- Preserve the adapter receiver for callbacks registered with `offer()`, including inherited methods.
+
 ## 3.3.0
 
 ### Changed
