@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
+import { elapsedThen } from '../../../src/engine/history/history.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { elapsedAt } from '../../../src/engine/time/origin.js';
 import type { Handle } from '../../../src/types.js';
@@ -53,4 +54,21 @@ it('stays at the position an arc holds a child at while the arc’s clock runs o
     held = least;
   }
   expect(held).toBe(100);
+});
+
+it('retains the held clock when an arc opens its enter during a fade', () => {
+  const m = make(50);
+  m.sync(0);
+  const arc = m.arc({ enter: { patch: clock, duration: 100 }, hold: 1000 });
+  const raw = m as unknown as Mixer<Part, Pose>;
+  const enter = raw.cued.find((v) => v.owner !== null);
+  if (enter === undefined) throw new Error('missing enter');
+  x(m, 150);
+  x(m, 200);
+  expect(raw.horizonFor(enter, 0, 200)).toBe(100);
+  arc.fade({ at: 50, over: 1000 });
+  expect(elapsedThen(raw, enter, 175)).toBe(100);
+  expect(raw.horizonFor(enter, 0, 200)).toBe(100);
+  x(m, 275);
+  expect(raw.horizonFor(enter, 0, 275)).toBeGreaterThan(100);
 });

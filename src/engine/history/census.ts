@@ -249,6 +249,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   arc: { back: 'fixed', copy: 'share' },
   hold: { back: 'logged', copy: 'share' },
   stopsAt: { back: 'logged', copy: 'share' },
+  stopChanges: { back: 'logged', copy: 'share' },
   released: { back: 'logged', copy: 'share' },
   stilled: { back: 'logged', copy: 'share' },
   part: { back: 'fixed', copy: 'share' },

@@ -34,6 +34,7 @@ import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time
 import type { Bounds } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
+import type { StopChange } from '../../time/stops.js';
 import type { DrivePoint } from '../../time/transport/drive.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
@@ -82,6 +83,7 @@ interface PackedVoice {
   hold: number;
   /** Absent for one its arc never holds, and from a store written before a voice kept it. */
   stopsAt?: number;
+  stopChanges?: readonly StopChange[];
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
@@ -357,6 +359,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
     ...(voice.stopsAt < Infinity ? { stopsAt: voice.stopsAt } : {}),
+    ...(voice.stopChanges === null ? {} : { stopChanges: voice.stopChanges }),
     ...(voice.released === null ? {} : { released: voice.released }),
     ...(voice.stilled === null ? {} : { stilled: packedSwitches(voice.stilled) }),
     stints: voice.stints,
