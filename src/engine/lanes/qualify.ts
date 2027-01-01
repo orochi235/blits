@@ -2,8 +2,10 @@ import type { Channel, OffLane } from '../../types.js';
 import { lerpsCoverage } from '../../values/color/color.js';
 import { coverageOf } from '../../values/color/coverage.js';
 import { blends } from '../../values/color/stacked-modes.js';
+import { curveData } from '../../values/motion/easing/easing.js';
 import { spreads } from '../fold/blank.js';
 import {
+  compatibleKind,
   foldAtOf,
   hasStockLerp,
   isVec,
@@ -79,11 +81,41 @@ export function qualify(
   return { channels, voices: laned };
 }
 
+/** Whether reading this voice could expose a change to a later voice or subject. */
+function callsHost<I, O>(voice: Voice<I, O>): boolean {
+  const { spec, patch, motion } = voice;
+  return (
+    voice.fitting !== null ||
+    voice.arc !== null ||
+    typeof spec.weight === 'function' ||
+    spec.target !== undefined ||
+    spec.stagger !== undefined ||
+    spec.within !== undefined ||
+    (voice.ease !== undefined && curveData(voice.ease) === undefined) ||
+    voice.remap !== null ||
+    (voice.holding === null &&
+      (patch.form !== 'motion' ||
+        motion === undefined ||
+        motion.shape.calls ||
+        motion.shape.startsWithCalls !== false))
+  );
+}
+
 /** Consumes qualification touches only after the pass can be retried safely. */
 export function qualifyLanes<I, O>(lanes: Lanes<I, O>, version: number): void {
   const touched = lanes.touched;
   lanes.touched = [];
   try {
+    const host = lanes.host;
+    lanes.earlySafe =
+      !host.readCalls &&
+      !host.channels.some(
+        (channel) =>
+          numericOf(channel) === undefined ||
+          compatibleKind(channel) === undefined ||
+          channel.copy !== undefined,
+      ) &&
+      !host.voices.some((voice) => voice.state !== 'done' && callsHost(voice));
     const incremental = !Number.isNaN(lanes.qualifiedVersion) && touched.length > 0;
     lanes.qualifiedVersion = version;
     if (!incremental || !retouch(lanes, touched)) {

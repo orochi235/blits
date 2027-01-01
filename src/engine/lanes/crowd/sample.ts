@@ -291,6 +291,7 @@ export function move<I, O>(
     if (lanes.keeps) lanes.host.horizon(voice, delay);
     else reading.horizon = Number.POSITIVE_INFINITY;
     if (!run.quiet(ms, elapsed)) {
+      // The fill leaves pulling set only when callbacks cannot observe an early release.
       if (
         lanes.pulling !== 0 &&
         lanes.readBy[slot] === lanes.pulling &&

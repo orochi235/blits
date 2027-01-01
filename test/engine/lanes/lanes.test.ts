@@ -3168,3 +3168,65 @@ it.each([true, false])(
     expect(voice?.subjects.get(keeper)?.snaps?.[0]?.at).toBe(32);
   },
 );
+
+it.each(['patch', 'weight', 'ease', 'other subject'] as const)(
+  'keeps a later retarget out of an earlier %s callback',
+  (source) => {
+    const answers = [false, true].map((lanes) => {
+      const m = mix<Part, Pose>(K, { lanes });
+      const s = spring<Part, Pose>('crawl', { from: 0, to: 100 });
+      const parts = [{ id: 0 }, { id: 1 }, { id: 2 }];
+      const read: unknown[] = [];
+      const sample = (subject: Part) => {
+        if (m.now === 600 && subject.id === 0)
+          read.push(s.read(parts[source === 'other subject' ? 1 : 0] as Part, 530));
+      };
+      if (source === 'ease') {
+        m.cue({
+          patch: tween<Part, Pose>('dark', {
+            from: 0,
+            to: 1,
+            ms: 1000,
+            ease: (p) => {
+              sample(parts[0] as Part);
+              return p;
+            },
+          }),
+          subjects: parts,
+        });
+      } else {
+        m.cue({
+          patch: patch<Part, Pose>(
+            1000,
+            (_, subject) => {
+              if (source !== 'weight') sample(subject);
+              return { position: [0, 0, 1] };
+            },
+            { writes: ['position'] },
+          ),
+          weight:
+            source === 'weight'
+              ? (subject) => {
+                  sample(subject);
+                  return 1;
+                }
+              : 1,
+        });
+      }
+      m.cue({ patch: s });
+      const out = new Float64Array(parts.length);
+      for (const t of [0, 16, 500, 516]) {
+        m.sync(t);
+        m.pull(parts, { crawl: out });
+      }
+      for (const p of parts) s.to(p, 400 + p.id, 540);
+      m.sync(600);
+      m.pull(parts, { crawl: out });
+      expect(read.length).toBeGreaterThan(0);
+      return { samples: read, values: [...out] };
+    });
+    const general = answers[0];
+    expect(answers[1]?.values).toEqual(general?.values);
+    for (const sample of answers[1]?.samples ?? []) expect(sample).toEqual(general?.samples[0]);
+  },
+);

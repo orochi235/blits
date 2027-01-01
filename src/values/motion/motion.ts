@@ -199,6 +199,13 @@ abstract class StockShape<I, V extends Value> {
     private readonly speed: PerSubject<I, V> | undefined,
     private readonly goal?: PerSubject<I, V>,
   ) {}
+  get startsWithCalls(): boolean {
+    return (
+      typeof this.start === 'function' ||
+      typeof this.speed === 'function' ||
+      typeof this.goal === 'function'
+    );
+  }
   from(s: I): Value {
     return per(this.start, s);
   }

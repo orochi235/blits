@@ -144,6 +144,8 @@ export class Lanes<I, O> implements Watcher<I> {
   readonly copies: boolean[] = [];
   /** Whether every voice in the mix is on a lane, so a filled subject has nothing left to fold. */
   whole = false;
+  /** A pull can commit due motion early when no earlier callback can observe it. */
+  earlySafe = false;
   /** Where a voice off lanes may reach, any subject or by subject number: see `markOff`. */
   offAll = true;
   offWide = true;

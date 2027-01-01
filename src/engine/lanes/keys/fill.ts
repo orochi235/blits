@@ -43,6 +43,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   flush(lanes);
   const host = lanes.host;
   lanes.filling = true;
+  if (!lanes.earlySafe) lanes.pulling = 0;
   const lookups = lanes.lookups;
   const inputs = reading.inputs;
   const horizon = reading.horizon;

@@ -152,6 +152,8 @@ runs at the precision of its runtime.
   Nor does it start a motion ahead of its row, or commit a change whose release calls the host, by a function
   `ms`, `bounds` or easing (2026-12-25, scour `core.lanes.pull.pull` D45, D47, D48): an earlier row could read
   that start, and what a host's function did or threw could not be taken back.
+  An early commit is also deferred wherever a callback could run before the motion's own row.
+  That callback can read the motion’s earlier stretch, including from another subject.
 - **The two seek-back changes in `3fd3eac` stand** (2026-10-18): `weightOf` reads 0 after a seek
   back until the subject is probed again, and a write to the handle of a voice waiting for its cue
   after a seek back is ignored.

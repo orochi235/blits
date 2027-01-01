@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pulls keep timed motion changes in row order when an earlier callback could read them.
+
 - Ahead projections keep the voice and role band state from when they were made across intervening live reads.
 
 - Mutes skip reduction for untouched voices and owner-only rest options. Immediate owner fades resolve reduction for departure marks before changing voices.
