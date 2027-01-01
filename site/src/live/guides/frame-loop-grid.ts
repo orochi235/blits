@@ -120,28 +120,45 @@ export default demo((d) => {
     if (locked()) return;
     if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
   };
+  const showLock = () => {
+    const off = locked();
+    if (rate.disabled !== off) rate.disabled = off;
+  };
+  const clockFor = (
+    clock: Clock,
+    rebase = clock.rebase.bind(clock),
+    onSeek = clock.onSeek.bind(clock),
+  ): Clock => ({
+    sync: clock.sync.bind(clock),
+    rebase,
+    get timestamp() {
+      return clock.timestamp;
+    },
+    get inert() {
+      return clock.inert;
+    },
+    onWake: (notify) =>
+      clock.onWake(() => {
+        showLock();
+        notify();
+      }),
+    onSeek,
+  });
   let cappedSeek = false;
   let cappedRebase = false;
-  const cappedClock: Clock = {
-    sync: (now) => capped.mix.sync(now),
-    rebase: () => {
+  const cappedClock = clockFor(
+    capped.mix,
+    () => {
       catchUp();
       capped.mix.rebase();
       cappedRebase = true;
     },
-    get timestamp() {
-      return capped.mix.timestamp;
-    },
-    get inert() {
-      return capped.mix.inert;
-    },
-    onWake: capped.mix.onWake.bind(capped.mix),
-    onSeek: (notify) =>
+    (notify) =>
       capped.mix.onSeek((sought) => {
         cappedSeek = true;
         notify(sought);
       }),
-  };
+  );
   const applyRate = () => {
     if (locked()) return;
     const next = Number(rate.value);
@@ -190,8 +207,7 @@ export default demo((d) => {
       if (now !== undefined) while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
     }
     cappedSeek = false;
-    const off = locked();
-    if (rate.disabled !== off) rate.disabled = off;
+    showLock();
     // The panel seeks one clock at a time, so their rates can differ.
     const rates = [...new Set(clocks.map((c) => c.rate))];
     rate.value = String(rates[0]);
@@ -204,7 +220,7 @@ export default demo((d) => {
   // At rate 0 frames keep coming until every pose counted is a `WINDOW` old, so the readout ends at 0.
   const sleep = () => all.every((l) => l.changes.length === 0);
   d.frame(
-    [cappedClock, show],
+    [cappedClock, clockFor(show)],
     (now) => {
       show.sync(now);
       const tick = queued;
