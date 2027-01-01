@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A pull’s trail and watcher keep its own samples when a nested pull reuses its output memory.
 - Lane reads notice changes to live channel arithmetic, including packed members and same-frame reads.
 - An unwriteable pull row leaves earlier rows intact when the output columns overlap.
 - An earlier stagger fork preserves answers shared with a branch filed by an abandoned call.

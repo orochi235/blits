@@ -99,6 +99,33 @@ function shared(buffer: ArrayBufferLike): boolean {
   }
 }
 
+function mayShare(a: Float64Array, b: Float64Array): boolean {
+  const first = a.buffer;
+  const second = b.buffer;
+  return first === second || (shared(first) && shared(second));
+}
+
+/** Whether the next batch may overwrite a completed, unsaved row of an enclosing pull. */
+export function overlapsRows(
+  outer: readonly Column[],
+  from: number,
+  to: number,
+  inner: readonly Column[],
+  rows: number,
+): boolean {
+  for (const a of outer) {
+    const start = a.out.byteOffset + from * a.axes * Float64Array.BYTES_PER_ELEMENT;
+    const end = a.out.byteOffset + extent(a, to);
+    if (start >= end) continue;
+    for (const b of inner) {
+      const other = b.out.byteOffset;
+      const span = extent(b, rows);
+      if (span > 0 && start < other + span && other < end && mayShare(a.out, b.out)) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Whether row-major and column-major writes would visit the same destination twice: whether two
  * columns write a byte in common. A column that writes none overlaps nothing.
@@ -112,10 +139,8 @@ export function overlaps(columns: readonly Column[], rows: number): boolean {
     const end = start + width;
     for (let j = 0; j < i; j++) {
       const b = columns[j] as Column;
-      const first = a.out.buffer;
-      const second = b.out.buffer;
       // Distinct shared wrappers can refer to the same memory.
-      if (first !== second && !(shared(first) && shared(second))) continue;
+      if (!mayShare(a.out, b.out)) continue;
       const other = b.out.byteOffset;
       const span = extent(b, rows);
       if (span > 0 && start < other + span && other < end) return true;

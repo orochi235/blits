@@ -9,7 +9,7 @@ import { laneRestNeedsPose, stampRest, stampRested } from '../../mix/signals/res
 import { outdate } from '../../mix/touch.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
-import { type Column, columnsOf, overlaps } from './layout.js';
+import { type Column, columnsOf, overlaps, overlapsRows } from './layout.js';
 import { Probes, Trail } from './trail.js';
 
 /** What `pull` remembers at a position it has read no subject at. */
@@ -128,7 +128,42 @@ function taken<I, O>(mix: Mixer<I, O>, subjects: readonly I[], nested: boolean):
   return list;
 }
 
-interface Batch<I, O> {
+/** The completed output rows a nested pull can overwrite before the enclosing pull records them. */
+interface ActiveOutput {
+  readonly outer: ActiveOutput | null;
+  readonly columns: readonly Column[];
+  readonly lanes: Lanes<unknown, unknown> | null;
+  readonly size: number;
+  read: number;
+  savedThrough: number;
+  saved?: Float64Array[];
+}
+
+let activeOutput: ActiveOutput | null = null;
+
+function saveOutput(output: ActiveOutput, through: number): void {
+  output.saved ??= output.columns.map((c) => new Float64Array(output.size * c.axes));
+  for (let i = 0; i < output.columns.length; i++) {
+    const col = output.columns[i] as Column;
+    const from = output.savedThrough * col.axes;
+    output.saved[i]?.set(col.out.subarray(from, through * col.axes), from);
+  }
+  output.savedThrough = through;
+}
+
+function protectOutput(columns: readonly Column[], size: number): void {
+  for (let output = activeOutput; output !== null; output = output.outer) {
+    if (
+      output.read <= output.savedThrough ||
+      !overlapsRows(output.columns, output.savedThrough, output.read, columns, size)
+    )
+      continue;
+    if (output.lanes !== null && output.lanes.queued > 0) output.lanes.pulls.flush(output.lanes);
+    saveOutput(output, output.read);
+  }
+}
+
+interface Batch<I, O> extends ActiveOutput {
   was: I[];
   heads: (Subject<unknown> | undefined)[];
   slots: Int32Array;
@@ -205,7 +240,6 @@ function pullBatch<I, O>(
   heads.length = size;
   if (!nested) mix.scratch ??= mix.pose();
   const scratch = nested ? mix.pose() : (mix.scratch as O);
-  const batch = { was, heads, slots, scratch, size, read: 0, nested, inside, hostRead };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
@@ -223,6 +257,7 @@ function pullBatch<I, O>(
   const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
+  protectOutput(columns, size);
   trail?.begin();
   // Aliased columns keep only the last write: the trail and `read` take each row as it is written.
   let staged: readonly Float64Array[] | undefined;
@@ -230,6 +265,22 @@ function pullBatch<I, O>(
     staged = trail?.stage(columns, size);
     if (read !== undefined) staged ??= columns.map((c) => new Float64Array(size * c.axes));
   }
+  const outer = activeOutput;
+  const batch: Batch<I, O> = {
+    was,
+    heads,
+    slots,
+    scratch,
+    size,
+    read: 0,
+    nested,
+    inside,
+    hostRead,
+    outer,
+    columns,
+    lanes: lanes as Lanes<unknown, unknown> | null,
+    savedThrough: 0,
+  };
   const nestedRead = mix.readDepth > 0;
   if (nestedRead) mix.asking.push(mix.sending.subject);
   mix.aside = inside;
@@ -238,6 +289,7 @@ function pullBatch<I, O>(
   const looked = mix.looked;
   if (hostRead && size > 0) mix.looked = true;
   let done = false;
+  if (!overlapping && (trail !== null || readSubjects !== undefined)) activeOutput = batch;
   try {
     try {
       readAll(
@@ -277,11 +329,16 @@ function pullBatch<I, O>(
         mix.prevPullAt = mix.pullAt;
         mix.pullAt = now;
       }
+      if (batch.saved !== undefined) {
+        if (batch.savedThrough < batch.read) saveOutput(batch, batch.read);
+        staged = batch.saved;
+      }
       // Every row the host's arrays now hold: all of them, or those before the one that threw.
       if (trail !== null && !mix.wantsPose)
         trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged, mix.seq);
     }
   } finally {
+    activeOutput = outer;
     mix.aside = aside;
     if (nestedRead) leave(mix);
     mix.readDepth--;

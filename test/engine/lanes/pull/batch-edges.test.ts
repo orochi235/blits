@@ -354,3 +354,39 @@ it('publishes owner weights for rows delivered before a later row throws', () =>
   expect(lanes?.servedLast(lanes.host.slotOf(a))).toBe(true);
   expect(owner.weightOf(a)).toBe(0.25);
 });
+
+it.each([false, true])(
+  'keeps the outer pull’s samples when another pull reuses its output, cross-mix %s',
+  (cross) => {
+    for (const fails of [false, true]) {
+      const m = mix<object, { x: number }>(counter, { lanes: false }) as Mixer<
+        object,
+        { x: number }
+      >;
+      const nested = cross ? mix<object, { x: number }>(counter, { lanes: false }) : m;
+      const extra = {};
+      const x = new Float64Array(2);
+      m.cue({
+        patch: patch(
+          100,
+          (_phase, subject) => {
+            if (subject === b) {
+              nested.pull([extra], { x: x.subarray(0, 1) });
+              if (fails) throw new Error('after nested pull');
+            }
+            return { x: subject === extra ? 99 : 8 };
+          },
+          { writes: ['x'] },
+        ),
+      });
+      if (cross) nested.cue({ patch: keys(100, [{ at: 0, delta: { x: 99 } }]) });
+      m.sync(0);
+      if (cross) nested.sync(0);
+      const read = () => m.pull([a, b], { x });
+      if (fails) expect(read).toThrow('after nested pull');
+      else read();
+      expect(x[0]).toBe(99);
+      expect(m.pullTrail?.frames(a)[0]?.pose.x).toBe(8);
+    }
+  },
+);

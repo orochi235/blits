@@ -14,6 +14,8 @@ Restoring stock arithmetic makes those channels eligible for lanes again.
 
 Distinct SharedArrayBuffer wrappers can refer to the same memory. For intersecting byte
 ranges, pull writes rows in order and keeps each column's own values for later reads.
+When a callback's pull reuses an enclosing pull's output, the enclosing pull saves its
+completed values before the nested write. Retargets and watchers see what each pull read.
 
 ## Playback measures time spent running
 
