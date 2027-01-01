@@ -1002,7 +1002,8 @@ export function slopeFor<I, O>(
   let moving = false;
   for (const key of voice.patch.writes as Key<O>[]) {
     const delay = voice.built?.tracks.find((track) => track.channel === key)?.delay ?? 0;
-    const waiting = delay > 0 && delay > (remap === null ? raw : sourceOf(remap, phase));
+    const waiting =
+      raw < 0 || (delay > 0 && delay > (remap === null ? raw : sourceOf(remap, phase)));
     const elapsed = waiting ? (remap === null ? delay : ownTime(remap, delay)) : undefined;
     const leaves = elapsed === undefined ? phase : elapsed / duration;
     const sourceSpeed =
