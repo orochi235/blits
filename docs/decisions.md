@@ -602,6 +602,8 @@ runs at the precision of its runtime.
     reaching it has yet to play it.
   - A mark an owner's seek passes over is dated where the clock it landed on would have read it, but no sooner than the voice opened. A
     sibling placed by it reads it on that same clock (`src/engine/marks/readings.ts`).
+  - A fade keeps the reading that placed it. A fade called at the current time after an owner's seek uses the landed reading.
+    One called before that seek keeps the reading from before it.
   - A voice cued past its start on a clock running forward has its start where that clock would have read it, whatever the owner does next.
   - A voice that has left has only played marks, so a departure keeps mix times and no longer follows its owner's clock. One no query
     could pick is let go under a live owner too.
@@ -1596,6 +1598,9 @@ out or the out cutting off a coast, can participate in a consistent cycle. Refus
 when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
 chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
 
+A layered boundary's custom mark depends on the first layer that defines it. A fixed initial
+seek on a plain clock keeps the offset to the first pass that can reach the mark known.
+
 ### A cue's `seek` skips the hits behind it
 
 A voice cued with a `seek`, or under an owner with one, never plays the hits the seek put behind it (Mike, 2026-12-29,
@@ -1656,6 +1661,7 @@ A handle reports whether the latest sample landed. Mix stillness requires the
 remaining motion to stay inside tolerance, because a sample that snaps to its
 target can be followed by one that moves again. The spring's remaining energy
 bounds both its distance from the target and its speed without changing samples.
+For an undamped length settle, use the exact orbit peak across the solver coordinates.
 - **A seek finishes its landing before notifying bookers.** The debugger counts the visit and the
   reverse drive takes its anchor before a cancellation or listener can seek again. A nested seek
   supersedes the earlier seek's remaining notifications.
@@ -1944,3 +1950,8 @@ Each missed frame uses the clock and reduced-motion setting sampled for that fra
 A frozen voice steps to its edge once. Fixed ticks and reduced steps can share a
 catch-up. Signal and host values still follow the reading frame unless history
 captured them, since skipped reads did not necessarily sample those inputs.
+
+### Stock motion spaces agree across copies
+
+A stock motion solver has an identity shared by copies of the same release. A vector
+compares its member solvers by that same identity, along with their widths and layout.

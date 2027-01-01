@@ -40,10 +40,11 @@ export function marksWithin<I, O>(mix: Mixer<I, O>, from: number, to: number): W
     if (drive !== null && a.at >= drive.u) return readDriven(drive, a.at - drive.u);
     if (a.t !== undefined) return a.t;
     const pace = reach === null ? clock.pace : reach.pace;
-    if (pace === null) return a.at;
-    if (pace.holds(a.at)) return pace.reading(a.at);
+    const at = a.placeAt ?? a.at;
+    if (pace === null) return at;
+    if (pace.holds(at)) return pace.reading(at);
     whole ??= pace.reaching(mix.transport.pace, pacesOf(records));
-    return (whole.holds(a.at) ? whole : pace).reading(a.at);
+    return (whole.holds(at) ? whole : pace).reading(at);
   };
   for (const a of withLoaded(clock, mix.transport, records)) {
     // One a seek back took the mix to before is not announced yet.

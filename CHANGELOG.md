@@ -31,6 +31,32 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Fades and retiring owners preserve the owner-clock readings that dated their exits, including same-frame seeks and subsequent changes to an anchor or rate.
+
+- Custom marks and released arc exits keep played dates through reversals and seeks past them. Paused cues report their marks when the clock first moves forward through them.
+
+- Reversing a completed voice preserves its coast mark while frozen or fading naturally.
+
+- Layered cue marks use the reading of the layer that supplied the mark, including after the layer departs.
+
+- A pending child removed by its owner at its scheduled opening has no start or in mark.
+
+- Placement checks follow custom marks through initial seeks and layered cues, and ignore inherited properties on the marks object.
+
+- Mixes can sleep when an undamped vector spring’s entire orbit stays within its length tolerance.
+
+- Watching a backdated announcement during reverse playback uses the same mix time before and after history paging.
+
+- A sibling anchored to a custom mark uses the landed clock when an owner seeks exactly to the mark.
+
+- Beginless loops report custom marks on negative passes after turning forward.
+
+- With zero settle, a bounded glide lands only after a wall stops it and all its axes are at rest.
+
+- New vector motions follow changes to member lerps, including members of nested vectors.
+
+- Copies of the same release can cue one motion patch on equivalent ink, quaternion and affine channels, including members packed into vectors.
+
 - Seeking to a mix drop restores the sibling mixes’ placements, subject drops, cues and controls, as well as the transport’s rate and grids, from before the drop.
 
 - Catch-up uses the clock edges and reduced-motion setting of each missed frame, for both frame and fixed-interval steps.

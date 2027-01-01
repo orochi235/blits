@@ -1,6 +1,6 @@
 import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
+import { cueLayersOf } from '../time/cue-layer.js';
 import {
   atWrite,
   headed,
@@ -16,15 +16,18 @@ import { elapsedAt, ownerReadingAt } from '../time/origin.js';
 import type { MarkClock } from '../time/pick.js';
 import { outTarget } from '../time/place.js';
 import { departedMark, departedReading } from '../voice/gone/departed.js';
-import type { Voice } from '../voice/voice.js';
+import type { Ramp, Voice } from '../voice/voice.js';
 import {
   backsAtExit,
   fadeOutMs,
   fullIn,
+  layerMark,
   markElapsed,
   markOf,
   markStart,
   outrunsFade,
+  ownMark,
+  reachedCoast,
 } from './marks.js';
 
 /**
@@ -53,8 +56,38 @@ export function playedReading<I, O>(
   const owner = voice.owner as Voice<I, O>;
   if (t === undefined) return 'played';
   if (mark === 'start') return voice.start;
+  if (mark === 'end' && voice.doneAt === t && voice.doneReading !== undefined)
+    return voice.doneReading;
+  const saved = voice.out?.readings;
+  if (saved !== undefined) {
+    if (mark === 'out' && saved.at === t) return saved.out;
+    if (mark === 'end' && saved.endAt === t) return saved.end;
+  }
   const from = atWrite(owner, t);
   if (!soughtSince(owner, from)) return 'played';
+  const layers = mark === 'end' ? undefined : cueLayersOf(voice.spec.anchor?.end);
+  if (layers !== undefined) {
+    let latest = -Infinity;
+    let read: MarkClock = 'played';
+    const at = layerMark(mix, layers, mark, false, (at, layer, departed) => {
+      const candidate =
+        layer !== undefined
+          ? playedReading(mix, layer, mark, at)
+          : departed === undefined
+            ? 'played'
+            : departedReading(departed, mark);
+      if (
+        at > latest ||
+        (at === latest &&
+          typeof candidate === 'number' &&
+          (typeof read !== 'number' || (candidate - read) * headed(owner, at, false) > 0))
+      ) {
+        latest = at;
+        read = candidate;
+      }
+    });
+    return at === undefined ? 'played' : read;
+  }
   const by = voice.state === 'done' ? voice.decidedAt : Number.POSITIVE_INFINITY;
   const basis = basisOf(mix, voice, mark, t);
   if (basis === null) return readingBefore(owner, from);
@@ -71,14 +104,53 @@ export function playedReading<I, O>(
   if (local !== undefined) {
     const way = headed(owner, at, false);
     jump = jumpOver(owner, ownerReads(owner, local, way < 0), at, by, way);
-  } else if (!reads(voice, elapsed as number, at))
-    jump = jumpOver(voice, elapsed as number, at, by, back ? -1 : 1);
+  } else {
+    const edge = elapsed as number;
+    // A reading at the edge can come from a seek that landed right on it.
+    const through = reads(voice, edge, at) ? Math.min(at, by) : by;
+    jump = jumpOver(voice, edge, at, through, back ? -1 : 1);
+  }
   if (jump === undefined || t > jump.since) return readingBefore(owner, from);
   const read = local ?? localOnto(voice, elapsed as number, jump);
   if (!Number.isFinite(read)) return readingBefore(owner, from);
   return basis.at === date
     ? read
     : read + readingOnto(owner, date, jump) - readingOnto(owner, basis.at, jump);
+}
+
+/** Keeps the readings while the writes and placement that dated a fade are still current. */
+export function rememberFade<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  ramp: Ramp,
+  after: boolean,
+): void {
+  const owner = voice.owner;
+  if (owner === null || ramp.waking || ramp.rest) return;
+  const { at } = ramp;
+  const endAt = at + ramp.over;
+  const read = (mark: 'out' | 'end', time: number) => {
+    const value = after ? 'played' : playedReading(mix, voice, mark, time);
+    return typeof value === 'number' ? value : ownerReadingAt(owner, time);
+  };
+  const out = read('out', at);
+  const end = read('end', endAt);
+  if (Number.isFinite(out) && Number.isFinite(end)) ramp.readings = { at, endAt, out, end };
+}
+
+/** Carries the reading of an owner's last child across the owner's own clock at a seek. */
+export function lastChildReading<I, O>(
+  owner: Voice<I, O>,
+  t: number,
+  local: number | undefined,
+): number | undefined {
+  if (owner.owner === null || local === undefined) return undefined;
+  const at = atWrite(owner.owner, t);
+  if (!soughtSince(owner.owner, at)) return undefined;
+  const way = headed(owner, at, false);
+  const elapsed = ownerReads(owner, local, way < 0);
+  const jump = jumpOver(owner, elapsed, at, Infinity, way);
+  return jump === undefined ? undefined : localOnto(owner, elapsed, jump);
 }
 
 /** What dates `mark`, at `t`; null for a mix time given outright, undefined where nothing here says. */
@@ -90,19 +162,9 @@ function basisOf<I, O>(
 ): Basis | null | undefined {
   const start = markOf(mix, voice, 'start');
   if (start === undefined) return undefined;
-  const layers = mark === 'end' ? undefined : cueLayersOf(voice.spec.anchor?.end);
-  if (layers !== undefined) {
-    const layer = [...mix.cued, ...mix.gone].find(
-      (v) =>
-        v.owner === voice.owner &&
-        layers.includes((v.spec as CueLayer)[cueLayer] as object) &&
-        markOf(mix, v, mark) === t,
-    );
-    return layer === undefined ? undefined : basisOf(mix, layer, mark, t);
-  }
-  const inner = voice.spec.marks;
-  if (inner !== undefined && Object.hasOwn(inner, mark)) {
-    const elapsed = markElapsed(voice, markStart(voice, start).from, inner[mark] as number);
+  const inner = ownMark(voice.spec.marks, mark);
+  if (inner !== undefined) {
+    const elapsed = markElapsed(voice, markStart(voice, start).from, inner);
     return elapsed === undefined ? undefined : { at: t, elapsed };
   }
   const { arc } = voice;
@@ -170,7 +232,12 @@ function naturalEnd<I, O>(
         });
     return Number.isFinite(read) ? { at: t, elapsed: ownerReads(voice, read, false) } : undefined;
   }
-  const back = backsAtExit(voice);
+  let back = backsAtExit(voice);
+  if (voice.out?.ran) back = voice.out.back === true;
+  else if (voice.passed) {
+    const start = markOf(mix, voice, 'start');
+    if (start !== undefined) back = reachedCoast(mix, voice, start)?.back ?? back;
+  }
   const elapsed = voice.edge(back);
   return Number.isFinite(elapsed) ? { at: t, elapsed, back } : undefined;
 }

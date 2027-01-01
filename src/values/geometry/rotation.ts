@@ -5,6 +5,7 @@ import {
   type Vec,
   vouch,
 } from '../../engine/fold/channels.js';
+import { release } from '../../shared.js';
 import type { Channel, Resting } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
 import {
@@ -20,6 +21,7 @@ import { shortWay } from './turns.js';
 
 /** A rotation: a motion turns it about an axis, never off the unit sphere. */
 const SPHERE: Space = {
+  key: `rotation@${release}`,
   is: 'is a rotation',
   values: 'unit quaternions, four numbers each',
   axes: 4,

@@ -338,6 +338,7 @@ function restoreVoice<I, O>(
   }
   if (voice.reopen(seq, cut.dropOrder) && voice.owner?.holding) voice.owner.holding.played--;
   voice.doneAt = Number.POSITIVE_INFINITY;
+  voice.doneReading = undefined;
   voice.doneSeq = Number.POSITIVE_INFINITY;
   voice.doneDrop = 0;
   voice.seen = 0;

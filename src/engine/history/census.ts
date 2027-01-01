@@ -185,6 +185,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cuedDrop: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
   doneAt: { back: 'clock', copy: 'share' },
+  doneReading: { back: 'clock', copy: 'share' },
   doneSeq: { back: 'clock', copy: 'share' },
   doneDrop: { back: 'clock', copy: 'share' },
   // Read only where `doneAt` is finite, and set with it.

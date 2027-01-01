@@ -1134,3 +1134,56 @@ it.each([false, true])(
     expect((m as Mixer<Row, Pose>).departed.all.size).toBeLessThan(12);
   },
 );
+
+it.each([false, true])(
+  'checks cycles through a custom mark on the second layer (swapped=%s)',
+  (swapped) => {
+    const m = make();
+    const a = { name: 'a', kind: 'layered', start: { after: 'b' } };
+    const b = { name: 'b', kind: 'fc', start: { of: 'a', mark: 'beat' } };
+    expect(() =>
+      play(
+        m,
+        { cues: swapped ? [b, a] : [a, b] },
+        {
+          ...KINDS,
+          layered: () => [
+            { patch: patch<Row, Pose>(200, () => ({ a: 1 }), { writes: ['a'] }) },
+            {
+              patch: patch<Row, Pose>(200, () => ({ b: 1 }), { writes: ['b'] }),
+              marks: { beat: 30 },
+            },
+          ],
+        },
+      ),
+    ).toThrow(/itself/);
+  },
+);
+
+it.each([false, true])('reads a skipped custom mark on its layer clock (short=%s)', (short) => {
+  const m = make();
+  const owner = play(
+    m,
+    { cues: [{ name: 'pair', kind: 'layered', start: short ? 0 : 50 }] },
+    {
+      layered: () => [
+        {
+          patch: patch<Row, Pose>(short ? 280 : 1000, () => ({ a: 1 }), { writes: ['a'] }),
+          rate: short ? 1 : 2,
+          marks: { hit: short ? 250 : 120 },
+        },
+        { patch: patch<Row, Pose>(1000, () => ({ b: 1 }), { writes: ['b'] }) },
+      ],
+    },
+  );
+  m.sync(short ? 200 : 100);
+  owner.seek(short ? 300 : 200);
+  m.sync(short ? 200 : 100);
+  m.cue({
+    owner,
+    name: 'following',
+    patch: patch<Row, Pose>(1000, () => ({ c: 1 }), { writes: ['c'] }),
+    anchor: { start: { of: 'pair', mark: 'hit', by: 200 } },
+  });
+  expect(marksOf(m, 'following').start).toBe(short ? 350 : 210);
+});

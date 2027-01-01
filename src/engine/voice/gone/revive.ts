@@ -105,6 +105,7 @@ interface PackedVoice {
   /** Absent from a store written before a voice kept it. */
   begunSeq?: number;
   doneAt: number;
+  doneReading?: number | undefined;
   doneSeq: number;
   doneDrop?: number;
   /** Absent from a store written before a voice kept it. */
@@ -371,6 +372,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     cuedEarly: cuedEarly(voice),
     begunSeq: voice.begunSeq,
     doneAt: voice.doneAt,
+    doneReading: voice.doneReading,
     doneSeq: voice.doneSeq,
     doneDrop: voice.doneDrop,
     doneEarly: doneEarly(voice),
@@ -502,6 +504,7 @@ export function reviveVoice<I, O>(
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
   voice.joinedPlaying = d.joinedPlaying ?? voice.begunSeq === voice.cuedSeq;
   voice.doneAt = d.doneAt;
+  voice.doneReading = d.doneReading;
   voice.doneSeq = d.doneSeq;
   voice.doneDrop = d.doneDrop ?? 0;
   noteDone(voice, d.doneEarly ?? true);

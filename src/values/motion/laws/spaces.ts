@@ -1,7 +1,7 @@
 import { membersOf } from '../../../engine/fold/vec/members.js';
 import { spaceOfMembers } from '../../../engine/fold/vec/memberspace.js';
 import { Loans } from '../../../nest.js';
-import { shared } from '../../../shared.js';
+import { release, shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import { blendRuleOf } from '../../color/blend-modes.js';
 import { roundsHue } from '../../color/color.js';
@@ -21,6 +21,8 @@ import { closed } from './closed.js';
 export interface SettleMeasure {
   distance: number;
   speed: number;
+  /** Dot product of the two residuals in undamped length-settle units. */
+  dot?: number;
   /** The read asks whether later samples can leave tolerance. */
   permanent?: true;
   /** Defer snapping to the enclosing stretch without accumulating joint lengths. */
@@ -85,6 +87,8 @@ export type ReleaseVelocity = (
  * the channel goes between them: a motion on it solves its stretches there instead.
  */
 export interface Space {
+  /** Identity of a stock solver across module copies of the same release. */
+  readonly key?: string;
   /** What the channel is, finishing "channel x …", for an error. */
   readonly is: string;
   /** What a motion on it moves, for an error. */
@@ -165,6 +169,7 @@ export type LandsAfterIn = (
 
 /** Round the hue, as `ink` travels. */
 export const HUE: Space = {
+  key: `hue@${release}`,
   is: 'goes round the hue',
   values: 'oklab() values, four numbers each',
   axes: 4,
@@ -176,6 +181,7 @@ export const HUE: Space = {
 /** Ink's five-number form inside a packed vector. Standalone motion still takes compact stops. */
 const PACKED_INK: Space = {
   ...HUE,
+  key: `packed-ink@${release}`,
   values: 'five numbers holding premultiplied OKLab, chroma, and coverage',
   axes: 5,
   closed: closedInk,
@@ -292,12 +298,10 @@ export function spaceOf(channel: Channel<unknown>): Space | undefined {
   if (own !== undefined) return own;
   const members = membersOf(channel);
   if (members === undefined || !members.some((m) => m.axes > 1)) return undefined;
-  const space = spaceOfMembers(members, (m) => {
+  return spaceOfMembers(members, (m) => {
     const rule = blendRuleOf(m.of);
     if (rule?.kind === 'stack') return packedStack(m.axes, rule.round === true);
     const own = spaceOf(m.of);
     return m.axes === 5 && own === HUE ? PACKED_INK : own;
   });
-  if (space !== undefined) spaces.set(channel, space);
-  return space;
 }

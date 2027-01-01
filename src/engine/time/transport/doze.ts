@@ -9,6 +9,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import { replayWake } from '../../history/seek/cut.js';
 import { reachedWake, WakeHistory } from '../../history/tape/wakes.js';
 import { release } from '../../marks/arcs.js';
+import { rememberFade } from '../../marks/readings.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { schedule } from '../../voice/due.js';
@@ -183,7 +184,10 @@ export function wakeVoice<I, O>(
     delete to.woke;
     return to;
   };
-  if (voice.out?.waking) voice.out = moved(voice.out);
+  if (voice.out?.waking) {
+    voice.out = moved(voice.out);
+    if (!voice.out.waking) rememberFade(mix, voice, voice.out, true);
+  }
   if (voice.back?.waking) voice.back = moved(voice.back);
   if (voice.parts !== null)
     for (const [subject, r] of voice.parts)

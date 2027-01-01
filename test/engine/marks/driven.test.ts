@@ -297,6 +297,23 @@ describe('an announced mark under a clock running back', () => {
     expect(plotted(m)).toEqual([['150', 50, 150]]);
   });
 
+  it('uses the same pace reading for a backdated announcement before and after paging', async () => {
+    const clock = transport({ history: { ms: 100, tape, store: memoryStore() } });
+    const m = mix<string, Pose>(K, { transport: clock, name: 'paged' });
+    clock.sync(0);
+    for (let t = 20; t <= 400; t += 20) clock.sync(t);
+    clock.rate = -1;
+    clock.sync(450);
+    await clock.prepare(0);
+    m.announce('backdated', { at: 200 });
+    const reading = () => plotted(m)?.find(([name]) => name === 'backdated');
+    expect(reading()).toEqual(['backdated', 100, 200]);
+    clock.rate = 1;
+    clock.sync(750);
+    await clock.prepare(0);
+    expect(reading()).toEqual(['backdated', 100, 200]);
+  });
+
   it('is missed or found where it is dated, once only a store has it', async () => {
     const clock = transport({ history: { ms: 100, tape, store: memoryStore() } });
     const m = mix<string, Pose>(K, { transport: clock, name: 'paged' });

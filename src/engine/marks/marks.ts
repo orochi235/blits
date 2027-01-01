@@ -1,11 +1,19 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Cued, Target } from '../time/anchor.js';
-import { elapsedWith, fadeMsFor, rateWith } from '../time/clock.js';
+import { elapsedWith, fadeMsFor, passesOf, rateWith, spanOf } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerMarks, cueLayersOf } from '../time/cue-layer.js';
-import { crossing, nextForward, openedAt, originOf } from '../time/map.js';
+import {
+  crossing,
+  forwardMark,
+  nextBackward,
+  nextForward,
+  openedAt,
+  originOf,
+  past,
+} from '../time/map.js';
 
-import { clockAt, ownerReadingAt } from '../time/origin.js';
+import { clockAt, elapsedAt, ownerReadingAt } from '../time/origin.js';
 import { turnedBack } from '../time/owner.js';
 import { endLengthOf, startOf } from '../time/place.js';
 import { climbedBy } from '../time/stalls.js';
@@ -22,10 +30,20 @@ export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisf
 
 /** The custom marks a voice defines, including those inherited by a layered cue’s boundary. */
 export function customMarksOf<I, O>(voice: Voice<I, O>): readonly string[] {
+  return customMarkNames(voice.spec);
+}
+
+export function customMarkNames<I, O>(spec: Cued<I, O>): readonly string[] {
   return (
-    (voice.spec as CueLayer)[cueLayerMarks] ??
-    (voice.spec.marks === undefined ? none : Object.keys(voice.spec.marks))
+    (spec as CueLayer)[cueLayerMarks] ?? (spec.marks === undefined ? none : Object.keys(spec.marks))
   );
+}
+
+export function ownMark(
+  marks: Readonly<Partial<Record<MarkName, number>>> | undefined,
+  mark: MarkName,
+): number | undefined {
+  return marks !== undefined && Object.hasOwn(marks, mark) ? marks[mark] : undefined;
 }
 
 /** Refuses marks placed inside a voice under one of its own five names, or that it could never reach. */
@@ -87,7 +105,8 @@ export interface PlacementRelation {
 
 type MarkNeed =
   | (PlacementRelation & { from: 'same' | 'owner' | 'children' | 'earlier'; mark: MarkName })
-  | (PlacementRelation & { from: 'anchor'; target: Target; path: string });
+  | (PlacementRelation & { from: 'anchor'; target: Target; path: string })
+  | (PlacementRelation & { from: 'layer'; layers: readonly object[]; mark: MarkName });
 
 interface PlacementVoice<I, O> {
   readonly voice: Voice<I, O> | null;
@@ -181,32 +200,35 @@ export function* markNeeds<I, O>(
     yield { from: 'same', mark: 'out', bound: 'upper', delta: fadeIn > 0 ? 0 : undefined };
     return;
   }
+  const rate = spec.rate ?? 1;
+  const duration = voice?.duration ?? spec.patch.duration;
+  const passes = voice?.passes ?? passesOf(spec.loop);
+  const seek = spec.seek ?? 0;
+  const plain =
+    owner === null &&
+    rate > 0 &&
+    spec.stagger === undefined &&
+    spec.remap === undefined &&
+    (voice === null || (voice.stints === null && voice.ramp === null));
   if (mark === 'coast') {
     yield { from: 'same', mark: 'start' };
     if (holds) yield { from: 'children', mark: 'coast' };
     // With a positive fixed pass the start clamp alone cannot make its coast visible.
-    const delayed =
-      !holds &&
-      owner === null &&
-      (spec.rate ?? 1) > 0 &&
-      spec.seek === undefined &&
-      spec.stagger === undefined &&
-      spec.remap === undefined &&
-      (voice === null || (voice.stints === null && voice.ramp === null)) &&
-      (voice?.span ?? spec.patch.duration) > 0;
+    const delayed = !holds && plain && (voice?.span ?? spanOf(duration, passes)) > seek;
     yield { from: 'same', mark: 'out', bound: 'upper', delta: delayed ? 0 : undefined };
     return;
   }
-  const inner = spec.marks?.[mark];
+  if ((spec as CueLayer)[cueLayerMarks]?.includes(mark)) {
+    const layers = cueLayersOf(anchor?.end);
+    if (layers !== undefined) {
+      yield { from: 'layer', layers, mark, delta: 0 };
+      return;
+    }
+  }
+  const inner = ownMark(spec.marks, mark);
   if (inner !== undefined) {
-    const rate = spec.rate ?? 1;
-    const plain =
-      owner === null &&
-      rate > 0 &&
-      spec.seek === undefined &&
-      spec.remap === undefined &&
-      (voice == null || (voice.stints === null && voice.ramp === null));
-    const offset = plain ? inner / rate : undefined;
+    const elapsed = plain ? passMark(duration, passes, false, seek, inner) : undefined;
+    const offset = elapsed === undefined ? undefined : (elapsed - seek) / rate;
     yield { from: 'same', mark: 'start', delta: offset };
     yield {
       from: 'same',
@@ -243,7 +265,7 @@ export function markOf<I, O>(
   let start = Number.isFinite(voice.start) ? markedStart(voice) : voice.start;
   const release = voice.part === 2 ? voice.owner?.released : null;
   if (release?.back && Number.isFinite(voice.start))
-    start = nextForward(voice.owner as Voice<I, O>, voice.start, release.at);
+    start = forwardMark(voice.owner as Voice<I, O>, voice.start, release.at);
   if (!Number.isFinite(start)) {
     if (mark !== 'out' && mark !== 'end') return undefined;
     return unplacedMark(mix, voice, mark, uncut);
@@ -252,7 +274,9 @@ export function markOf<I, O>(
     const opened = mark === 'start' ? start : Math.min(start, openedAt(voice));
     if (opened > partEnd(mix, voice)) return undefined;
   }
-  if (mark === 'start') return canceledStart(mix, voice, start, uncut) ? undefined : start;
+  if ((mark === 'start' || mark === 'in') && canceledStart(mix, voice, start, uncut))
+    return undefined;
+  if (mark === 'start') return start;
   if (voice.state === 'done' && mark === 'end')
     return Math.min(sinceOpened(voice, start, voice.doneAt), limitOf(mix, voice, uncut));
   if (
@@ -329,7 +353,28 @@ function canceledStart<I, O>(
       out === null ? fadeOutMs(mix, voice, true) : out.rest ? (out.deadline ?? Infinity) : out.over;
     if (at + over <= start) return true;
   }
-  return voice.owner !== null && limitOf(mix, voice, uncut, Infinity) < start;
+  if (voice.owner === null) return false;
+  const taken = limitOf(mix, voice, uncut, Infinity);
+  return taken < start || (taken === start && uncut !== true && fadesOutAt(mix, voice, start));
+}
+
+/**
+ * Whether an owner's fade is over at `t`, which takes what it holds before any of it can begin there.
+ * A span or an arc that plays to its end at `t` begins what it holds there first.
+ */
+function fadesOutAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): boolean {
+  for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+    const { out, outAt } = owner;
+    if (out !== null) {
+      if (!out.ran && !out.rest && out.at + out.over === t) return true;
+    } else if (
+      Number.isFinite(outAt) &&
+      !outrunsFade(mix, owner) &&
+      outAt + fadeOutMs(mix, owner, true) === t
+    )
+      return true;
+  }
+  return false;
 }
 
 /**
@@ -396,11 +441,12 @@ function limitOf<I, O>(
  * When the last layer is in, coasts or begins to fade out, undefined while any of them has no such
  * time, or when the first layer defining a custom mark reaches it.
  */
-function layerMark<I, O>(
+export function layerMark<I, O>(
   mix: Mixer<I, O>,
   layers: readonly object[],
   mark: MarkName,
   uncut: Uncut<I, O> = false,
+  take?: (at: number, voice: Voice<I, O> | undefined, departed: Departed | undefined) => void,
 ): number | undefined {
   const every = (voiceMarks as readonly string[]).includes(mark);
   let last = -Infinity;
@@ -420,9 +466,13 @@ function layerMark<I, O>(
         : markOf(mix, layer, mark, uncut);
     if (!every) {
       const marks = layer?.spec.marks ?? departed?.marks;
-      if (marks !== undefined && Object.hasOwn(marks, mark)) return at;
+      if (ownMark(marks, mark) !== undefined) {
+        if (at !== undefined) take?.(at, layer, departed);
+        return at;
+      }
     } else {
       if (at === undefined) return undefined;
+      if (at >= last) take?.(at, layer, departed);
       last = Math.max(last, at);
     }
   }
@@ -489,20 +539,19 @@ function insideOf<I, O>(
   start: number,
   name: string,
 ): number | undefined {
-  const marks = voice.spec.marks;
-  if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
+  const mark = ownMark(voice.spec.marks, name);
+  if (mark === undefined) return undefined;
   const { from, opened, startedBack } = markStart(voice, start);
-  const elapsed = markElapsed(voice, from, marks[name] as number);
+  const elapsed = markElapsed(voice, from, mark);
   if (elapsed === undefined) return undefined;
-  // Its clock runs back by its own rate, or by an odd number of owners running back.
-  const back = backsAtExit(voice);
-  // One cued running back never ran forward through the mark it stood on.
-  if (back && elapsed <= from && nextForward(voice, elapsed, start) === Infinity) return undefined;
-  const t = startedBack
-    ? nextForward(voice, elapsed, opened)
-    : voice.backs && !back
-      ? voice.reaches(elapsed)
+  const crossed =
+    startedBack || voice.beginless
+      ? forwardMark(voice, elapsed, opened)
       : originOf(voice, elapsed, true);
+  const t =
+    crossed === Infinity && !startedBack && voice.backs && !backsAtExit(voice)
+      ? voice.reaches(elapsed)
+      : crossed;
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if (t >= Math.min(end ?? Infinity, limitOf(mix, voice))) return undefined;
@@ -542,7 +591,7 @@ export function markStart<I, O>(
     if (stage.way > 0) break;
     if (Number.isFinite(stage.to)) low = Math.min(low, readStage(stage, stage.to));
   }
-  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: way < 0 };
+  return { from: Number.isFinite(low) ? low : initial, opened, startedBack: true };
 }
 
 /**
@@ -554,13 +603,23 @@ export function markElapsed<I, O>(
   from: number,
   at: number,
 ): number | undefined {
-  const d = voice.duration;
+  return passMark(voice.duration, voice.passes, voice.beginless, from, at);
+}
+
+function passMark(
+  d: number,
+  passes: number,
+  beginless: boolean,
+  from: number,
+  at: number,
+): number | undefined {
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
-  if (d > 0 && d < Number.POSITIVE_INFINITY)
-    pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
-  else if (at < from - REACHED) return undefined;
-  if (pass >= voice.passes) return undefined;
+  if (d > 0 && d < Number.POSITIVE_INFINITY) {
+    pass = Math.ceil((from - at) / d - REACHED);
+    if (!beginless) pass = Math.max(0, pass);
+  } else if (at < from - REACHED) return undefined;
+  if (pass >= passes) return undefined;
   return pass === 0 ? at : pass * d + at;
 }
 
@@ -582,18 +641,73 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
       if (t !== undefined) t = Math.max(t, h.coast);
     }
   } else {
-    const back = backsAtExit(voice);
-    const end = back ? (voice.beginless ? Infinity : voice.soonest) : voice.span + voice.latest;
-    const reached = Number.isFinite(end)
-      ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
-      : -Infinity;
-    t = Number.isFinite(reached) ? reached : voice.endsAt(mix.sampled);
+    const crossed = reachedCoast(mix, voice, start);
+    if (crossed !== undefined) t = crossed.at;
+    else {
+      const back = backsAtExit(voice);
+      const end = voice.edge(back);
+      const reached = Number.isFinite(end)
+        ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
+        : -Infinity;
+      t = Number.isFinite(reached) ? reached : voice.endsAt(mix.sampled);
+    }
   }
   if (t === undefined || !Number.isFinite(t)) return undefined;
   t = Math.max(start, t);
   const left = voice.out?.at ?? (voice.state === 'done' ? voice.doneAt : undefined);
   const cut = left === undefined ? voice.outAt : sinceOpened(voice, start, left);
   return cut < t || limitOf(mix, voice) < t ? undefined : t;
+}
+
+/** The edge a leaf reached, while a seek has not put that crossing back ahead of it. */
+export function reachedCoast<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  start: number,
+): { at: number; back: boolean } | undefined {
+  const { out } = voice;
+  if (out?.ran) return { at: out.at, back: out.back === true };
+  if (!voice.passed) return undefined;
+  const from = Math.min(start, openedAt(voice));
+  const end = voice.edge(false);
+  const beginning = voice.edge(true);
+  const forward = Number.isFinite(end)
+    ? movesOn(voice, end, nextForward(voice, end, from, mix.sampled), mix.sampled, false)
+    : Infinity;
+  const backward = Number.isFinite(beginning)
+    ? movesOn(
+        voice,
+        beginning,
+        nextBackward(voice, beginning, from, mix.sampled),
+        mix.sampled,
+        true,
+      )
+    : Infinity;
+  const at = Math.min(forward, backward);
+  return Number.isFinite(at) ? { at, back: backward < forward } : undefined;
+}
+
+/**
+ * When a clock that got to the edge `elapsed` at `at` went on past it, by `to`: later than `at` where it
+ * was stopped right on the edge, and `at` while it stands there or once it has turned back from there.
+ */
+function movesOn<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  at: number,
+  to: number,
+  back: boolean,
+): number {
+  let t = at;
+  while (past(t) < to && elapsedAt(voice, past(t)) === elapsed) {
+    const from = past(t);
+    const on = (back ? nextBackward : nextForward)(voice, elapsed, from, to);
+    if (on === Infinity) return t;
+    const turned = (back ? nextForward : nextBackward)(voice, elapsed, from, on);
+    if (turned < on) return t;
+    t = on;
+  }
+  return t;
 }
 
 /** Where an owner's own clock would finish what it holds, before an owner fade cuts it. */

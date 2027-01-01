@@ -390,8 +390,7 @@ describe('the mark index follows an owner’s clock', () => {
     deep(m);
   });
 
-  // In `src/engine/marks`: it fails today. Once it starts to pass it is fixed: make it an `it`.
-  it.fails('for a coast whose crossing a later frame finds elsewhere', () => {
+  it('for a coast a later frame crosses again', () => {
     const m = mix<Part, Pose>(K());
     m.sync(0);
     const v = m.cue({ patch: one(200), fade: { in: 50, out: 60 }, name: 'deep' });
@@ -400,7 +399,7 @@ describe('the mark index follows an owner’s clock', () => {
     m.sync(216);
     v.rate = 2;
     deep(m);
-    // `coastOf` searches up to the mix's time, so the mark moves with no change to its voice.
+    // It runs through its end a second time, at 224, and its coast stays where it first did.
     m.sync(232);
     deep(m);
   });

@@ -219,6 +219,8 @@ export interface Release {
 export interface Ramp {
   /** A timed fade requested by its handle, whose span refits at the historical clock reading. */
   authored?: boolean;
+  /** The owner's readings on the clock that dated this fade. */
+  readings?: { at: number; endAt: number; out: number; end: number };
   from: number;
   at: number;
   over: number;
@@ -514,6 +516,7 @@ export class Voice<I, O> {
   begunSeq = Number.POSITIVE_INFINITY;
   /** The mix time it left at, which a fade or seek given a time already passed puts behind now. */
   doneAt = Number.POSITIVE_INFINITY;
+  doneReading: number | undefined;
   /** The frame its leaving was decided in, which a seek or read back partitions by. */
   doneSeq = Number.POSITIVE_INFINITY;
   doneDrop = 0;
@@ -892,6 +895,7 @@ export class Voice<I, O> {
     this.cuedDrop = 0;
     this.begunSeq = Number.POSITIVE_INFINITY;
     this.doneAt = Number.POSITIVE_INFINITY;
+    this.doneReading = undefined;
     this.doneSeq = Number.POSITIVE_INFINITY;
     this.doneDrop = 0;
     this.placing = false;

@@ -1,7 +1,7 @@
 import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { mixTime, nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
+import { forwardMark, mixTime, nextBackward, openedAt, originOf } from '../time/map.js';
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
@@ -483,7 +483,7 @@ function edgeTime<I, O>(
   const t = markTime(mix, voice, elapsed);
   if (!held || by === null || t >= by.at) return t;
   const onHold = elapsed <= (voice.arc as Arc).enter + voice.hold;
-  return by.past && onHold ? by.at : nextForward(voice, elapsed, by.at);
+  return by.past && onHold ? by.at : forwardMark(voice, elapsed, by.at);
 }
 
 /** An arc's marks: when its enter ends, its hold ends and its exit begins and ends. */
