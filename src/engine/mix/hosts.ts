@@ -33,7 +33,7 @@ import { shifts, stintCount, undozed } from '../time/stints.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes, redated } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
-import { beginRise, fadeVoice, release as releaseOwner, retire } from '../voice/fade.js';
+import { beginRise, fadeAsks, fadeVoice, release as releaseOwner, retire } from '../voice/fade.js';
 import { goneIndex } from '../voice/gone/gone.js';
 import { type HandleHost, OwnerVoiceHandle, VoiceHandle } from '../voice/handle.js';
 import { settleParked } from '../voice/phase.js';
@@ -463,6 +463,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         });
       return doubt;
     },
+    fadeAsks: (voice, fade) => fadeAsks(mix, voice, fade),
     fade: (voice, opts) => fadeVoice(mix, voice, opts),
     rise: (voice, opts) => beginRise(mix, voice, opts ?? {}),
     cutQuiet: (voice) => {

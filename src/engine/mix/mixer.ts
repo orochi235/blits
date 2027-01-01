@@ -138,7 +138,7 @@ import {
 } from '../voice/cue.js';
 import { drop, dropIn, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
-import { fadeVoice, parting } from '../voice/fade.js';
+import { fadeAsks, fadeVoice, parting } from '../voice/fade.js';
 import { muteFade } from '../voice/fade-options.js';
 import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
@@ -968,9 +968,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   /**
    * Begins a host call that asks `reduce`: asked once, before anything changes, so one that throws
    * leaves nothing behind, and held for the whole call, its `onWake` listeners told after it. Give
-   * what this answers to `endCall`. One made inside another keeps the outer one's answer. One whose
-   * every fade is 0 ms has no length to ask about, so it does not ask, and goes through where `reduce`
-   * throws.
+   * what this answers to `endCall`. One made inside another keeps the outer one's answer. A call
+   * with no fade lengths to resolve, including for departure marks, can go through without asking.
    */
   beginCall(asks = true): boolean | null {
     const was = asks ? this.holdReduced() : this.reducedHeld;
@@ -1278,8 +1277,9 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   private muteAs(fade: ReturnType<typeof muteFade>): void {
     const owners: typeof fade = fade.kind === 'rest' ? { kind: 'voice', over: fade.over } : fade;
-    const { over } = fade;
-    const reduced = this.beginCall(this.cued.some((v) => (over ?? v.fade.out ?? 0) !== 0));
+    const reduced = this.beginCall(
+      this.cued.some((v) => fadeAsks(this, v, v.holding === null ? fade : owners)),
+    );
     try {
       for (const voice of this.cued) {
         voice.written = true;

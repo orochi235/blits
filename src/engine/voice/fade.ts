@@ -47,6 +47,54 @@ import { reservedDelay } from './stagger/delay.js';
 import { freshAheadRun } from './stagger/strays.js';
 import type { Ramp, Voice } from './voice.js';
 
+/** The length this request gives a voice's own fade. Rest fades use its authored length. */
+function fadeLength<I, O>(voice: Voice<I, O>, fade: Fade<I>): number {
+  return (fade.kind === 'rest' ? undefined : fade.over) ?? voice.fade.out ?? 0;
+}
+
+function leftAlone<I, O>(voice: Voice<I, O>, now: number): boolean {
+  return voice.state === 'done' || voice.state === 'fading' || voice.quietAt(now);
+}
+
+function fadesSubject<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
+  return (
+    voice.state !== 'done' &&
+    !voice.parted?.has(subject) &&
+    !voice.parts?.has(subject) &&
+    mix.aims(voice, subject)
+  );
+}
+
+/** A retirement can date natural ends and refit spans even when its own fade is immediate. */
+function markFades<I, O>(voice: Voice<I, O>): boolean {
+  if (voice.state === 'done') return false;
+  if ((voice.fade.in ?? 0) !== 0 || (voice.fade.out ?? 0) !== 0) return true;
+  if (Number.isFinite(voice.outAt) && (voice.outOver || 0) !== 0) return true;
+  return voice.holding?.children.some(markFades) ?? false;
+}
+
+/** Whether carrying out a host fade needs an answer from the reducer. */
+export function fadeAsks<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade<I>): boolean {
+  if (fade.kind === 'subject')
+    return fadesSubject(mix, voice, fade.subject) && fadeLength(voice, fade) !== 0;
+  if (voice.outSet) return false;
+  const now = nowFor(mix, voice);
+  if (leftAlone(voice, now)) return false;
+  if (fade.kind === 'voice' && fade.at !== undefined && fade.at > nowSoFar(mix)) return false;
+  if (
+    (Number.isFinite(now) || (fade.kind === 'voice' && fade.at !== undefined)) &&
+    fadeLength(voice, fade) !== 0
+  )
+    return true;
+  if (fade.kind === 'rest' && Number.isFinite(now)) return false;
+  if (voice.holding?.children.some(markFades)) return true;
+  // A child can retire its parent or make a span refit at the departure.
+  for (let owner = voice.owner; owner !== null; owner = owner.owner) {
+    if (owner.fitting !== null && markFades(owner)) return true;
+  }
+  return false;
+}
+
 /** Fades a voice, or one subject out of it. */
 export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade<I>): void {
   if (fade.kind === 'subject') {
@@ -60,7 +108,7 @@ export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade
     voice.outOnDrive = fade.onDrive ?? undefined;
   }
   forkStaggers(mix);
-  if (fade.kind === 'rest') beginFade(mix, voice, { ...fade, at: 'rest' });
+  if (fade.kind === 'rest') beginFade(mix, voice, { at: 'rest', deadline: fade.deadline });
   else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);
   else beginFade(mix, voice, { over: fade.over });
   voice.written = true;
@@ -73,8 +121,7 @@ export function fadeSubject<I, O>(
   subject: I,
   over?: number,
 ): void {
-  if (voice.state === 'done' || voice.parted?.has(subject) || voice.parts?.has(subject)) return;
-  if (!mix.aims(voice, subject)) return;
+  if (!fadesSubject(mix, voice, subject)) return;
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
   const at = nowFor(mix, voice);
   const immediate = ms === 0 || !Number.isFinite(at);
@@ -346,10 +393,8 @@ export function beginFade<I, O>(
   },
   at?: number,
 ): void {
-  if (voice.state === 'done' || voice.state === 'fading') return;
-  // One an owner keeps quiet past its passes under history is done as far as a fade goes: without
-  // history it would have left, and fading it would bring back its last frame.
-  if (voice.quietAt(nowFor(mix, voice))) return;
+  // Under history an owner can keep a quiet voice whose last frame a fade would bring back.
+  if (leftAlone(voice, nowFor(mix, voice))) return;
   // Before the first sync, a voice no anchor has placed yet has shown nothing: it leaves at once,
   // since a fade stamped at its unknown start would never end.
   if (at === undefined && !Number.isFinite(nowFor(mix, voice))) {

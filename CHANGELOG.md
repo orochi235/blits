@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mutes skip reduction for untouched voices and owner-only rest options. Immediate owner fades resolve reduction for departure marks before changing voices.
+
 - Shader table lookups use exact integer dimensions when deciding whether a coordinate is in bounds.
 
 - Cyclic velocity reads report a recursive velocity error and release the read context.

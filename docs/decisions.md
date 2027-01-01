@@ -1870,3 +1870,11 @@ speed to the tagged total. Handle reads and replacement handoffs follow the same
 A shader callback computes the same channels as its WGSL runner. Its setting exposes
 sample inputs. A separate plain patch owns any events or retained state, so compiling
 the shader cannot change whether those effects happen.
+
+
+### Reduction before a fade
+
+A host fade resolves reduction before it changes any voice or records the call. This
+includes a zero-length owner fade whose retirement needs a natural end mark from its
+children. If reduction throws, the fade can be retried from the same state. A rest
+mute uses its duration override only for owners.
