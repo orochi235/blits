@@ -273,11 +273,15 @@ it.each([false, true])(
             live.push(m.cue({ patch: r.pick(patches), tags: ['t'], ...named }));
           }
         } else if (op === 1) r.pick(live)?.fade({ over: r.pick([0, 15]) });
-        else if (op === 2) m.sync((now[at] = (now[at] as number) + 10));
-        else if (op === 3) for (const n of names) m.probe(n);
+        else if (op === 2) {
+          now[at] = (now[at] as number) + 10;
+          m.sync(now[at] as number);
+        } else if (op === 3) for (const n of names) m.probe(n);
         else if (op === 4) (r.pick(patches) as ReturnType<typeof ramp>).to(s, 30, 0);
-        else if (op === 7) m.seek((now[at] = r.i((now[at] as number) + 1)));
-        else {
+        else if (op === 7) {
+          now[at] = r.i((now[at] as number) + 1);
+          m.seek(now[at] as number);
+        } else {
           m.drop(s);
           expect(missed(m, s), `seed ${seed}\n${trace.join('\n')}`).toEqual([]);
         }
