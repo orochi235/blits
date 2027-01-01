@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Span shedding skips eligible ballast in latest-start order and avoids quadratic layout work for ordinary batches.
+
 - An unbounded speed hint can make room for overlapping span children before the span spills.
 
 - Staggered span children wait correctly when a custom fit pauses their predecessor.

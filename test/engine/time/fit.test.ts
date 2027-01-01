@@ -325,3 +325,43 @@ it('uses enough finite speed for condensation to avoid a spill', () => {
     expect(Number.isFinite(plan.rate[0])).toBe(true);
   }
 });
+
+it('sheds eligible ballast in latest start order with later claims breaking ties', () => {
+  const s = span(100, { order: 'together' });
+  for (const [floors, expected] of [
+    [
+      [80, 20],
+      [true, false, false],
+    ],
+    [
+      [80, 80],
+      [true, true, false],
+    ],
+  ] as const) {
+    const kids = [
+      ...floors.map((floor) => kid(40, { ballast: true, floor })),
+      kid(110, { ballast: true, canSkip: false }),
+    ];
+    expect(shed()(s, kids.slice(0, 2), plain(s, kids.slice(0, 2))).skip).toEqual(
+      expected.slice(0, 2),
+    );
+    expect(shed()(s, kids, plain(s, kids)).skip[2]).toBe(false);
+  }
+  const tied = [
+    kid(40, { floor: 80 }),
+    kid(40, { floor: 80, ballast: true }),
+    kid(40, { floor: 80, ballast: true }),
+  ];
+  const roomy = span(120, { order: 'together' });
+  // The later of two equal starts sheds first when that is enough to fit.
+  tied[0] = kid(20, { floor: 80 });
+  tied[1] = kid(40, { floor: 80, ballast: true });
+  tied[2] = kid(50, { floor: 80, ballast: true });
+  expect(shed()(roomy, tied, plain(roomy, tied)).skip).toEqual([false, false, true]);
+});
+
+it('sheds a dense batch without redoing the layout for every child', () => {
+  const s = span(50, { order: 'together' });
+  const kids = Array.from({ length: 150_000 }, () => kid(100, { ballast: true }));
+  expect(shed()(s, kids, plain(s, kids)).skip.every(Boolean)).toBe(true);
+});

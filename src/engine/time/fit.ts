@@ -370,14 +370,37 @@ export function condense(): Fit {
  */
 export function shed(): Fit {
   return (span, kids, plan) => {
-    let p = plan;
-    for (let i = kids.length - 1; i >= 0 && !fits(span, kids, p); i--) {
-      if (!(kids[i] as Claim).ballast || p.skip[i]) continue;
-      const s = p.skip.slice();
-      s[i] = true;
-      p = { ...p, skip: s };
+    const { at, length } = layout(span, kids, plan);
+    if (length <= span.left + plan.allow + 1e-9) return plan;
+    const candidates: number[] = [];
+    kids.forEach((k, i) => {
+      if (k.ballast && k.canSkip !== false && !plan.skip[i]) candidates.push(i);
+    });
+    candidates.sort((a, b) => (at[b] as number) - (at[a] as number) || b - a);
+    if (candidates.length === 0) return plan;
+    const skipping = (count: number): FitPlan => {
+      const skip = plan.skip.slice();
+      for (let i = 0; i < count; i++) skip[candidates[i] as number] = true;
+      return { ...plan, skip };
+    };
+    // A jump can remove a link from the chain and bring a different floor into play.
+    if (candidates.some((i) => plan.jump?.[i] !== undefined)) {
+      const skip = plan.skip.slice();
+      const next = { ...plan, skip };
+      for (const i of candidates) {
+        skip[i] = true;
+        if (fits(span, kids, next)) break;
+      }
+      return next;
     }
-    return p;
+    let lo = 0;
+    let hi = candidates.length;
+    while (hi - lo > 1) {
+      const mid = lo + Math.floor((hi - lo) / 2);
+      if (fits(span, kids, skipping(mid))) hi = mid;
+      else lo = mid;
+    }
+    return skipping(hi);
   };
 }
 
