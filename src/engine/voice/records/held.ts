@@ -245,6 +245,16 @@ function sweepMeetings<I, O>(mix: Mixer<I, O>, read: MetRead<I>[]): void {
   nextMetSweep.set(read, Math.max(64, read.length * 2));
 }
 
+/** Sweeps meeting removals after a batch of frames was cut inside the retained range. */
+export function sweepCutMeetings<I, O>(mix: Mixer<I, O>, voices: readonly Voice<I, O>[]): void {
+  for (const voice of voices) {
+    const read = voice.metRead;
+    if (read === null) continue;
+    sweepMeetings(mix, read);
+    if (read.length === 0) voice.metRead = null;
+  }
+}
+
 /** Forgets expired meetings after their page has been accepted by the store. */
 export function trimMeetings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const read = voice.metRead;

@@ -1378,28 +1378,53 @@ it('keeps the first registered key when keyOf probes its own subject', () => {
   m.close();
 });
 
-it.each([false, true])('releases a paging key after seeking before its meeting (fade %s)', (fade) => {
-  const m = mix<string, { x: number }>(K, {
-    history: { ms: 300, tape, store: memoryStore() },
-  }) as Mixer<string, { x: number }>;
+it.each([false, true])(
+  'releases a paging key after seeking before its meeting (fade %s)',
+  (fade) => {
+    const m = mix<string, { x: number }>(K, {
+      history: { ms: 300, tape, store: memoryStore() },
+    }) as Mixer<string, { x: number }>;
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<string, { x: number }, object>(1000, () => ({ x: 1 }), {
+        writes: ['x'],
+        state: () => ({}),
+        pack: () => 0,
+        unpack: () => ({}),
+      }),
+    });
+    m.sync(20);
+    m.sync(40);
+    m.probe('late');
+    m.sync(60);
+    m.seek(20);
+    const voice = m.cued[0];
+    expect(voice?.keyed?.has('late')).toBe(true);
+    if (fade) h.fade({ subject: 'late', over: 0 });
+    else m.drop('late');
+    expect(voice?.keyed?.has('late')).toBe(false);
+    m.close();
+  },
+);
+
+it('expires motion meeting removals from the middle of a held run', () => {
+  const m = mix<object, { x: number }>(K, { history: { ms: 50, tape } }) as Mixer<
+    object,
+    { x: number }
+  >;
   m.sync(0);
-  const h = m.cue({
-    patch: patch<string, { x: number }, object>(1000, () => ({ x: 1 }), {
-      writes: ['x'],
-      state: () => ({}),
-      pack: () => 0,
-      unpack: () => ({}),
-    }),
-  });
+  m.cue({ patch: tween('x', { from: 0, to: 1, ms: 1000 }), stagger: () => 500, loop: true });
+  m.sync(10);
+  m.rate = 0;
   m.sync(20);
-  m.sync(40);
-  m.probe('late');
-  m.sync(60);
-  m.seek(20);
+  const subjects = Array.from({ length: 40 }, () => ({}));
+  for (const a of subjects) m.probe(a);
+  m.sync(21);
+  for (const a of subjects) m.drop(a);
   const voice = m.cued[0];
-  expect(voice?.keyed?.has('late')).toBe(true);
-  if (fade) h.fade({ subject: 'late', over: 0 });
-  else m.drop('late');
-  expect(voice?.keyed?.has('late')).toBe(false);
+  expect(voice?.metRead?.length).toBe(40);
+  for (let stamp = 22; stamp <= 150; stamp++) m.sync(stamp);
+  expect(m.transport.frames.cuts).toBeGreaterThan(0);
+  expect(voice?.metRead).toBeNull();
   m.close();
 });
