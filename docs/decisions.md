@@ -780,6 +780,9 @@ runs at the precision of its runtime.
   drop costs a read for each one still held, and nothing where there is none. The batch is set when
   the drop begins. Projections made by callbacks during settlement do not join that batch.
   A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
+- **A nested span waiting on an anchor holds its following siblings.** A queue or stagger cannot place its next child by the
+  nested span’s nominal budget while that span is waiting. The budget remains the nested span’s claim until it can lay its
+  children out. A together layout keeps placing siblings independently.
 - **A fit reads an `earliest` as if its own span had not ended** (2026-12-24, the agent's call, scenes 1343 and 3764 of
   `test/hardening/back.test.ts`). `marks` ends a frozen child where its span takes it out, and that end comes from the fit, so
   a sibling placed after it was placed by its own answer. The spans over it are left out too, since their ends follow from the

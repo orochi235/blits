@@ -469,3 +469,27 @@ it.each(['queue', 'stagger'] as const)(
     expect(follower.state).toBe('pending');
   },
 );
+
+it.each([false, true])('holds a queue behind a nested unanswered anchor (deep: %s)', (deep) => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const parent = m.span({ order: 'queue' });
+  const nested = m.span({ owner: parent, duration: 100, spill: 'overrun' });
+  const owner = deep ? m.span({ owner: nested, duration: 100, spill: 'overrun' }) : nested;
+  m.cue({
+    owner,
+    patch: write(50),
+    earliest: { with: { name: 'go', score: 'scene' } },
+  });
+  const follower = m.cue({ owner: parent, patch: write(50), name: 'after' });
+  m.sync(120);
+  expect(follower.state).toBe('pending');
+  m.announce('go', { at: 150, score: 'scene' });
+  m.sync(130);
+  m.sync(175);
+  expect(follower.state).toBe('pending');
+  m.sync(200);
+  expect(follower.state).toBe('live');
+  m.seek(120);
+  expect(follower.state).toBe('pending');
+});

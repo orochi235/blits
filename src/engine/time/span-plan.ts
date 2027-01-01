@@ -151,27 +151,35 @@ export function lineUp<I, O>(
   const live = (span.holding?.children ?? []).filter(
     (c) =>
       !spent(mix, c) &&
-      (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
+      (c.fitting?.waiting === true ||
+        remaining(mix, c, local, by) > 0 ||
+        (c.state === 'pending' && !begun(c, by))),
   );
   const ranked = (a: Voice<I, O>, b: Voice<I, O>) => rankBy(a.spec, b.spec);
   // In the order they started, which their ranks or floors can have set apart from their cues'.
   const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
-  const floors: (number | undefined)[] = kids.map(() => undefined);
+  const chained = (span.fitting as Fitting).claim.order !== 'together';
+  let blocked = false;
+  const floors: (number | undefined)[] = kids.map((c) => {
+    blocked ||= chained && c.fitting?.waiting === true;
+    return undefined;
+  });
   const waiting: Voice<I, O>[] = [];
   const seen: [Voice<I, O>, number, number][] = [];
   const pending = live.filter((c) => !begun(c, by)).sort(ranked);
-  const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
     const answer =
       e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
     const t = answer?.time;
     seen.push([c, t ?? Number.NaN, answer?.floor ?? -Infinity]);
-    if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
+    if ((e !== undefined && t == null) || blocked) {
       waiting.push(c);
+      blocked = chained;
       continue;
     }
     kids.push(c);
+    blocked ||= chained && c.fitting?.waiting === true;
     // An anchor that answered before the span began has no time on its clock: no bound.
     const floor = t == null || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
     // A past floor places a child only as it is cued: one waiting since waits on those before it.

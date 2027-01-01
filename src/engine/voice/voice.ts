@@ -129,7 +129,7 @@ export interface Controls extends Clock {
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
   /** Its `left` is absent from a store written before a span kept it. */
-  fitted?: { end: number; report: FitResult; left?: number } | null;
+  fitted?: { end: number; report: FitResult; left?: number; waiting?: boolean } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
   answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement | NextReading> | null;
   /** Whose marks its anchors answered with, by their paths. Absent for none, and from a store written before a voice kept them. */
@@ -820,6 +820,7 @@ export class Voice<I, O> {
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;
       this.fitting.report = fitted.report;
+      this.fitting.waiting = fitted.waiting ?? false;
       this.fitting.left = fitted.left ?? Number.NEGATIVE_INFINITY;
     }
   }
@@ -1287,7 +1288,12 @@ export class Voice<I, O> {
       fitted:
         this.fitting === null
           ? null
-          : { end: this.fitting.end, report: this.fitting.report, left: this.fitting.left },
+          : {
+              end: this.fitting.end,
+              report: this.fitting.report,
+              left: this.fitting.left,
+              waiting: this.fitting.waiting,
+            },
     });
   }
 

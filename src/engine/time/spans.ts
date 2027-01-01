@@ -54,6 +54,8 @@ export class Fitting {
   /** Where its children end or its budget does, whichever is later, ms on its own clock. */
   end: number;
   report: FitResult;
+  /** A child or a nested span still waits on an unanswered start. */
+  waiting = false;
   /** The latest a child that played has left by, ms on its own clock; -Infinity for none. */
   left = Number.NEGATIVE_INFINITY;
 
@@ -177,7 +179,9 @@ function fit<I, O>(
   const { at } = laidOut(claim, claims, plan, afters);
   const relaid = new Set<Voice<I, O>>();
   let length = 0;
+  let unresolved = waiting.length !== 0;
   kids.forEach((c, i) => {
+    unresolved ||= c.fitting?.waiting === true;
     const playing = begun(c, by);
     const skipped = plan.skip[i] === true;
     const k = claims[i] as Claim;
@@ -290,9 +294,12 @@ function fit<I, O>(
     fell,
   };
   fitting.report = report;
-  if (end !== fitting.end) {
-    fitting.end = end;
-    cutMoved(mix, span);
+  if (end !== fitting.end || unresolved !== fitting.waiting) {
+    if (end !== fitting.end) {
+      fitting.end = end;
+      cutMoved(mix, span);
+    }
+    fitting.waiting = unresolved;
     noted(mix, span);
     if (span.owner?.fitting) refit(mix, span.owner, from, historical, retirement, sample, seq);
   } else if (
