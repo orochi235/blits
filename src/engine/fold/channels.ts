@@ -233,8 +233,8 @@ export function reusesHeld(channel: Channel<unknown>): boolean {
 
 /**
  * `reusesHeld` for one channel, kept with the methods it was answered for. A host may replace any of
- * them while the mix runs, so a fold asks for every subject, and the two registry lookups behind
- * the answer cost 13 ns each time.
+ * them while the mix runs, so a fold asks for every subject, and comparing these is cheaper than
+ * the two registry lookups behind the answer.
  */
 export class Reuse {
   #copy: unknown;

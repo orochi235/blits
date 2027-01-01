@@ -43,6 +43,17 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
       return held;
     } catch {}
   }
+  return made(ch, slot);
+}
+
+/**
+ * A new array of an array channel's values for `slot`. Apart from `filled`, which runs for every
+ * subject of every frame: with this written in it, `spring` 10,000x1 read 3% slower.
+ */
+function made(ch: Laned, slot: number): number[] {
+  const start = ch.start;
+  const axes = ch.axes;
+  const base = slot * axes;
   const spread = ch.spreads && ch.channel.copy === undefined;
   if (start.length === 0 && !spread) {
     // With no rest to copy, the channel's `copy` is handed the values, and may freeze what it makes.

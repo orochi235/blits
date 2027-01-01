@@ -1,0 +1,68 @@
+# teitou, 2026-12-31; see bench/README.md, "Regressions since v1.11.0"
+## bfe6cb312
+   4   - target:  { <SharedFunctionInfo filled>}, bytecode size: 77, existing opt code's inlined bytecode size: 94
+   3   - target:  { <SharedFunctionInfo copyLaned>}, bytecode size: 157, existing opt code's inlined bytecode size: 301
+   2 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[20]>}
+   1 Inlining  { <SharedFunctionInfo get sampled>} into  { <SharedFunctionInfo filled>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo prepare>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo linked>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo current>} into  { <SharedFunctionInfo filled>}
+   1 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[54]>}
+   1 Considering  { <SharedFunctionInfo copyLaned>} for inlining with  { <FeedbackVector[27]>}
+   1   - target:  { <SharedFunctionInfo filled>}, bytecode size: 301
+## 33984cdda
+   4 Considering  { <SharedFunctionInfo reusesHeld>} for inlining with  { <FeedbackVector[10]>}
+   4   - target:  { <SharedFunctionInfo reusesHeld>}, bytecode size: 52
+   4   - target:  { <SharedFunctionInfo lerpInto>}, bytecode size: 86
+   4   - target:  { <SharedFunctionInfo filled>}, bytecode size: 77, existing opt code's inlined bytecode size: 94
+   3 Considering  { <SharedFunctionInfo lerpInto>} for inlining with  { <FeedbackVector[14]>}
+   3   - target:  { <SharedFunctionInfo copyLaned>}, bytecode size: 157, existing opt code's inlined bytecode size: 469
+   2 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[20]>}
+   1 Inlining  { <SharedFunctionInfo reusesHeld>} into  { <SharedFunctionInfo foldWith>}
+   1 Inlining  { <SharedFunctionInfo reusesHeld>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo lerpInto>} into  { <SharedFunctionInfo reusesHeld>}
+   1 Inlining  { <SharedFunctionInfo lerpInto>} into  { <SharedFunctionInfo foldWith>}
+   1 Inlining  { <SharedFunctionInfo lerpInto>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo get sampled>} into  { <SharedFunctionInfo filled>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo prepare>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo linked>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo current>} into  { <SharedFunctionInfo filled>}
+   1 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[58]>}
+   1 Considering  { <SharedFunctionInfo copyLaned>} for inlining with  { <FeedbackVector[27]>}
+   1   - target:  { <SharedFunctionInfo reusesHeld>}, bytecode size: 52, existing opt code's inlined bytecode size: 86
+   1   - target:  { <SharedFunctionInfo filled>}, bytecode size: 331
+## 55b36e063
+  18   - target:  { <SharedFunctionInfo get now>}, bytecode size: 106
+   4   - target:  { <SharedFunctionInfo filled>}, bytecode size: 77, existing opt code's inlined bytecode size: 94
+   3 Considering  { <SharedFunctionInfo get now>} for inlining with  { <FeedbackVector[28]>}
+   3   - target:  { <SharedFunctionInfo copyLaned>}, bytecode size: 157, existing opt code's inlined bytecode size: 431
+   2 Inlining  { <SharedFunctionInfo get now>} into  { <SharedFunctionInfo foldWith>}
+   2 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[20]>}
+   1 Inlining  { <SharedFunctionInfo get sampled>} into  { <SharedFunctionInfo filled>}
+   1 Inlining  { <SharedFunctionInfo get now>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo prepare>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo linked>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo current>} into  { <SharedFunctionInfo filled>}
+   1 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[60]>}
+   1 Considering  { <SharedFunctionInfo copyLaned>} for inlining with  { <FeedbackVector[27]>}
+   1   - target:  { <SharedFunctionInfo filled>}, bytecode size: 325
+## 3b4b4558f
+  19   - target:  { <SharedFunctionInfo get now>}, bytecode size: 106
+   4 Considering  { <SharedFunctionInfo get now>} for inlining with  { <FeedbackVector[28]>}
+   4   - target:  { <SharedFunctionInfo filled>}, bytecode size: 77, existing opt code's inlined bytecode size: 94
+   3   - target:  { <SharedFunctionInfo copyLaned>}, bytecode size: 157, existing opt code's inlined bytecode size: 277
+   2 Inlining  { <SharedFunctionInfo get now>} into  { <SharedFunctionInfo foldWith>}
+   2 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[20]>}
+   1 Inlining  { <SharedFunctionInfo get sampled>} into  { <SharedFunctionInfo filled>}
+   1 Inlining  { <SharedFunctionInfo get now>} into  { <SharedFunctionInfo filled>}
+   1 Inlining  { <SharedFunctionInfo get now>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo prepare>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo linked>}
+   1 Inlining  { <SharedFunctionInfo filled>} into  { <SharedFunctionInfo copyLaned>}
+   1 Inlining  { <SharedFunctionInfo current>} into  { <SharedFunctionInfo filled>}
+   1 Considering  { <SharedFunctionInfo filled>} for inlining with  { <FeedbackVector[36]>}
+   1 Considering  { <SharedFunctionInfo copyLaned>} for inlining with  { <FeedbackVector[27]>}
+   1   - target:  { <SharedFunctionInfo filled>}, bytecode size: 171

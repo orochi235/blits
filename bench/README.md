@@ -546,7 +546,18 @@ already had it. Time a release against the last release.
   running back): only a subject before its start needs the answer, and the call boxes `now`. Asked only then,
   `rated` 1,000×3 1,244 → 1,194 kB a frame (1,181 at v1.11.0) and 1.056 → 1.027 in ms, `keys-` 1.036 → 1.008
   (`runs/2026-12-16-rated-first-frame-ab.txt`).
-- **What is left is `signal` at 1.07, its rounds overlapping, and `glow` at 1.04**, with no one cause found.
+- **What was left then was `signal` at 1.07, its rounds overlapping, and `glow` at 1.04**, with no one cause found.
+- **3.2.0 slowed every row timed again** (2026-12-31, keiei, seven rounds). Through 3.1.1, `fn` 10,000×3, `spring` 10,000×1 and `signal`
+  10,000×3 read 0.99–1.05× v1.11.0 by mean; 3.2.0, 3.3.0 and `0067d2175` read 1.08–1.19×. Bisected by median frame to two fixes:
+  - `33984cdda` (a channel's `copy` replaced while the mix runs is used) took `spring` up about 5%: it asks `reusesHeld` for every
+    subject. Keeping the answer with the methods it was given for (`Reuse`) took `fn` from 1.08 to 1.02× 3.1.1 (U 7), and `spring` only
+    from 1.11 to 1.10 (U 13) (`runs/2026-12-31-v3.2.0-bisect-last-and-reuse-ab.txt`). Moving the making of a new array out of `filled`
+    took `spring` from 1.09 to 1.06 (U 7, `runs/2026-12-31-copyout-split-and-weight-marker.txt`). Why it helps isn't known: V8 inlines
+    `filled` with or without it (`runs/2026-12-31-copyout-inlining.txt`).
+  - `7c5b77a3a` (a mix stays awake for a follower easing a subject no longer read) took `signal` up 4–5% (U 7). It is not the
+    `reading.weight` marker or its `finally` in `base`: today's tree with neither reads the same (U 13). What it does cost isn't known.
+- **Time a bisect on a node whose rounds are steady.** On a shared msb-uai one build's `signal` rounds ranged 4.8 to 9.1 ms, and that run
+  seemed to clear a commit that keiei then named.
 - **A bisect on ms is only as good as its node is steady.** `signal`'s read v1.11.0 at 4.28 ms and later builds at
   3.75 as teitou sped up, and named the last build timed before that
   (`runs/2026-12-16-bisect-rated-glow-signal.txt`). Check a culprit against what it changes, and settle it
