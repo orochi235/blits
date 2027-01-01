@@ -4,6 +4,7 @@ import { readAnchor } from '../../../../src/engine/time/anchor';
 import { resolve } from '../../../../src/engine/time/resolve';
 import { VoiceHandle } from '../../../../src/engine/voice/handle';
 import { announced, hears, type Item, matches, queried } from './anchor';
+import { blendOf, strayOf } from './blendSpec';
 import { type Built, close, compile, scoreNamesOf } from './compile';
 import { type Announced, blendBy, type Composition, type Group, type Voice } from './composition';
 import { orderedItems } from './groups';
@@ -199,6 +200,13 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
   for (let n = 2; scores.has(score); n++) score = `anchor check ${n}`;
   const standIns = new Map<string, Announced>();
   const shared = new Map<string, Placement>();
+  const divergent = new Set<string>();
+  for (const voice of c.voices) {
+    const blend = blendOf(c, voice);
+    const lead = blend?.members[0];
+    if (blend !== undefined && lead !== undefined && strayOf(lead, voice) !== null)
+      divergent.add(blend.role);
+  }
   const rewrite = (x: Item, anchor: Anchor, late: boolean): Anchor => {
     if (anchor.all !== undefined) return { all: anchor.all.map((a) => rewrite(x, a, late)) };
     if (anchor.any !== undefined) return { any: anchor.any.map((a) => rewrite(x, a, late)) };
@@ -230,6 +238,7 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
   const item = <T extends Item>(x: T): T => {
     if (x.anchor === undefined) return x;
     const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
+    if (role !== undefined && divergent.has(role)) return x;
     let anchor = role === undefined ? undefined : shared.get(role);
     if (anchor === undefined) {
       anchor = { ...x.anchor };
