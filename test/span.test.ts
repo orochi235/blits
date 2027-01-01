@@ -1036,3 +1036,41 @@ it('keeps a staggered successor at the same playback point when refitting', () =
   m.cue({ patch: write(1000), owner: s });
   expect(startOf(m, 'second')).toEqual([500]);
 });
+
+it('lets an empty span finish its explicit fade past budget', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 100, name: 'fading' });
+  s.fade({ over: 200 });
+  m.sync(110);
+  expect(s.state).toBe('fading');
+  m.sync(200);
+  expect(s.state).toBe('done');
+});
+
+it('dates a paused span expiry to the seek past budget', () => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const s = m.span({ duration: 500, rate: 0, name: 'sought' });
+  const voice = m.cued.find((v) => v.spec.name === 'sought');
+  s.seek(600);
+  s.ramp(1, 200);
+  m.sync(16);
+  expect(s.state).toBe('done');
+  expect(voice?.doneAt).toBe(0);
+});
+
+it('keeps an over-budget span reversing toward a quiet child', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const s = m.span({ duration: 100, spill: 'overrun' });
+  const first = m.cue({ patch: write(50), owner: s, loop: false });
+  m.cue({ patch: write(50), owner: s, loop: false, earliest: 500 });
+  m.sync(200);
+  s.rate = -1;
+  m.sync(210);
+  expect(s.state).toBe('live');
+  m.sync(351);
+  expect(first.elapsed).toBe(49);
+  expect(m.probe({ id: 'r' }).x).toBeGreaterThan(0);
+});

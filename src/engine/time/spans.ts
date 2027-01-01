@@ -19,7 +19,8 @@ import {
   plannedLength,
   type SpanClaim,
 } from './fit.js';
-import { descendants, type Holding, ownerReading, plays, starts } from './owner.js';
+import { endReached } from './map.js';
+import { descendants, type Holding, keeps, ownerReading, starts } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
 import {
@@ -467,14 +468,24 @@ export function lapse<I, O>(mix: Mixer<I, O>, now: number): void {
   // Those held first, cued after what holds them, so a span whose last span lapses goes with it.
   for (let i = owners.length - 1; i >= 0; i--) {
     const span = owners[i] as Voice<I, O>;
-    if (span.out?.stays !== true && lapses(span, now))
-      release(mix, span, span.timeAt((span.fitting as Fitting).budget));
+    if (lapses(span, now)) release(mix, span, lapseAt(span, now));
   }
 }
 
 /** Whether a span's budget is out by `now` with no child of it still playing. */
 export function lapses<I, O>(span: Voice<I, O>, now: number): boolean {
   const f = span.fitting;
-  if (f === null || span.state === 'done' || !Number.isFinite(f.budget)) return false;
-  return !plays(span, now) && ownerReading(span, now) >= f.budget;
+  return (
+    f !== null &&
+    span.state === 'live' &&
+    span.out === null &&
+    Number.isFinite(f.budget) &&
+    ownerReading(span, now) >= f.budget &&
+    !keeps(span, now)
+  );
+}
+
+/** When an expiring span reached its budget, after `lapses` has found it eligible. */
+export function lapseAt<I, O>(span: Voice<I, O>, now: number): number {
+  return endReached(span, (span.fitting as Fitting).budget, now);
 }

@@ -22,7 +22,7 @@ import {
 } from '../time/owner.js';
 import { place, placeFrame, placeTogether, startAt, startOf } from '../time/place.js';
 import { unfit } from '../time/span-clock.js';
-import { type Fitting, lapse, lapses } from '../time/spans.js';
+import { lapse, lapseAt, lapses } from '../time/spans.js';
 import { forgetStart, holdStart, startedAt } from '../time/started.js';
 import { restate, shifts, standing, stintCount, stintsAt, turned } from '../time/stints.js';
 import { stampAnnounced } from '../time/transport/announce.js';
@@ -563,7 +563,7 @@ function meetsAt<I, O>(voice: Voice<I, O>, t: number, now: number, leapt = false
   if (voice.state === 'pending') return starts(voice, t, now);
   if (voice.state !== 'live') return false;
   const out = voice.out;
-  if (voice.fitting !== null) return out === null && lapses(voice, now);
+  if (voice.fitting !== null) return lapses(voice, now);
   if (!Number.isFinite(voice.span)) return false;
   if (out !== null && !(out.stays === true && out.back === true)) return false;
   const at = t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
@@ -601,7 +601,7 @@ function inTurn<I, O>(mix: Mixer<I, O>, held: Voice<I, O>[], now: number): void 
         v.state === 'pending'
           ? startOf(v)
           : v.fitting !== null
-            ? lapseOf(v)
+            ? lapseAt(v, now)
             : v.out !== null
               ? v.reaches(v.soonest)
               : v.endsAt(now);
@@ -628,11 +628,6 @@ function inTurn<I, O>(mix: Mixer<I, O>, held: Voice<I, O>[], now: number): void 
     const v = waiting[i] as Voice<I, O>;
     if (!ended.includes(v) && v.state !== 'done') visitOne(mix, v, now);
   }
-}
-
-/** When a span's budget ran out, mix time. */
-function lapseOf<I, O>(span: Voice<I, O>): number {
-  return span.timeAt((span.fitting as Fitting).budget);
 }
 
 /** Adds to `waiting` the children of `o` that meet `now` and have not yet ended this frame. */

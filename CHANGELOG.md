@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A span’s budget respects an active fade and children that can return under a reversing clock. A seek past the budget dates an otherwise eligible expiry to the seek.
+
 - A queued or staggered child sharing a paused start waits for its predecessor’s earliest mark.
 
 - Retargeted keys frozen before a staggered start convert their incoming speed at departure.
