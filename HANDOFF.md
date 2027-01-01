@@ -17,17 +17,24 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2027-01-01 — `main` fails hardening and has slowed
+## 2027-01-01 — hardening fixed on a branch; `main` has slowed
 
 **Mike asked** (2026-12-31), with the `Speed` section of `docs/TODO.md` named as next, starting with the first frame: "yes to both, then
 continue". On 2027-01-01 he said "yes" to merging branch `v1-11-rows`, then "then stage the handoff". It is merged into local `main`.
 He was told a push is a separate go, and has not given one.
 
-Merging turned up two things wrong with `main` itself, both from scour landings after `0067d2175`, and both filed in `docs/TODO.md`:
+Merging turned up two things wrong with `main` itself, both from scour landings after `0067d2175`. Mike was told of both and has ordered
+neither; he said "resume" on 2027-01-01 with this section staged, and the agent took the first.
 
-- **First: `main` fails hardening**, 16 tests in `back`, `callbacks`, `replay-fuzz` and `timing`. A seek back reads values that were not
-  played. The number to move is the failures from `BLITS_HARDENING=1 npx vitest run`, sent with `onto do`. That these come first is the
-  agent's call, as they are wrong answers; Mike was told of them and has not ordered them.
+- **Hardening is fixed on branch `fix-hardening`** (worktree `.worktrees/v1-11-rows`), **not merged: Mike has not been asked yet.** The
+  suite, hardening and the typecheck of `src` and `test` pass at its last engine commit; the other packages' typecheck and the
+  suite with lanes off passed one commit before. Not run: `test:gpu`, any timing, an agent's review. `main` has moved since, so merge it in
+  and rerun hardening first (`git log --oneline fix-hardening..main`).
+  - The causes were `a862bcbcc` (span refits), `667f9024d` (retarget samples) and `0c1b4ab69` (a ramp from rest). The last only
+    exposed a fault a `rate` write already had: a voice kept its lane after losing its first pass.
+  - The agent's call, in `docs/decisions.md` under "Stagger bounds and span placement": a longer stagger found by a read refits a span
+    only where another child is still to start.
+  - `callbacks.test.ts` takes minutes, so send it as a job apart from the rest of hardening.
 - **Then: `main` slowed.** The number is the median frame against v3.1.1 from `bench/lineage.sh 7 v3.1.1 <main's sha> . -- spring:10000
   tween:10000 fn:10000:3 signal:10000:3` with `FRAMES=1600`, tabled by `p50.mjs` below.
 - **Then `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
