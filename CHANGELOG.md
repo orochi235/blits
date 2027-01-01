@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cyclic velocity reads report a recursive velocity error and release the read context.
+
 - Tagged velocity reads use the live mix’s context and keep callback probes out of watched host reads.
 
 - Wake listeners called after a probe, pull, or rest read can make their own watched host reads.

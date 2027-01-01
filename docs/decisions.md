@@ -1856,3 +1856,10 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
   on lanes, to its poses and to every `timestamp` and `dt` it hands the signal.
 - **A ball is taken at the first probe or pull of a frame, of any subject.** `around` already promised that a ball moved between two
   probes reaches subjects outside it only in the next frame; lanes kept that and the general path did not.
+
+
+### Recursive velocity reads
+
+A voice's velocity read may ask for an earlier sample. Asking again for the same voice,
+subject and requested time throws: a read that depends on itself cannot contribute a
+speed to the tagged total. Handle reads and replacement handoffs follow the same rule.

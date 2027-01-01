@@ -1085,3 +1085,28 @@ it('reads live tagged velocity without a projected push', () => {
   const live = m.velocity(a, { tag: 'move', channel: 'x' });
   expect(m.project(150).probe(a).y).toBe(live);
 });
+
+it.each(['move', 'other'])('refuses recursive velocity through %s and releases the read', (tag) => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const a = { id: 'a' };
+  let recurse = false;
+  const asks = (tag: string) =>
+    patch<Part, Pose>(
+      100,
+      (phase) => {
+        if (recurse) m.velocity(a, { tag, channel: 'x' });
+        return { x: phase };
+      },
+      { writes: ['x'], velocity: () => ({ x: 1 }) },
+    );
+  m.cue({ patch: asks(tag), tags: ['move'] });
+  m.cue({ patch: asks('move'), tags: ['other'] });
+  frame(m, 0, a);
+  frame(m, 20, a);
+  recurse = true;
+  expect(() => m.velocity(a, { tag: 'move', channel: 'x' })).toThrow(
+    'blits: recursive velocity read',
+  );
+  recurse = false;
+  expect(m.velocity(a, { tag: 'move', channel: 'x' })).toBe(1);
+});
