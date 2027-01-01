@@ -866,7 +866,7 @@ function datedOn<I, O>(
     // Taken back before its start, it waits for it again, whatever it was set to there. From there on
     // it was past `elapsed` already, and its clock only comes back to it later.
     if (!(local < voice.start)) return by;
-    return firstPast(owner, ownTimeFor(owner, Math.max(t, voice.start)), by, 'after');
+    return firstPast(owner, ownTimeFor(owner, Math.max(t, voice.start)), by);
   }
   const own = ownTimeFor(owner, t);
   const { rebuiltAt } = owner;
@@ -953,29 +953,47 @@ export function openedAt<I, O>(voice: Voice<I, O>): number {
   if (owner === null) return start;
   const under = openedAt(owner);
   if (!(cuedAt >= under))
-    return Math.max(startFloor, firstPast(owner, ownTimeFor(owner, start), under, 'before'));
+    return openingFrom(owner, start, Math.max(startFloor, under), true);
   // It was cued playing, though a call in that frame may have moved its owner since.
   if (voice.begunSeq === voice.cuedSeq) return cuedAt;
   return openingFrom(owner, start, Math.max(startFloor, cuedAt));
 }
 
 /** The first eligible start on an owner clock, measured from when the child can start. */
-export function openingFrom<I, O>(owner: Voice<I, O>, start: number, from: number): number {
+export function openingFrom<I, O>(
+  owner: Voice<I, O>,
+  start: number,
+  from: number,
+  before = false,
+): number {
   if (!Number.isFinite(from)) return from;
-  const reading = ownerReadingAt(owner, from);
-  if (reading > start || (reading === start && openingWay(owner, from) >= 0)) return from;
+  if (
+    (before && eligibleOpening(owner, start, from, true)) ||
+    eligibleOpening(owner, start, from, false)
+  )
+    return from;
   const elapsed = ownTimeFor(owner, start);
   const run = search(owner, elapsed, 1, from, Infinity, FIRST, Infinity);
   return firstReturn(owner, elapsed, from, firstJump(owner, elapsed, from, run));
 }
 
+function eligibleOpening<I, O>(
+  owner: Voice<I, O>,
+  start: number,
+  at: number,
+  before: boolean,
+): boolean {
+  const reading = ownerReadingAt(owner, at, before);
+  return reading > start || (reading === start && openingWay(owner, at, before) >= 0);
+}
+
 /** Direction of the clock that children actually saw, including a remap holding it still. */
-function openingWay<I, O>(owner: Voice<I, O>, at: number): number {
+function openingWay<I, O>(owner: Voice<I, O>, at: number, before = false): number {
   const above = owner.owner;
-  const way = above === null ? 1 : openingWay(above, at);
+  const way = above === null ? 1 : openingWay(above, at, before);
   if (way === 0) return 0;
-  const t = above === null ? at : ownerReadingAt(above, at);
-  const clock = clockAt(owner, t, at);
+  const t = above === null ? at : ownerReadingAt(above, at, before);
+  const clock = clockAt(owner, t, at, before);
   if (t > owner.stopsAt || (t === owner.stopsAt && way >= 0)) return 0;
   const heading = Math.sign(rateWith(clock, t)) * way;
   return owner.remap !== null && childStands(owner.remap, elapsedWith(clock, t), heading < 0)
@@ -1035,7 +1053,7 @@ function firstReturn<I, O>(
   best: number,
 ): number {
   let first = best;
-  for (let v = voice.owner; v !== null && v.owner !== null; v = v.owner) {
+  for (let v = voice.holding === null ? voice.owner : voice; v !== null && v.owner !== null; v = v.owner) {
     const owner = v.owner;
     const own = ownTimeFor(owner, v.start);
     for (let from = after; ; ) {
@@ -1348,10 +1366,8 @@ function firstPast<I, O>(
   voice: Voice<I, O>,
   elapsed: number,
   from: number,
-  writes: 'before' | 'after',
 ): number {
   if (!Number.isFinite(from)) return from;
-  if (writes === 'before' && elapsedAt(voice, from, true) >= elapsed) return from;
   if (elapsedAt(voice, from) >= elapsed) return from;
   const ran = search(voice, elapsed, 1, from, Infinity, FIRST, Infinity);
   return firstReturn(voice, elapsed, from, firstJump(voice, elapsed, from, ran));

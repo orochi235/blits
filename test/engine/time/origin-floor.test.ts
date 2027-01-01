@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { originOf } from '../../../src/engine/time/map.js';
+import { openedAt, originOf } from '../../../src/engine/time/map.js';
 import { ownerReading, ownerReadingAt } from '../../../src/engine/time/origin.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { mixerOf } from '../../../src/gpu/engine.js';
@@ -448,4 +448,34 @@ describe('a spec with no anchor', () => {
     spec.name = 'second';
     expect(voiceOf(m, 'first')).toBeDefined();
   });
+});
+
+it.each([[50, 25], [80, 50]])('dates a child when its owner reopens reading %i past start %i', (seek, start) => {
+  const m: M = mix(K, { history: { ms: 5000, tape } });
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer, start: 100, seek });
+  m.cue({ owner: outer, patch: still() });
+  m.cue({ owner: inner, patch: still() });
+  m.sync(150);
+  outer.rate = -1;
+  m.sync(225);
+  const child = m.cue({ owner: inner, patch: still(), name: 'returning', start });
+  outer.rate = 1;
+  expect(openedAt(voiceOf(m, 'returning'))).toBe(250);
+  m.sync(251);
+  expect(child.state).toBe('live');
+});
+
+it('dates a child from the return to its start when its owner opens moving backward', () => {
+  const m: M = mix(K, { history: { ms: 5000, tape } });
+  m.sync(0);
+  const owner = m.owns({ start: 100, seek: 100, rate: -1 });
+  owner.ramp(1, 100);
+  const child = m.cue({ owner, patch: still(), start: 100, name: 'returning' });
+  expect(openedAt(voiceOf(m, 'returning'))).toBe(200);
+  m.sync(100);
+  expect(child.state).toBe('pending');
+  m.sync(201);
+  expect(child.state).toBe('live');
 });
