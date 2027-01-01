@@ -497,3 +497,16 @@ it.each([true, false])('records a ball follower beside a level whole, lanes %s',
   play(s);
   expect(x(s.m.project(40))).toBeCloseTo(0.1);
 });
+
+it('records a weight whole when one input gives different values in the same read', () => {
+  const s = scene();
+  let value = 0;
+  const next = input<Dot>(() => ++value / 10);
+  const weight = input<Dot>((d, st) => s.near(d, st) * (next(d, st) + next(d, st)), [s.near, next]);
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  const was = x(s.m);
+  s.m.sync(20);
+  s.ball.x = 1;
+  expect(x(s.m.project(0))).toBeCloseTo(was);
+});

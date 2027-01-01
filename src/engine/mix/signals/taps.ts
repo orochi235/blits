@@ -13,7 +13,7 @@ export interface Taps {
   inputs: readonly object[];
   readonly reads: Reads;
   readonly replays: boolean;
-  /** Whether it read one of them for another subject, which `reads` has no place for. */
+  /** Whether a read cannot be represented in one slot per input. */
   foreign: boolean;
 }
 
@@ -53,10 +53,20 @@ function through<I, H>(
     t.foreign = true;
     return read(subject, setting);
   }
-  if (t.replays) return t.reads[i] ?? read(subject, setting);
-  const v = read(subject, setting);
-  t.reads[i] = v;
-  return v;
+  const was = t.reads[i];
+  if (t.replays && was != null) return was;
+  const outer = taps.enter(null);
+  let value: number;
+  try {
+    value = read(subject, setting);
+  } finally {
+    taps.now = outer;
+  }
+  if (!t.replays) {
+    if (was != null && !Object.is(was, value)) t.foreign = true;
+    t.reads[i] = value;
+  }
+  return value;
 }
 
 /** Taps answering a read back of a weight for `subject` in the mix reading now from `was`. */

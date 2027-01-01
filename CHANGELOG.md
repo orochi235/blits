@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History preserves the played weight when an input returns different values within one weight read.
+
 - Nested probes and pulls no longer alter the enclosing weight’s recorded samples.
 
 - History keeps ball followers as played and lets transparent inputs over a ball follow its current position.
