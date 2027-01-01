@@ -1382,3 +1382,41 @@ it('snapshots symbol-keyed data even without a callable field', () => {
   if (pose !== undefined) pose[key].x = 2;
   expect(sameOutput(saved, output)).toBe(false);
 });
+
+it('shares log entries that contain two views of the same buffer', () => {
+  const baseline = new Baseline();
+  const entry = () => {
+    const buffer = new ArrayBuffer(8);
+    return { a: new Uint8Array(buffer), b: new Uint16Array(buffer) };
+  };
+  baseline.push([entry()]);
+  baseline.push([entry(), entry()]);
+  const [first] = baseline.at(0) as ReturnType<typeof entry>[];
+  const [reused] = baseline.at(1) as ReturnType<typeof entry>[];
+  expect(reused).toBe(first);
+  expect(reused?.a.buffer).toBe(reused?.b.buffer);
+});
+
+it('keeps fresh opaque containers linked to the fresh part of the log', () => {
+  const baseline = new Baseline();
+  const first = new ArrayBuffer(8);
+  const fresh = new ArrayBuffer(8);
+  baseline.push([new Uint8Array(first)]);
+  baseline.push([new Uint8Array(fresh), new Uint8Array(fresh)]);
+  const [a, b] = baseline.at(1) as Uint8Array[];
+  expect(a?.buffer).toBe(b?.buffer);
+});
+
+it('keeps a Map linked to an object also reached through a plain field', () => {
+  const baseline = new Baseline();
+  const entry = () => {
+    const value = { n: 1 };
+    return { value, map: new Map([['key', value]]) };
+  };
+  baseline.push([entry(), entry()]);
+  baseline.push([entry(), entry(), entry()]);
+  const first = baseline.at(0) as ReturnType<typeof entry>[];
+  const next = baseline.at(1) as ReturnType<typeof entry>[];
+  expect(next[0]).toBe(first[0]);
+  for (const item of next) expect(item.map.get('key')).toBe(item.value);
+});

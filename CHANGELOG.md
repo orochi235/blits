@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver baselines share append-only entries with internal buffer and collection aliases.
+
 - Registry listeners receive changes in order across releases and skip changes raised before subscription.
 
 - The debugger reports grid write availability using the host clock, including retained future grids.

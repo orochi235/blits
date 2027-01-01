@@ -29,7 +29,7 @@ class Path {
     }
     const had = seen.get(value);
     if (had !== undefined) return had;
-    if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype) {
+    if (seen.raw.has(value)) {
       this.prefix = undefined;
       this.children.clear();
       seen.set(value, value);
@@ -106,6 +106,12 @@ function reusePrefix(
   if (pairs === undefined) return undefined;
   for (const [fresh, old] of pairs) {
     const node = saved.get(old) ?? old;
+    // An intact container outside this split still points to the fresh object.
+    if (fresh !== node) {
+      const parents = seen.raw.get(fresh);
+      if (parents !== undefined)
+        for (const parent of parents) if (!pairs.has(parent)) return undefined;
+    }
     const existing = seen.get(fresh);
     const owner = seen.sources.get(node);
     if ((existing !== undefined && existing !== node) || (owner !== undefined && owner !== fresh))
@@ -119,6 +125,10 @@ function reusePrefix(
 class Seen extends Map<object, unknown> {
   readonly sources = new Map<unknown, object>();
 
+  constructor(readonly raw: ReadonlyMap<object, readonly object[]>) {
+    super();
+  }
+
   override set(source: object, node: unknown): this {
     this.sources.delete(this.get(source));
     this.sources.set(node, source);
@@ -126,25 +136,36 @@ class Seen extends Map<object, unknown> {
   }
 }
 
-/**
- * An opaque container is kept intact. If a reference crosses its boundary, rebuilding only the
- * plain-data half could split that reference. Keep such snapshots intact as a whole.
- */
-function canSave(value: unknown, owners: Map<object, object | undefined>, owner?: object): boolean {
-  if (typeof value !== 'object' || value === null) return true;
-  const traversable = Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype;
-  if (!traversable) owner ??= value;
-  if (owners.has(value)) return owners.get(value) === owner;
-  owners.set(value, owner);
-  if (!traversable) {
-    const native = outputParts(value);
-    if (native !== undefined)
-      for (const field of native.fields.values()) if (!canSave(field, owners, owner)) return false;
-  } else {
-    for (const key of outputKeys(value))
-      if (!canSave((value as Record<PropertyKey, unknown>)[key], owners, owner)) return false;
-  }
-  return true;
+/** Objects reachable through intact containers, with their incoming edges inside those containers. */
+function rawParts(value: unknown): Map<object, object[]> {
+  const raw = new Map<object, object[]>();
+  const seen = new Set<object>();
+  const visit = (item: unknown, parent?: object): void => {
+    if (typeof item !== 'object' || item === null) return;
+    const plain = Array.isArray(item) || Object.getPrototypeOf(item) === Object.prototype;
+    const intact = !plain || parent !== undefined;
+    if (intact) {
+      const prior = raw.get(item);
+      if (prior !== undefined) {
+        if (parent !== undefined) prior.push(parent);
+        return;
+      }
+      raw.set(item, parent === undefined ? [] : [parent]);
+    } else {
+      if (seen.has(item)) return;
+      seen.add(item);
+    }
+    const inside = intact ? item : undefined;
+    if (plain) {
+      for (const key of outputKeys(item))
+        visit((item as Record<PropertyKey, unknown>)[key], inside);
+    } else {
+      const native = outputParts(item);
+      if (native !== undefined) for (const field of native.fields.values()) visit(field, inside);
+    }
+  };
+  visit(value);
+  return raw;
 }
 
 function rebuild(f: unknown, seen: Map<object, unknown>): unknown {
@@ -173,16 +194,11 @@ function rebuild(f: unknown, seen: Map<object, unknown>): unknown {
 /** A run’s outputs with append-only prefixes shared at every path. */
 export class Baseline {
   private readonly saved = new WeakMap<object, unknown>();
-  private path = new Path(this.saved);
+  private readonly path = new Path(this.saved);
   private readonly frames: unknown[] = [];
 
   push(value: unknown): void {
-    if (!canSave(value, new Map())) {
-      this.path = new Path(this.saved);
-      this.frames.push(value);
-      return;
-    }
-    const seen = new Seen();
+    const seen = new Seen(rawParts(value));
     this.frames.push(this.path.save(value, seen));
     for (const [source, node] of seen) this.saved.set(source, node);
   }
