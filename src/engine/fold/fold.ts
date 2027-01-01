@@ -4,6 +4,7 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per, stampRead } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
+import { sameArithmetic } from '../lanes/qualify.js';
 import type { Mixer } from '../mix/mixer.js';
 import { takeBalls } from '../mix/signals/bound.js';
 import type { Subject } from '../subject/subject.js';
@@ -322,7 +323,9 @@ export function linked<I, O>(this: Mixer<I, O>, subject: I): Subject<unknown> | 
     lanes.frameAt === this.sampled &&
     lanes.qualifiedVersion === this.version &&
     lanes.touched.length === 0 &&
-    !lanes.filling
+    !lanes.filling &&
+    lanes.arithmetic !== undefined &&
+    sameArithmetic(lanes.arithmetic)
   ) {
     if (head.slot >= 0) lanes.per[head.slot * Per.SLOT + Per.GENERAL_PROBE] = ++lanes.probes;
     this.linkedLaned = false;

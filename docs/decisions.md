@@ -4,6 +4,12 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Lane qualification follows live channel arithmetic
+
+A read compares the callbacks used to qualify stock channels and their packed members
+with the current callbacks. Changed arithmetic rebuilds lane descriptors and crowd key rows.
+Restoring stock arithmetic makes those channels eligible for lanes again.
+
 ## Pull treats intersecting shared buffer views as aliases
 
 Distinct SharedArrayBuffer wrappers can refer to the same memory. For intersecting byte

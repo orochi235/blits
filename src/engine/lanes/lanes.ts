@@ -51,7 +51,7 @@ import { type Copier, copy } from './pull/copyout.js';
 import { Early } from './pull/early.js';
 import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
 import type { Column } from './pull/layout.js';
-import { qualifyLanes } from './qualify.js';
+import { type LaneArithmetic, qualifyLanes, sameArithmetic } from './qualify.js';
 import {
   alone,
   forget,
@@ -256,6 +256,7 @@ export class Lanes<I, O> implements Watcher<I> {
   lately = -1;
   filledVersion = Number.NaN;
   qualifiedVersion = Number.NaN;
+  arithmetic: LaneArithmetic[] | undefined;
 
   /**
    * With `from`, the lanes a seek replaces: their subject numbers carry over, each met as newly
@@ -377,7 +378,9 @@ export class Lanes<I, O> implements Watcher<I> {
       this.touched.length === 0 &&
       !this.filling &&
       !this.meeting &&
-      this.current(now, version)
+      this.current(now, version) &&
+      this.arithmetic !== undefined &&
+      sameArithmetic(this.arithmetic)
     );
   }
 
@@ -417,7 +420,10 @@ export class Lanes<I, O> implements Watcher<I> {
     // Past a qualify that stands, the mix's version moves when a voice over every subject comes,
     // goes, starts or stops waiting, each of which touches it, or stops sharing one record, which
     // moves no voice on or off a lane: so with voices touched it is a set of touches.
-    if (this.qualifiedVersion !== version || this.touched.length > 0) qualifyLanes(this, version);
+    const changed =
+      this.arithmetic === undefined ? this.laned.length > 0 : !sameArithmetic(this.arithmetic);
+    if (changed || this.qualifiedVersion !== version || this.touched.length > 0)
+      qualifyLanes(this, version, changed);
     if (this.laned.length === 0) return Begin.GENERAL;
     if (!this.current(now, version)) {
       fillAll(this, now, version);
