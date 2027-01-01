@@ -146,10 +146,11 @@ function visitTogether<I, O>(
     for (const mix of mixes) {
       const before = mix.markIx.moves;
       visitMove(mix, mix.sampled);
-      if (anchored > 0 && (mix.retired.length > 0 || (sharedScore && mix.markIx.moves !== before)))
-        changedMarks = true;
+      const retired = mix.retired.length > 0;
       finishMove(mix, mix.sampled);
       visited++;
+      if (anchored > 0 && (retired || (sharedScore && mix.markIx.moves !== before)))
+        changedMarks = true;
     }
     if (changedMarks) {
       visited = 0;
