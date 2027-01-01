@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
-import { DueQueue } from '../../../src/engine/voice/due.js';
+import { DueQueue, popDue } from '../../../src/engine/voice/due.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -310,16 +310,23 @@ it('returns a drained timed heap to its small-workload budget', () => {
   m.close();
 });
 
-it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
-  const { m, queue } = populatedQueue();
+it.each(['clear', 'drain', 'retire'])('releases peak heap buffers after a %s', (kind) => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  for (let i = 0; i < 200; i++) m.cue({ patch: p, start: i + 1000 });
+  const queue = m.due;
   const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array; refs: unknown[] };
-  for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
   expect(buffers.at.length).toBeGreaterThan(64);
   if (kind === 'clear') queue.clear();
-  else {
-    while (queue.size > 0) queue.pop();
+  else if (kind === 'retire') {
+    m.mute({ over: 0 });
+    queue.pruneRetired();
+  } else {
+    popDue(m, 2000);
     queue.finishEvery();
   }
+  expect(queue.size).toBe(0);
   expect([buffers.at.length, buffers.tokens.length]).toEqual([64, 64]);
   expect(buffers.refs.length).toBeLessThanOrEqual(64);
   m.close();

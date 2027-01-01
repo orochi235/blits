@@ -1295,8 +1295,8 @@ describe("a subject whose number a shared motion patch gave up, still played by 
       },
     ],
     [
-      'starts afresh after a drop from the mix that cued last',
-      10.4,
+      'goes on with its run after a drop from the mix that cued last',
+      10.1 + 0.3 * (30 - 10.1),
       1,
       (_, patch, a) => {
         const other: Any = mix<Dot, Pose>(KIT);
