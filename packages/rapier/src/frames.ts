@@ -11,6 +11,11 @@ export type Holds = Record<
 >;
 /** Each kinematic body's goal, by key, where a voice on its controls writes one. */
 export type Goals = Record<number, Goal>;
+/** Holds left by a frame, with the actual time their poses were sampled. */
+interface Held {
+  at: number;
+  holds: Holds;
+}
 /** What a frame did to the world: its pushes, the bodies its authored voices held, and the kinematic goals. */
 export interface Frame {
   at: number;
@@ -19,6 +24,7 @@ export interface Frame {
   seq: number;
   pushes: Pushes;
   holds: Holds;
+  left?: Held | undefined;
   goals: Goals;
   /** Set where another frame may have its `seq` too: part of a longer frame, or passed by a seek forward. */
   shared?: true;
@@ -45,7 +51,7 @@ export class FrameLog implements Pages {
   /** Each frame's holds by its number, with the host time it was played or `restored` at. */
   private readonly bySeq = new Map<
     number,
-    { at: number; holds: Holds; host: number; restored: boolean }
+    { at: number; sample: Held; host: number; restored: boolean }
   >();
   /** The last load that reached further back than one still fresh: the time it was for, and when it landed. */
   private loaded: { t: number; now: number; host: number } | undefined;
@@ -59,8 +65,8 @@ export class FrameLog implements Pages {
     private readonly length: () => number,
   ) {}
 
-  hold(seq: number, at: number, holds: Holds, host: number): void {
-    this.bySeq.set(seq, { at, holds, host, restored: false });
+  hold(seq: number, at: number, sample: Held, host: number): void {
+    this.bySeq.set(seq, { at, sample, host, restored: false });
   }
 
   /** Whether the engine may still seek with what the last load gave it, which it keeps this long. */
@@ -73,7 +79,7 @@ export class FrameLog implements Pages {
   }
 
   holdsAt(seq: number): { at: number; holds: Holds } | undefined {
-    return this.bySeq.get(seq);
+    return this.bySeq.get(seq)?.sample;
   }
 
   /** Lets go of the holds of frames numbered after `seq`, which a seek back to it has replaced. */
@@ -107,8 +113,8 @@ export class FrameLog implements Pages {
     if (seqs.length === 0) return;
     page?.(
       seqs.map((seq) => {
-        const { at, holds } = this.bySeq.get(seq) as { at: number; holds: Holds };
-        return { mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: holds };
+        const { at, sample } = this.bySeq.get(seq) as { at: number; sample: Held };
+        return { mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: sample };
       }),
     );
     for (const seq of seqs) this.bySeq.delete(seq);
@@ -126,8 +132,11 @@ export class FrameLog implements Pages {
       if (r.mix !== this.name || r.stream !== 'host' || r.voice !== undefined) continue;
       if (r.subject === HOLDS) {
         // One still in memory keeps its own age.
-        if (!this.bySeq.has(r.seq))
-          this.bySeq.set(r.seq, { at: r.at, holds: r.data as Holds, host, restored: true });
+        if (!this.bySeq.has(r.seq)) {
+          const data = r.data as Holds | Held;
+          const sample = 'holds' in data ? data : { at: r.at, holds: data };
+          this.bySeq.set(r.seq, { at: r.at, sample, host, restored: true });
+        }
       } else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
         if (!this.aside.has(key)) this.aside.set(key, { from: r.at, frames: r.data as Frame[] });
@@ -165,6 +174,22 @@ export class FrameLog implements Pages {
     const n = this.lowerBound((frame) => frame.at <= t - eps && frame.at < t);
     const frame = this.list[n];
     return frame !== undefined && Math.abs(frame.at - t) < eps ? frame : undefined;
+  }
+
+  /** Looks up the outgoing holds of a replayed frame, including older store records. */
+  leftBy(frame: Frame): Held | undefined {
+    if (frame.left !== undefined) return frame.left;
+    const after = this.list[this.list.indexOf(frame) + 1];
+    return after === undefined ? undefined : { at: frame.at, holds: after.holds };
+  }
+
+  /** The last sample at or before a landing. */
+  leftAt(at: number): Held | undefined {
+    const n = this.lowerBound((frame) => frame.at <= at);
+    const before = this.list[n - 1];
+    if (before?.left !== undefined) return before.left;
+    const after = this.list[n];
+    return after === undefined ? undefined : { at: before?.at ?? at, holds: after.holds };
   }
 
   private lowerBound(before: (frame: Frame) => boolean): number {
@@ -237,7 +262,8 @@ export class FrameLog implements Pages {
       return false;
     const step = this.stepAt(from);
     if (step <= (before.step ?? this.stepAt(before.at))) return false;
-    this.list.splice(start, 0, { ...old, at: from, step, shared: true });
+    const left = before.left ?? { at: before.at, holds: old.holds };
+    this.list.splice(start, 0, { ...old, at: from, step, left, shared: true });
     return true;
   }
 
@@ -284,7 +310,7 @@ export class FrameLog implements Pages {
    * Logs `frame`, which stands for the frames logged after `from` up to its own time. Those ahead
    * stay for a seek forward, which replays them as the mix's tape does its calls.
    */
-  record(frame: Frame, from: number): void {
+  record(frame: Frame, from: number): Frame {
     const list = this.list;
     const at = frame.at;
     let end = list.length;
@@ -297,11 +323,12 @@ export class FrameLog implements Pages {
       start--;
     if (this.split(start, from)) {
       // Synced again at the time sought, the frame takes no step: the part split off took them all.
-      if (at === from) return;
+      if (at === from) return list[start] as Frame;
       start++;
       end++;
     }
     list.splice(start, end - start, frame);
+    return frame;
   }
 
   /**

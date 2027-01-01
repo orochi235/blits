@@ -162,3 +162,37 @@ it('replays the pushes a prepare loaded when the host syncs on before the seek',
   sim.mix.seek(70);
   expect(vx()).toBeCloseTo(want, 5);
 });
+
+it('releases from the last logged hold after seeking back and then forward', () => {
+  const { sim, ball, read } = posed(1000);
+  for (const at of [0, 100, 200]) {
+    read.x = at / 10;
+    sim.sync(at);
+  }
+  sim.mix.announce('end');
+  sim.mix.seek(100);
+  sim.mix.seek(200);
+  ball.simulated.weight = 1;
+  sim.sync(210);
+  const body = (sim.world() as unknown as R2.World).getRigidBody(0);
+  expect(body.translation().x).toBeCloseTo(21);
+  expect(body.linvel().x).toBeCloseTo(100);
+});
+
+it('keeps the time of a pose sample through two seeks inside a long frame', () => {
+  const { sim, ball, read } = posed(1000);
+  for (const at of [0, 100, 200]) {
+    read.x = at / 10;
+    sim.sync(at);
+  }
+  sim.mix.announce('end');
+  sim.mix.seek(100);
+  sim.mix.seek(140);
+  sim.mix.seek(150);
+  read.x = 16;
+  sim.sync(210);
+  ball.simulated.weight = 1;
+  sim.sync(220);
+  const body = (sim.world() as unknown as R2.World).getRigidBody(0);
+  expect(body.linvel().x).toBeCloseTo(100);
+});

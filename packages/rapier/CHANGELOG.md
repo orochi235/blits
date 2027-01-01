@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Seeking forward restores the last frame’s outgoing hold and preserves the original pose sample time when landing inside a frame.
+
 - Pending physics history loads retain only the latest rewrite of each paged record.
 
 - If removing a temporary force or torque fails, Rapier keeps the completed step and removes the remaining pushes before applying new ones.
