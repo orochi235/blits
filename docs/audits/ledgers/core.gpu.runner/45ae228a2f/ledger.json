@@ -3,7 +3,6 @@
  "commit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
  "files": [
   "src/gpu/bounds.ts",
-  "src/gpu/columns.ts",
   "src/gpu/kernel.ts",
   "src/gpu/runner.ts",
   "src/gpu/shader-patch.ts"
@@ -122,6 +121,65 @@
    "at": "2026-12-27T05:33:33.108Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.41726460000000004,
+   "minutes": 2.3426833333333335,
+   "at": "2026-12-29T08:25:54.317Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5002144000000001,
+   "minutes": 2.9857833333333335,
+   "at": "2026-12-29T08:28:56.967Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5859816,
+   "minutes": 3.3501666666666665,
+   "at": "2026-12-29T08:32:19.573Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4058199,
+   "minutes": 2.2689,
+   "at": "2026-12-29T08:34:37.983Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3629136,
+   "minutes": 2.9469833333333333,
+   "at": "2026-12-29T08:37:36.125Z",
+   "findings": 0
   }
  ],
  "defects": [
@@ -197,6 +255,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D1"
    }
   },
   {
@@ -225,6 +287,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D2"
    }
   },
   {
@@ -346,7 +412,11 @@
      ]
     }
    },
-   "firstOccasion": 3
+   "firstOccasion": 3,
+   "movedTo": {
+    "area": "core.gpu.timings",
+    "id": "D66"
+   }
   },
   {
    "id": "D8",
@@ -433,6 +503,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D3"
    }
   },
   {
@@ -468,6 +542,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D4"
    }
   },
   {
@@ -499,6 +577,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D5"
    }
   },
   {
@@ -574,6 +656,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D6"
    }
   },
   {
@@ -699,7 +785,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D7"
+   }
   },
   {
    "id": "D19",
@@ -797,6 +887,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D8"
    }
   },
   {
@@ -870,6 +964,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D9"
    }
   },
   {
@@ -915,6 +1013,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D10"
    }
   },
   {
@@ -972,6 +1074,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D11"
    }
   },
   {
@@ -1040,6 +1146,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D12"
    }
   },
   {
@@ -1082,6 +1192,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D13"
    }
   },
   {
@@ -1104,6 +1218,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D14"
    }
   },
   {
@@ -1131,6 +1249,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D15"
    }
   },
   {
@@ -1310,6 +1432,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D16"
    }
   },
   {
@@ -1326,13 +1452,15 @@
    "sightings": [
     8,
     9,
-    10
+    10,
+    11
    ],
    "sources": {
     "codex": [
      8,
      9,
-     10
+     10,
+     11
     ]
    },
    "fix": [
@@ -1363,6 +1491,329 @@
     "codex": [
      9,
      10
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The binding preflight can reject a cached kernel whose output buffer fits",
+   "where": "src/gpu/bounds.ts:21 (overBinding)",
+   "severity": "low",
+   "scenario": "Compile a production kernel for an ordered color channel, then switch to development and register enough subjects that the channel output exactly fills the device's storage binding. The cached production kernel has no overflow flag and fits, but the preflight counts a development flag and returns before kernel selection can use the fitting kernel. The reverse environment change is already exercised in test/gpu-bounds.test.ts.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "design",
+   "cause": "preflight predicts diagnostic flags independently of the selected kernel",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Declared tables can disappear from the public type when the caller supplies the subject and output types",
+   "where": "src/gpu/shader-patch.ts:49 (ShaderSpec.tables)",
+   "severity": "medium",
+   "scenario": "Define a table-only patch with shaderPatch<Cell, Pose>(duration, { tables: { grid: { width: 1, height: 1 } }, ... }), using the same two-type-argument style as an ordinary shader. The declaration is accepted because T defaults to never and the mapped tables type becomes the empty object type. At runtime the patch installs grid, but the callback cannot call params.grid and with({ grid: [1] }) fails to typecheck. The schema should either carry that name into the binding types or flag the declaration that lost it.",
+   "size": "design",
+   "cause": "the no-table mapped type accepts objects with table declarations",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The callback type exposes bound shader inputs as writable",
+   "where": "src/gpu/shader-patch.ts:55 (ShaderSpec.at)",
+   "severity": "low",
+   "scenario": "Declare a numeric gain, bind it with with({ gain: 2 }), and cap it in the JS callback with params.gain = Math.min(params.gain, subject.limit). TypeScript accepts the assignment. Every ordinary CPU sample then throws through the binding proxy, while the WGSL counterpart can compute the capped gain in a local. The callback type should mark its bound inputs readonly to match the proxy.",
+   "size": "design",
+   "cause": "callback parameters use the mutable binding input type",
+   "confidence": "sure",
+   "recurs": "D38",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Shader callbacks receive scalar values outside their declared literal types",
+   "where": "src/gpu/shader-patch.ts:195 (shaderPatch)",
+   "severity": "medium",
+   "scenario": "Declare `P = { mode: 1 | 2 }` and `params: { mode: 'f32' }`. In `at`, index an ordinary lookup `{ 1: { x: 10 }, 2: { x: 20 } }[params.mode].x`. Cue the original patch, which is documented to work with zero defaults. The callback receives 0 and throws on the absent lookup entry even though its declared parameter type allows only 1 and 2. A bound literal like 0.1 can also arrive as a value outside its literal type because `with` rounds it. The callback type should describe the numbers actually delivered to it.",
+   "size": "design",
+   "cause": "callback parameter types describe the inputs to with rather than the values passed to at",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A table can lose its last column on the GPU when its width rounds down",
+   "where": "src/gpu/shader-patch.ts:153 (shaderPatch)",
+   "severity": "low",
+   "scenario": "Bind a one-row lookup table with width 16,777,217 and a nonzero final entry. The 64 MiB table fits a 128 MiB storage binding. Look up x = 16,777,216 and y = 0 in both halves. The CPU returns the last entry. The GPU compares x against f32(width), which rounds down to x, and returns 0. Both paths should check the rounded coordinate against the actual table extent.",
+   "fix": [
+    "src/gpu/wgsl/authored.ts"
+   ],
+   "size": "function",
+   "cause": "GPU bounds checks round table dimensions to f32",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Shader callbacks can send events that disappear when the shader compiles",
+   "where": "src/gpu/shader-patch.ts:46 (ShaderSpec.at)",
+   "severity": "medium",
+   "scenario": "Make a shader that always writes `x = 1`. In its matching JS callback, call the documented `setting.send('sampled')` and return `{ x: 1 }`. A live CPU probe delivers the event through `drain()`. A GPU-buffer consumer gets the same value but the compiled runner has no event path, and a stand-in explicitly refuses to host this callback when it sees the send. The public shader callback type should exclude effects that cannot survive a switch to the compiled runner.",
+   "size": "design",
+   "cause": "shader callbacks expose state and event methods from the full patch setting",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A channel named binding_array can prevent unrelated channels from folding on the GPU",
+   "where": "src/gpu/kernel.ts:188 (kernel)",
+   "severity": "low",
+   "scenario": "Create a GPU kit with two sum channels, `x` and `binding_array`, and cue a patch writing only `x`. Both names pass GPU eligibility, and the host runner lists both, so the generated output struct declares a bare `binding_array` member. WGSL reserves that name and rejects the kernel, even though the active patch only writes `x`. The generated struct and its reads and writes should escape the name consistently, as they do for `cast`.",
+   "fix": [
+    "src/gpu/wgsl/members.ts"
+   ],
+   "size": "line",
+   "cause": "incomplete reserved-word escaping",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.kernel",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Different channel lists can suppress each other's fallback warning",
+   "where": "src/gpu/reasons.ts:37 (Reasons.note)",
+   "severity": "low",
+   "scenario": "In a development mix, use CPU-only voices whose patches write `['x', 'a,b']` and `['x', 'a', 'b']`, with the same GPU refusal for `x` listed first. Both warnings serialize their channels as `x,a,b`. The second set of channels is still present in `reasons()` but never gets its own warning.",
+   "size": "line",
+   "cause": "the warning key joins channel names with an unescaped separator",
+   "confidence": "sure",
+   "recurs": "D39",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D48",
+    "sightings": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Equivalent CPU fallback warnings accumulate for different orders of the same writes",
+   "where": "src/gpu/reasons.ts:37 (Reasons.note)",
+   "severity": "low",
+   "scenario": "An editor regenerates CPU patches with the same channel writes in the order the user selected them. When those patches have the same fallback reason, writes ['x', 'y'] and ['y', 'x'] generate two warnings and two retained keys for the same channels and cause. A fixed kit can generate a combinatorial number of retained keys over its lifetime, including in production, where warnOnce emits nothing.",
+   "fix": [
+    "src/gpu/reasons.ts"
+   ],
+   "size": "function",
+   "cause": "warning identity includes write order and is retained even when warnings are disabled",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D53",
+    "sightings": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A voice's first warning suppresses later warnings about different CPU fallback reasons.",
+   "where": "src/gpu/reasons.ts:38 (Reasons.note)",
+   "severity": "low",
+   "scenario": "A GPU voice is first kept on the CPU because its role blends three angle contributors, then later trips a different exclusion such as buffer room. The new reason appears in the list and is recorded as told, but warnOnce still sees the same voice object and suppresses it. A later voice with the same channels and new reason cannot warn either.",
+   "size": "line",
+   "cause": "warning deduplication keyed by voice instead of reason",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D63",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.twins",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D39",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.weight",
+       "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+       "id": "D11",
+       "sightings": [],
+       "from": {
+        "area": "core.gpu.table",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D13",
+        "sightings": [],
+        "from": {
+         "area": "core.gpu.runner",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D17",
+         "sightings": [
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "GPU reasons list channels that the GPU is still folding",
+   "where": "src/gpu/reasons.ts:30 (Reasons.note)",
+   "severity": "medium",
+   "scenario": "Cue three shaders in one role, each writing a scalar angle and an opacity sum. The angle's three-way mean stays on the CPU while opacity can still fold on the GPU. Each angle reason lists both angle and opacity because Reasons.note takes its channel list from the whole patch.",
+   "fix": [
+    "src/gpu/eligible.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "eligibility reasons do not carry the affected channel subset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D64",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.twins",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.side",
+      "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+      "id": "D40",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.weight",
+       "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+       "id": "D12",
+       "sightings": [],
+       "from": {
+        "area": "core.gpu.table",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D14",
+        "sightings": [],
+        "from": {
+         "area": "core.gpu.runner",
+         "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+         "id": "D33",
+         "sightings": [
+          5
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An abandoned fold logs CPU fallback warnings and consumes their deduplication keys",
+   "where": "src/gpu/reasons.ts:45 (Reasons.note)",
+   "severity": "low",
+   "scenario": "Cue a CPU-only voice alongside a GPU shader, then have the shader's fieldsOf callback throw. The failed attempt leaves the published reasons unchanged, but logs the new CPU fallback and adds it to told before the field callback runs. After fieldsOf is repaired, the first completed fold with that fallback cannot emit its warning. A registration replaced during the fold can similarly log a warning for channels the replacement registration folds successfully.",
+   "size": "function",
+   "cause": "warnings are emitted before fold reasons are committed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D72",
+    "sightings": [
+     17
     ]
    }
   }
@@ -1481,7 +1932,7 @@
    }
   ]
  },
- "reviewAt": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+ "reviewAt": "c9a6c723c2f7f0f2b25e89f18e82e0a5743a4773",
  "fixMoves": [
   {
    "run": 304,
@@ -1510,6 +1961,13 @@
    "from": "86e6688a40b73b3af43d9fe0dd9d37d2b50631a1",
    "to": "abc2785f0d452a2f3d4e1fc40db83e295a3554b6",
    "changed": true
+  },
+  {
+   "run": 786,
+   "after": 10,
+   "from": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
+   "to": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "changed": true
   }
  ],
  "lines": 694,
@@ -1530,6 +1988,12 @@
    "from": "abc2785f0d452a2f3d4e1fc40db83e295a3554b6",
    "to": "8b206bb4134e0072df5e3fc5006dad7a8c0e8256",
    "kept": 0.918
+  },
+  {
+   "after": 10,
+   "from": "ed1479063b94a932a808ffaaae5962878cf24aab",
+   "to": "c9a6c723c2f7f0f2b25e89f18e82e0a5743a4773",
+   "kept": 0.948
   }
  ]
 }

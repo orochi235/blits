@@ -1,0 +1,640 @@
+{
+ "run": 1008,
+ "areas": [
+  {
+   "area": "core.mix.mixer",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/mixer.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts",
+        "src/engine/time/spans.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/probe.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Wake delivery after a mix drops (scour) | fixed 451cafded",
+       "sha": "451cafded"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Blend stops after stagger mutates the member list (scour) | fixed 469686387",
+       "sha": "469686387"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Arrival time after dropping a paused mix (scour) | fixed 4ae2fc51c",
+       "sha": "4ae2fc51c"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Velocity callbacks logged as host probes (scour) | fixed b989f3920",
+       "sha": "b989f3920"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Projected pushes leaking into live velocity (scour) | fixed b989f3920",
+       "sha": "b989f3920"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Rest mute applies owner duration to ordinary voices (scour) | fixed cc55970b2 | Immediate owner fades and span refits can traverse related voices before retiring them.",
+       "sha": "cc55970b2"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Retired voices trigger reduction during mute (scour) | fixed cc55970b2 | Immediate owner fades and span refits can traverse related voices before retiring them.",
+       "sha": "cc55970b2"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] A throwing reducer leaves an owner fade partly applied (scour) | fixed cc55970b2 | Immediate owner fades and span refits can traverse related voices before retiring them.",
+       "sha": "cc55970b2"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Deferred wakes inherit the probe, pull, or rest-read context (scour) | fixed c34f9c30f",
+       "sha": "c34f9c30f"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A listener added during a wake hears that wake (scour) | fixed 9e301e3b1",
+       "sha": "9e301e3b1"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] Recursive velocity reads overflow the stack (scour) | fixed f302f91be | Each velocity read keeps one active request and compares requests up to the current nesting depth.",
+       "sha": "f302f91be"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 2.1835844593750005,
+     "minutes": 14.092071354166666
+    }
+   ]
+  },
+  {
+   "area": "core.fold.contribution",
+   "ledgerCommit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/fold/catch-up.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/fold/step-sends.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Missed frames use the latest reduction setting (scour) | fixed fb8f10645 | Missed frames consult clock and reduction history, and fixed-step batches store the callback timestamp separately from the cursor.",
+       "sha": "fb8f10645"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Catch-up steps repeatedly through a frozen edge (scour) | fixed fb8f10645 | Missed frames consult clock and reduction history, and fixed-step batches store the callback timestamp separately from the cursor.",
+       "sha": "fb8f10645"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Seeking into an unread gap suppresses undelivered events (scour) | fixed 11b2bcf92 | History keeps one send reach per frame that advances a subject with frame-rate catch-up, trimmed and paged with send counts.",
+       "sha": "11b2bcf92"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] A rewind reuses step state from a different clock (scour) | fixed 3dca2dee3 | Seeks retain fixed-step voices’ clock stints and compare relevant stints when considering reuse.",
+       "sha": "3dca2dee3"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7940307125000001,
+     "minutes": 5.1243895833333335
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.runner",
+   "ledgerCommit": "45ae228a2f8401b37fa4c93b28b30e9630bfbd50",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/gpu/shader-patch.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts",
+        "src/gpu/kernels.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/gpu/reasons.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/gpu/wgsl/authored.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] Shader callback events disappear when the kernel compiles (scour) | fixed c4b223d9d",
+       "sha": "c4b223d9d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Explicit subject and pose types lose shader table names (scour) | fixed beaf49a75",
+       "sha": "beaf49a75"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Shader callback bindings appear writable (scour) | fixed 33e2ad8ba",
+       "sha": "33e2ad8ba"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] Shader callback scalars fall outside their declared literal types (scour) | fixed 33e2ad8ba",
+       "sha": "33e2ad8ba"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Binding preflight rejects a fitting cached production kernel (scour) | not a defect (no longer applies). Stand-in selection still considers the cached kernel and checks its actual buffer layout. The reported environment switch returned GPU output locally.",
+       "sha": null
+      },
+      {
+       "id": "D57",
+       "verdict": "not a defect",
+       "line": "[D57] Abandoned folds publish and deduplicate warnings (scour) | not a defect (no longer applies). Warnings are queued until the fold publishes and discarded if the attempt is abandoned.",
+       "sha": null
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] Rounded table dimensions hide a final column (scour) | fixed ed3f6d3f4",
+       "sha": "ed3f6d3f4"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3895537468750003,
+     "minutes": 8.967681770833334
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.side",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": true,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "src/gpu/readback.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/gpu/kernels.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "src/gpu/stack-warnings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "not a defect",
+       "line": "[D68] A nested field query recursively dispatches a fold (scour) | not a defect (no longer applies). Nested channel and read queries return null while a fold is active.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "not a defect",
+       "line": "[D73] A projection contaminates live GPU eligibility (scour) | not a defect (no longer applies). GPU queries enter the live read context and restore the projection context afterward.",
+       "sha": null
+      },
+      {
+       "id": "D70",
+       "verdict": "not a defect",
+       "line": "[D70] A stand-in refusal survives a registration change (scour) | not a defect (no longer applies). Registering subjects clears the previous registration’s hosting refusals.",
+       "sha": null
+      },
+      {
+       "id": "D74",
+       "verdict": "not a defect",
+       "line": "[D74] A failed repeat fold remains a readback source (scour) | not a defect (no longer applies). Failure clears the last fold and its copy source, including after an earlier success in the same frame.",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "not a defect",
+       "line": "[D69] An oversized request blocks a fitting stand-in (scour) | not a defect (no longer applies). Kernel selection still considers compiled stand-ins and checks each candidate’s actual bindings.",
+       "sha": null
+      },
+      {
+       "id": "D71",
+       "verdict": "not a defect",
+       "line": "[D71] An ordinary fold leaves stale diagnostic flags (scour) | not a defect (no longer applies). Every submission updates the diagnostic layout, and an ordinary fold invalidates unread flags.",
+       "sha": null
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.1910460687500002,
+     "minutes": 7.686584375
+    }
+   ]
+  },
+  {
+   "area": "core.history.seek.places",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] A seek to a mix drop keeps later same-frame changes (scour) | fixed b9ac83514 | Retained mix drops keep sibling grids, and seekable mutations carry their within-frame drop order.",
+       "sha": "b9ac83514"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.19850767812500003,
+     "minutes": 1.2810973958333334
+    }
+   ]
+  },
+  {
+   "area": "core.history.tape.copy",
+   "ledgerCommit": "93931e9d648b436b5814ad88f623fb719bea478e",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "test/engine/history/tape/project.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Later live probes change existing projections’ bands (scour) | fixed af7d32814 | Live band writes keep one prior copy per changed band record or subject and projection interval, released with the outstanding batch.",
+       "sha": "af7d32814"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.19850767812500003,
+     "minutes": 1.2810973958333334
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.crowd.rows",
+   "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/sample.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] A speculative fill throws from an unrelated subject’s probe (scour) | fixed e12c4d0e0 | A throwing fill uses the general path for the remaining reads in that frame.",
+       "sha": "e12c4d0e0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] An earlier pull callback observes a later retarget (scour) | fixed a27d50e7c | Qualifying checks voices and channels once, and pulls with host callbacks commit due motions on the general path.",
+       "sha": "a27d50e7c"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1008-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 71,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.39701535625000006,
+     "minutes": 2.5621947916666667
+    }
+   ]
+  }
+ ],
+ "commit": "b1dc823799ecfd9febc66c43b8c3ac1f60ffb04f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T03:24:15.269Z"
+}

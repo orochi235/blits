@@ -2958,6 +2958,15 @@
    "from": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
    "to": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
    "changed": false
+  },
+  {
+   "id": "D68",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 19,
+   "from": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
+   "to": "ce42895983e6e8cec5fa7811834e3f09b4b93bf2",
+   "changed": false
   }
  ],
  "drifts": [
