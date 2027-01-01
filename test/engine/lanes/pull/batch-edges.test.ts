@@ -321,3 +321,36 @@ it('releases the array snapshot when the next pull uses an iterator', () => {
   m.pull(new Set([b]).values(), { x });
   expect((m as Mixer<object, { x: number }>).pulling).toEqual([]);
 });
+
+it('publishes owner weights for rows delivered before a later row throws', () => {
+  const m = mix<object, { x: number }>(counter, { lanes: true }) as Mixer<object, { x: number }>;
+  const owner = m.owns({ weight: 0.5 });
+  const parts = [a, ...Array.from({ length: 150 }, () => ({})), b];
+  m.cue({ owner, patch: keys(100, [{ at: 0, delta: { x: 10 } }]) });
+  let fails = false;
+  m.cue({
+    subjects: [b],
+    patch: patch(
+      100,
+      () => {
+        if (fails) throw new Error('second row');
+        return {};
+      },
+      { writes: [], state: () => 0 },
+    ),
+  });
+  const x = new Float64Array(parts.length);
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.pull(parts, { x });
+  }
+  expect(owner.weightOf(a)).toBe(0.5);
+  owner.weight = 0.25;
+  fails = true;
+  m.sync(30);
+  expect(() => m.pull(parts, { x })).toThrow('second row');
+  expect(x[0]).toBe(2.5);
+  const lanes = m.lanes;
+  expect(lanes?.servedLast(lanes.host.slotOf(a))).toBe(true);
+  expect(owner.weightOf(a)).toBe(0.25);
+});

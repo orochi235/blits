@@ -269,6 +269,9 @@ function pullBatch<I, O>(
           early.clear();
         }
         lanes.pulls.flush(lanes);
+        if (mix.owners !== null)
+          for (let i = 0; i < batch.read; i++)
+            laneOwnerWeights(mix, was[i] as I, slots[i] as number);
       }
       if (live && !inside && !mix.projecting && (done || batch.read > 0) && mix.pullAt !== now) {
         mix.prevPullAt = mix.pullAt;
@@ -278,8 +281,6 @@ function pullBatch<I, O>(
       if (trail !== null && !mix.wantsPose)
         trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged, mix.seq);
     }
-    if (mix.owners !== null && lanes !== null)
-      for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
   } finally {
     mix.aside = aside;
     if (nestedRead) leave(mix);
