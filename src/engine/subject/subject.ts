@@ -155,11 +155,15 @@ export interface Subject<S> {
   lifeOrder?: number;
   /** The `now` this subject last caught up to, for this voice. */
   stepped: number;
+  /** A callback is advancing this record. Nested reads sample its state without advancing it. */
+  stepping?: boolean;
   /**
    * Where a stepped patch began catching up on its latest probe, NaN where none. Numbers, not
    * undefined, for this and `deltaWeight`: a field begun as undefined boxes every double written to it.
    */
   steppedFrom?: number;
+  steppedFromAt?: number;
+  steppedFromSeq?: number;
   /** Under `stepMs`, how many intervals have run since `since`; `stepped` is where that lands. */
   ticks: number;
   /** The `now` this subject was last probed at, so twelve probes in a frame step once. */

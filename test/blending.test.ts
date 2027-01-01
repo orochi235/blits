@@ -1214,3 +1214,31 @@ it('gives a solo share the blend selector clock on a faster voice', () => {
     expect(h.weightOf(part)).toBe(members[1]?.weightOf(part));
   }
 });
+
+it('takes retarget speed at departure after a subject stagger', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false, history: { ms: 1000, tape } });
+  const mover = m.cue({
+    patch: patch<Part, Pose>(0, () => ({ crawl: m.now }), { writes: ['crawl'] }),
+    role: 'r',
+  });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(part);
+  }
+  mover.weight = 0;
+  const next = m.cue({
+    patch: keys<Part, Pose>(1000, [{ at: 1, delta: { crawl: 20 } }]),
+    from: 'current',
+    freeze: 'before',
+    stagger: () => 40,
+    role: 'r',
+  });
+  expect(m.probe(part).crawl).toBe(20);
+  m.sync(30);
+  next.rate = 2;
+  m.sync(45.01);
+  expect((m.probe(part).crawl - 20) / 0.01).toBeCloseTo(1, 2);
+  m.sync(100);
+  m.seek(45.01);
+  expect((m.probe(part).crawl - 20) / 0.01).toBeCloseTo(1, 2);
+});

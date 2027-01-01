@@ -76,6 +76,15 @@ export function beginBatches<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): St
   }
   let log = logs[logs.length - 1];
   if (log === undefined || !matches(log, held)) {
+    // No frame lands between rebuilds in the same frame. Keep an earlier generation only
+    // if that frame already took a checkpoint with it.
+    const snapshot = held.snaps?.[held.snaps.length - 1];
+    if (
+      log !== undefined &&
+      log.seq === mix.seq &&
+      (snapshot === undefined || !matches(log, snapshot.held))
+    )
+      logs.pop();
     log = {
       since: held.since,
       rebuilt: held.rebuilt,

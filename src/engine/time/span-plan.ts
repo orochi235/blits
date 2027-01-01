@@ -84,16 +84,6 @@ function cuedNow<I, O>(child: Voice<I, O>): boolean {
   return child.cuedSeq === fitFrame.now && child.begunSeq === fitFrame.now;
 }
 
-/**
- * Where a child starts, apart from the end a prior fit may have skipped it to: its end where its
- * handle turned it back while it waited, as `ramp` puts one no fit skipped.
- */
-export function initialElapsed<I, O>(child: Voice<I, O>): number {
-  if (!child.skipped) return child.anchorElapsed;
-  const back = (child.ramp?.from ?? child.rate) < 0 && Number.isFinite(child.span);
-  return child.spec.seek ?? (back ? child.span : 0);
-}
-
 export function goingBack<I, O>(child: Voice<I, O>): boolean {
   return child.rate < 0 || (child.ramp !== null && child.ramp.to < 0);
 }
@@ -113,12 +103,12 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
   const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
   const top = length + latest;
   if (!child.rateWritten && !goingBack(child)) {
-    const left = top - (playing ? elapsedWith(child, local) : initialElapsed(child));
+    const left = top - (playing ? elapsedWith(child, local) : child.openingElapsed);
     return left > 0 ? left / (child.spec.rate ?? 1) : 0;
   }
   if (playing) return untilOut(child, top, soonest, local);
   const { rate, ramp, lastWay } = child;
-  const clock = { anchorNow: 0, anchorElapsed: initialElapsed(child), rate, ramp, lastWay };
+  const clock = { anchorNow: 0, anchorElapsed: child.openingElapsed, rate, ramp, lastWay };
   return untilOut(clock, top, soonest, 0);
 }
 
@@ -126,7 +116,7 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
 function playedBy<I, O>(child: Voice<I, O>, local: number): number {
   const ownRate = child.spec.rate ?? 1;
   if (child.rateWritten || ownRate <= 0) return Math.max(0, local - child.start);
-  const opening = child.spec.seek ?? 0;
+  const opening = child.openingElapsed;
   return Math.max(0, (elapsedWith(child, local) - opening) / ownRate);
 }
 
@@ -151,27 +141,35 @@ export function lineUp<I, O>(
   const live = (span.holding?.children ?? []).filter(
     (c) =>
       !spent(mix, c) &&
-      (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
+      (c.fitting?.waiting === true ||
+        remaining(mix, c, local, by) > 0 ||
+        (c.state === 'pending' && !begun(c, by))),
   );
   const ranked = (a: Voice<I, O>, b: Voice<I, O>) => rankBy(a.spec, b.spec);
   // In the order they started, which their ranks or floors can have set apart from their cues'.
   const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
-  const floors: (number | undefined)[] = kids.map(() => undefined);
+  const chained = (span.fitting as Fitting).claim.order !== 'together';
+  let blocked = false;
+  const floors: (number | undefined)[] = kids.map((c) => {
+    blocked ||= chained && c.fitting?.waiting === true;
+    return undefined;
+  });
   const waiting: Voice<I, O>[] = [];
   const seen: [Voice<I, O>, number, number][] = [];
   const pending = live.filter((c) => !begun(c, by)).sort(ranked);
-  const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
     const answer =
       e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
     const t = answer?.time;
     seen.push([c, t ?? Number.NaN, answer?.floor ?? -Infinity]);
-    if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
+    if ((e !== undefined && t == null) || blocked) {
       waiting.push(c);
+      blocked = chained;
       continue;
     }
     kids.push(c);
+    blocked ||= chained && c.fitting?.waiting === true;
     // An anchor that answered before the span began has no time on its clock: no bound.
     const floor = t == null || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
     // A past floor places a child only as it is cued: one waiting since waits on those before it.
@@ -325,18 +323,6 @@ export function trialFit<I, O>(
       Object.assign(child, were[i]);
     }
   }
-}
-
-/** Asks a span its own cue is making, not yet in the mix and holding nothing, for its first fit. */
-export function trialOwn<I, O>(mix: Mixer<I, O>, span: Voice<I, O>): Trial {
-  const local = clockOf(span, mix.sampled);
-  const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
-  return { span: span.id, planned: planned as Planned<unknown, unknown> };
-}
-
-/** Has the next fit take `trial` where it asks the same. */
-export function takeTrial(trial: Trial): void {
-  tried.push(trial);
 }
 
 /** Lets go of a trial no fit took. */

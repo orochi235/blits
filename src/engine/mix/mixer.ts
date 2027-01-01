@@ -248,9 +248,11 @@ export class Mixer<I, O> implements Mix<I, O> {
       pose: O;
       at: number;
       order?: number;
+      seq?: number;
       prev: O | undefined;
       prevAt: number;
       prevOrder?: number;
+      prevSeq?: number;
     }
   >();
   /** The clock this mix plays on, which also holds its tape and the marks announced on it. */
@@ -574,6 +576,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.stepScope = scope;
     const patch = voice.patch;
     const step = patch.step as NonNullable<Patch<I, O, unknown>['step']>;
+    held.stepping = true;
     try {
       step.call(patch, held.state, dt, subject, voice.setting as never);
       return this.stepScope < 0;
@@ -584,6 +587,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       }
       throw error;
     } finally {
+      held.stepping = false;
       this.stepScope = outer;
     }
   }

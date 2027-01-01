@@ -1770,6 +1770,64 @@ it('restores one reduced callback in place of its fixed ticks', () => {
   expect(count()).toBe(101);
 });
 
+it('retries a reduced callback that throws while replaying fixed steps', () => {
+  let reduced = false;
+  let fail = false;
+  const { m, count } = countedSteps({ maxDt: 20, reduce: () => reduced }, (_, dt) => {
+    if (dt !== Infinity) return 1;
+    if (fail) {
+      fail = false;
+      throw new Error('reduced step');
+    }
+    return 100;
+  });
+  reduced = true;
+  m.sync(43);
+  expect(count()).toBe(100);
+  reduced = false;
+  m.sync(50);
+  expect(count()).toBe(101);
+  m.sync(60);
+  m.seek(50);
+  fail = true;
+  expect(count).toThrow('reduced step');
+  expect(count()).toBe(101);
+});
+
+it.each([false, true])(
+  'restores the read timestamp at a frozen endpoint (reduced: %s)',
+  (restoreReduced) => {
+    let reduced = false;
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: 10,
+      reduce: () => reduced,
+      history: { ms: 500, every: 200, tape },
+    });
+    m.sync(0);
+    m.cue({
+      loop: false,
+      freeze: 'after',
+      patch: patch<Part, Pose, { at: number }>(25, (_, __, setting) => ({ x: setting.state.at }), {
+        writes: ['x'],
+        state: () => ({ at: 0 }),
+        step: (state, _dt, _subject, setting) => {
+          state.at = setting.timestamp;
+        },
+      }),
+    });
+    expect(m.probe(a).x).toBe(0);
+    reduced = true;
+    m.sync(30);
+    expect(m.probe(a).x).toBe(30);
+    reduced = restoreReduced;
+    m.sync(60);
+    m.sync(90);
+    m.seek(restoreReduced ? 60 : 30);
+    expect(m.probe(a).x).toBe(30);
+  },
+);
+
 it('steps a new branch with its own weight', () => {
   const { m, h, count } = countedSteps({}, (_, __, weight) => weight);
   m.sync(50);
@@ -1779,6 +1837,19 @@ it('steps a new branch with its own weight', () => {
   m.sync(100);
   expect(count()).toBe(1.25);
 });
+
+it.each([false, true])(
+  'catches up retained unread frames after the last recorded batch (read in gap: %s)',
+  (read) => {
+    const { m, count } = countedSteps({ maxDt: 20, frames: true });
+    for (let t = 10; t <= 120; t += 10) {
+      m.sync(t);
+      if (read && t === 40) expect(count()).toBe(4);
+    }
+    m.seek(100);
+    expect(count()).toBe(10);
+  },
+);
 
 it('replays a catch-up read after the intervening frames expired', () => {
   const { m, count } = countedSteps({ maxDt: 20, historyMs: 150, frames: true });
@@ -1848,27 +1919,30 @@ it('checkpoints completed ticks when a later tick throws', () => {
   expect((log?.rows.length ?? 0) - (log?.head ?? 0)).toBeLessThanOrEqual(8 * BATCH_WIDTH);
 });
 
-it('bounds fixed-step generations while a paused handle is scrubbed', () => {
-  const m = mix<Part, Pose>(K, {
-    lanes: false,
-    stepMs: 10,
-    maxDt: 20,
-    history: { ms: 50, every: 20, tape },
-  }) as Mixer<Part, Pose>;
-  m.sync(0);
-  const h = m.cue({
-    patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'], step: () => {} }),
-  });
-  m.sync(20);
-  m.probe(a);
-  m.rate = 0;
-  for (let t = 30; t <= 3020; t += 10) {
-    m.sync(t);
-    h.seek(t % 100);
+it.each([false, true])(
+  'bounds fixed-step generations while a paused handle is scrubbed (sync: %s)',
+  (sync) => {
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: 10,
+      maxDt: 20,
+      history: { ms: 50, every: 20, tape },
+    }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'], step: () => {} }),
+    });
+    m.sync(20);
     m.probe(a);
-  }
-  const held = m.chains.get(a);
-  const logs = held === undefined ? undefined : m.stepBatches?.get(held);
-  expect(logs).toBeDefined();
-  expect(logs?.length).toBeLessThan(40);
-});
+    m.rate = 0;
+    for (let t = 30; t <= 3020; t += 10) {
+      if (sync) m.sync(t);
+      h.seek(t % 100);
+      m.probe(a);
+    }
+    const held = m.chains.get(a);
+    const logs = held === undefined ? undefined : m.stepBatches?.get(held);
+    expect(logs).toBeDefined();
+    expect(logs?.length).toBeLessThan(40);
+  },
+);

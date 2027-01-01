@@ -241,6 +241,11 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     return this.from(key, this.own.get(key));
   }
 
+  override peek(key: I): Subject<unknown> | undefined {
+    const own = this.own.peek(key);
+    return own ?? this.went.get(key)?.held;
+  }
+
   /** A chain's record for a subject, found again without a lookup where this store stamped it. */
   override find(key: I, guess: Subject<unknown>): Subject<unknown> | undefined {
     const s = guess.restored;

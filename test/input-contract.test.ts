@@ -1029,3 +1029,27 @@ it('refuses to tick a mix whose clock belongs to a shared transport', () => {
   off();
   loop.close();
 });
+
+it('refuses a nested span whose first placed fit throws', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const parent = m.span({ name: 'parent' });
+  m.sync(200);
+  const before = m.marks(0, 1000);
+  const lefts: number[] = [];
+  expect(() =>
+    m.span({
+      name: 'nested',
+      owner: parent,
+      duration: 500,
+      earliest: 100,
+      fit: ({ left }, _kids, plan) => {
+        lefts.push(left);
+        if (left < 500) throw new Error('past fit');
+        return plan;
+      },
+    }),
+  ).toThrow('past fit');
+  expect(m.marks(0, 1000)).toEqual(before);
+  expect(lefts).toEqual([400]);
+});

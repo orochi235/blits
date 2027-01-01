@@ -289,7 +289,10 @@ export function copyHeld<I, O>(
     metSeq: h.metSeq,
     lifeOrder: h.lifeOrder,
     stepped: h.stepped,
-    steppedFrom: h.steppedFrom,
+    stepping: false,
+    steppedFrom: Number.NaN,
+    steppedFromAt: Number.NaN,
+    steppedFromSeq: -1,
     ticks: h.ticks,
     probed: h.probed,
     provisional: false,
@@ -413,6 +416,8 @@ export function unread(h: Subject<unknown>): Subject<unknown> {
   h.probed = Number.NaN;
   h.provisional = false;
   h.steppedFrom = Number.NaN;
+  h.steppedFromAt = Number.NaN;
+  h.steppedFromSeq = -1;
   h.delta = null;
   h.deltaWeight = Number.NaN;
   h.phase = 0;
@@ -648,6 +653,8 @@ function snapOf<I, O>(
     copied.delta = copySample(held.delta) as typeof held.delta;
     copied.deltaWeight = held.deltaWeight;
     copied.steppedFrom = held.steppedFrom;
+    copied.steppedFromAt = held.steppedFromAt;
+    copied.steppedFromSeq = held.steppedFromSeq;
   }
   if (spare === undefined) return { at: mix.sampled, seq: mix.transport.seq, held: copied };
   spare.at = mix.sampled;

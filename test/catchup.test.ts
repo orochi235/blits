@@ -279,6 +279,27 @@ it('resumes fixed steps after the time reached under reduced motion', () => {
   ]);
 });
 
+it.each([false, true])(
+  'keeps the fresh fixed grid through a reduced first read (voice grid: %s)',
+  (voiceGrid) => {
+    let reduce = true;
+    const m = mix<Part, Pose>(K, {
+      stepMs: voiceGrid ? 20 : 10,
+      lanes: false,
+      reduce: () => reduce,
+    });
+    const log: { dt: number; at: number; id: string }[] = [];
+    m.sync(0);
+    m.cue({ patch: counting('x', log), catchUp: 'fresh', ...(voiceGrid ? { stepMs: 10 } : {}) });
+    m.sync(100);
+    expect(m.probe(late).x).toBe(0);
+    reduce = false;
+    m.sync(110);
+    expect(m.probe(late).x).toBe(1);
+    expect(log.map(({ at }) => at)).toEqual([110]);
+  },
+);
+
 it('keeps only reachable rebuild markers while scrubbing a paused fixed-step voice', () => {
   const m = mix<Part, Pose>(K, {
     history: { ms: 20, tape },
@@ -530,3 +551,48 @@ describe("catchUp: 'frames'", () => {
     expect(() => m.cue({ patch: drift('x'), catchUp: 'frames' })).toThrow(/history/);
   });
 });
+
+it.each(['frame', 'fixed', 'frames'] as const)(
+  'reads in-progress step state without stepping it again (%s)',
+  (kind) => {
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: kind === 'fixed' ? 10 : undefined,
+      history: { ms: 1000, tape },
+    });
+    let entered = false;
+    let fail = true;
+    const nested: number[] = [];
+    m.sync(0);
+    m.cue({
+      catchUp: kind === 'frames' ? 'frames' : 'exact',
+      patch: patch<Part, Pose, { n: number }>(0, (_p, _subject, s) => ({ x: s.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (state, _dt, subject) => {
+          if (entered) throw new Error('reentered step');
+          entered = true;
+          try {
+            const value = m.probe(subject).x;
+            if (fail) {
+              fail = false;
+              throw new Error('failed step');
+            }
+            state.n++;
+            nested.push(m.probe(subject).x);
+            expect(value).toBe(state.n - 1);
+          } finally {
+            entered = false;
+          }
+        },
+      }),
+    });
+    expect(m.probe(watched).x).toBe(0);
+    m.sync(10);
+    m.sync(20);
+    expect(() => m.probe(watched)).toThrow('failed step');
+    const count = kind === 'frame' ? 1 : 2;
+    expect(m.probe(watched).x).toBe(count);
+    expect(nested).toEqual(kind === 'frame' ? [1] : [1, 2]);
+  },
+);

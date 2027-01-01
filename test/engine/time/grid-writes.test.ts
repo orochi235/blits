@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum, transport } from '../../../src/index.js';
+import { keys, kit, mix, patch, sum, transport } from '../../../src/index.js';
 import type { Mix, MixOptions, Transport } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -457,3 +457,29 @@ it('projects with the recorded grid when the last call discards a conflicting ho
   expect(x(m)).toBe(580);
   expect(projected).toBe(580);
 });
+
+it.each([false, true])(
+  'retargets from the latest read after removing the transport grid (pull: %s)',
+  (pull) => {
+    const t = transport();
+    const m = mix<Dot, Pose>(K, { transport: t, grid: 100 });
+    t.sync(0);
+    const mover = m.cue({ patch: clock });
+    const out = new Float64Array(1);
+    const read = () => {
+      if (!pull) return x(m);
+      m.pull([dot], { x: out });
+      return out[0];
+    };
+    t.sync(60);
+    t.grid = 100;
+    t.sync(60);
+    expect(read()).toBe(60);
+    t.grid = 0;
+    t.sync(60);
+    expect(read()).toBe(0);
+    mover.weight = 0;
+    m.cue({ patch: keys(100, [{ at: 1, delta: { x: 100 } }]), from: 'current' });
+    expect(x(m)).toBe(0);
+  },
+);

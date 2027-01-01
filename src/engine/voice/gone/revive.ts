@@ -57,6 +57,7 @@ interface PackedVoice {
   rateWritten?: boolean;
   skipped?: boolean;
   pendingSeek?: boolean;
+  openingElapsed?: number;
   pendingKeep?: boolean;
   clockSince?: number;
   lastWay?: number;
@@ -331,6 +332,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     rateWritten: voice.rateWritten,
     skipped: voice.skipped,
     pendingSeek: voice.pendingSeek,
+    openingElapsed: voice.openingElapsed,
     pendingKeep: voice.pendingKeep,
     clockSince: voice.clockSince,
     lastWay: voice.lastWay,

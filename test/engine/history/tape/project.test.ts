@@ -2489,3 +2489,30 @@ it('reads the overlapping samplers a kept value reaches the projected frame thro
   expect(m.project(90).probe(a).x).toBe(live.probe(a).x);
   expect(m.project(90).probe(a).x).toBe(3);
 });
+
+it.each([false, true])(
+  'does not take a historical retarget base from a later read (pull: %s)',
+  (pull) => {
+    const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: last() }), {
+      history: { ms: 1000, tape },
+    });
+    m.sync(0);
+    m.cue({ patch: patch(1000, (phase) => ({ x: phase * 1000 }), { writes: ['x'] }) });
+    const out = new Float64Array(1);
+    const read = () => {
+      if (!pull) return m.probe(a).x;
+      m.pull([a], { x: out });
+      return out[0];
+    };
+    expect(read()).toBe(0);
+    m.sync(10);
+    m.cue({
+      patch: keys(100, [{ at: 1, delta: { x: 100 } }]),
+      from: 'current',
+      loop: false,
+    });
+    m.sync(200);
+    expect(read()).toBeCloseTo(200);
+    expect(m.project(10).probe(a).x).toBe(0);
+  },
+);

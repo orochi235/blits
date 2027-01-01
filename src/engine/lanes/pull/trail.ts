@@ -18,6 +18,7 @@ interface Pulled<I> {
   /** Subjects dropped since this pull was recorded, which no read takes from it. */
   forgotten: Set<I> | null;
   order: number;
+  seq: number;
 }
 
 /** Every `pull` made at one mix time. */
@@ -90,6 +91,7 @@ export class Trail<I> {
     n = list.length,
     order = 0,
     staged?: readonly Float64Array[],
+    seq = -1,
   ): void {
     if (n === 0 || !columns.some((c) => c.axes > 0)) return;
     const forgotten = this.reading.at(-1)?.forgotten;
@@ -125,10 +127,12 @@ export class Trail<I> {
         index: null,
         forgotten: null,
         order,
+        seq,
       };
       f.pulls[f.count++] = p;
     }
     p.order = order;
+    p.seq = seq;
     p.list.length = n;
     if (forgotten === undefined) for (let i = 0; i < n; i++) p.list[i] = list[i] as I;
     else
@@ -161,22 +165,13 @@ export class Trail<I> {
     }
   }
 
-  /** The subject's last two frames here, latest first, each with the channels pulled for it. */
-  frames(
-    subject: I,
-    ordered = false,
-  ): {
-    at: number;
-    pose: Record<string, unknown>;
-    orders?: ReadonlyMap<string, number>;
-  }[] {
-    const out: ReturnType<Trail<I>['frames']> = [];
+  /** The subject's last two sampled times, with the pulls visible by `through`. */
+  frames(subject: I, ordered = false, through = Infinity): TrailSample[] {
+    const out: TrailSample[] = [];
     for (const f of [this.now, this.before]) {
       if (Number.isNaN(f.at)) continue;
-      const orders = ordered ? new Map<string, number>() : undefined;
-      const pose = poseIn(f, subject, orders);
-      if (pose !== undefined)
-        out.push({ at: f.at, pose, ...(orders === undefined ? {} : { orders }) });
+      const one = poseIn(f, subject, ordered, through);
+      if (one !== undefined) out.push(one);
     }
     return out;
   }
@@ -250,22 +245,35 @@ function samePull<I>(
   return true;
 }
 
+interface TrailSample {
+  at: number;
+  pose: Record<string, unknown>;
+  order?: number;
+  orders?: Map<string, number>;
+}
+
 /** What a frame's pulls wrote for `subject`, the latest pull first; undefined where none read it. */
 function poseIn<I>(
   f: Frame<I>,
   subject: I,
-  orders?: Map<string, number>,
-): Record<string, unknown> | undefined {
-  let pose: Record<string, unknown> | undefined;
+  ordered: boolean,
+  through: number,
+): TrailSample | undefined {
+  let sample: TrailSample | undefined;
   let seen: Set<string> | undefined;
   for (let k = f.count - 1; k >= 0; k--) {
     const p = f.pulls[k] as Pulled<I>;
+    if (p.seq > through) continue;
     if (p.index === null) {
       p.index = indexOf(p);
     }
     const i = p.index.get(subject);
     if (i === undefined) continue;
-    pose ??= Object.create(null) as Record<string, unknown>;
+    sample ??= {
+      at: f.at,
+      pose: Object.create(null) as Record<string, unknown>,
+      ...(ordered ? { order: p.order, orders: new Map() } : {}),
+    };
     seen ??= new Set();
     for (let c = 0; c < p.keys.length; c++) {
       const axes = p.axes[c] as number;
@@ -274,11 +282,11 @@ function poseIn<I>(
       const key = p.keys[c] as string;
       if (seen.has(key)) continue;
       seen.add(key);
-      orders?.set(key, p.order);
+      sample.orders?.set(key, p.order);
       const data = p.data[c] as Float64Array;
       const v = valueAt(data, i * axes, axes, p.arrays[c]);
-      if (v !== undefined || orders !== undefined) pose[key] = v;
+      if (v !== undefined || ordered) sample.pose[key] = v;
     }
   }
-  return pose;
+  return sample;
 }

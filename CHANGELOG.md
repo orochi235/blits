@@ -24,6 +24,38 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
+
+- Fixed-step frame catch-up after a seek includes retained unread frames beyond the last recorded batch.
+
+- Restoring paged history skips resident snapshots before decoding and keeps lazy subject restoration pending during archive installation.
+
+- Retarget velocity treats a channel supplied only by a pull as pull data even when the same frame also had a whole probe.
+
+- Retrying a failed sample preserves its frame gap. A voice rebuild starts a new gap at the rebuilt origin.
+
+- A step can probe its own subject and read the state reached so far without repeating the step.
+
+- Refitting a span preserves an explicit seek on a waiting child even if an earlier fit skipped it.
+
+- Queues and staggered spans keep following children pending while a nested span waits on an unresolved anchor.
+
+- A span’s budget respects an active fade and children that can return under a reversing clock. A seek past the budget dates an otherwise eligible expiry to the seek.
+
+- A queued or staggered child sharing a paused start waits for its predecessor’s earliest mark.
+
+- Retargeted keys frozen before a staggered start convert their incoming speed at departure.
+
+- If a nested span’s first placed fit throws, the cue leaves the mix as it was before the call.
+
+- Repeatedly seeking and reading a paused fixed-step voice in one frame keeps its history bounded.
+
+- Seeking to a frozen voice restores the reduced step at the frame that delivered it.
+
+- A reduced-motion step that throws during a fixed-step history restore is retried on the next read.
+
+- A fresh subject first probed under reduced motion skips the elapsed fixed steps when motion resumes.
+
 - A probe or `pull` of a mix with many voices under owners or spans no longer walks all of them for each subject.
   1,000 subjects playing one-subject clips under staggered spans take 0.35 ms a frame, from 14.6.
 - Cueing many tweens or springs and drawing their first frame is about 15% faster, most of what it had lost since 3.1.1. A mix files a motion

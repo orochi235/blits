@@ -768,17 +768,23 @@ runs at the precision of its runtime.
 - **`Patch.writes` is typed with the string form of a numbered channel** (2026-12-23, the agent's call, scour
   `core.motion.easing.wave` D1), rather than turning the names back to numbers. An object's keys are strings, and so are the
   channels a placement asks for. `keyof O` stays in the type, since `patch({ writes: [0] })` keeps the number.
+- **A step’s nested probe reads its state so far.** Like a motion’s nested read, it sees the changes already made.
+  The step in progress advances the record and publishes its sample only when the outer read resumes.
 - **A cue is refused whole where placing it has another span's `fit` throw** (2026-12-24, the agent's call, scour
   core.voice.due D33): keeping the cue and letting the other span throw at the next sync was the other choice, and gives up
   all or nothing. Where the mix holds a host's `fit` and a child waiting on an anchor, a cue that places by anchors or
   goes into a span is played out first on copies of the mixes, by the code that then plays it live. A cue also rehearses
-  when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children.
+  when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children. A span with a host fit rehearses its first fit after
+  its parent places it, so a start in the past is priced with the budget that remains there.
 - **A drop or immediate subject fade leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
   drop costs a read for each one still held, and nothing where there is none. The batch is set when
   the drop begins. Projections made by callbacks during settlement do not join that batch.
   A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
+- **A nested span waiting on an anchor holds its following siblings.** A queue or stagger cannot place its next child by the
+  nested span’s nominal budget while that span is waiting. The budget remains the nested span’s claim until it can lay its
+  children out. A together layout keeps placing siblings independently.
 - **A fit reads an `earliest` as if its own span had not ended** (2026-12-24, the agent's call, scenes 1343 and 3764 of
   `test/hardening/back.test.ts`). `marks` ends a frozen child where its span takes it out, and that end comes from the fit, so
   a sibling placed after it was placed by its own answer. The spans over it are left out too, since their ends follow from the
@@ -1517,7 +1523,9 @@ or individual base or slope channel that needs a reference that session no longe
 
 While a transport is restoring an archive, its callbacks can read frames already in memory.
 A read that needs the archive throws until the restore finishes. If a callback throws during
-staging, the preparation remains available for retry.
+staging, the preparation remains available for retry. Staging decodes only the rows missing for
+each subject life. Installing the archive runs no callbacks and merges records into lazy subjects
+without materializing them.
 
 ### Numbered archive loads follow frame order
 

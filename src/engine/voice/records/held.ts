@@ -5,7 +5,7 @@ import { beforeRead, noteBegun } from '../../history/seek/cut.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
-import { stepOf } from '../../time/clock.js';
+import { fixedStepOf } from '../../time/clock.js';
 import { originOf } from '../../time/map.js';
 import { metAtCue } from '../../time/span-staggers.js';
 import { startedAt } from '../../time/started.js';
@@ -340,11 +340,11 @@ export function meet<I, O>(
     held.stepped = since;
     return false;
   }
-  const tick = stepOf(mix, voice);
+  const tick = fixedStepOf(mix, voice);
   if (tick === undefined) held.stepped = now;
   else {
     held.ticks = Math.floor((now - since) / tick + 1e-9);
-    held.stepped = since + held.ticks * tick;
+    held.stepped = mix.reducedNow ? now : since + held.ticks * tick;
   }
   return held.stepped > since;
 }

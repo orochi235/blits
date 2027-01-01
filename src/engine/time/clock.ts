@@ -516,8 +516,16 @@ export function stepOf(
   mix: { readonly opts: { readonly stepMs?: number }; readonly reducedNow: boolean },
   voice: { readonly spec: { readonly stepMs?: number } },
 ): number | undefined {
+  return mix.reducedNow ? undefined : fixedStepOf(mix, voice);
+}
+
+/** The configured grid, including while reduced motion suspends fixed steps. */
+export function fixedStepOf(
+  mix: { readonly opts: { readonly stepMs?: number } },
+  voice: { readonly spec: { readonly stepMs?: number } },
+): number | undefined {
   const tick = voice.spec.stepMs ?? mix.opts.stepMs;
-  return tick !== undefined && tick > 0 && !mix.reducedNow ? tick : undefined;
+  return tick !== undefined && tick > 0 ? tick : undefined;
 }
 
 /** How long a fade of `ms` lasts on `mix`: none under reduced motion, which one of 0 ms does not ask. */

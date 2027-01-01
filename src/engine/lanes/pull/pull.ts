@@ -64,20 +64,25 @@ export function keep<I, O>(
       pose: kept,
       at: this.sampled,
       order: ++this.sampleOrder,
+      seq: this.seq,
       prev: same ? rec.prev : rec?.pose,
       prevAt: (same ? rec.prevAt : rec?.at) ?? Number.NaN,
       prevOrder: same ? rec.prevOrder : rec?.order,
+      prevSeq: same ? rec.prevSeq : rec?.seq,
     });
   } else if (rec.at === this.sampled) {
     rec.pose = kept;
     rec.order = ++this.sampleOrder;
+    rec.seq = this.seq;
   } else {
     rec.prev = rec.pose;
     rec.prevAt = rec.at;
     rec.prevOrder = rec.order ?? 0;
+    rec.prevSeq = rec.seq;
     rec.order = ++this.sampleOrder;
     rec.pose = kept;
     rec.at = this.sampled;
+    rec.seq = this.seq;
   }
 }
 
@@ -268,7 +273,7 @@ function pullBatch<I, O>(
       }
       // Every row the host's arrays now hold: all of them, or those before the one that threw.
       if (trail !== null && !mix.wantsPose)
-        trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged);
+        trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged, mix.seq);
     }
     if (mix.owners !== null && lanes !== null)
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);

@@ -19,7 +19,8 @@ import {
   plannedLength,
   type SpanClaim,
 } from './fit.js';
-import { descendants, type Holding, ownerReading, plays, starts } from './owner.js';
+import { endReached } from './map.js';
+import { descendants, type Holding, keeps, ownerReading, starts } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
 import {
@@ -28,7 +29,6 @@ import {
   endOf,
   goingBack,
   inFitFrame,
-  initialElapsed,
   planFit,
   ranBackOver,
 } from './span-plan.js';
@@ -53,6 +53,8 @@ export class Fitting {
   /** Where its children end or its budget does, whichever is later, ms on its own clock. */
   end: number;
   report: FitResult;
+  /** A child or a nested span still waits on an unanswered start. */
+  waiting = false;
   /** The latest a child that played has left by, ms on its own clock; -Infinity for none. */
   left = Number.NEGATIVE_INFINITY;
 
@@ -176,7 +178,9 @@ function fit<I, O>(
   const { at } = laidOut(claim, claims, plan, afters);
   const relaid = new Set<Voice<I, O>>();
   let length = 0;
+  let unresolved = waiting.length !== 0;
   kids.forEach((c, i) => {
+    unresolved ||= c.fitting?.waiting === true;
     const playing = begun(c, by);
     const skipped = plan.skip[i] === true;
     const k = claims[i] as Claim;
@@ -186,7 +190,7 @@ function fit<I, O>(
     if (playing && goingBack(c)) return;
     const rate = c.rateWritten ? c.rate : (c.spec.rate ?? 1) * (plan.rate[i] as number);
     const ramp = c.rateWritten ? c.ramp : null;
-    const initial = initialElapsed(c);
+    const initial = c.openingElapsed;
     const was = playing ? standing(c) : null;
     c.skipped = skipped;
     let moved = false;
@@ -207,7 +211,10 @@ function fit<I, O>(
       const start = local + time;
       const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
       placedBy(mix, c);
-      const startFloor = c.floorSeenAt;
+      const startFloor =
+        after !== undefined && !after.jumped && at[after.i] === time
+          ? Math.max(c.floorSeenAt, (kids[after.i] as Voice<I, O>).startFloor)
+          : c.floorSeenAt;
       if (
         c.startFloor !== startFloor ||
         c.start !== start ||
@@ -263,7 +270,7 @@ function fit<I, O>(
     c.startFloor = -Infinity;
     c.start = Number.POSITIVE_INFINITY;
     c.anchorNow = Number.POSITIVE_INFINITY;
-    c.anchorElapsed = initialElapsed(c);
+    c.anchorElapsed = c.openingElapsed;
     c.skipped = false;
     unlisted(c);
     outdate(c);
@@ -286,9 +293,12 @@ function fit<I, O>(
     fell,
   };
   fitting.report = report;
-  if (end !== fitting.end) {
-    fitting.end = end;
-    cutMoved(mix, span);
+  if (end !== fitting.end || unresolved !== fitting.waiting) {
+    if (end !== fitting.end) {
+      fitting.end = end;
+      cutMoved(mix, span);
+    }
+    fitting.waiting = unresolved;
     noted(mix, span);
     if (span.owner?.fitting) refit(mix, span.owner, from, historical, retirement, sample, seq);
   } else if (
@@ -464,14 +474,24 @@ export function lapse<I, O>(mix: Mixer<I, O>, now: number): void {
   // Those held first, cued after what holds them, so a span whose last span lapses goes with it.
   for (let i = owners.length - 1; i >= 0; i--) {
     const span = owners[i] as Voice<I, O>;
-    if (span.out?.stays !== true && lapses(span, now))
-      release(mix, span, span.timeAt((span.fitting as Fitting).budget));
+    if (lapses(span, now)) release(mix, span, lapseAt(span, now));
   }
 }
 
 /** Whether a span's budget is out by `now` with no child of it still playing. */
 export function lapses<I, O>(span: Voice<I, O>, now: number): boolean {
   const f = span.fitting;
-  if (f === null || span.state === 'done' || !Number.isFinite(f.budget)) return false;
-  return !plays(span, now) && ownerReading(span, now) >= f.budget;
+  return (
+    f !== null &&
+    span.state === 'live' &&
+    span.out === null &&
+    Number.isFinite(f.budget) &&
+    ownerReading(span, now) >= f.budget &&
+    !keeps(span, now)
+  );
+}
+
+/** When an expiring span reached its budget, after `lapses` has found it eligible. */
+export function lapseAt<I, O>(span: Voice<I, O>, now: number): number {
+  return endReached(span, (span.fitting as Fitting).budget, now);
 }

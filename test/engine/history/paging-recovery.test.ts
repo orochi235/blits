@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss, Keys, lifeData, objectPage } from '../../../src/engine/history/paging.js';
+import { Restored } from '../../../src/engine/history/seek/restored.js';
 import { inspectPage } from '../../../src/engine/history/tape/inspect-page.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
@@ -179,6 +180,98 @@ it('retries a prepared restore after the patch rejects its first unpack', async 
   expect(m.transport.pager?.loaded).toBe(loaded);
   reject = false;
   expect(cover(m.transport, 10)).toBe(true);
+});
+
+it('skips decoding a resident snapshot when a wider page overlaps it', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number) {
+      const rows = await disk.load(t);
+      return t >= 50 ? rows.filter((r) => r.at >= 50) : rows;
+    },
+  };
+  let rejectResident = false;
+  const unpacked: number[] = [];
+  const value = patch<string, { x: number }, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+    pack: (s) => s.x,
+    unpack: (x) => {
+      unpacked.push(x as number);
+      if (rejectResident && x === 50) throw new Error('resident snapshot');
+      return { x: x as number };
+    },
+  });
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, every: 0, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: value });
+  m.probe('a');
+  for (const t of [10, 20, 50, 100, 200]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  await m.prepare(50);
+  expect(cover(m.transport, 50)).toBe(true);
+  expect(unpacked).toContain(50);
+  unpacked.length = 0;
+  rejectResident = true;
+  await m.prepare(10);
+  expect(cover(m.transport, 10)).toBe(true);
+  expect(unpacked).toContain(10);
+  expect(unpacked).not.toContain(50);
+  expect(m.project(10).probe('a').x).toBe(10);
+});
+
+it('installs a page without materializing a lazy subject record', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, every: 0, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 0 }),
+      step: (s, dt) => {
+        s.x += dt;
+      },
+      pack: (s) => s.x,
+      unpack: (x) => ({ x: x as number }),
+    }),
+  });
+  for (const t of [10, 20, 50, 100, 200]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('missing voice');
+  let fail = true;
+  const lazy = new Restored(
+    voice.subjects,
+    (_key, held) => held,
+    (held) => {
+      if (fail) {
+        fail = false;
+        throw new Error('lazy subject');
+      }
+      return held;
+    },
+    () => false,
+  );
+  lazy.back(200, { seq: m.seq, strict: false }, null);
+  voice.subjects = lazy;
+  await m.prepare(10);
+  expect(cover(m.transport, 10)).toBe(true);
+  expect(() => voice.subjects.get('a')).toThrow('lazy subject');
+  expect(voice.subjects.get('a')?.snaps?.map((snap) => snap.at)).toContain(10);
 });
 
 it('stores and restores two lives that leave in the same frame', async () => {

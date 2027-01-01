@@ -78,6 +78,7 @@ function rebuild<I, O>(
   originate(mix, voice, held);
   held.ticks = 0;
   held.stepped = held.since < now ? held.since : now;
+  held.steppedFromAt = Number.NaN;
   held.probed = Number.NaN;
   held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
@@ -109,6 +110,7 @@ export function contribution<I, O>(
   now: number,
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
+  if (held.stepping) return duringStep(this, voice, subject, now, held);
   if (!held.reaches) {
     held.weight = 0;
     this.w = 0;
@@ -181,6 +183,7 @@ export function contribution<I, O>(
     held.probed = sample.probed;
     held.provisional = false;
     held.steppedFrom = Number.NaN;
+    held.steppedFromAt = Number.NaN;
     held.delta = null;
   }
 
@@ -684,7 +687,7 @@ export function tick<I, O>(
   const recorded = restore ? batchesOf(this, held) : undefined;
   // Restore reads up to the seek, then cap new steps separately. A read at the sought time
   // can itself be new, if the subject was not sampled there the first time.
-  const past = reconstructing ? Math.min(to, this.sentTo) : this.sentTo;
+  const past = this.sentTo;
   let uncappedTo = held.ticks;
   let ends: number[] | undefined;
   if (
@@ -730,23 +733,28 @@ export function tick<I, O>(
   // Counted step by step, so a step that throws leaves those before it taken.
   try {
     const rows = recorded?.rows;
+    // The same journal can receive new batches while replaying its old ones.
+    const recordedEnd = rows?.length ?? 0;
     const copied = held.snaps?.[held.snaps.length - 1]?.seq ?? -Infinity;
     let row = recorded?.head ?? 0;
     let frame = 0;
+    let readThrough = Number.NEGATIVE_INFINITY;
     let miss = due - held.ticks > most ? 0 : missed.length;
     while (true) {
       let end: number;
       let first: number;
       let reduced = false;
+      let reducedEnd = reducedTo;
       let stamp = now;
-      if (rows !== undefined && row < rows.length && (rows[row + Batch.At] as number) <= past) {
+      if (rows !== undefined && row < recordedEnd && (rows[row + Batch.At] as number) <= past) {
         end = rows[row + Batch.Last] as number;
         if (end > due) {
-          row = rows.length;
+          row = recordedEnd;
           continue;
         }
         const start = rows[row + Batch.First] as number;
         stamp = rows[row + Batch.At] as number;
+        readThrough = stamp;
         const seq = rows[row + Batch.Seq] as number;
         const mode = rows[row + Batch.Reduced];
         reduced = mode !== 0;
@@ -755,7 +763,7 @@ export function tick<I, O>(
           start === 0 && !reduced ? frameWeight : (rows[row + Batch.Weight] as number);
         row += BATCH_WIDTH;
         if (end < held.ticks || (reduced && (seq <= copied || start <= reducedTo))) continue;
-        if (reduced) reducedTo = start;
+        if (reduced) reducedEnd = start;
         first =
           start === 0 ? Math.max(held.ticks + 1, end - most + 1) : Math.max(held.ticks + 1, start);
       } else {
@@ -765,7 +773,7 @@ export function tick<I, O>(
         const boundary = ends?.[frame++];
         while (
           miss < missed.length &&
-          (((missed[miss] as number) <= past && recorded !== undefined) ||
+          ((missed[miss] as number) <= readThrough ||
             dueBy(held, tick, missed[miss] as number) <= held.ticks)
         )
           miss++;
@@ -780,6 +788,7 @@ export function tick<I, O>(
         setting.defer(stamp, held.delay);
         this.heldTo = Number.POSITIVE_INFINITY;
         this.runStep(voice, subject, held, setting.dt);
+        reducedTo = reducedEnd;
         held.ticks = end;
       } else {
         setting.dt = tick;
@@ -884,16 +893,18 @@ export function baseFor<I, O>(
  */
 function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] {
   const host = mix.poseHost;
+  const through = mix.backward ? mix.seq : Infinity;
   const all: Sample[] = [];
   const rec = mix.lastPoses.get(subject);
   if (rec !== undefined) {
-    all.push({
-      at: rec.at,
-      pose: rec.pose as Record<string, unknown>,
-      whole: true,
-      order: rec.order ?? 0,
-    });
-    if (rec.prev !== undefined)
+    if ((rec.seq ?? -1) <= through)
+      all.push({
+        at: rec.at,
+        pose: rec.pose as Record<string, unknown>,
+        whole: true,
+        order: rec.order ?? 0,
+      });
+    if (rec.prev !== undefined && (rec.prevSeq ?? -1) <= through)
       all.push({
         at: rec.prevAt,
         pose: rec.prev as Record<string, unknown>,
@@ -901,15 +912,16 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
         order: rec.prevOrder ?? 0,
       });
   }
-  host.probes?.samples(host.chains.get(subject), all);
+  host.probes?.samples(host.chains.get(subject), all, through);
   if (host.pullTrail !== null)
-    for (const f of host.pullTrail.frames(subject, true)) all.push({ ...f, whole: false });
+    for (const f of host.pullTrail.frames(subject, true, through)) all.push({ ...f, whole: false });
   if (speed) {
     // What only a pull read gives a speed where the subject was read in both of the latest pull
     // frames, by a pull or a probe. What a probe read stands whichever of the two came last.
     // Neither changes the retarget's base.
     for (const key of mix.names) {
-      const pulled = (sample: Sample): boolean => !sample.whole && Object.hasOwn(sample.pose, key);
+      const pulled = (sample: Sample): boolean =>
+        sample.whole ? sample.pullOnly?.has(key) === true : Object.hasOwn(sample.pose, key);
       const hasValue = (at: number) =>
         all.some((sample) => {
           if (sample.at !== at) return false;
@@ -941,6 +953,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     }
     const pose = Object.create(null) as Record<string, unknown>;
     let whole = false;
+    let latestOrder = 0;
     for (const key of mix.names) {
       let order = -Infinity;
       for (const sample of samples) {
@@ -949,12 +962,17 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
         const read = sample.orders?.get(key) ?? sample.order ?? 0;
         if (read <= order) continue;
         order = read;
+        latestOrder = Math.max(latestOrder, read);
         pose[key] = sample.pose[key];
       }
     }
-    one.push({ at, pose, whole });
+    one.push({ at, pose, whole, latestOrder });
   }
-  return one.sort((a, b) => b.at - a.at);
+  return one.sort((a, b) => readOrder(b) - readOrder(a));
+}
+
+function readOrder(sample: Sample): number {
+  return sample.latestOrder ?? sample.order ?? 0;
 }
 
 /** Whether a value read in two frames stayed put, to within rounding. */
@@ -1000,7 +1018,8 @@ export function slopeFor<I, O>(
   let moving = false;
   for (const key of voice.patch.writes as Key<O>[]) {
     const delay = voice.built?.tracks.find((track) => track.channel === key)?.delay ?? 0;
-    const waiting = delay > 0 && delay > (remap === null ? raw : sourceOf(remap, phase));
+    const waiting =
+      raw < 0 || (delay > 0 && delay > (remap === null ? raw : sourceOf(remap, phase)));
     const elapsed = waiting ? (remap === null ? delay : ownTime(remap, delay)) : undefined;
     const leaves = elapsed === undefined ? phase : elapsed / duration;
     const sourceSpeed =
@@ -1014,6 +1033,7 @@ export function slopeFor<I, O>(
     const [latest, earlier] = readings;
     if (latest === undefined || earlier === undefined) continue;
     const dt = (latest.at - earlier.at) * speed;
+    if (dt === 0) continue;
     const a = earlier.pose[key];
     const b = latest.pose[key];
     if (typeof a === 'number' && typeof b === 'number') {
@@ -1129,6 +1149,39 @@ function functionDelta<I, O>(
   } finally {
     if (reading.kept !== kept) stateful(mix, voice, subject);
   }
+}
+
+/** Samples the active callback's state without publishing anything to its record. */
+function duringStep<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  now: number,
+  held: Subject<unknown>,
+): Record<string, unknown> | null {
+  const weight = held.weight;
+  mix.w = 0;
+  if (silent(voice, weight)) return voice.spec.role === undefined ? null : NOTHING;
+  const raw = voice.rawAt(now, held.delay);
+  const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
+  if (Number.isNaN(elapsed)) return null;
+  const phase = phaseOf(elapsed, voice.duration, voice.passes);
+  const source = voice.remap === null ? elapsed : sourceOf(voice.remap, phase);
+  mix.primed[Primed.NOW] = now;
+  mix.primed[Primed.ELAPSED] = source;
+  mix.primed[Primed.PASS] = passAt(elapsed, voice.duration, voice.passes);
+  placeSetting(mix, voice, held, subject);
+  voice.setting.weight = weight;
+  mix.sending.voice = voice;
+  mix.sending.subject = subject;
+  const delta = functionDelta(
+    mix,
+    voice,
+    subject,
+    voice.remap === null ? phase : sourcePhase(source, voice.patch.duration),
+  );
+  mix.w = weight;
+  return delta;
 }
 
 /** `contribution`, or for a dry fold a subject already probed this frame, without advancing it. */
