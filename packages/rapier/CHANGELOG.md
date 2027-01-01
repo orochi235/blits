@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Pending physics history loads retain only the latest rewrite of each paged record.
+
 - If removing a temporary force or torque fails, Rapier keeps the completed step and removes the remaining pushes before applying new ones.
 
 - Retrying a failed physics step after a hold changes applies the new pose and velocity.
