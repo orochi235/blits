@@ -554,8 +554,20 @@ already had it. Time a release against the last release.
     from 1.11 to 1.10 (U 13) (`runs/2026-12-31-v3.2.0-bisect-last-and-reuse-ab.txt`). Moving the making of a new array out of `filled`
     took `spring` from 1.09 to 1.06 (U 7, `runs/2026-12-31-copyout-split-and-weight-marker.txt`). Why it helps isn't known: V8 inlines
     `filled` with or without it (`runs/2026-12-31-copyout-inlining.txt`).
-  - `7c5b77a3a` (a mix stays awake for a follower easing a subject no longer read) took `signal` up 4–5% (U 7). It is not the
-    `reading.weight` marker or its `finally` in `base`: today's tree with neither reads the same (U 13). What it does cost isn't known.
+  - `7c5b77a3a` (a mix stays awake for a follower easing a subject no longer read) took `signal` up 4–5% (U 7): its `reading.weight`
+    marker took `base` (`fold/weigh.ts`) from 409 bytes of bytecode past the 460 V8 will inline, so each call boxed `now` and the weight,
+    32 B a subject and voice. `signal`'s kB shows it: each run is near 2,437 or 3,381 kB a frame, and the median frame follows, about 0.4 ms
+    apart. 3.1.1 draws either; after that commit every run was 3,381. Taking the marker off a later tree had cleared it wrongly, as `base`
+    had by then outgrown the limit without it. With its rare paths moved out, `base` is 383 bytes, and `signal` went from 1.064 to
+    1.003× 3.1.1 (U 10 of 7 rounds, under 9 being significant; `runs/2026-12-31-base-inlined-ab.txt`).
+    One double is still boxed, 2,915 kB in most runs. It is not the marker, its `finally`, the step weight or `confirmSample`
+    (`runs/2027-01-01-signal-variants.txt`).
+  - `fn` read 1.09 in that run, not the 1.02 above, and `spring` 1.075. Neither has a function that outgrew the limit since 3.1.1 to
+    blame (`bench/toolong.sh`, `runs/2027-01-01-toolong-v3.1.1.txt`): `call` (`lanes/keys/fill.ts`) did, but 3.1.1 never inlined it
+    either, and at 458 bytes it still isn't.
+- **Look at kB before ms.** A row whose kB a frame steps by 16 B a subject and voice has a double newly boxed: list what V8 refuses for
+  size at both builds with `bench/toolong.sh`, and size a function with `bench/bytecode.sh`. The sampling heap profiler can't tell, as
+  both builds box alike under it.
 - **Time a bisect on a node whose rounds are steady.** On a shared msb-uai one build's `signal` rounds ranged 4.8 to 9.1 ms, and that run
   seemed to clear a commit that keiei then named.
 - **A bisect on ms is only as good as its node is steady.** `signal`'s read v1.11.0 at 4.28 ms and later builds at

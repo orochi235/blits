@@ -1,0 +1,15 @@
+base            1/1  signal     N= 10000 V=3     8.749 ms/frame    292 ns/subject·voice  p50    8.278  p99   15.896  worst   19.561  first    35.8 ms  gc   29   11.2 ms    3382.7 kB/frame
+notry           1/1  signal     N= 10000 V=3    10.894 ms/frame    363 ns/subject·voice  p50   10.455  p99   22.954  worst   28.428  first    65.6 ms  gc   33   36.9 ms    3385.3 kB/frame
+nomarker        1/1  signal     N= 10000 V=3     7.154 ms/frame    238 ns/subject·voice  p50    6.162  p99   13.147  worst   20.213  first    53.0 ms  gc   36   46.6 ms    2923.2 kB/frame
+nostep          1/1  signal     N= 10000 V=3     7.688 ms/frame    256 ns/subject·voice  p50    6.728  p99   14.257  worst   16.747  first    49.7 ms  gc   28   23.3 ms    2914.5 kB/frame
+noconfirm       1/1  signal     N= 10000 V=3     7.678 ms/frame    256 ns/subject·voice  p50    7.266  p99   14.586  worst   16.697  first    40.2 ms  gc   20   10.2 ms    2910.5 kB/frame
+base            1/1  signal     N= 10000 V=3     6.996 ms/frame    233 ns/subject·voice  p50    5.828  p99   13.058  worst   15.335  first    46.4 ms  gc   20    8.2 ms    2911.6 kB/frame
+notry           1/1  signal     N= 10000 V=3     8.402 ms/frame    280 ns/subject·voice  p50    7.894  p99   17.496  worst   20.937  first    96.7 ms  gc   20    9.4 ms    2913.6 kB/frame
+nomarker        1/1  signal     N= 10000 V=3     6.951 ms/frame    232 ns/subject·voice  p50    5.990  p99   12.044  worst   13.380  first    35.2 ms  gc   20    9.3 ms    2909.6 kB/frame
+nostep          1/1  signal     N= 10000 V=3     7.029 ms/frame    234 ns/subject·voice  p50    5.692  p99   12.933  worst   17.752  first    49.8 ms  gc   28   21.0 ms    2920.9 kB/frame
+noconfirm       1/1  signal     N= 10000 V=3     6.993 ms/frame    233 ns/subject·voice  p50    5.858  p99   14.001  worst   20.359  first    54.4 ms  gc   33   24.7 ms    3390.3 kB/frame
+base            1/1  signal     N= 10000 V=3     8.355 ms/frame    278 ns/subject·voice  p50    7.360  p99   15.295  worst   16.761  first    69.6 ms  gc   33   28.8 ms    3384.9 kB/frame
+notry           1/1  signal     N= 10000 V=3     7.846 ms/frame    262 ns/subject·voice  p50    6.892  p99   13.737  worst   18.113  first    53.3 ms  gc   33   28.6 ms    3381.2 kB/frame
+nomarker        1/1  signal     N= 10000 V=3     6.811 ms/frame    227 ns/subject·voice  p50    5.650  p99   11.466  worst   14.005  first    49.8 ms  gc   28   20.3 ms    2916.1 kB/frame
+nostep          1/1  signal     N= 10000 V=3     8.527 ms/frame    284 ns/subject·voice  p50    7.459  p99   14.544  worst   25.491  first    40.2 ms  gc   30   12.7 ms    3380.2 kB/frame
+noconfirm       1/1  signal     N= 10000 V=3     7.012 ms/frame    234 ns/subject·voice  p50    5.915  p99   12.273  worst   13.395  first    51.2 ms  gc   33   25.4 ms    3380.3 kB/frame

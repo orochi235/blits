@@ -25,11 +25,11 @@ v1.11.0"** there, on branch `v1-11-rows` (`.worktrees/v1-11-rows`), not merged o
 and release. The number it moves is the median frame of `bench/frame.mjs`'s `signal`, `spring:10000` and `fn:10000:3` against v3.1.1, by
 `bench/lineage.sh 7 v3.1.1 . -- spring:10000 fn:10000:3 signal`.
 
-- **Done there:** `Reuse` (`src/engine/fold/channels.ts`) and `filled` split in two (`src/engine/lanes/pull/copyout.ts`). Typecheck, the suite
-  with lanes on, and hardening pass on both together; the suite with lanes off ran on `Reuse` alone. No review but its author's.
-- **Next: `signal`.** Profile `b7586c29e` against `7c5b77a3a`, the commit that slowed it, rather than read the diff: two causes read off
-  diffs were wrong. Then `spring`'s last 6%, then `fns`'s cue and second frame. What was found and ruled out is in `bench/README.md`,
-  "Regressions since v1.11.0".
+- **Done there:** `Reuse` (`src/engine/fold/channels.ts`), `filled` split in two (`src/engine/lanes/pull/copyout.ts`), and `base` split
+  (`src/engine/fold/weigh.ts`), which put `signal` level with 3.1.1. Typecheck, the suite with lanes on and off, and hardening pass on all
+  three together. No review but its author's.
+- **Next: `fn`,** at 1.09 of 3.1.1: bisect it from `v3.1.1` by median frame. Then `spring`'s 7%, then `fns`'s cue and second frame. What
+  was found and ruled out is in `bench/README.md`, "Regressions since v1.11.0".
 - **Time it on keiei** (`--node keiei`): msb-uai's rounds were too uneven to tell these steps apart.
 - `main` has gained scour fixes since the branch left it, some in `contribution.ts` and step batches. Time `main` afresh after merging it in.
 - `.playwright-mcp/v1-11-rows/` in the main checkout (gitignored) has `p50.mjs`, which tables a `lineage.sh` output by median frame, and

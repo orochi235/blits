@@ -27,6 +27,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A probe or `pull` of a mix with many voices under owners or spans no longer walks all of them for each subject.
   1,000 subjects playing one-subject clips under staggered spans take 0.35 ms a frame, from 14.6.
 - A frame of many voices on array channels such as `vec` is about 3 to 6% faster, part of what 3.2.0 had lost.
+- A frame of many voices weighted by a signal is about 6% faster, which is what it had lost since 3.1.1.
 - Cueing many tweens or springs and drawing their first frame is about 15% faster, most of what it had lost since 3.1.1. A mix files a motion
   for later drops and seeks as its last voice leaves, not at every cue, and a voice's `setting` is lighter where its patch has no `step`.
 - **A start already played keeps its date in `marks`**, and with it the voice's `in`. Both were worked out by the owner's clock as it
