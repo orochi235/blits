@@ -62,17 +62,31 @@ export const backfill = (e: Watched, subject: unknown): Sample[] => {
   const out: Sample[] = [];
   const from = Math.max(e.reach, now - Math.min(BACKFILL_MS, h.ms));
   let prev = Number.NEGATIVE_INFINITY;
-  for (let i = 0; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
-    const t = from + i * BACKFILL_STEP_MS;
-    if (!(t < now)) break;
-    // Stamped as a live sample is, by the time it reads at: steps inside one grid cell are one sample.
-    const at = e.sampledAt?.(t) ?? t;
-    // The grid can round the first back past the window, or past what history holds.
-    if (at < from || at <= prev) continue;
+  const sampledAt = (t: number) => e.sampledAt?.(t) ?? t;
+  const add = (t: number, at: number) => {
+    if (at < from || at <= prev) return;
     prev = at;
     try {
       out.push({ now: at, ...readPose(e.read(subject, t), e), weights: {}, read: true });
     } catch {}
+  };
+  const first = sampledAt(from);
+  if (first < from && from < now) {
+    // Find the first eligible cell between the window edge and the first regular stride.
+    let lo = from;
+    let hi = Math.min(now, from + BACKFILL_STEP_MS);
+    if (sampledAt(hi) >= from) {
+      for (let mid = lo + (hi - lo) / 2; lo < mid && mid < hi; mid = lo + (hi - lo) / 2) {
+        if (sampledAt(mid) < from) lo = mid;
+        else hi = mid;
+      }
+      if (hi < now) add(hi, sampledAt(hi));
+    }
+  } else if (from < now) add(from, first);
+  for (let i = 1; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
+    const t = from + i * BACKFILL_STEP_MS;
+    if (!(t < now)) break;
+    add(t, sampledAt(t));
   }
   return out;
 };

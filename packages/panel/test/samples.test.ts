@@ -254,6 +254,13 @@ describe('the history a pick is plotted from', () => {
     expect(backfill(e, s).map((p) => p.now)[0]).toBe(1000);
   });
 
+  it('fills the first eligible grid cell in a history shorter than the backfill stride', () => {
+    const { m, e } = stage(16, 60);
+    m.sync(0);
+    m.sync(130);
+    expect(filled(e)).toEqual(at(80));
+  });
+
   it('keeps the time asked for from a copy of blits that does not say', () => {
     const { m, e } = stage(0);
     m.sync(0);

@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Backfill the first eligible grid sample in short plot histories.
+
 - Sample circle outlines before simplifying strokes so clipped spans and wrap seams break the path.
 
 - Combine watched channels from the final sample time even when a frame reads more than one grid cell.
