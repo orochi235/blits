@@ -6,15 +6,16 @@ import type { Channel } from '../../../src/types.js';
 it.each(['copy', 'merge', 'scale', 'lerp', 'fold'] as const)(
   'answers afresh as a channel’s %s is replaced and put back',
   (method) => {
-    const channel = vec(2, sum()) as unknown as Channel<unknown> & Record<string, unknown>;
+    const channel = vec(2, sum()) as unknown as Channel<unknown>;
     const reuse = new Reuse(channel);
     expect(reuse.now).toBe(true);
-    const stock = channel[method];
-    channel[method] = (v: unknown) => v;
+    const methods = channel as unknown as Record<string, unknown>;
+    const stock = methods[method];
+    methods[method] = (v: unknown) => v;
     expect(reuse.now).toBe(reusesHeld(channel));
     // A stock array channel is known two ways, so only `copy` and `fold` alone settle it.
     if (method === 'copy' || method === 'fold') expect(reuse.now).toBe(false);
-    channel[method] = stock;
+    methods[method] = stock;
     expect(reuse.now).toBe(true);
   },
 );
