@@ -300,3 +300,16 @@ test('whole-color extrema compare the lightness of packed colors', async (device
     });
   }
 });
+
+test('opaque darker color preserves a positive component through divide', async (device) => {
+  const got = await rows(device, {
+    lib: OVER_WGSL,
+    inputs: [[1, 2.8e-11]],
+    out: 1,
+    call: `let white = vec3f(ins[b]);
+      let dark = vec4f(vec3f(ins[b + 1u]), 1.0);
+      let selected = blits_lay(${STACKED.darkerColor.tag}.0, white, dark);
+      outs[o] = blits_lay(${STACKED.divide.tag}.0, selected, dark).x;`,
+  });
+  close(got[0] as number, 1, 'dark gray divided by itself');
+});

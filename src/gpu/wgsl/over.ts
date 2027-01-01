@@ -228,6 +228,7 @@ fn blits_lay(t: f32, base: vec3f, layer: vec4f) -> vec3f {
   } else {
     to = vec3f(blits_axis(t, base.x, s.x), blits_axis(t, base.y, s.y), blits_axis(t, base.z, s.z));
   }
+  if (layer.w == 1.0) { return to; }
   return base + (to - base) * layer.w;
 }
 `;

@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Opaque GPU color blends preserve the selected color, including dark components used by later layers.
+
 - Nested reads during a first lane fold preserve the outer subject’s keyed pose and hysteresis state.
 
 - Archived poses preserve class instances, opaque values, enumerable symbol keys, and cycles back to a sample root.
