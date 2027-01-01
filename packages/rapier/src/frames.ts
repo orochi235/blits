@@ -269,10 +269,18 @@ export class FrameLog implements Pages {
   }
 
   /** Exchanges the live sibling at this fork with the selected sibling. */
-  pick(branch: number, from: number, siblings: readonly number[]): void {
+  pick(branch: number, from: number, siblings: readonly number[], nested = false): void {
     if (!this.kept(branch)) return;
     const live = this.liveSibling(siblings);
     if (live === undefined) return;
+    if (nested) {
+      // The frame before the replayed ancestor might precede this fork. The earliest saved
+      // divergence bounds the nested exchange to history that can differ between its siblings.
+      let fork = Infinity;
+      for (const id of siblings)
+        fork = Math.min(fork, this.aside.get(String(id))?.from ?? Infinity);
+      from = Math.max(from, fork);
+    }
     this.stash(live, from, siblings);
     this.unstash(branch, from);
   }

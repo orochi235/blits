@@ -394,7 +394,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       }
     }
     if (since.nested !== undefined && taped !== undefined)
-      frames.pick(since.nested, from, siblingsOf(taped));
+      frames.pick(since.nested, from, siblingsOf(taped), true);
     return made;
   };
   const unobserve = observeTape(m.tape, ({ kind }) => {

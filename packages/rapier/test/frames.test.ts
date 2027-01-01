@@ -134,5 +134,23 @@ it('identifies the replayed ancestor before inspecting the pending nested branch
   tape.redo();
   const replayed = standOf(tape);
   if (old === undefined || replayed === undefined) throw new Error('missing stand');
-  expect(madeSince(tape, old, replayed, (id) => id === original, false)).toEqual({ made: 'tape' });
+  expect(madeSince(tape, old, replayed, (id) => id === original, false)).toEqual({
+    made: 'tape',
+    nested: original,
+  });
+  const log = new FrameLog('test', Math.floor);
+  const frame = (at: number, force: number, from: number) =>
+    log.record({ at, seq: at, pushes: { 0: [force] }, holds: {}, goals: {} }, from);
+  frame(0, 0, -1);
+  frame(10, 1, 0);
+  frame(20, 2, 10);
+  frame(30, 3, 20);
+  log.stash(original, 20);
+  frame(30, 4, 20);
+  const alternate = tape.branches().find((branch) => !branch.current)?.id;
+  if (alternate === undefined) throw new Error('missing alternate branch');
+  log.pick(original, 5, [original, alternate], true);
+  expect(log.atStep(10)?.pushes[0]).toEqual([1]);
+  expect(log.atStep(20)?.pushes[0]).toEqual([2]);
+  expect(log.atStep(30)?.pushes[0]).toEqual([3]);
 });

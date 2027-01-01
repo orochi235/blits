@@ -51,21 +51,21 @@ export function madeSince(
     const played = tape.timestampAt(after);
     if (host) return { made: 'host' };
     let id = tape.idAt?.(after);
-    if (id === undefined) {
-      if (played === was.next && played !== undefined) id = was.branch;
-      else {
-        const candidates = was.alternatives?.filter(
-          (branch) => branch.timestamp === played && kept(branch.id),
-        );
-        if (candidates?.length === 1) id = candidates[0]?.id;
-      }
+    const replayed =
+      id === undefined ? played !== undefined && played === was.next : id === was.branch;
+    if (id === undefined && replayed) id = was.branch;
+    if (id === undefined && !replayed) {
+      const candidates = was.alternatives?.filter(
+        (branch) => branch.timestamp === played && kept(branch.id),
+      );
+      if (candidates?.length === 1) id = candidates[0]?.id;
     }
-    if (id === undefined || (id !== was.branch && !kept(id))) return { made: 'host' };
+    if (!replayed && (id === undefined || !kept(id))) return { made: 'host' };
     const result: { made: 'tape'; to?: number; nested?: number } = { made: 'tape' };
-    if (kept(id)) result.to = id;
-    // Merely replaying into a fork does not pick its pending call. A branch event identifies a
-    // separate pick there; without one, resolve it when that call replays or the stand changes.
-    if (picked && now.branch !== undefined) result.nested = now.branch;
+    if (id !== undefined && kept(id)) result.to = id;
+    // This pending call is at a different fork from the replayed call. A deferred pick only
+    // needs exchanging where the nested siblings diverge, after their common input prefix.
+    if (now.branch !== undefined && (picked || kept(now.branch))) result.nested = now.branch;
     return result;
   }
   if (now.branch !== was.branch)
