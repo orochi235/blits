@@ -573,3 +573,21 @@ it('does not carry recovery attenuation into a fade dated before the recovery', 
   h.fade({ at: 50, over: 1000 });
   expect(m.probe(a).x).toBeCloseTo(0.8);
 });
+
+it.each([false, true])(
+  'finishes a frozen voice crossing its other edge, with middle frame %s',
+  (middle) => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({
+      patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+      freeze: 'after',
+    });
+    m.sync(0);
+    m.sync(100);
+    expect(h.state).toBe('frozen');
+    h.rate = -1;
+    if (middle) m.sync(150);
+    m.sync(250);
+    expect(h.state).toBe('done');
+  },
+);

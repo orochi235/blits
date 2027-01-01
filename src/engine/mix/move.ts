@@ -497,7 +497,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     if (over) {
       // The fade starts when its passes ran out, not at the frame that noticed, so it plays
       // the same at any frame rate and a read at another time can find it.
-      if (voice.state === 'live' && voice.out === null) {
+      if ((voice.state === 'live' || voice.state === 'frozen') && voice.out === null) {
         if (back ? voice.freezesBefore : voice.freezesAfter) voice.state = 'frozen';
         else
           beginFade(
