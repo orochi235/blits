@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cueing many tweens or springs and drawing their first frame is about 15% faster, most of what it had lost since 3.1.1. A mix files a motion
+  for later drops and seeks as its last voice leaves, not at every cue, and a voice's `setting` is lighter where its patch has no `step`.
 - **A start already played keeps its date in `marks`**, and with it the voice's `in`. Both were worked out by the owner's clock as it
   runs now, so a rate write, ramp or turn on the owner moved them, or took them off the list. A seek of the owner's handle back to the
   start or before it still dates them ahead, as they play again. The marks of a voice that has left hold still too.

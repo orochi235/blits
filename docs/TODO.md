@@ -273,6 +273,10 @@ Owner tags:
   sampling the same). One whose answer changes between two probes of a frame can show in that frame or the next. `takeBalls` in
   `src/engine/mix/signals/bound.ts` settles this for a ball; asking every finder there would run host code for voices nobody reads.
 
+- **[agent] A record paged to a store may hold a `WeakRef`** (2026-12-31, seen by a review, on `main` too, not traced): with a store that
+  copies each record by `structuredClone`, 128 seeks of a random program threw `#<WeakRef> could not be cloned`. It may be the test's store,
+  which was not kept. Closes when a seek over a store that clones what it is given is tested, or the docs say a store must not clone.
+
 ## Speed
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.

@@ -64,7 +64,10 @@ export class PlayedMotions<I> {
     this.swept = kept.length;
   }
 
-  /** Each once. One filed while this runs may be missed or not, as with a `playing` that changes. */
+  /**
+   * Each once, as long as nothing is cued or leaves meanwhile: a motion cued again before its turn would be
+   * missed, and one leaving after its turn given twice. A caller that runs host code in its loop copies this first.
+   */
   *[Symbol.iterator](): IterableIterator<Motions<I>> {
     yield* this.playing.keys();
     if (this.left.length !== this.swept) this.sweep();
