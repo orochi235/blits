@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { toggleOnClick } from './click';
+import { isStageClick, toggleOnClick } from './click';
 import { coursesOver, scenePair, tracksOf } from './courses';
 import { createFrameStore, type FrameStore, useFrame } from './frameStore';
 import {
@@ -433,6 +433,7 @@ function ExplainerBody<I, O, C>({
           onClick={
             pick &&
             ((e) => {
+              if (!isStageClick(e.nativeEvent, e.currentTarget)) return;
               const r = e.currentTarget.getBoundingClientRect();
               const change = pick(e.clientX - r.left, e.clientY - r.top, size, config);
               if (change) setConfig(change);
