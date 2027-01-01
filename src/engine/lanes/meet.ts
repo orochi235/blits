@@ -215,6 +215,8 @@ function foldNow<I, O>(lanes: Lanes<I, O>, slot: number, subject: I, again: bool
     lanes.foldsFill = -1;
     throw error;
   } finally {
+    lanes.folding = null;
+    lanes.rec = null;
     lanes.meeting = meeting;
   }
   // A patch that just made kept state takes its voice off its lane: check the next subject again.

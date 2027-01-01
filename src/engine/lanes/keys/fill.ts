@@ -130,6 +130,8 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
       lanes.holding = false;
     }
     reading.horizon = horizon;
+    lanes.folding = null;
+    lanes.rec = null;
     lanes.filling = false;
     lanes.late.length = 0;
   }

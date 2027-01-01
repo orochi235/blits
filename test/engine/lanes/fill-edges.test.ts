@@ -349,6 +349,8 @@ it('reads the full pose when a first lane fold probes its own subject', () => {
     m.probe(a);
     m.probe(c);
   }
+  expect(m.lanes?.folding).toBeNull();
+  expect(m.lanes?.rec).toBeNull();
   let inside = false;
   let nested: number | undefined;
   m.cue({
@@ -368,6 +370,8 @@ it('reads the full pose when a first lane fold probes its own subject', () => {
   });
   expect(m.probe(a).x).toBe(3);
   expect(nested).toBe(3);
+  expect(m.lanes?.folding).toBeNull();
+  expect(m.lanes?.rec).toBeNull();
 });
 
 it('keeps a bounded touch queue when voices expire without any probes', () => {
