@@ -4,7 +4,8 @@ import { elapsedThen } from '../../../src/engine/history/history.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { elapsedAt } from '../../../src/engine/time/origin.js';
 import type { Handle } from '../../../src/types.js';
-import { clock, K, type Part, type Pose, x } from '../../owner-fixtures.js';
+import { tween } from '../../../src/values/motion/motion.js';
+import { a, clock, K, type Part, type Pose, x } from '../../owner-fixtures.js';
 
 const make = (ms = 100) => mix<Part, Pose>(K, { history: { ms, tape } });
 
@@ -71,4 +72,18 @@ it('retains the held clock when an arc opens its enter during a fade', () => {
   expect(raw.horizonFor(enter, 0, 200)).toBe(100);
   x(m, 275);
   expect(raw.horizonFor(enter, 0, 275)).toBeGreaterThan(100);
+});
+
+it('projects the held motion pose after a live read commits an edit beyond the hold', () => {
+  const m = make(50);
+  m.sync(0);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000 });
+  const arc = m.arc({ enter: { patch: motion, duration: 100 }, hold: 1000 });
+  x(m, 100);
+  motion.set(a, 50, 125);
+  const held = x(m, 150);
+  x(m, 200);
+  arc.fade({ at: 50, over: 1000 });
+  expect(m.probe(a).x).not.toBeCloseTo(held);
+  expect(m.project(175).probe(a).x).toBeCloseTo(held);
 });

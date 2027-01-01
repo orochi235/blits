@@ -56,7 +56,7 @@ function straight<I, O>(voice: Voice<I, O>, from: number): boolean {
       v.stints !== null ||
       v.ramp !== null ||
       v.stopsAt < Number.POSITIVE_INFINITY ||
-      (v.stopChanges?.at(-1)?.at ?? -Infinity) >= from
+      (v.stopChanges !== null && (v.stopChanges.at(-1)?.at ?? -Infinity) >= from)
     )
       return false;
   return true;
