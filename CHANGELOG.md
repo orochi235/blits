@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A fade or mute that leaves a natural fade in progress preserves stateless readback.
+
 - A failed `setting.keep` initializer rolls back the entries it initialized, preserving saved state order.
 
 - A reentrant `keyOf` keeps the first registered key for the subject.

@@ -1295,7 +1295,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     );
     try {
       for (const voice of this.cued) {
-        voice.written = true;
         fadeVoice(this, voice, voice.holding === null ? fade : owners);
       }
       record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));

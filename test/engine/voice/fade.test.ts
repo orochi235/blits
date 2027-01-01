@@ -650,3 +650,21 @@ it.each([false, true])(
     expect(follow.state).toBe('live');
   },
 );
+
+it.each(['fade', 'dated fade', 'mute'])('keeps stateless readback after a no-op %s', (action) => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    fade: { out: 500 },
+  });
+  m.sync(120);
+  expect(h.state).toBe('fading');
+  expect(m.project(50).probe(a).x).toBe(1);
+  if (action === 'mute') m.mute();
+  else if (action === 'dated fade') h.fade({ at: 130 });
+  else h.fade();
+  expect(m.project(50).probe(a).x).toBe(1);
+  m.close();
+});
