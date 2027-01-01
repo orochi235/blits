@@ -16,6 +16,8 @@ export interface Sample {
   whole: boolean;
   order?: number;
   orders?: ReadonlyMap<string, number>;
+  /** Channels this frame read only through a pull, even if the frame also had a whole probe. */
+  pullOnly?: ReadonlySet<string>;
 }
 
 /**
@@ -35,7 +37,8 @@ export class Probes {
   private rows = new Float64Array(0);
   /**
    * By row, for each half and channel, when a `pull` last wrote that channel alone; 0 for never. It
-   * counts only where later than the half's own order, which is NaN for a half no probe noted whole.
+   * counts only where its absolute value is later than the half's own order, which is NaN for
+   * a half no probe noted whole. Negative where a whole probe had no value for that channel.
    * Apart from the rows and none until a pull needs it, so a probe never touches it.
    */
   private pulled = new Float64Array(0);
@@ -143,10 +146,18 @@ export class Probes {
     }
     const half = rows[base + 2] as number;
     const into = base + 5 + half * this.width;
+    const probed = rows[base + 3 + half] as number;
     for (const c of columns) {
       const axes = c.axes;
       if (axes === 0) continue;
       const to = into + (this.layout[c.slot] as number);
+      const slot = (2 * row + half) * names + c.slot;
+      const previous = pulled[slot] as number;
+      const missing =
+        !Number.isNaN(probed) &&
+        (Math.abs(previous) > probed
+          ? previous < 0
+          : Number.isNaN(rows[to]) && other?.[half * names + c.slot] === undefined);
       if (pose === null)
         for (let a = 0; a < axes; a++) rows[to + a] = c.out[n * axes + a] as number;
       else {
@@ -154,7 +165,7 @@ export class Probes {
         for (let a = 0; a < axes; a++)
           rows[to + a] = Array.isArray(v) ? v[a] : typeof v === 'number' ? v : Number.NaN;
       }
-      pulled[(2 * row + half) * names + c.slot] = order;
+      pulled[slot] = missing ? -order : order;
       if (other !== null) other[half * names + c.slot] = undefined;
     }
   }
@@ -242,16 +253,21 @@ export class Probes {
     const others = half * names;
     const pulled = (2 * head.probeRow + half) * names;
     let orders: Map<string, number> | undefined;
+    let pullOnly: Set<string> | undefined;
     for (let i = 0; i < names; i++) {
       const key = this.names[i] as string;
       const read = this.pulled[pulled + i] ?? 0;
-      const apart = whole ? read > order : read > 0;
+      const apart = whole ? Math.abs(read) > order : read > 0;
       if (!whole && !apart) continue;
       const from = from0 + (this.layout[i] as number);
       const axes = (this.layout[i + 1] as number) - (this.layout[i] as number);
       if (apart) {
         orders ??= new Map();
-        orders.set(key, read);
+        orders.set(key, Math.abs(read));
+        if (read < 0) {
+          pullOnly ??= new Set();
+          pullOnly.add(key);
+        }
         pose[key] = valueAt(this.rows, from, axes, this.arrays[i]);
         continue;
       }
@@ -268,6 +284,7 @@ export class Probes {
       whole,
       order: whole ? order : 0,
       ...(orders === undefined ? {} : { orders }),
+      ...(pullOnly === undefined ? {} : { pullOnly }),
     };
   }
 }

@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retarget velocity treats a channel supplied only by a pull as pull data even when the same frame also had a whole probe.
+
 - Retrying a failed sample preserves its frame gap. A voice rebuild starts a new gap at the rebuilt origin.
 
 - A step can probe its own subject and read the state reached so far without repeating the step.

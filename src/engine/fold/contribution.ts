@@ -914,7 +914,8 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I, speed = false): Sample[] 
     // frames, by a pull or a probe. What a probe read stands whichever of the two came last.
     // Neither changes the retarget's base.
     for (const key of mix.names) {
-      const pulled = (sample: Sample): boolean => !sample.whole && Object.hasOwn(sample.pose, key);
+      const pulled = (sample: Sample): boolean =>
+        sample.whole ? sample.pullOnly?.has(key) === true : Object.hasOwn(sample.pose, key);
       const hasValue = (at: number) =>
         all.some((sample) => {
           if (sample.at !== at) return false;

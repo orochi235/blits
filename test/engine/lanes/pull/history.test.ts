@@ -657,3 +657,35 @@ it.each([
   m.sync(21);
   expect(m.probe(a).x).toBeGreaterThan(20);
 });
+
+it('keeps a pull-only channel out of the speed from a whole probe with no value there', () => {
+  type Pose = { x?: number };
+  const [a, b] = parts as [Part, Part, ...Part[]];
+  const m = mix<Part, Pose>(
+    kit<Pose>({ x: last<number>({ lerp: (from, to, u) => from + (to - from) * u }) }),
+    { retargets: true, lanes: false },
+  );
+  m.sync(0);
+  const ramp = m.cue({
+    patch: patch<Part, Pose>(100, (_p, _s, setting) => ({ x: setting.timestamp }), {
+      writes: ['x'],
+    }),
+  });
+  m.cue({ from: 'current', patch: keys<Part, Pose>(1, [{ at: 1, delta: { x: 0 } }]), weight: 0 });
+  const x = new Float64Array(1);
+  m.sync(10);
+  expect(m.probe(a).x).toBe(10);
+  m.sync(20);
+  ramp.weight = 0;
+  expect(m.probe(a).x).toBeUndefined();
+  ramp.weight = 1;
+  m.pull([a], { x });
+  expect(x[0]).toBe(20);
+  m.sync(30);
+  m.pull([b], { x });
+  ramp.weight = 0;
+  m.cue({ from: 'current', patch: keys<Part, Pose>(100, [{ at: 1, delta: { x: 0 } }]) });
+  expect(m.probe(a).x).toBeCloseTo(20, 9);
+  m.sync(31);
+  expect(m.probe(a).x).toBeLessThan(20);
+});
