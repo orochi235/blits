@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A paused frame’s late calls no longer hide recorded reads from later frames at the same mix time.
 - Rows delivered before a pull throws publish their lane owner weights.
 - Bound masks include subjects numbered by a nested finder read in the same frame.
 - Wake listeners can publish reads after probe, pull, and atRest finish restoring the read context.

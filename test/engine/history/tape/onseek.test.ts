@@ -2,7 +2,11 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { cuedEarly } from '../../../../src/engine/history/seek/cut.js';
-import { replayPosition } from '../../../../src/engine/history/tape/tape.js';
+import {
+  type ReplayReads,
+  replay,
+  replayPosition,
+} from '../../../../src/engine/history/tape/tape.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
@@ -1181,4 +1185,28 @@ it('finds the enclosing tape position while another transport is replaying', () 
   outer.sync(outer.timestamp + 200);
   expect(enclosing).toBeDefined();
   expect(nested).toBe(enclosing);
+});
+
+it.each([false, true])('tracks a later paused frame’s read independently, reading %s', (read) => {
+  const t = transport({ history }) as Transport;
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const subject = {};
+  t.sync(0);
+  t.sync(100);
+  t.rate = 0;
+  t.sync(200);
+  m.probe(subject);
+  m.call('late', () => {});
+  t.sync(300);
+  m.call('early', () => {});
+  if (read) m.probe(subject);
+  t.sync(400);
+
+  t.seek(0);
+  const reads: ReplayReads = { frame: new Set(), late: new Map() };
+  replay(t, () => true, t, undefined, false, undefined, reads);
+  expect(reads.frame.size).toBe(1);
+  reads.frame.clear();
+  replay(t, () => true, t, undefined, false, undefined, reads);
+  expect(reads.frame.size).toBe(read ? 1 : 0);
 });

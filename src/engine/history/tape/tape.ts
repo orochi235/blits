@@ -39,7 +39,7 @@ const NO_STOPS: readonly ReadStop[] = [];
 /** The read phase of the calls in one projected advance. */
 export interface ReplayReads {
   frame: Set<Member>;
-  late: Map<Member, number>;
+  late: Map<Member, Pick<Stamp, 'at' | 'seq'>>;
   waiting?: Set<Member>;
 }
 
@@ -53,7 +53,7 @@ interface ReplayCall {
   transport: Transport;
   outer: ReplayCall | undefined;
   stage: Stage;
-  at: number;
+  frame: Stamp;
   before: number;
   stamp: number;
   reads?: ReplayReads;
@@ -171,7 +171,7 @@ export function record(
       const stage = call?.stage ?? live;
       const onto = stage.transport(t);
       if (call?.reads !== undefined)
-        for (const m of mixes) if (phase.get(m.slot) === false) call.reads.late.set(m, call.at);
+        for (const m of mixes) if (phase.get(m.slot) === false) call.reads.late.set(m, call.frame);
       const prior =
         grouped && stage === live ? onto.members.map((m) => [m, m.looked] as const) : undefined;
       if (prior !== undefined) for (const [m] of prior) m.looked = false;
@@ -522,7 +522,7 @@ export function replay(
         transport,
         outer: playing.now,
         stage: on,
-        at: s.at,
+        frame: s,
         before: madeTo(tape),
         stamp: k,
         reads,
@@ -534,7 +534,8 @@ export function replay(
         if (call.failure !== undefined) throw call.failure.error;
         if (reads !== undefined && s.readSlots !== undefined)
           for (const m of transport.members)
-            if (s.readSlots.includes(m.slot) && !reads.late.has(m)) reads.frame.add(m);
+            if (s.readSlots.includes(m.slot) && reads.late.get(m)?.seq !== s.seq)
+              reads.frame.add(m);
       } finally {
         if (onto.projecting) onto.projectedCall = madeTo(tape);
         transport.replaying = beforeReplay;
