@@ -295,7 +295,9 @@ function ExplainerBody<I, O, C>({
     [store, display],
   );
   useEffect(() => {
-    if (players) show(players, players.head.seek(at.current));
+    if (!players) return;
+    const { frame, other } = players.start();
+    show(players, frame, other);
   }, [players, show]);
 
   useEffect(() => {
