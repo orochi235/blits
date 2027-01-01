@@ -160,6 +160,7 @@ export class Lanes<I, O> implements Watcher<I> {
   offIndex: Store<I, Voice<I, O>[]> | null = null;
   boundsAt = Number.NaN;
   markingBounds = false;
+  boundPending: number[] | null = null;
   boundSlots: number[] = [];
   cap = 0;
   epochs = 0;

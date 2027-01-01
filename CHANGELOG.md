@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Bound masks include subjects numbered by a nested finder read in the same frame.
 - Wake listeners can publish reads after probe, pull, and atRest finish restoring the read context.
 - A mix dropped during nested replay keeps the drop position from its own transport.
 - Projection can read stagger answers through deeply nested saved branches.

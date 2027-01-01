@@ -1429,3 +1429,51 @@ it.each(['crowd', 'wide'] as const)('drops unread bare samples from a failed %s 
   expect(calls).not.toContain(NaN);
   expect(read(50).every(Number.isFinite)).toBe(true);
 });
+
+it('marks a subject first numbered by a later bound finder', () => {
+  type XY = Pose & { y: number };
+  const first = { id: 0 };
+  const second = { id: 1 };
+  const fresh = { id: 2 };
+  const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes: true }) as Mixer<Part, XY>;
+  const weight = level(1);
+  m.plot([first, second, fresh], Float64Array.of(0, 0, 1, 0, 2, 0));
+  m.sync(0);
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 1 } }]), weight });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(first);
+    m.probe(second);
+  }
+  const edit = patch<Part, XY>(100, () => ({ y: 8 }), { writes: ['y'], state: () => 0 });
+  m.cue({
+    patch: edit,
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = fresh.id;
+        return 1;
+      },
+    },
+  });
+  let nested: number | undefined;
+  let armed = true;
+  m.cue({
+    patch: edit,
+    weight: () => 1,
+    within: {
+      find() {
+        if (armed) {
+          armed = false;
+          nested = m.probe(fresh).y;
+        }
+        return 0;
+      },
+    },
+  });
+  m.probe(first);
+  expect(nested).toBe(8);
+  expect((m.lanes?.off[m.lanes.host.slotOf(fresh)] ?? 0) & 2).toBe(2);
+  weight.set(0.5);
+  expect(m.probe(fresh)).toMatchObject({ x: 0.5, y: 8 });
+});
