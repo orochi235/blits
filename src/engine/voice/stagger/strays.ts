@@ -184,6 +184,10 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
         ? Number.NEGATIVE_INFINITY
         : (m?.transport.keepsFrom() ?? Number.POSITIVE_INFINITY);
     },
+    versionPageFrom() {
+      const m = mix.deref();
+      return m?.transport.pager != null ? m.transport.memoryFrom() : undefined;
+    },
     firstFrame(at) {
       return mix.deref()?.transport.frames.firstAt(at)?.seq;
     },

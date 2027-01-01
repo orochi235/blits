@@ -50,7 +50,12 @@ export function inspectPage(mix: Member, subject: unknown, at: number): { pose: 
 
   const owners = new Map<string, Set<number>>();
   for (const record of loaded.records) {
-    if (record.voice === undefined || (record.stream !== 'released' && record.stream !== 'stretch'))
+    if (
+      record.voice === undefined ||
+      (record.stream !== 'released' &&
+        record.stream !== 'stretch' &&
+        record.stream !== 'stretch-version')
+    )
       continue;
     let ids = owners.get(record.mix);
     if (ids === undefined) {

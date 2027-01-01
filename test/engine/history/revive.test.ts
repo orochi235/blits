@@ -804,3 +804,43 @@ it('lists the marks of a voice that left before the first sync until history pas
   for (let t = 70; t <= 400; t += 10) m.sync(t);
   expect(m.gone).toHaveLength(0);
 });
+
+it('pages rebuilt versions of a stretch that stays current', async () => {
+  const store = memoryStore();
+  const m = mix<string, P>(K, { history: { ms: 50, tape, store } });
+  const p = motion();
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe('a');
+  p.to('a', 100, 1000);
+  const shown: [number, number][] = [];
+  for (let i = 0; i < 24; i++) {
+    const at = 1000 + i * 10;
+    m.sync(at);
+    shown.push([at, m.probe('a').x]);
+    m.sync(at + 1);
+    p.set('a', i + 2, 900);
+    m.probe('a');
+  }
+  let versions = 0;
+  let current = motionOf(p)?.pack('a')?.stretches.at(-1);
+  expect(current?.at).toBe(1000);
+  while (current?.prior !== undefined) {
+    versions++;
+    current = current.prior.segment;
+  }
+  expect(versions).toBeLessThan(8);
+  for (const [at, x] of shown.slice(0, 3)) {
+    await m.prepare(at);
+    expect(m.project(at).probe('a').x).toBeCloseTo(x, 9);
+  }
+  const [at, x] = shown[1] as [number, number];
+  await m.prepare(at);
+  m.seek(at);
+  expect(m.probe('a').x).toBeCloseTo(x, 9);
+  m.seek(1231);
+  m.drop('a');
+  m.sync(1400);
+  await m.prepare(at);
+  expect(m.project(at).probe('a').x).toBeCloseTo(x, 9);
+});

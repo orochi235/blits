@@ -352,8 +352,15 @@ function unpageVoice(
       clock,
     );
   if (released.length !== 0 && motion.released.length !== 0) mix.releasedMotions.add(motion);
-  for (const [key, list] of bySubject(of('stretch')))
-    motion.restretch(keys.subject(key), list.map(lifeData), clock);
+  const stretches = bySubject(of('stretch'));
+  const versions = bySubject(of('stretch-version'));
+  for (const key of new Set([...stretches.keys(), ...versions.keys()]))
+    motion.restretch(
+      keys.subject(key),
+      stretches.get(key)?.map(lifeData) ?? [],
+      clock,
+      versions.get(key)?.map(lifeData),
+    );
 }
 
 /**

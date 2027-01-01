@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History stores page expired versions of a repeatedly corrected live motion stretch and restore them for older reads.
+
 - Span fits use the stagger bounds known at the time of each cue and refit pending children after a probe changes those bounds.
 
 - Motion history keeps the poses an arc’s enter held before a fade opened it.
