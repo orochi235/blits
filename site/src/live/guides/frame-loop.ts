@@ -2,6 +2,7 @@ import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { SETTLE } from '../../explainers/kit/settle-ms';
 import { demo } from '../demo';
 import { frameTime, isHeld, watchHeld } from '../loop';
+import { unrecorded } from '../play';
 import { fadeToRest, type Settling } from '../settle';
 
 interface Bar {
@@ -110,7 +111,8 @@ export default demo((d) => {
       }),
   });
 
-  const canCue = () => playing() && hiding === 0 && m.voices('trip').length === 0;
+  const locked = unrecorded(m);
+  const canCue = () => playing() && !locked() && m.voices('trip').length === 0;
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
     cue.disabled = !canCue();

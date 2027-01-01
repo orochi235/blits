@@ -303,3 +303,23 @@ it('finishes settling at the end of a Hide interval while blurred', () => {
   vi.advanceTimersByTime(350);
   expect(x()).toBeGreaterThan(0);
 });
+
+it('disables the trip cue during a held silent gap with a later recorded trip', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(4500);
+  const entry = watched().entries().find((item) => item.name === 'frame-loop');
+  if (entry === undefined) throw new Error('missing frame-loop mix');
+  entry.mix.sync(5200);
+  press('Cue a trip');
+  vi.advanceTimersByTime(200);
+  const hold = entry.hold();
+  try {
+    hold.seek(4500);
+    const cue = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Cue a trip');
+    expect(cue?.disabled).toBe(true);
+    cue?.dispatchEvent(new Event('click'));
+    expect(entry.mix.voices('trip')).toHaveLength(0);
+  } finally {
+    hold.free();
+  }
+});
