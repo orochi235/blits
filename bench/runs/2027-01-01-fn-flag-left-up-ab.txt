@@ -1,0 +1,189 @@
+  waiting for room
+  waiting: keiei unknown (needs 2.0 cores, has 1.0 free)
+  waiting: keiei unknown (short even once its jobs end: needs 2.0 cores, has 1.0 free)
+  waiting: keiei unknown (needs 2.0 cores, has 1.0 free)
+  waiting: keiei unknown (short even once its jobs end: needs 2.0 cores, has 1.0 free)
+  waiting: keiei unknown (short even once its jobs end: has 0.0 of its 8 cores free, too few to start on)
+  waiting: keiei ~11m (behind drop-index-typecheck-final in line)
+  waiting: keiei ~7m (behind drop-index-typecheck-final in line)
+  waiting: keiei ~4m (behind drop-index-typecheck-final in line)
+  waiting: keiei ~3m (behind drop-index-typecheck-final in line)
+  waiting: keiei ~31s (behind drop-index-typecheck-final in line)
+  waiting: keiei ~5s (windease-batch-2027-01-01-scour727-tests-dbdef559 91%)
+  waiting: keiei ~3s (windease-batch-2027-01-01-scour727-tests-dbdef559 95%)
+  waiting: keiei ~2s (windease-batch-2027-01-01-scour727-tests-dbdef559 97%)
+  waiting: keiei ~10m (windease-batch-2027-01-01-scour727-tests-dbdef559 by its past runs)
+  waiting: keiei ~28m (windease-batch-2027-01-01-scour727-tests-dbdef559 by its deadline)
+  waiting: keiei ~25m (windease-batch-2027-01-01-scour727-tests-dbdef559 6%)
+  waiting: keiei ~21m (windease-batch-2027-01-01-scour727-tests-dbdef559 8%)
+  waiting: keiei ~22m (windease-batch-2027-01-01-scour727-tests-dbdef559 8%)
+  waiting: keiei ~20m (windease-batch-2027-01-01-scour727-tests-dbdef559 8%)
+  waiting: keiei ~18m (windease-batch-2027-01-01-scour727-tests-dbdef559 9%)
+  waiting: keiei ~17m (windease-batch-2027-01-01-scour727-tests-dbdef559 10%)
+  waiting: keiei ~16m (windease-batch-2027-01-01-scour727-tests-dbdef559 11%)
+  waiting: keiei ~15m (windease-batch-2027-01-01-scour727-tests-dbdef559 13%)
+  waiting: keiei ~14m (windease-batch-2027-01-01-scour727-tests-dbdef559 14%)
+  waiting: keiei ~13m (windease-batch-2027-01-01-scour727-tests-dbdef559 15%)
+  waiting: keiei ~12m (windease-batch-2027-01-01-scour727-tests-dbdef559 16%)
+  waiting: keiei ~13m (windease-batch-2027-01-01-scour727-tests-dbdef559 16%)
+  waiting: keiei ~11m (windease-batch-2027-01-01-scour727-tests-dbdef559 19%)
+  waiting: keiei ~11m (windease-batch-2027-01-01-scour727-tests-dbdef559 20%)
+  waiting: keiei ~11m (windease-batch-2027-01-01-scour727-tests-dbdef559 21%)
+  waiting: keiei ~10m (windease-batch-2027-01-01-scour727-tests-dbdef559 22%)
+  waiting: keiei ~10m (windease-batch-2027-01-01-scour727-tests-dbdef559 23%)
+  waiting: keiei ~10m (windease-batch-2027-01-01-scour727-tests-dbdef559 24%)
+  waiting: keiei ~9m (windease-batch-2027-01-01-scour727-tests-dbdef559 25%)
+  waiting: keiei ~9m (windease-batch-2027-01-01-scour727-tests-dbdef559 26%)
+  waiting: keiei ~9m (windease-batch-2027-01-01-scour727-tests-dbdef559 27%)
+  waiting: keiei ~8m (windease-batch-2027-01-01-scour727-tests-dbdef559 28%)
+  waiting: keiei ~8m (windease-batch-2027-01-01-scour727-tests-dbdef559 29%)
+  waiting: keiei ~8m (windease-batch-2027-01-01-scour727-tests-dbdef559 30%)
+  waiting: keiei ~8m (windease-batch-2027-01-01-scour727-tests-dbdef559 31%)
+  waiting: keiei ~8m (windease-batch-2027-01-01-scour727-tests-dbdef559 32%)
+  waiting: keiei ~7m (windease-batch-2027-01-01-scour727-tests-dbdef559 34%)
+  waiting: keiei ~7m (windease-batch-2027-01-01-scour727-tests-dbdef559 35%)
+  waiting: keiei ~7m (windease-batch-2027-01-01-scour727-tests-dbdef559 36%)
+  waiting: keiei ~7m (windease-batch-2027-01-01-scour727-tests-dbdef559 37%)
+  waiting: keiei ~6m (windease-batch-2027-01-01-scour727-tests-dbdef559 39%)
+  waiting: keiei ~6m (windease-batch-2027-01-01-scour727-tests-dbdef559 40%)
+  waiting: keiei ~6m (windease-batch-2027-01-01-scour727-tests-dbdef559 41%)
+  waiting: keiei ~6m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 43%)
+  waiting: keiei ~6m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 44%)
+  waiting: keiei ~5m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 45%)
+  waiting: keiei ~5m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 46%)
+  waiting: keiei ~5m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 47%)
+  waiting: keiei ~5m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 48%)
+  waiting: keiei ~5m (windease-batch-2027-01-01-scour727-tests-dbdef559 49%)
+  waiting: keiei ~5m (windease-batch-2027-01-01-scour727-tests-dbdef559 50%)
+  waiting: keiei ~5m (windease-batch-2027-01-01-scour727-tests-dbdef559 51%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 52%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 53%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 54%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 55%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 56%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 57%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 58%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 59%)
+  waiting: keiei ~4m (windease-batch-2027-01-01-scour727-tests-dbdef559 60%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 61%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 62%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 63%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 64%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 65%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 66%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 67%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 68%)
+  waiting: keiei ~3m (windease-batch-2027-01-01-scour727-tests-dbdef559 69%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 70%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 71%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 72%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 73%)
+  waiting: keiei ~2m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 73%)
+  waiting: keiei ~2m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 74%)
+  waiting: keiei ~2m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 75%)
+  waiting: keiei ~2m (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 76%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 77%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 78%)
+  waiting: keiei ~2m (windease-batch-2027-01-01-scour727-tests-dbdef559 79%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 80%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 81%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 82%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 84%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 85%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 87%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 88%)
+  waiting: keiei ~1m (windease-batch-2027-01-01-scour727-tests-dbdef559 89%)
+  waiting: keiei ~58s (windease-batch-2027-01-01-scour727-tests-dbdef559 90%)
+  waiting: keiei ~54s (windease-batch-2027-01-01-scour727-tests-dbdef559 91%)
+  waiting: keiei ~47s (windease-batch-2027-01-01-scour727-tests-dbdef559 92%)
+  waiting: keiei ~40s (windease-batch-2027-01-01-scour727-tests-dbdef559 93%)
+  waiting: keiei ~35s (windease-batch-2027-01-01-scour727-tests-dbdef559 94%)
+  waiting: keiei ~31s (windease-batch-2027-01-01-scour727-tests-dbdef559 95%)
+  waiting: keiei ~26s (windease-batch-2027-01-01-scour727-tests-dbdef559 95%)
+  waiting: keiei ~22s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 96%)
+  waiting: keiei ~18s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 97%)
+  waiting: keiei ~15s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 97%)
+  waiting: keiei ~12s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 98%)
+  waiting: keiei ~10s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 98%)
+  waiting: keiei ~8s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 99%)
+  waiting: keiei ~5s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 99%)
+  waiting: keiei ~1s (it runs quiet, and onto jobs there already claim 3.5 of the 3 cores it allows, windease-batch-2027-01-01-scour727-tests-dbdef559 100%)
+  base   6fd19095
+  delta  1 file(s), 0 deleted
+  sent   1 new file(s), 0 already there
+  commits sent directly, 36.4 KiB (not on origin)
+  updated blits-wt1 on keiei at 6fd19095 + 1 uncommitted file(s)
+  loaded 31.7s: other 13.7s, gate 12.5s, sync blits apply 1.8s, sync blits commits 1.3s, sync blits check 1.2s, sync blits diff 0.8s, sync blits upload 0.4s, start 0.2s
+  job    96a696c8 on keiei
+
+onto: v1-11-rows is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built v3.1.1
+built 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+built .
+== round 1/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.629 ms/frame    121 ns/subject·voice  p50    3.170  p99    6.250  worst   27.422  first    37.6 ms  gc   83   45.4 ms    2449.6 kB/frame
+== round 1/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     4.231 ms/frame    141 ns/subject·voice  p50    3.657  p99    7.217  worst   27.879  first    29.4 ms  gc  129   91.8 ms    2455.1 kB/frame
+== round 1/11 .
+ 1/1  fn         N= 10000 V=3     3.807 ms/frame    127 ns/subject·voice  p50    3.352  p99    7.121  worst   18.714  first    29.3 ms  gc   47   36.8 ms    2451.0 kB/frame
+== round 2/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     4.209 ms/frame    140 ns/subject·voice  p50    3.910  p99    6.574  worst   31.420  first    28.7 ms  gc  129   96.4 ms    2454.4 kB/frame
+== round 2/11 .
+ 1/1  fn         N= 10000 V=3     4.057 ms/frame    135 ns/subject·voice  p50    3.687  p99    6.789  worst   22.265  first    32.5 ms  gc   47   40.0 ms    2449.4 kB/frame
+== round 2/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.618 ms/frame    121 ns/subject·voice  p50    3.181  p99    6.656  worst   21.172  first    27.4 ms  gc   82   45.2 ms    2450.7 kB/frame
+== round 3/11 .
+ 1/1  fn         N= 10000 V=3     4.105 ms/frame    137 ns/subject·voice  p50    3.761  p99    7.833  worst   20.227  first    41.5 ms  gc   47   36.8 ms    2452.9 kB/frame
+== round 3/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.487 ms/frame    116 ns/subject·voice  p50    3.117  p99    6.149  worst   19.943  first    27.7 ms  gc   83   45.7 ms    2450.1 kB/frame
+== round 3/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.802 ms/frame    127 ns/subject·voice  p50    3.366  p99    6.066  worst   19.672  first    34.7 ms  gc  129   76.9 ms    2458.7 kB/frame
+== round 4/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.581 ms/frame    119 ns/subject·voice  p50    3.195  p99    6.000  worst   23.164  first    27.2 ms  gc   82   45.7 ms    2447.4 kB/frame
+== round 4/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     4.398 ms/frame    147 ns/subject·voice  p50    3.944  p99   10.844  worst   24.258  first    30.9 ms  gc  129   98.7 ms    2452.9 kB/frame
+== round 4/11 .
+ 1/1  fn         N= 10000 V=3     3.892 ms/frame    130 ns/subject·voice  p50    3.401  p99    7.348  worst   18.939  first    29.4 ms  gc   47   38.7 ms    2449.9 kB/frame
+== round 5/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     4.237 ms/frame    141 ns/subject·voice  p50    3.578  p99   12.564  worst   33.073  first    34.6 ms  gc  129   92.0 ms    2455.6 kB/frame
+== round 5/11 .
+ 1/1  fn         N= 10000 V=3     3.679 ms/frame    123 ns/subject·voice  p50    3.490  p99    6.110  worst   19.065  first    29.4 ms  gc   47   35.1 ms    2450.4 kB/frame
+== round 5/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.256 ms/frame    109 ns/subject·voice  p50    3.092  p99    5.694  worst   21.203  first    27.2 ms  gc   83   42.9 ms    2454.8 kB/frame
+== round 6/11 .
+ 1/1  fn         N= 10000 V=3     3.865 ms/frame    129 ns/subject·voice  p50    3.435  p99    8.136  worst   19.178  first    32.0 ms  gc   47   37.6 ms    2450.7 kB/frame
+== round 6/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.427 ms/frame    114 ns/subject·voice  p50    3.154  p99    6.821  worst   24.054  first    27.9 ms  gc   83   45.9 ms    2448.3 kB/frame
+== round 6/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.652 ms/frame    122 ns/subject·voice  p50    3.378  p99    5.833  worst   23.801  first    32.5 ms  gc  129   78.7 ms    2457.6 kB/frame
+== round 7/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.293 ms/frame    110 ns/subject·voice  p50    3.118  p99    5.480  worst   28.570  first    27.8 ms  gc   83   43.1 ms    2450.2 kB/frame
+== round 7/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.708 ms/frame    124 ns/subject·voice  p50    3.447  p99    5.894  worst   24.173  first    32.3 ms  gc  136   83.7 ms    2458.0 kB/frame
+== round 7/11 .
+ 1/1  fn         N= 10000 V=3     4.187 ms/frame    140 ns/subject·voice  p50    3.516  p99   10.510  worst   18.529  first    28.9 ms  gc   47   40.6 ms    2449.6 kB/frame
+== round 8/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.655 ms/frame    122 ns/subject·voice  p50    3.423  p99    5.537  worst   36.425  first    30.5 ms  gc  129   75.8 ms    2455.2 kB/frame
+== round 8/11 .
+ 1/1  fn         N= 10000 V=3     3.563 ms/frame    119 ns/subject·voice  p50    3.372  p99    5.897  worst   20.736  first    29.8 ms  gc   47   34.7 ms    2450.3 kB/frame
+== round 8/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.351 ms/frame    112 ns/subject·voice  p50    3.147  p99    6.012  worst   22.859  first    27.5 ms  gc   83   44.6 ms    2451.5 kB/frame
+== round 9/11 .
+ 1/1  fn         N= 10000 V=3     3.724 ms/frame    124 ns/subject·voice  p50    3.461  p99    6.437  worst   20.679  first    29.1 ms  gc   47   36.3 ms    2452.4 kB/frame
+== round 9/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.479 ms/frame    116 ns/subject·voice  p50    3.283  p99    5.449  worst   24.855  first    30.7 ms  gc   83   42.6 ms    2449.2 kB/frame
+== round 9/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.600 ms/frame    120 ns/subject·voice  p50    3.379  p99    5.670  worst   27.348  first    30.6 ms  gc  129   77.0 ms    2454.5 kB/frame
+== round 10/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     4.067 ms/frame    136 ns/subject·voice  p50    3.706  p99    9.221  worst   28.259  first    28.3 ms  gc   83   52.8 ms    2451.7 kB/frame
+== round 10/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.637 ms/frame    121 ns/subject·voice  p50    3.427  p99    5.612  worst   24.258  first    40.9 ms  gc  129   77.1 ms    2457.0 kB/frame
+== round 10/11 .
+ 1/1  fn         N= 10000 V=3     3.576 ms/frame    119 ns/subject·voice  p50    3.346  p99    5.731  worst   19.949  first    31.4 ms  gc   47   35.4 ms    2449.2 kB/frame
+== round 11/11 6fd19095bcbd71143c76f6ebf60697da6c99aa16
+ 1/1  fn         N= 10000 V=3     3.683 ms/frame    123 ns/subject·voice  p50    3.432  p99    6.205  worst   18.850  first    31.7 ms  gc  129   76.1 ms    2448.6 kB/frame
+== round 11/11 .
+ 1/1  fn         N= 10000 V=3     3.761 ms/frame    125 ns/subject·voice  p50    3.436  p99    6.480  worst   18.920  first    30.1 ms  gc   47   36.1 ms    2451.9 kB/frame
+== round 11/11 v3.1.1
+ 1/1  fn         N= 10000 V=3     3.414 ms/frame    114 ns/subject·voice  p50    3.138  p99    5.953  worst   21.290  first    29.1 ms  gc   83   45.5 ms    2450.4 kB/frame

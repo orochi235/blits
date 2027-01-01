@@ -294,8 +294,8 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s `tweens`, `fns` and `named` are
   within 5% of 3.1.1 on a quiet node, or a README bullet says why not.
 - **[agent] What is still slower than v1.11.0** (2026-12-31, keiei, `bench/README.md`, "Regressions since v1.11.0"): most of it came
-  with 3.2.0. Against 3.1.1, by median frame, `signal` 10,000×3 is back to 1.00, while `fn` 10,000×3 reads 1.09 and `spring` 10,000×1
-  1.075 after two fixes. No function either runs has newly outgrown V8's inlining limit, so bisect `fn` from `v3.1.1` next. Against
+  with 3.2.0. Against 3.1.1, by median frame, `signal` 10,000×3 is back to 1.00, `fn` 10,000×3 stays at 1.08 for a reason the README
+  gives, and `spring` 10,000×1 reads 1.075 after two fixes: bisect it from `v3.1.1` next, with `FRAMES=1600`. Against
   v1.11.0, `fns`'s second frame after cueing reads 3.5 ms against 3.2, and its cue 17.0 against 11.9 (nine rounds), neither bisected.
   Closes when each is within 5% or has a README bullet saying why not.
 - **[agent] Fold `mean` channels on lanes** (2026-12-11): a voice writing a `mean` goes off lanes

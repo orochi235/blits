@@ -565,6 +565,13 @@ already had it. Time a release against the last release.
   - `fn` read 1.09 in that run, not the 1.02 above, and `spring` 1.075. Neither has a function that outgrew the limit since 3.1.1 to
     blame (`bench/toolong.sh`, `runs/2027-01-01-toolong-v3.1.1.txt`): `call` (`lanes/keys/fill.ts`) did, but 3.1.1 never inlined it
     either, and at 458 bytes it still isn't.
+  - **`fn`'s rest is the price of a fix, and stays.** At 1,600 frames, where rounds are far steadier than at 300, it reads 1.079× 3.1.1
+    (U 0 of 9 rounds, `runs/2027-01-01-fn-1600-frames.txt`), 1.05 of it from `2d629783c` (a sample a fill made counts toward `dt` only once
+    a probe reads it; `runs/2027-01-01-fn-commits-in-dd51bdbb8.txt`). That commit also boxed a double, which the next one undid. What is
+    left is 3% more instructions, spread over five places of 0.3 to 0.9% each: raising the flag, checking it, `primeLaned` asking it, the
+    probe's stamp, and the `try` round the patch call (`runs/2027-01-01-fn-bookkeeping-instructions.txt`, `bench/varcount.sh`). Without them
+    a patch is handed a wrong `dt`. Leaving the flag up between fills, to save a store, gained nothing (U 55 of 11 rounds,
+    `runs/2027-01-01-fn-flag-left-up-ab.txt`).
 - **Look at kB before ms.** A row whose kB a frame steps by 16 B a subject and voice has a double newly boxed: list what V8 refuses for
   size at both builds with `bench/toolong.sh`, and size a function with `bench/bytecode.sh`. The sampling heap profiler can't tell, as
   both builds box alike under it.
