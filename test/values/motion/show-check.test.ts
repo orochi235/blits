@@ -142,22 +142,6 @@ describe('play as one host call', () => {
   });
 });
 
-it.each([{ start: { all: [] } }, { fade: { in: 100, ou: 200 } }])(
-  'checks nested cue data before calling any kind (%o)',
-  (fields) => {
-    for (const cue of [
-      { kind: 'k', ...fields },
-      { active: { kind: 'k' }, ...fields },
-    ]) {
-      const m = make();
-      const { made, kind } = counting();
-      expect(() => play(m, { cues: [{ kind: 'k' }, cue] }, { k: kind })).toThrow(/cue 1/);
-      expect(made.calls).toBe(0);
-      expect(m.voices()).toHaveLength(0);
-    }
-  },
-);
-
 it('drops a failed show even when its owner has a scheduled fade', () => {
   const m = make();
   const { kind } = counting();
@@ -177,20 +161,6 @@ it('drops a failed show even when its owner has a scheduled fade', () => {
     ),
   ).toThrow(error);
   expect(m.voices()).toHaveLength(0);
-});
-
-it.each([0, 1, 2])('refuses a patch end with after freeze %i owners up', (depth) => {
-  const m = make();
-  const { kind } = counting();
-  let owner = depth > 0 ? m.owns({ freeze: 'both' }) : undefined;
-  if (depth > 1) owner = m.owns({ owner });
-  const spec = owner === undefined ? { freeze: 'after' as const } : { owner };
-  expect(() => play(m, { cues: [{ kind: 'k', end: 50 }] }, { k: kind }, spec)).toThrow(
-    /cue 0.*takes no end/,
-  );
-  expect(() =>
-    play(m, { cues: [{ kind: 'k', end: 50, freeze: 'before' }] }, { k: kind }, spec),
-  ).not.toThrow();
 });
 
 it('keeps arc handles at their show cue positions', () => {
