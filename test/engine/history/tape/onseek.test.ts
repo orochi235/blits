@@ -6,7 +6,9 @@ import {
   type ReplayReads,
   replay,
   replayPosition,
+  stampEntry,
 } from '../../../../src/engine/history/tape/tape.js';
+import { WakeHistory } from '../../../../src/engine/history/tape/wakes.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
@@ -1209,4 +1211,24 @@ it.each([false, true])('tracks a later paused frame’s read independently, read
   reads.frame.clear();
   replay(t, () => true, t, undefined, false, undefined, reads);
   expect(reads.frame.size).toBe(read ? 1 : 0);
+});
+
+it('replaces wakes replayed at different times in the same stretch', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix<object, { x: number }>(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  m.call('sleep starts', () => {});
+  const tape = t.tape;
+  if (tape === undefined) throw new Error('missing tape');
+  const entry = stampEntry(t, tape, tape.undoDepth() - 1);
+  const wakes = new WakeHistory<number>();
+  t.sync(125);
+  for (let n = 0; n < 20; n++) {
+    t.sync(t.timestamp + 100 + n);
+    wakes.keep(t, n);
+    t.seek(125);
+  }
+  expect(entry?.wakes?.size).toBe(1);
+  expect(wakes.on(t)?.value).toBe(19);
 });

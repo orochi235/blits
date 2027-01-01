@@ -32,6 +32,18 @@ export class WakeHistory<T> {
     const after = stampEntry(t, tape, tape.undoDepth() - 1);
     if (after === undefined) return;
     const place = { k: after.k, t: t.now, u: t.u, seq: t.seq };
+    // A deferred filing may run after seek has moved the tape past this fork.
+    const starts: (Place | undefined)[] = [];
+    for (const branch of tape.branches()) {
+      const stamp = t.stamps.entry(
+        after.k,
+        branch.timestamp,
+        tape.idAt === undefined ? undefined : branch.id,
+      )?.s;
+      if (stamp === undefined) continue;
+      const start = { k: after.k, t: stamp.at, u: stamp.u, seq: stamp.seq };
+      if (placedBefore(start, place, false)) starts.push(start);
+    }
     const file = () => {
       for (let i = this.wakes.length - 1; i >= 0; i--) {
         const wake = this.wakes[i]?.deref();
@@ -40,7 +52,7 @@ export class WakeHistory<T> {
         else if (
           wake !== undefined &&
           (entry === after
-            ? placedBefore(wake.place, place, true) && placedBefore(place, wake.place, true)
+            ? !keepsWake(wake.place, starts)
             : entry.k > after.k && stampEntry(t, tape, tape.depthAt(entry.k) - 1) === entry)
         ) {
           // Played over by this one, as every path through that call goes through this stretch first.
@@ -85,4 +97,17 @@ export class WakeHistory<T> {
     }
     return picked;
   }
+}
+
+/** Scanning latest first, each earlier branch needs only its first visible wake. */
+function keepsWake(place: Place, starts: (Place | undefined)[]): boolean {
+  let kept = false;
+  for (let i = 0; i < starts.length; i++) {
+    const start = starts[i];
+    if (start !== undefined && placedBefore(place, start, true)) {
+      starts[i] = undefined;
+      kept = true;
+    }
+  }
+  return kept;
 }
