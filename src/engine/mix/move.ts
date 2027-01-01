@@ -134,6 +134,7 @@ function visitTogether<I, O>(
 ): void {
   let anchored = 0;
   let changedMarks = false;
+  const sharedScore = mixes.length > 1 && (mixes[0]?.transport.holders.size ?? 0) > 0;
   let visited = 0;
   try {
     for (const mix of mixes) {
@@ -145,17 +146,14 @@ function visitTogether<I, O>(
     for (const mix of mixes) {
       const before = mix.markIx.moves;
       visitMove(mix, mix.sampled);
-      if (anchored === 0) {
-        finishMove(mix, mix.sampled);
-        visited++;
-      } else if (mix.markIx.moves !== before) changedMarks = true;
+      if (anchored > 0 && (mix.retired.length > 0 || (sharedScore && mix.markIx.moves !== before)))
+        changedMarks = true;
+      finishMove(mix, mix.sampled);
+      visited++;
     }
-    if (anchored > 0) {
-      if (changedMarks) visitPlaced(mixes, anchored);
-      for (const mix of mixes) {
-        finishMove(mix, mix.sampled);
-        visited++;
-      }
+    if (changedMarks) {
+      visited = 0;
+      visitPlaced(mixes, anchored);
     }
   } catch (error) {
     for (let i = visited; i < mixes.length; i++) (mixes[i] as Mixer<I, O>).moveOwed = true;
@@ -163,9 +161,11 @@ function visitTogether<I, O>(
   }
 }
 
-/** Lands newly due placements before retiring voices leave the frame's score. */
+/** Lands newly due placements against the frame's updated score. */
 function visitPlaced<I, O>(mixes: readonly Mixer<I, O>[], bound: number): void {
   for (let round = 0; round <= bound; round++) {
+    // Publish retired voices through history or the departed index before resolving their marks.
+    for (const mix of mixes) pruneRetired(mix);
     const changed = new Map<Mixer<I, O>, Set<Voice<I, O>>>();
     placeTogether(mixes, (mix, voice) => {
       let voices = changed.get(mix);
@@ -256,10 +256,7 @@ function finishMove<I, O>(mix: Mixer<I, O>, now: number): void {
   if (mix.asleep) mix.roused();
   mix.asleep = false;
   mix.inputs = reading.inputs;
-  if (mix.retired.length > 0) {
-    prune(mix);
-    mix.due.pruneRetired();
-  }
+  pruneRetired(mix);
   const effects = mix.transport.seekEffects;
   if (effects === null) forget(mix);
   else
@@ -272,6 +269,12 @@ function finishMove<I, O>(mix: Mixer<I, O>, now: number): void {
       }
     });
   sweepFiled(mix);
+}
+
+function pruneRetired<I, O>(mix: Mixer<I, O>): void {
+  if (mix.retired.length === 0) return;
+  prune(mix);
+  mix.due.pruneRetired();
 }
 
 /** Continues incremental removal of dead subject groups and of voices let go of, even when the pose holds. */

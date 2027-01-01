@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import { part as fadePart } from '../../../src/engine/voice/fade.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { FadeOptions } from '../../../src/types/voice.js';
@@ -619,3 +620,33 @@ it('starts a chain of end anchors in the frame that retires a rest fade', () => 
   expect(lead.state).toBe('done');
   expect([follower.state, last.state]).toEqual(['live', 'live']);
 });
+
+it.each([false, true])(
+  'lands a rest fade’s end across mixes, follower first %s',
+  (followerFirst) => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const first = mix<Part, Pose>(K, { transport: t, lanes: false });
+    const second = mix<Part, Pose>(K, { transport: t, lanes: false });
+    const [source, target] = followerFirst ? [second, first] : [first, second];
+    const a = part();
+    const lead = source.cue({
+      score: 'rest score',
+      name: 'leader',
+      patch: patch<Part, Pose>(1000, (_p, subject) => ({ x: subject.value }), { writes: ['x'] }),
+      subjects: [a],
+    });
+    t.sync(0);
+    source.probe(a);
+    lead.fade({ at: 'rest' });
+    const follow = target.cue({
+      patch: one(),
+      anchor: { start: { of: { score: 'rest score', name: 'leader' }, mark: 'end' } },
+    });
+    a.value = 0;
+    t.sync(10);
+    source.probe(a);
+    t.sync(20);
+    expect(lead.state).toBe('done');
+    expect(follow.state).toBe('live');
+  },
+);

@@ -1967,5 +1967,5 @@ using each change object's identity to deliver it only once.
 ### End anchors can start in the frame that retires their target
 
 A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
-Playback and projection place dependent anchors again while the ended voice is still readable,
-and visit placements that became due before finishing the frame.
+Playback and projection place dependent anchors again after the ended voice enters history or the
+departed index, then visit placements that became due before finishing the frame.
