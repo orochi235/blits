@@ -684,7 +684,7 @@ export function tick<I, O>(
   const recorded = restore ? batchesOf(this, held) : undefined;
   // Restore reads up to the seek, then cap new steps separately. A read at the sought time
   // can itself be new, if the subject was not sampled there the first time.
-  const past = reconstructing ? Math.min(to, this.sentTo) : this.sentTo;
+  const past = this.sentTo;
   let uncappedTo = held.ticks;
   let ends: number[] | undefined;
   if (

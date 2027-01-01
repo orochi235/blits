@@ -1794,6 +1794,40 @@ it('retries a reduced callback that throws while replaying fixed steps', () => {
   expect(count()).toBe(101);
 });
 
+it.each([false, true])(
+  'restores the read timestamp at a frozen endpoint (reduced: %s)',
+  (restoreReduced) => {
+    let reduced = false;
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: 10,
+      reduce: () => reduced,
+      history: { ms: 500, every: 200, tape },
+    });
+    m.sync(0);
+    m.cue({
+      loop: false,
+      freeze: 'after',
+      patch: patch<Part, Pose, { at: number }>(25, (_, __, setting) => ({ x: setting.state.at }), {
+        writes: ['x'],
+        state: () => ({ at: 0 }),
+        step: (state, _dt, _subject, setting) => {
+          state.at = setting.timestamp;
+        },
+      }),
+    });
+    expect(m.probe(a).x).toBe(0);
+    reduced = true;
+    m.sync(30);
+    expect(m.probe(a).x).toBe(30);
+    reduced = restoreReduced;
+    m.sync(60);
+    m.sync(90);
+    m.seek(restoreReduced ? 60 : 30);
+    expect(m.probe(a).x).toBe(30);
+  },
+);
+
 it('steps a new branch with its own weight', () => {
   const { m, h, count } = countedSteps({}, (_, __, weight) => weight);
   m.sync(50);
