@@ -57,6 +57,11 @@ export function sameSpace(x: Space | null, y: Space | null): boolean {
   );
 }
 
+/** Whether individual member snaps wait for joint settling. */
+function settlesTogether(law: Float64Array): boolean {
+  return law[1] !== 0 && law[0] !== EASED && !(law[0] === COAST && law[3] === SPEED);
+}
+
 /**
  * The space a motion on a `vec` moves in where some member has one of its own: each such member
  * solved whole in its space, as a `quat` turns on its sphere, and the axes between them each on its
@@ -122,10 +127,8 @@ export function spaceOfMembers(
     form = 0,
   ): boolean => {
     const settle = -(law[1] as number);
-    const speedCoast = law[0] === COAST && law[3] === SPEED;
     const { xs, vs, settling } = scratch.take();
-    const own =
-      asked === undefined && law[1] !== 0 && law[0] !== EASED && !speedCoast ? settling : undefined;
+    const own = asked === undefined && settlesTogether(law) ? settling : undefined;
     if (own !== undefined) {
       own.distance = own.speed = 0;
       own.snapOnly = settle <= 0;
@@ -242,8 +245,7 @@ export function spaceOfMembers(
     rate: new Float64Array(width),
   }));
   const forms: FormIn = (law, ease, at, ms, x0, x, v0, v, to, g, t, form, next, ng) => {
-    const joint =
-      (law[1] as number) < 0 && law[0] !== COAST && law[0] !== DRIFT && law[0] !== EASED;
+    const joint = law[0] !== COAST && law[0] !== DRIFT && settlesTogether(law);
     if (joint) {
       const { pose, rate } = formScratch.take();
       try {

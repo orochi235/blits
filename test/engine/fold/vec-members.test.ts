@@ -1185,33 +1185,36 @@ it.each([
   },
 );
 
-it('keeps an overshot affine form until all packed members settle', () => {
-  const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
-  const subject = { id: 0 };
-  const from = [0, ...matrix({ scale: 0.01 })];
-  const to = [10, ...matrix({ scale: 0.001 })];
-  const turn = Math.PI * 100;
-  const run = (retarget: boolean) => {
-    const m = mix<Part, Wide>(kit({ v: channel }));
-    const motion = spring<Part, Wide, number[]>('v', {
-      from,
-      to,
-      stiffness: 100,
-      damping: 0,
-      settle: 0.02,
-      settleBy: 'length',
-    });
-    m.cue({ patch: motion, subjects: [subject] });
-    m.sync(0);
-    m.probe(subject);
-    m.sync(turn);
-    expect(m.probe(subject).v[1]).toBeCloseTo(-0.008, 9);
-    if (retarget) motion.to(subject, [15, ...to.slice(1)], turn);
-    m.sync(turn + 80);
-    return m.probe(subject).v.slice(1);
-  };
-  close(run(true), run(false), 9);
-});
+it.each(['length', 'axis'] as const)(
+  'keeps an overshot affine form until all packed members settle by %s',
+  (settleBy) => {
+    const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
+    const subject = { id: 0 };
+    const from = [0, ...matrix({ scale: 0.01 })];
+    const to = [10, ...matrix({ scale: 0.001 })];
+    const turn = Math.PI * 100;
+    const run = (retarget: boolean) => {
+      const m = mix<Part, Wide>(kit({ v: channel }));
+      const motion = spring<Part, Wide, number[]>('v', {
+        from,
+        to,
+        stiffness: 100,
+        damping: 0,
+        settle: 0.02,
+        settleBy,
+      });
+      m.cue({ patch: motion, subjects: [subject] });
+      m.sync(0);
+      m.probe(subject);
+      m.sync(turn);
+      expect(m.probe(subject).v[1]).toBeCloseTo(-0.008, 9);
+      if (retarget) motion.to(subject, [15, ...to.slice(1)], turn);
+      m.sync(turn + 80);
+      return m.probe(subject).v.slice(1);
+    };
+    close(run(true), run(false), 9);
+  },
+);
 
 it.each([color, ink])('keeps authored packed layers at rest and at both endpoints', (make) => {
   const member = make(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
