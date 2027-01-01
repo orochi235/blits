@@ -4,6 +4,12 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- Replaying a call at an exact logged frame uses that frame’s controls and holds when several frames are within the replay tolerance.
+
 ## 0.9.4
 
 ### Changed

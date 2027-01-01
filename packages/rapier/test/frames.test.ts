@@ -16,6 +16,19 @@ it('can find an exact frame when an older frame is on the open tolerance boundar
   expect(frames.has(2, 1)).toBe(false);
 });
 
+it('prefers an exact frame to an earlier frame inside the tolerance', () => {
+  const frames = new FrameLog(
+    'test',
+    Math.floor,
+    () => ({ now: 0, timestamp: 0 }),
+    () => 0,
+  );
+  for (const at of [0, 0.5, 1])
+    frames.record({ at, seq: at * 2, pushes: {}, holds: {}, goals: {} }, at - 0.5);
+  expect(frames.near(1, 1)?.at).toBe(1);
+  expect(frames.near(0.75, 1)?.at).toBe(0);
+});
+
 it.each([true, false])(
   'stores distinct frames for equal tape timestamps with idAt=%s',
   (withId) => {

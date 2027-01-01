@@ -153,8 +153,15 @@ export class FrameLog implements Pages {
     return this.list[n] ?? this.list[this.list.length - 1];
   }
 
-  /** The first frame in the open tolerance interval around `t`. */
+  /** The exact frame, or the first frame in the open tolerance interval around `t`. */
   near(t: number, eps: number): Frame | undefined {
+    const first = this.within(t, eps);
+    if (first === undefined || first.at >= t) return first;
+    const exact = this.list[this.lowerBound((frame) => frame.at < t)];
+    return exact?.at === t ? exact : first;
+  }
+
+  private within(t: number, eps: number): Frame | undefined {
     const n = this.lowerBound((frame) => frame.at <= t - eps && frame.at < t);
     const frame = this.list[n];
     return frame !== undefined && Math.abs(frame.at - t) < eps ? frame : undefined;
@@ -184,7 +191,7 @@ export class FrameLog implements Pages {
 
   /** Whether a frame is logged within `eps` of `t`. */
   has(t: number, eps: number): boolean {
-    return this.near(t, eps) !== undefined;
+    return this.within(t, eps) !== undefined;
   }
 
   /** Lets go of every frame after `from`, which is from a future the host has left. */
