@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
@@ -139,7 +140,7 @@ interface ActiveOutput {
   saved?: Float64Array[];
 }
 
-let activeOutput: ActiveOutput | null = null;
+const activeOutput = new Ambient<ActiveOutput | null>(null);
 
 function saveOutput(output: ActiveOutput, through: number): void {
   output.saved ??= output.columns.map((c) => new Float64Array(output.size * c.axes));
@@ -152,7 +153,7 @@ function saveOutput(output: ActiveOutput, through: number): void {
 }
 
 function protectOutput(columns: readonly Column[], size: number): void {
-  for (let output = activeOutput; output !== null; output = output.outer) {
+  for (let output = activeOutput.now; output !== null; output = output.outer) {
     if (
       output.read <= output.savedThrough ||
       !overlapsRows(output.columns, output.savedThrough, output.read, columns, size)
@@ -264,7 +265,7 @@ function pullBatch<I, O>(
     staged = trail?.stage(columns, size);
     if (read !== undefined) staged ??= columns.map((c) => new Float64Array(size * c.axes));
   }
-  const outer = activeOutput;
+  const outer = activeOutput.now;
   const batch: Batch<I, O> = {
     was,
     heads,
@@ -288,7 +289,7 @@ function pullBatch<I, O>(
   const looked = mix.looked;
   if (hostRead && size > 0) mix.looked = true;
   let done = false;
-  if (!overlapping && (trail !== null || readSubjects !== undefined)) activeOutput = batch;
+  if (!overlapping && (trail !== null || readSubjects !== undefined)) activeOutput.now = batch;
   try {
     try {
       readAll(
@@ -327,7 +328,7 @@ function pullBatch<I, O>(
         trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged, mix.seq);
     }
   } finally {
-    activeOutput = outer;
+    activeOutput.now = outer;
     mix.aside = aside;
     if (nestedRead) leave(mix);
     mix.readDepth--;

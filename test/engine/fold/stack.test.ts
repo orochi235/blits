@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, type Vec, vec } from '../../../src/engine/fold/channels.js';
 import { fold } from '../../../src/engine/fold/stack.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import type { Kit } from '../../../src/types.js';
 import { ink, oklab } from '../../../src/values/color/color.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -446,21 +447,30 @@ it.each([true, false])('writes and omits inherited output fields, lanes %s', (la
 it.each([false, true])('refreshes lanes after live arithmetic changes, packed %s', (packed) => {
   const channel = sum();
   const merge = channel.merge;
-  const m = mix<string, { x: number | number[] }>(
-    kit({ x: packed ? vec([channel, sum()]) : channel }),
-    { lanes: true },
-  ) as Mixer<string, { x: number | number[] }>;
-  for (const x of [2, 3])
-    m.cue({ patch: keys(100, [{ at: 0, delta: { x: packed ? [x, x] : x } }]) });
-  for (const t of [0, 10, 20]) {
-    m.sync(t);
-    expect(m.probe('a').x).toEqual(packed ? [5, 5] : 5);
-    m.probe('b');
-  }
-  channel.merge = Math.max;
-  expect(m.probe('a').x).toEqual(packed ? [3, 5] : 3);
-  expect(m.lanes?.laned).toHaveLength(0);
-  channel.merge = merge;
-  expect(m.probe('a').x).toEqual(packed ? [5, 5] : 5);
-  expect(m.lanes?.laned).toHaveLength(1);
+  const play = <V>(channels: Kit<{ x: V }>, inputs: V[], summed: V, merged: V) => {
+    const m = mix<string, { x: V }>(channels, { lanes: true }) as Mixer<string, { x: V }>;
+    for (const x of inputs) m.cue({ patch: keys(100, [{ at: 0, delta: { x } }]) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      expect(m.probe('a').x).toEqual(summed);
+      m.probe('b');
+    }
+    channel.merge = Math.max;
+    expect(m.probe('a').x).toEqual(merged);
+    expect(m.lanes?.laned).toHaveLength(0);
+    channel.merge = merge;
+    expect(m.probe('a').x).toEqual(summed);
+    expect(m.lanes?.laned).toHaveLength(1);
+  };
+  if (packed)
+    play<[number, number]>(
+      kit({ x: vec([channel, sum()]) }),
+      [
+        [2, 2],
+        [3, 3],
+      ],
+      [5, 5],
+      [3, 5],
+    );
+  else play(kit({ x: channel }), [2, 3], 5, 3);
 });

@@ -380,7 +380,9 @@ it.each([false, true])(
         object,
         { x: number }
       >;
-      const nested = cross ? mix<object, { x: number }>(counter, { lanes: false }) : m;
+      const nested: Mix<object, { x: number }> = cross
+        ? mix<object, { x: number }>(counter, { lanes: false })
+        : m;
       const extra = {};
       const x = new Float64Array(2);
       m.cue({
