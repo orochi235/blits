@@ -105,14 +105,6 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
       dropBare(c, p);
       continue;
     }
-    if (!ready) {
-      if (data[o + Row.SAMPLED] !== Sampled.BARE) {
-        data[o + Row.SAMPLED] = Sampled.BARE;
-        c.deltas[p] = null;
-      }
-      hot[h + Hot.FLAGS] = f | Flag.READY;
-      hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
-    }
     const base = slot * n;
     const x = h + Hot.X0;
     const g = x + 2 * n;
@@ -128,6 +120,14 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     }
     const u = progress(elapsed, hot[h + Hot.AT] as number, hot[h + Hot.MS] as number);
     const share = left(c.eases[p] as Curve, u);
+    if (!ready) {
+      if (data[o + Row.SAMPLED] !== Sampled.BARE) {
+        data[o + Row.SAMPLED] = Sampled.BARE;
+        c.deltas[p] = null;
+      }
+      hot[h + Hot.FLAGS] = f | Flag.READY;
+      hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
+    }
     // A probe from the easing can grow and replace the channel's buffer.
     const values = ch.values;
     if (u >= 1 && (hot[h + Hot.RATE] as number) > 0) hot[h + Hot.LANDED] = now;

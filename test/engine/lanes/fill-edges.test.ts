@@ -1339,7 +1339,7 @@ it('skips a muted color tween’s easing in a busy crowd', () => {
     { x: number[] }
   >;
   const calls: number[] = [];
-  const motion = tween('x', {
+  const motion = tween<Part, { x: number[] }, number[]>('x', {
     from: [0, 0, 0, 1],
     to: [1, 1, 1, 1],
     ms: 100,
@@ -1361,4 +1361,37 @@ it('skips a muted color tween’s easing in a busy crowd', () => {
     for (const part of parts) m.probe(part);
   }
   expect(calls).toEqual([]);
+});
+
+it.each(['crowd', 'wide'] as const)('drops unread bare samples from a failed %s fill', (kind) => {
+  const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+  const x = new Float64Array(parts.length);
+  const read = (time: number) => {
+    m.sync(time);
+    m.pull(parts, { x });
+    return [...x];
+  };
+  let remaining = Infinity;
+  const calls: number[] = [];
+  const motion = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ms: (p) => 100 + p.id,
+    ease: (u) => {
+      calls.push(u);
+      if (--remaining === 0) throw new Error('failed bare fill');
+      return u;
+    },
+  });
+  if (kind === 'crowd') for (const part of parts) m.cue({ patch: motion, subjects: [part] });
+  else m.cue({ patch: motion });
+  for (const t of [0, 10, 20, 30]) read(t);
+  remaining = 2;
+  expect(() => read(40)).toThrow('failed bare fill');
+  calls.length = 0;
+  motion.to(parts[0] as Part, 80);
+  expect(calls).not.toContain(30 / 100);
+  expect(calls).not.toContain(NaN);
+  expect(read(50).every(Number.isFinite)).toBe(true);
 });

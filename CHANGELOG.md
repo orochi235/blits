@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Tween fills that throw** discard their unread bare samples so later reads can recover without stale fill times.
+
 - **GPU meeting history** releases discarded pause frames when using bounded in-memory history.
 
 - **Muted tweens** skip easing for unread lane and crowd samples, including color coverage.

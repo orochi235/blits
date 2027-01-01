@@ -10,6 +10,7 @@ import type { Subject } from '../../subject/subject.js';
 import { fadeInAt, passAt, phaseAt, same, silent, weighed } from '../../time/clock.js';
 import { borrow, giveBack, shut as shutRecord } from '../../voice/records/everyone.js';
 import { checkWrites, type Voice } from '../../voice/voice.js';
+import { dropBare } from '../crowd/bare.js';
 import { crowdsUpTo, freshen, reline } from '../crowd/crowd.js';
 import { move, runMotion } from '../crowd/sample.js';
 import { Arg, keepProbed, type Lane, type Laned, type Paced, Per, Row } from '../lane.js';
@@ -117,7 +118,10 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     if (lanes.balls.length > 0) snapBalls(lanes);
     lanes.holds = lanes.lookups !== lookups;
   } catch (error) {
-    for (const c of lanes.crowds) c.activeBareFill = c.bareFill;
+    for (const c of lanes.crowds) {
+      if (c.activeBareFill === lanes.fills) for (let p = 0; p < c.cursor; p++) dropBare(c, p);
+      c.activeBareFill = c.bareFill;
+    }
     lanes.filledVersion = Number.NaN;
     throw error;
   } finally {

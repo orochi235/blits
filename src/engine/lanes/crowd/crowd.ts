@@ -329,8 +329,6 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     let f = hot[h + Hot.FLAGS] as number;
     if (p > first && bare(f)) break;
 
-    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.gain);
-    if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
     const slot = list[p] as number;
     const o = p * Row.STRIDE;
     const q = slot * Per.SLOT;
@@ -338,6 +336,8 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       if ((per[q + Per.LANE_PROBE] as number) > from) unbare(c, p);
       else dropBare(c, p);
     }
+    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.gain);
+    if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
     keepProbed(data, o, per, q, fills);
     if (lanes.lately >= 0 && lanes.unread(slot)) continue;
     const record = c.records[p] as Subject<unknown>;
