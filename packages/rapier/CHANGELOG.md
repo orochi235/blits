@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Retrying a failed physics step after a hold changes applies the new pose and velocity.
+
 - If an authored pose probe throws, all held bodies calculate their next velocity from the last completed pose sample.
 
 - In-memory world snapshots retain direct assignments to a Rapier body’s `userData`.

@@ -1,4 +1,4 @@
-import type { Frame } from './frames.js';
+import type { Frame, Holds } from './frames.js';
 import type { Dims, RapierModule, RapierWorld } from './rapier.js';
 
 /**
@@ -147,7 +147,7 @@ export function insert(log: Entry[], entry: Entry): void {
 }
 
 const applied = new WeakMap<State, Set<Entry>>();
-const placed = new WeakMap<State, Set<number>>();
+const placed = new WeakMap<State, Map<number, Holds[number]>>();
 
 export function finish(state: State, to: number): void {
   state.t = to;
@@ -212,16 +212,16 @@ export function step(
 ): void {
   world.timestep = ms / 1000;
   const holds = frame?.holds ?? {};
-  const done = placed.get(state) ?? new Set<number>();
+  const done = placed.get(state) ?? new Map<number, Holds[number]>();
   placed.set(state, done);
   const place = () => {
     for (const k in holds) {
-      if (done.has(+k)) continue;
-      const handle = state.handles.get(+k);
       const h = holds[k];
-      if (handle === undefined || h === undefined) continue;
+      if (h === undefined || done.get(+k) === h) continue;
+      const handle = state.handles.get(+k);
+      if (handle === undefined) continue;
       dims.place(world.getRigidBody(handle), h.now, h.before, h.dt, h.speedAt);
-      done.add(+k);
+      done.set(+k, h);
     }
   };
   place();

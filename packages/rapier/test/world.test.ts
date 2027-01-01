@@ -97,3 +97,36 @@ it.each([
   }
   world.free();
 });
+
+it('applies the new hold when a failed step is retried with a different pose', () => {
+  const world = new R2.World({ x: 0, y: 0 });
+  const body = world.createRigidBody(R2.RigidBodyDesc.dynamic());
+  const state: State = { bytes: null, world: null, handles: new Map([[0, body.handle]]), t: 0 };
+  const w = world as unknown as RapierWorld;
+  const take = (x: number) =>
+    step(
+      state,
+      w,
+      [],
+      {
+        at: 10,
+        seq: 1,
+        pushes: { 0: [1, 0, 0] },
+        holds: { 0: { now: { position: [x, 0], rotation: 0 }, before: undefined, dt: 0 } },
+        goals: {},
+      },
+      10,
+      10,
+      0,
+      dimsOf(R2 as never),
+    );
+  const addForce = body.addForce;
+  body.addForce = () => {
+    throw new Error('refused');
+  };
+  expect(() => take(4)).toThrow('refused');
+  body.addForce = addForce;
+  take(8);
+  expect(body.translation().x).toBeCloseTo(8);
+  world.free();
+});
