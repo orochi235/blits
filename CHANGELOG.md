@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clock compaction gives freeze dates priority over unrelated seeks at the clock limit.
+
 - Rewinding within history restores an earlier stagger origin after a later seek resets it.
 
 - Clock compaction preserves stagger timing after an owner closes on a seek and opens again.

@@ -157,14 +157,19 @@ export function trimmed<I, O>(
   const dates = new Set([...ending, ...held]);
   for (const { on, base, peak } of answers) if (within(zones, base, peak)) dates.add(on);
   let out = joined(items, MOST, dates, count, misread);
-  if (out.length > LIMIT) out = joined(out, LIMIT, held, count, misread);
   if (out.length > LIMIT) {
-    // What an owner took back and forth can't be joined; the oldest of it goes.
-    let spare = LIMIT - 1 - held.size;
-    const keeps = out.map(() => false);
-    for (let i = out.length - 1; i >= 0; i--)
-      keeps[i] = i === 0 || held.has((out[i] as Item).first) || spare-- > 0;
-    out = out.filter((_, i) => keeps[i]);
+    let essential = boundaries(out, dates, misread);
+    if (essential.size > LIMIT) {
+      // The dates and the clocks that bound them exceed the hard limit by themselves.
+      out = joined(out, LIMIT, held, count, misread);
+      essential = boundaries(out, dates, misread);
+    }
+    const keeps = new Set<number>([0]);
+    for (let i = 1; i < out.length; i++) if (held.has((out[i] as Item).first)) keeps.add(i);
+    for (let i = out.length - 1; i > 0 && keeps.size < LIMIT; i--)
+      if (essential.has(i)) keeps.add(i);
+    for (let i = out.length - 1; i > 0 && keeps.size < LIMIT; i--) keeps.add(i);
+    out = out.filter((_, i) => keeps.has(i));
   }
   return out.map(({ stint }) => stint);
 }
@@ -841,6 +846,37 @@ function thinned(
     kept.push(stint);
   }
   return out;
+}
+
+/** Keeps dates and any clock needed to stop a retained clock from reading across the gap. */
+function boundaries(
+  items: readonly Item[],
+  dates: ReadonlySet<number>,
+  misread: Misread,
+): Set<number> {
+  const fixed = new Set<number>([0]);
+  let from = 0;
+  for (let to = 1; to < items.length; to++) {
+    const right = items[to] as Item;
+    if (to !== items.length - 1 && !dates.has(right.first)) continue;
+    fixed.add(to);
+    while (from + 1 < to) {
+      const left = items[from] as Item;
+      if (
+        left.leg !== null &&
+        right.stint.from >= left.leg.b &&
+        !misread(
+          [rangeOf(left.stint, left.leg.b, right.stint.from)],
+          left.legs[1] + 1,
+          right.legs[0] - 1,
+        )
+      )
+        break;
+      fixed.add(++from);
+    }
+    from = to;
+  }
+  return fixed;
 }
 
 /** What a clock run straight from `first` to `last` reads. */

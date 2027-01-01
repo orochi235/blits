@@ -861,3 +861,21 @@ it('preserves a stagger origin needed before a later keep seek within history', 
   m.seek({ frame: seq });
   expect(originOf(v, 100, true)).toBeCloseTo(met, 6);
 });
+
+it('keeps a used freeze date when unrelated seeks fill the clock budget', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const h = m.cue({ patch: counted(100), freeze: 'after' });
+  const voice = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+  m.sync(80);
+  h.seek(40, { state: 'keep' });
+  h.rate = 2;
+  m.sync(200);
+  expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
+  for (let i = 1; i <= LIMIT + 2 * MOST; i++) {
+    m.sync(200 + i * 16);
+    h.seek(h.elapsed - 1, { state: 'keep' });
+  }
+  expect(voice.stints?.length).toBeLessThanOrEqual(LIMIT + MOST);
+  expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
+});
