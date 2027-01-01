@@ -162,3 +162,41 @@ it('pages grid-rounded sends at their transport frame time', () => {
     60,
   );
 });
+
+it('records a restored rebuild count before paging can throw', () => {
+  const store = memoryStore();
+  const page = store.page;
+  let fail = false;
+  store.page = (rows) => {
+    if (fail && rows.some((r) => r.stream === 'sent')) {
+      fail = false;
+      throw new Error('send page unavailable');
+    }
+    page(rows);
+  };
+  const m = mix<string, X>(kit({ x: sum() }), {
+    history: { ms: 35, every: 200, tape: createHistory, store },
+    stepMs: 10,
+    lanes: false,
+  }) as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: sender() });
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  m.sync(90);
+  h.seek(50);
+  const voice = m.cued[0];
+  const held = voice?.subjects.get('a');
+  if (voice === undefined || held === undefined) throw new Error('missing send record');
+  // The replayed rebuild is due on this probe. Its previous send count is restored by seek.
+  m.redone = new WeakMap([[held, voice.jumps]]);
+  m.resent = new WeakMap([[held, 5]]);
+  fail = true;
+  expect(() => m.probe('a')).toThrow('send page unavailable');
+  expect(m.sends?.get(held)?.slice(-3)).toEqual([m.seq, m.now, 5]);
+  m.drain();
+  expect(m.probe('a').x).toBe(5);
+  expect(m.drain()).toHaveLength(0);
+});

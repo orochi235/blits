@@ -61,6 +61,7 @@ export function logSend<I, O>(
   subject: I,
   held: Subject<unknown>,
   n: number,
+  restored = 0,
 ): void {
   mix.sends ??= new WeakMap();
   let log = mix.sends.get(held);
@@ -75,7 +76,9 @@ export function logSend<I, O>(
     log[log.length - 1] = n;
     return;
   }
-  log.push(seq, mix.transport.now, n);
+  const at = mix.transport.now;
+  log.push(seq, at, n);
+  if (restored > 0) log.push(seq, at, restored);
   trimSendLog(mix, voice, subject, held, log);
 }
 

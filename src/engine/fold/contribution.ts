@@ -82,9 +82,8 @@ function rebuild<I, O>(
   held.provisional = false;
   // Its steps count from 0 again, so a seek back to here holds back none of them, or those it holds.
   if (mix.opts.history !== undefined && !mix.projecting) {
-    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
     const sent = again ? (mix.resent?.get(held) ?? 0) : 0;
-    if (sent > 0) logSend(mix, voice, subject, held, sent);
+    logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds), sent);
   }
 }
 
