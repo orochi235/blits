@@ -18,6 +18,7 @@ import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
 import { rampTurn } from '../time/clock.js';
 import { nowFor } from '../time/now.js';
+import { heldAt, ownerReadingAt } from '../time/origin.js';
 import {
   descendants,
   heldByInput,
@@ -389,7 +390,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         ? localNow(mix, voice)
         : voice.owner === null
           ? voice.doneAt
-          : ownerReading(voice.owner, voice.doneAt);
+          : heldAt(voice, voice.doneReading ?? ownerReadingAt(voice.owner, voice.doneAt));
       return Number.isFinite(local) ? local : voice.start;
     },
     anchored: (voice, at) => {

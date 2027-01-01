@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A retired child’s handle keeps its final clock reading when an owner changes rate or seeks.
+
 - A stateless voice that depends on unrecorded inputs reports a held seek.
 
 - Replaying grouped placement calls preserves replacement plots and the indices originally returned by superseded calls.
