@@ -4,7 +4,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
-import { motionOwner } from '../../voice/stagger/strays.js';
+import { motionOwner, PlayedMotions } from '../../voice/stagger/strays.js';
 import type { Voice } from '../../voice/voice.js';
 import { captureTouches } from '../host-touches.js';
 import {
@@ -121,6 +121,7 @@ function historySource(
   motions: ReadonlyMap<Motions<unknown>, Motions<unknown>>,
 ): Member {
   const source = copyMix(live, past, live.name ?? '');
+  source.playedMotions = new PlayedMotions(source.playing);
   // Paging uses the live identity-to-key map for lookups. Restored voice records are separate.
   source.keys = live.keys;
   source.hostLog = live.hostLog;

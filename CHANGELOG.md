@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Debugger inspection keeps revived motion patches out of the live mix’s motion registry.
+
 - Revive callbacks during debugger inspection cannot consume the live transport’s prepared archive.
 
 - Archived exact-frame samples retain the signal weight read before stepping.

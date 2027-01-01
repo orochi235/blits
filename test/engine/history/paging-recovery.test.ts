@@ -1262,3 +1262,22 @@ it('blocks a revive callback from installing the live page during inspection', a
   ]);
   expect(a.project(50).probe('a').x).toBe(2);
 });
+
+it('leaves the live motion registry alone when inspecting an archived voice', async () => {
+  const moving = tween<string, { x: number }>('x', { from: 0, to: 100, ms: 100 });
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: () => ({ patch: moving }) },
+  });
+  const mixer = m as Mixer<string, { x: number }>;
+  m.sync(0);
+  const voice = m.cue({ patch: moving, as: { kind: 'motion', data: null } });
+  m.sync(50);
+  const pose = m.probe('a');
+  m.sync(150);
+  voice.fade({ over: 0 });
+  m.sync(300);
+  await m.prepare(50);
+  const registry = [...mixer.playedMotions];
+  expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
+  expect([...mixer.playedMotions]).toEqual(registry);
+});
