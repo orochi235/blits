@@ -28,7 +28,7 @@ export function clonePose<T>(v: T): T {
   return withScratch(v, true);
 }
 
-/** Fallback for an output the native clone refuses, with shared buffers isolated. */
+/** A driver output snapshot, preserving enumerable symbol keys and isolating shared buffers. */
 export function cloneOutput(v: unknown): unknown {
   return withScratch(v, true, true);
 }

@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver checks compare enumerable symbol-keyed output fields on every snapshot.
+
 - Driver diagnostics identify detached storage even beyond the output preview.
 
 - Driver diagnostics locate the changed field even when output keys were reordered.

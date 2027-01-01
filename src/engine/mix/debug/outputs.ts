@@ -1,16 +1,11 @@
 import { outputKeys, outputParts } from '../../history/host-equal.js';
-import { clone, cloneOutput, isolateShared } from './clone.js';
+import { cloneOutput } from './clone.js';
 
 export { Baseline } from './baseline.js';
 
 /** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
 export function snapshot(v: unknown): unknown {
-  try {
-    return isolateShared(clone(v));
-  } catch {
-    // Kept live, a reused output would compare equal to itself on every frame.
-    return cloneOutput(v);
-  }
+  return cloneOutput(v);
 }
 
 /** `String(v)`, or failing that, as a value with no conversion of its own reads. */

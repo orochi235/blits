@@ -1374,3 +1374,14 @@ it('locates detached storage beyond the preview', () => {
     'attached storage at [90]',
   ]);
 });
+
+
+it('snapshots symbol-keyed data even without a callable field', () => {
+  const key = Symbol('energy');
+  const output = { nested: new Map([['pose', { [key]: { x: 1 } }]]) };
+  const saved = snapshot(output);
+  expect(sameOutput(saved, output)).toBe(true);
+  const pose = output.nested.get('pose');
+  if (pose !== undefined) pose[key].x = 2;
+  expect(sameOutput(saved, output)).toBe(false);
+});
