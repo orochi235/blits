@@ -1,0 +1,607 @@
+{
+ "run": 1002,
+ "areas": [
+  {
+   "area": "core.index",
+   "ledgerCommit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea04926efb92063c3fced93486ae84c3f69e7f10",
+     "defects": [
+      {
+       "id": "D205",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D211",
+       "recurrent": false,
+       "files": [
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D202",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/cue-layer.ts",
+        "src/engine/time/resolve.ts",
+        "src/engine/time/check.ts",
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D204",
+       "recurrent": false,
+       "files": [
+        "src/show.ts",
+        "src/engine/time/resolve.ts",
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D203",
+       "recurrent": false,
+       "files": [
+        "src/show.ts",
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D207",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/departed.ts"
+       ]
+      },
+      {
+       "id": "D206",
+       "recurrent": false,
+       "files": [
+        "src/types/mix.ts",
+        "src/engine/mix/mixer.ts",
+        "src/show.ts"
+       ]
+      },
+      {
+       "id": "D208",
+       "recurrent": false,
+       "files": [
+        "src/types/show.ts"
+       ]
+      },
+      {
+       "id": "D209",
+       "recurrent": false,
+       "files": [
+        "src/show.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D210",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts",
+        "src/engine/time/place.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D205",
+       "verdict": "fixed",
+       "line": "[D205] Later cue anchors skip preflight | scour | fixed 9fc5655d9",
+       "sha": "9fc5655d9"
+      },
+      {
+       "id": "D211",
+       "verdict": "fixed",
+       "line": "[D211] Misspelled fade keys pass preflight | scour | fixed 9fc5655d9",
+       "sha": "9fc5655d9"
+      },
+      {
+       "id": "D202",
+       "verdict": "fixed",
+       "line": "[D202] Cue name and layer selectors fail to match together | scour | fixed 3153a1996. Resource-cost: name-and-selector anchors may inspect every layer of a matched cue boundary.",
+       "sha": "3153a1996"
+      },
+      {
+       "id": "D204",
+       "verdict": "fixed",
+       "line": "[D204] Bare names miss arc pieces within a show | scour | fixed 3153a1996. Resource-cost: name-and-selector anchors may inspect every layer of a matched cue boundary.",
+       "sha": "3153a1996"
+      },
+      {
+       "id": "D203",
+       "verdict": "fixed",
+       "line": "[D203] Explicit ends cut off patches that inherit an after freeze | scour | fixed f31f722d7",
+       "sha": "f31f722d7"
+      },
+      {
+       "id": "D207",
+       "verdict": "fixed",
+       "line": "[D207] Repeated layered shows retain scored departures | scour | fixed 752e7841f, with ES2022 compatibility in 8c0933724. Resource-cost: retiring a boundary can scan its owner and shared score departure buckets.",
+       "sha": "752e7841f"
+      },
+      {
+       "id": "D206",
+       "verdict": "fixed",
+       "line": "[D206] Silent show placeholders require function-patch support | scour | fixed 4df073e3f",
+       "sha": "4df073e3f"
+      },
+      {
+       "id": "D208",
+       "verdict": "fixed",
+       "line": "[D208] Show handles lose arc cue positions in their types | scour | fixed 6e6325def",
+       "sha": "6e6325def"
+      },
+      {
+       "id": "D209",
+       "verdict": "fixed",
+       "line": "[D209] A scheduled owner fade defeats failed-show cleanup | scour | fixed 77be905e8",
+       "sha": "77be905e8"
+      },
+      {
+       "id": "D210",
+       "verdict": "fixed",
+       "line": "[D210] Paused show clocks misdate layered cue ends | scour | fixed 5a7c81912. Resource-cost: reading a layered cue end searches live and departed voices for each layer.",
+       "sha": "5a7c81912"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1002-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.54696153125,
+     "minutes": 11.320203124999997
+    }
+   ]
+  },
+  {
+   "area": "core.fold.step-batches",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea04926efb92063c3fced93486ae84c3f69e7f10",
+     "defects": [
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/frames.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/history.ts",
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/step-batches.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/unpage-voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Same-frame scrubbing retains superseded generations | scour | fixed 2e821880f",
+       "sha": "2e821880f"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] A zero-length history window retains paused generations | scour | fixed 2e821880f, with sweep limits in 1680b10f3. Resource-cost: crossing a retained frame boundary can trigger a generation sweep.",
+       "sha": "2e821880f"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] Off-grid pauses retain expired rebuild generations | scour | fixed 2e821880f, with sweep limits in 1680b10f3. Resource-cost: crossing a retained frame boundary can trigger a generation sweep.",
+       "sha": "2e821880f"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] Pause trimming drops generations needed by archived frames | scour | fixed 2e821880f, with sweep limits in 1680b10f3. Resource-cost: crossing a retained frame boundary can trigger a generation sweep.",
+       "sha": "2e821880f"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] Snapshot pruning and paging omit later same-frame steps | scour | fixed 90910d7b0. Resource-cost: fixed-step history keeps an additional number per batch and a position per checkpoint.",
+       "sha": "90910d7b0"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] Paging reverses same-frame rebuild order | scour | fixed 90910d7b0. Resource-cost: fixed-step history keeps an additional number per batch and a position per checkpoint.",
+       "sha": "90910d7b0"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] Paging failure loses a restored rebuild’s send count | scour | fixed 107bcc060",
+       "sha": "107bcc060"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] Cached paused poses leave expired send logs untrimmed | scour | fixed 8da6b979e. Resource-cost: a probe checks send-log upkeep before returning a cached contribution.",
+       "sha": "8da6b979e"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] Grid-rounded send timestamps hide earlier counts | scour | fixed 3a77b5cea",
+       "sha": "3a77b5cea"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] Re-paging rebuild metadata overwrites the original send count | scour | fixed 741c36627",
+       "sha": "741c36627"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1002-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.54696153125,
+     "minutes": 11.320203124999997
+    }
+   ]
+  },
+  {
+   "area": "core.gpu.answers",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea04926efb92063c3fced93486ae84c3f69e7f10",
+     "defects": [
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D98",
+       "recurrent": false,
+       "files": [
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "src/gpu/prepare.ts",
+        "src/gpu/side.ts"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D99",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "src/gpu/answers.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "src/gpu/met.ts"
+       ]
+      },
+      {
+       "id": "D100",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": true,
+       "files": [
+        "src/gpu/met.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D96",
+       "verdict": "not a defect",
+       "line": "[D96] A CPU probe can replace a restored GPU target answer | scour | not a defect (no longer applies). The frozen tree already reinstalls the restored answer hook before CPU reads resume, and its regression test passes.",
+       "sha": null
+      },
+      {
+       "id": "D98",
+       "verdict": "fixed",
+       "line": "[D98] Target callbacks continue on a superseded registration | scour | fixed d1a7ad221",
+       "sha": "d1a7ad221"
+      },
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] Hosted callbacks continue on a superseded registration | scour | fixed d1a7ad221",
+       "sha": "d1a7ad221"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] Dated answers retain unregistered object subjects | scour | fixed 2846b794f. Resource-cost: GPU answer history tracks weak entries for objects with retained answers until collection.",
+       "sha": "2846b794f"
+      },
+      {
+       "id": "D99",
+       "verdict": "fixed",
+       "line": "[D99] Reading a folded spring from a target callback recurses | scour | fixed 605383847",
+       "sha": "605383847"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] Retargeting an established spring calls unrelated targets | scour | fixed 605383847",
+       "sha": "605383847"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] GPU meeting history grows during a bounded pause | scour | fixed 116bfde43, with cutoff pruning in 462b6e572. Resource-cost: discarding pause frames can sweep affected GPU meeting and cutoff timelines.",
+       "sha": "116bfde43"
+      },
+      {
+       "id": "D100",
+       "verdict": "fixed",
+       "line": "[D100] Revived subjects inherit pre-fade GPU meetings | scour | fixed a52886bb3. Resource-cost: dated subject cutoffs use memory while history can reach them and are visited on rewind.",
+       "sha": "a52886bb3"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] Relisting hides GPU meetings after a backward seek | scour | fixed a52886bb3. Resource-cost: dated subject cutoffs use memory while history can reach them and are visited on rewind.",
+       "sha": "a52886bb3"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1002-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.392265378125,
+     "minutes": 10.1881828125
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.crowd.crowd",
+   "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea04926efb92063c3fced93486ae84c3f69e7f10",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/crowd/bare.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/keys/fill.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] Muted color tweens invoke easing during a crowd fill | scour | fixed 217c4c763",
+       "sha": "217c4c763"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Failed fills attach bare tween samples to stale fill times | scour | fixed b236f549d",
+       "sha": "b236f549d"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1002-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.30939230625,
+     "minutes": 2.264040625
+    }
+   ]
+  },
+  {
+   "area": "core.lanes.subjects",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "ea04926efb92063c3fced93486ae84c3f69e7f10",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/off.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "not a defect",
+       "line": "[D7] Newly numbered subjects miss bounded voices on same-frame refills | scour | not a defect (no longer applies). The frozen tree already checks current bounds when linking the slot, and both the ball and finder regressions pass.",
+       "sha": null
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1002-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 519,
+       "total": 519
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.154696153125,
+     "minutes": 1.1320203125
+    }
+   ]
+  }
+ ],
+ "commit": "ea04926efb92063c3fced93486ae84c3f69e7f10",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T03:09:36.544Z",
+ "landing": "left out: scour1002-group-b1 is not in main; red: batch/2027-01-01-scour1002 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2027-01-01-scour1002; logs in /Users/mike/.local/state/scour/blits/scour/fix-1002",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 46,
+    "testFiles": {
+     "failed": 0,
+     "passed": 520,
+     "total": 520
+    }
+   },
+   "costUsd": 0.244471,
+   "at": "2027-01-01T03:58:20.358Z"
+  }
+ ]
+}

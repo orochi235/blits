@@ -72,6 +72,42 @@
    "at": "2026-12-08T19:36:10.768Z",
    "matcher": "claude-opus-5-5",
    "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.2899218,
+   "minutes": 1.7877666666666667,
+   "at": "2026-12-27T12:04:24.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.2300052,
+   "minutes": 1.3490333333333333,
+   "at": "2026-12-27T12:05:48.846Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3220811,
+   "minutes": 1.6677166666666665,
+   "at": "2026-12-27T12:07:31.683Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -208,10 +244,37 @@
      5
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "A newly numbered subject can lose a bounded voice on a same-frame refill",
+   "where": "src/engine/lanes/subjects/lanesubjects.ts:24 (number)",
+   "severity": "medium",
+   "scenario": "In a lanes-enabled mix without history, plot several subjects and warm up a looping keys voice by probing all but B. Cue a stateful patch on a separate channel, with a tracked off-lane bound containing B, that writes a nonzero value there. In a new frame probe the warmed-up subjects to cache the bounded marks, then probe B for the first time. The bounds pass had no slot for B, and its first probe reads the general path. Change a level input and probe B again without syncing. The input stamp triggers a refill, but the bounded marks still appear current for the frame. B can now read its keys lane, and `alone` skips the bounded patch because B's off-lane entry is zero. B should still receive the bounded patch's contribution.",
+   "fix": [
+    "src/engine/lanes/off.ts"
+   ],
+   "size": "function",
+   "cause": "subject numbering leaves cached bounded reach valid",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9
+    ]
+   }
   }
  ],
  "lines": 194,
- "reviewAt": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
+ "reviewAt": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
  "fixMoves": [
   {
    "run": 192,
@@ -219,6 +282,21 @@
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
    "changed": true
+  },
+  {
+   "run": 291,
+   "after": 6,
+   "from": "98e16fed05a29efd1398a5f72884ab18a6fb0929",
+   "to": "1c58f5a627eb94fd0372e1da71d60eaf8024d3df",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "1c58f5a627eb94fd0372e1da71d60eaf8024d3df",
+   "to": "83a530f93a459ddeb6257039b8e2d6bac48b473c",
+   "kept": 1
   }
  ]
 }
