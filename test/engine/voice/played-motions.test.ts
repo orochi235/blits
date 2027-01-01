@@ -83,3 +83,21 @@ it('refuses a read ahead over a drop from a motion still playing', () => {
   expect(() => m.project(150).probe('a')).toThrow('a drop of a subject a motion patch holds');
   m.close();
 });
+
+it('lists a motion once however often it left, and lets repeats go as it grows', () => {
+  const m = mixed(false);
+  m.sync(0);
+  const patch = ramp(1000);
+  const first = m.cue({ patch, subjects: ['a'] });
+  const motion = VoiceHandle.voiceOf(first as VoiceHandle<string, P>)?.motion;
+  first.fade({ over: 0 });
+  for (let t = 1; t < 500; t++) {
+    m.sync(t);
+    m.cue({ patch, subjects: ['a'] }).fade({ over: 0 });
+  }
+  m.sync(500);
+  const { left } = m.playedMotions as unknown as { left: unknown[] };
+  expect(left.length).toBeLessThan(64);
+  expect([...m.playedMotions]).toEqual([motion]);
+  m.close();
+});

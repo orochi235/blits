@@ -329,6 +329,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/debug/tap.ts: pending',
     'engine/subject/named.ts: held',
     'engine/voice/gone/filed.ts: byList',
+    'engine/voice/stagger/strays.ts: left',
   ],
 };
 

@@ -23,31 +23,60 @@ import { probedSlot } from '../records/everyone.js';
 import { startsOver } from '../replaces.js';
 import type { Voice } from '../voice.js';
 import { delayAhead, staggerKept } from './delay.js';
-import { StraySubjects } from './stray-subjects.js';
 
 const askingLeast = new WeakSet<object>();
 
+/** The fewest entries of motions that left before they are looked over for ones to let go. */
+const SWEEP = 32;
+
 /**
  * Every motion patch a mix has played that is still held somewhere, as its runs can outlive its
- * voices. One a live voice plays is found in `playing`, and is filed here, weakly, only as it leaves:
- * a weak entry costs a reference, a table entry and a registry cell, which every cue of a motion would pay.
+ * voices. One a live voice plays is found in `playing`, and is filed here, weakly, only as it leaves.
+ * A plain list of references: a `StraySubjects` adds a table entry and a registry cell to each, which made
+ * 10,000 tweens leaving at once 5 ms slower. So one that left twice is listed twice, and one collected
+ * stays as an empty reference, until the list doubles or is next iterated.
  * A read ahead's copy shares the live mix's, its own `playing` being empty.
  */
 export class PlayedMotions<I> {
-  private left: StraySubjects<Motions<I>> | null = null;
+  private left: WeakRef<Motions<I>>[] = [];
+  /** How long `left` was once last swept: it repeats nothing up to there. */
+  private swept = 0;
 
   constructor(private readonly playing: ReadonlyMap<Motions<I>, number>) {}
 
   /** Files a motion no live voice plays. */
   add(motion: Motions<I>): void {
-    this.left ??= new StraySubjects();
-    this.left.add(motion);
+    this.left.push(new WeakRef(motion));
+    if (this.left.length >= Math.max(SWEEP, this.swept * 2)) this.sweep();
   }
 
+  /** Lets go of repeats and of motions collected, in a list of its own, as the old one may be being read. */
+  private sweep(): void {
+    const seen = new Set<Motions<I>>();
+    const kept: WeakRef<Motions<I>>[] = [];
+    for (const ref of this.left) {
+      const motion = ref.deref();
+      if (motion === undefined || seen.has(motion)) continue;
+      seen.add(motion);
+      kept.push(ref);
+    }
+    this.left = kept;
+    this.swept = kept.length;
+  }
+
+  /** Each once. One filed while this runs may be missed or not, as with a `playing` that changes. */
   *[Symbol.iterator](): IterableIterator<Motions<I>> {
     yield* this.playing.keys();
-    if (this.left === null) return;
-    for (const motion of this.left) if (!this.playing.has(motion)) yield motion;
+    if (this.left.length !== this.swept) this.sweep();
+    const left = this.left;
+    const count = left.length;
+    let gone = 0;
+    for (let i = 0; i < count; i++) {
+      const motion = (left[i] as WeakRef<Motions<I>>).deref();
+      if (motion === undefined) gone++;
+      else if (!this.playing.has(motion)) yield motion;
+    }
+    if (gone > count / 2 && this.left === left) this.sweep();
   }
 }
 
