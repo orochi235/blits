@@ -193,3 +193,23 @@ it('consumes both rebases on the same frame after a brief pause', () => {
   expect(capped.timestamp).toBeGreaterThan(50);
   expect(capped.now).toBeCloseTo(raw.now - (raw.timestamp - capped.timestamp));
 });
+
+it('leaves both slider rates alone while just the capped clock is held', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(200);
+  const capped = entry('grid-fps');
+  const raw = entry('grid-raw').mix;
+  const hold = capped.hold();
+  try {
+    vi.advanceTimersByTime(32);
+    expect(root.querySelector<HTMLInputElement>('input[type=range]')?.disabled).toBe(true);
+    setRate(0.5);
+    setRate(1);
+    expect(raw.rate).toBe(1);
+  } finally {
+    hold.free();
+  }
+  vi.advanceTimersByTime(32);
+  expect(capped.mix.rate).toBe(1);
+  expect(root.querySelector<HTMLInputElement>('input[type=range]')?.disabled).toBe(false);
+});

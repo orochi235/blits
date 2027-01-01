@@ -115,8 +115,9 @@ export default demo((d) => {
 
   const rawHeld = heldBy(raw.mix);
   const cappedHeld = heldBy(capped.mix);
+  const locked = () => rawHeld() || cappedHeld();
   const catchUp = () => {
-    if (rawHeld() || cappedHeld()) return;
+    if (locked()) return;
     if (capped.mix.timestamp < show.timestamp) capped.mix.sync(show.timestamp);
   };
   let cappedSeek = false;
@@ -142,6 +143,7 @@ export default demo((d) => {
       }),
   };
   const applyRate = () => {
+    if (locked()) return;
     const next = Number(rate.value);
     if (clocks.every((clock) => clock.rate === next)) return;
     catchUp();
@@ -188,6 +190,8 @@ export default demo((d) => {
       if (now !== undefined) while ((lane.changes[0] ?? now) <= now - WINDOW) lane.changes.shift();
     }
     cappedSeek = false;
+    const off = locked();
+    if (rate.disabled !== off) rate.disabled = off;
     // The panel seeks one clock at a time, so their rates can differ.
     const rates = [...new Set(clocks.map((c) => c.rate))];
     rate.value = String(rates[0]);
