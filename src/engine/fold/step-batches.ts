@@ -44,7 +44,7 @@ function generation(logs: StepBatches[], held: Subject<unknown>): StepBatches | 
 
 interface Sweep {
   cuts: number;
-  first: number | undefined;
+  frontUntil: number;
   limit: number;
 }
 
@@ -57,22 +57,21 @@ function trimGenerations<I, O>(
   logs: StepBatches[],
 ): void {
   const { frames, pager } = mix.transport;
-  const first = pager === null ? frames.first?.seq : undefined;
+  const first = pager === null ? (frames.first?.seq ?? -Infinity) : -Infinity;
   const prior = swept.get(logs);
-  if (prior?.cuts === frames.cuts && prior.first === first && logs.length < prior.limit) return;
+  if (prior?.cuts === frames.cuts && first < prior.frontUntil && logs.length < prior.limit) return;
   let kept = 0;
+  let frontUntil = Infinity;
   for (let i = 0; i < logs.length - 1; i++) {
     const log = logs[i] as StepBatches;
     const next = logs[i + 1] as StepBatches;
-    if (
-      frames.reaches(log.seq, next.seq, pager !== null) ||
-      held.snaps?.some((snap) => matches(log, snap.held))
-    )
-      logs[kept++] = log;
+    const reachable = frames.reaches(log.seq, next.seq, pager !== null);
+    if (reachable && pager === null) frontUntil = Math.min(frontUntil, next.seq);
+    if (reachable || held.snaps?.some((snap) => matches(log, snap.held))) logs[kept++] = log;
   }
   logs[kept++] = logs[logs.length - 1] as StepBatches;
   logs.length = kept;
-  swept.set(logs, { cuts: frames.cuts, first, limit: Math.max(16, 2 * kept) });
+  swept.set(logs, { cuts: frames.cuts, frontUntil, limit: Math.max(16, 2 * kept) });
 }
 
 const positions = new WeakMap<Subject<unknown>, number>();

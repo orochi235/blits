@@ -262,3 +262,29 @@ it('restores a checkpoint generation before a same-frame rebuild on an older pag
   expect(logs?.map((log) => log.rebuilt)).toEqual([held.rebuilt, held.rebuilt + 1]);
   expect(logs?.at(-1)?.rows.length).toBe(BATCH_WIDTH);
 });
+
+it.each([
+  { grid: 0, historyMs: 0 },
+  { grid: 20, historyMs: 30 },
+])('bounds rebuild history during a pause with %o', ({ grid, historyMs }) => {
+  const m = mix<string, X>(kit({ x: sum() }), {
+    history: { ms: 0, every: 200, tape: createHistory },
+    grid,
+    stepMs: 10,
+    lanes: false,
+  }) as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  m.probe('a');
+  m.sync(55);
+  m.probe('a');
+  m.historyMs = historyMs;
+  m.rate = 0;
+  for (let t = 60; t <= 3000; t += 10) {
+    m.sync(t);
+    h.seek(10 + (t % 100));
+    m.probe('a');
+  }
+  const held = m.chains.get('a');
+  expect(held && m.stepBatches?.get(held)?.length).toBeLessThan(70);
+});
