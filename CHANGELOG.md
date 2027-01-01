@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Fixed-step send logs** release expired paused frames even while probes reuse a cached pose.
+
 - **Completed layered shows** release private layer identifiers once their boundaries are beyond in-memory history, so repeated shows on a score share departure buckets.
 
 - **Named show anchors** can filter a cue by its layers’ tags and writes and can refer to a named arc piece within the show.

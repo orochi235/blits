@@ -93,6 +93,19 @@ for (const stored of [false, true])
       }
     });
 
+    it('prunes expired sends when paused reads stop rebuilding', () => {
+      const { m, log, frame } = playing({ ms: 500 });
+      m.rate = 0;
+      for (let t = 10; t <= 400; t += 10) frame(t, (t % 70) / 10 + 1);
+      const before = log().length;
+      expect(before).toBeGreaterThan(100);
+      for (let t = 1000; t <= 1100; t += 10) {
+        m.sync(t);
+        m.probe('a');
+      }
+      expect(log().length).toBeLessThan(30);
+    });
+
     it('keeps the counts of frames held in a grid cell longer than memory', () => {
       const { frame, accounted, finds, log } = playing({ ms: 50, grid: 200 });
       for (let t = 205; t <= 395; t += 10) frame(t, (Math.floor(t / 10) % 7) + 1);

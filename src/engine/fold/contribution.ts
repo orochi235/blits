@@ -201,6 +201,9 @@ export function contribution<I, O>(
   held.weight = weight;
   if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject);
 
+  const sendLog = this.projecting ? undefined : this.sends?.get(held);
+  if (sendLog !== undefined) trimSendLog(this, voice, subject, held, sendLog);
+
   if (
     held.probed === now &&
     held.delta &&
@@ -805,8 +808,6 @@ export function tick<I, O>(
       }
     }
     if (counted && held.ticks > sent) this.resent?.delete(held);
-    const log = logs ? this.sends?.get(held) : undefined;
-    if (log !== undefined) trimSendLog(this, voice, subject, held, log);
   } finally {
     held.stepped = Math.max(reducedTo, held.since + held.ticks * tick);
     setting.timestamp = now;

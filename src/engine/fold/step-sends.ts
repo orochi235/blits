@@ -21,7 +21,7 @@ export const isRebuild = (n: number | undefined): boolean => n !== undefined && 
  * Count triples with the last rebuild before their retained entries, and what the transport's
  * `Frames.cuts` stood at when they were last looked through for frames it cut.
  */
-export type SendLog = LivesLog & { priorRebuild?: Rebuild; cuts?: number };
+export type SendLog = LivesLog & { priorRebuild?: Rebuild; cuts?: number; first?: number };
 
 /** Archived counts carry their rebuild even when the store returns only this frame. */
 export interface SentCount {
@@ -97,7 +97,7 @@ export function trimSendLog<I, O>(
   if (log.length - head <= 3) return;
   const frames = mix.transport.frames;
   const first = frames.first;
-  if (first === undefined) return;
+  if (first === undefined || (log.cuts === frames.cuts && log.first === first.seq)) return;
   // The frames before the last by the oldest held give way to a mark, frame -1 and then the first
   // frame it sent in, before which it had sent nothing, and between which and the frames kept its
   // count is not known but to a store, which `prepare` loads back.
@@ -135,7 +135,8 @@ export function trimSendLog<I, O>(
     }
   }
   // Noted once a store has taken them, so a page that threw is tried again.
-  if (!looked) log.cuts = frames.cuts;
+  log.cuts = frames.cuts;
+  log.first = first.seq;
 }
 
 const NONE: readonly number[] = [];
