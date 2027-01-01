@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Breaking
 
+- Span fit results are read-only so edits cannot corrupt the report restored by a seek.
+
 - Shader callback settings expose sample inputs. Move event delivery and retained state to a separate plain patch so they also run when the shader is compiled.
 
 - Shader callbacks see read-only scalar numbers and table lookups. Scalar samples can be rounded or zero before binding. The input type for `with` still accepts the declared literals.
@@ -30,6 +32,40 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   every member has one, so `channel.rest` needs no check.
 
 ### Fixed
+
+- Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
+
+- Waits omit the old exit anchor once a host fade begins and report it again after a rise.
+
+- History skips unread custom easing callbacks and uses recorded inputs if playback needs them.
+
+- A general probe that uses a lane’s cached blend selector now counts toward the selector’s next sampling gap.
+
+- History preserves the played weight when an input returns different values within one weight read.
+
+- Nested probes and pulls no longer alter the enclosing weight’s recorded samples.
+
+- History keeps ball followers as played and lets transparent inputs over a ball follow its current position.
+
+- Paged voices retain their cue’s mute setting when the revival template has a different default.
+
+- Timing omits showing for discarded tape cues and their children.
+
+- Owned cues and arcs without a start use the owner’s current reading, including negative times.
+
+- Waits omit earliest anchors on voices whose placement does not use them.
+
+- Span documentation describes which child kinds a span accepts.
+
+- Catch-up documents how fixed steps replay each missed frame.
+
+- Timing documents that motion voices do not inherit an owner freeze.
+
+- Timing describes the empty stretch returned when no pass is reached.
+
+- Timing documents that loop overrides apply only to leaf voices.
+
+- Timing documents when its default subject selection can return a nominal interval.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.
 

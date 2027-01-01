@@ -217,6 +217,8 @@ export interface Release {
 }
 
 export interface Ramp {
+  /** Begun by a host fade that superseded the authored exit anchor. */
+  host?: boolean;
   /** A timed fade requested by its handle, whose span refits at the historical clock reading. */
   authored?: boolean;
   /** The owner's readings on the clock that dated this fade. */

@@ -937,7 +937,10 @@ runs at the precision of its runtime.
   wherever no ball is under it, and for the largest such signal under a weight that has one: a `slew` over a `level` is replayed, not
   stepped again. A follower over the ball itself is recorded whole too: its state came of where the ball was, and stepping it
   again from a copy read 0.7 where 0.3 was shown. An input the weight left unread, as one that stops at 0 outside the ball does,
-  is read aside if it is a `level` or blits' own signals over one. A host's own input is not, as asking it may probe or
+  is read aside if asking it runs only blits' code. A custom easing is evaluated only when the weight
+  asks for it, using its recorded underlying inputs on playback. Differing samples of the same input
+  in a single weight read require recording the whole weight. An input recorded separately owns its
+  nested reads. A host's own input is not read aside, as asking it may probe or
   move the mix, so a read back that comes to need it reads it live. `assess` calls every such weight `'held'` on a read back, as it
   does the ball by itself: the inputs are known, but the ball can still move (2026-12-30).
 - **A frame passed inside one sync is not one `catchUp: 'frames'` steps in** (2026-12-28, the agent's call; weasel's clock met it). The tape
@@ -1734,6 +1737,9 @@ Store-backed mixes page stagger answers and departures on the `stagger` stream a
 
 ### A blend selector owns separate kept state
 
+When a selector’s ball implies a bound for some members, the frame’s ball limits same-frame
+refreshes for all members. Outside that cutoff the shared selector reads zero.
+
 A blend selector keeps state per blend and subject. A patch keeps state per voice and subject.
 The same owner object can identify a helper in both callbacks, so the blend gives selector entries
 private keys. Projection copies share the key namespace so history can restore those entries with
@@ -1915,7 +1921,7 @@ The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.
 - It closes no channel to lanes, since it adds nothing to one. On the GPU it does keep the channels it writes on the CPU: a patch there is
   called by the CPU's fold, which a channel folded on the GPU never runs.
 - It is fixed at `cue`. A host that turns a voice up and down writes its `weight`, as `show`'s `muted` cue does.
-- A history store keeps it with the voice, so one `revive` builds without `muted` comes back muted.
+- A history store keeps the cue’s mute setting with the voice, so revival preserves audible and muted cues even when the template differs.
 
 ## A bound changes what is read, not what a read is given
 

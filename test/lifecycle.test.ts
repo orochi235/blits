@@ -372,6 +372,21 @@ describe('a voice handle', () => {
     expect(await settles(h.done)).toBe('waiting');
   });
 
+  it('predicts a parked cue only on the tape branch that contains it', () => {
+    const m = solo();
+    const h = m.cue({ patch: line(), start: 100 });
+    m.sync(20);
+    m.seek(5);
+    expect(m.timing(h).shows).toBeDefined();
+    m.touch(part);
+    expect(m.timing(h)).toMatchObject({ state: 'never', shows: undefined });
+    m.sync(30);
+    m.seek({ frame: 1 });
+    const original = m.tape.branches().find((branch: Any) => !branch.current);
+    m.tape.switchBranch(original.id);
+    expect(m.timing(h).shows).toBeDefined();
+  });
+
   it('settles at the next sync where the host picks a branch without its cue', async () => {
     const m = solo();
     m.touch(part);

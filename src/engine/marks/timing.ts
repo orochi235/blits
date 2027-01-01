@@ -10,6 +10,7 @@ import { nowSoFar } from '../time/now.js';
 
 import { outTarget, startOf } from '../time/place.js';
 import { VoiceHandle } from '../voice/handle.js';
+import { phaseOf } from '../voice/phase.js';
 import { aimsAt } from '../voice/records/chain.js';
 import { sighted } from '../voice/records/everyone.js';
 import { delayAhead } from '../voice/stagger/delay.js';
@@ -581,6 +582,7 @@ function cutAt<I, O>(
   };
   for (let c: Course<I, O> | null = course; c !== null; c = c.above) {
     const v = c.voice;
+    if (v.parked && phaseOf(v) === 'over') return Number.NEGATIVE_INFINITY;
     if (v.arc !== null && v !== voice) by(markOf(mix, v, 'end', true));
     if (v.part >= 0) by(partEnd(mix, v));
     const out = v.out;

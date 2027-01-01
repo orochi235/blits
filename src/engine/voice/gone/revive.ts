@@ -66,8 +66,8 @@ interface PackedVoice {
   laneDecision?: true | OffLane;
   ramp: Stint['ramp'];
   weight: number;
-  /** Absent for one aloud, and from a store written before a voice kept it. */
-  muted?: true;
+  /** The cue’s mute setting. Older stores omitted this for audible voices. */
+  muted?: boolean;
   out: Ramp | null;
   back: Rise | null;
   /** Absent from a store written before a voice kept them. */
@@ -345,7 +345,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     laneDecision: voice.laneDecision,
     ramp: voice.ramp,
     weight: voice.weight,
-    ...(voice.muted ? { muted: true as const } : {}),
+    muted: voice.muted,
     out: voice.out,
     back: voice.back,
     stalls: pairsOf(voice.stalls),
@@ -450,7 +450,7 @@ export function reviveVoice<I, O>(
       (supplied.pagedBy !== null &&
         ((detached?.owner(supplied.pagedBy) ?? supplied.pagedBy) !== mix.owner ||
           supplied.ownerId !== id)));
-  if (d.muted === true) spec = { ...spec, muted: true };
+  if (d.muted !== undefined) spec = { ...spec, muted: d.muted };
   if (supplied !== undefined) {
     if (!shared) claimed.add(supplied as Motions<unknown>);
     const copy = shared ? supplied.copyForHistory(false) : detached?.copy(supplied);

@@ -8,11 +8,12 @@ export type Reads = (number | null)[];
 /** One weight's read, whose inputs are being recorded or answered from a recording. */
 export interface Taps {
   mix: object | null;
+  depth: number | undefined;
   subject: unknown;
   inputs: readonly object[];
   readonly reads: Reads;
   readonly replays: boolean;
-  /** Whether it read one of them for another subject, which `reads` has no place for. */
+  /** Whether a read cannot be represented in one slot per input. */
   foreign: boolean;
 }
 
@@ -44,22 +45,34 @@ function through<I, H>(
   subject: I,
   setting: Setting<unknown, H>,
 ): number {
+  // A nested read has its own tap scope, even in the same mix.
+  if (t.mix !== reading.mix || t.depth !== reading.mix?.readDepth) return read(subject, setting);
   const i = t.inputs.indexOf(signal);
-  // Another mix's probe is not the read being taken.
-  if (i < 0 || t.mix !== reading.mix) return read(subject, setting);
+  if (i < 0) return read(subject, setting);
   if (!Object.is(subject, t.subject) && !alike.has(signal)) {
     t.foreign = true;
     return read(subject, setting);
   }
-  if (t.replays) return t.reads[i] ?? read(subject, setting);
-  const v = read(subject, setting);
-  t.reads[i] = v;
-  return v;
+  const was = t.reads[i];
+  if (t.replays && was != null) return was;
+  const outer = taps.enter(null);
+  let value: number;
+  try {
+    value = read(subject, setting);
+  } finally {
+    taps.now = outer;
+  }
+  if (!t.replays) {
+    if (was != null && !Object.is(was, value)) t.foreign = true;
+    t.reads[i] = value;
+  }
+  return value;
 }
 
 /** Taps answering a read back of a weight for `subject` in the mix reading now from `was`. */
 export const replaying = (inputs: readonly object[], subject: unknown, was: Reads): Taps => ({
   mix: reading.mix,
+  depth: reading.mix?.readDepth,
   subject,
   inputs,
   reads: was,
@@ -74,6 +87,7 @@ const none: readonly object[] = [];
 
 const lent = new Loans<Taps>(() => ({
   mix: null,
+  depth: undefined,
   subject: undefined,
   inputs: none,
   reads: [],
@@ -88,6 +102,7 @@ const lent = new Loans<Taps>(() => ({
 export function takeTaps(inputs: readonly object[], subject: unknown): Taps {
   const t = lent.take();
   t.mix = reading.mix;
+  t.depth = reading.mix?.readDepth;
   t.subject = subject;
   t.inputs = inputs;
   t.foreign = false;
