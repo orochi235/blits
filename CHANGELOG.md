@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History stores preserve older stagger bounds without keeping every change on a live span child.
+
 - Spans fit children to authored ends, including scheduled fades and ends relative to a show cue’s placed start.
 
 - History stores page expired versions of a repeatedly corrected live motion stretch and restore them for older reads.

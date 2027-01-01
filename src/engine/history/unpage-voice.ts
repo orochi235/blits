@@ -7,6 +7,7 @@ import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Reads } from '../mix/signals/taps.js';
 import type { Left, Parted, Parting, Snap, Subject } from '../subject/subject.js';
+import { type BoundsChange, restoreBounds, trackBounds } from '../time/span-staggers.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, type RevivalMotions, reviveVoice } from '../voice/gone/revive.js';
 import { type PagedStagger, type StaggerKey, trackStaggers } from '../voice/stagger/ledger.js';
@@ -253,6 +254,14 @@ function unpageVoice(
   if (staggers !== undefined) {
     voice.staggers = staggers;
     trackStaggers(mix, voice.id, staggers);
+  }
+  const bounds = of('span-bounds');
+  if (bounds.length > 0) {
+    restoreBounds(
+      voice,
+      bounds.flatMap((r) => r.data as BoundsChange[]),
+    );
+    if (voice.state !== 'done') trackBounds(mix, voice);
   }
   if (voice.log !== null)
     voice.log = before(

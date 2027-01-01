@@ -99,6 +99,7 @@ export type PagedStream =
   | 'stretch-version'
   | 'met'
   | 'stagger'
+  | 'span-bounds'
   | 'host'
   | 'controls'
   | 'mark'

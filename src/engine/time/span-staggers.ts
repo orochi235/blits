@@ -1,3 +1,4 @@
+import { pageOut } from '../history/paging.js';
 import { placeOn } from '../history/tape/stagger-branches.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Place, placedBefore } from '../voice/stagger/staggers.js';
@@ -30,20 +31,65 @@ export function metBounds<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const history = child.boundsHistory;
   if (history === null || mix.opts.history === undefined) child.boundsHistory = [change];
   else {
-    const from = mix.transport.keepsFrom();
+    const from = mix.transport.memoryFrom();
     let start = 0;
     let end = history.length;
     while (end > 0 && !placedBefore((history[end - 1] as BoundsChange).place, place, false)) end--;
     while (start + 1 < end && (history[start + 1] as BoundsChange).place.t < from) start++;
+    if (start > 0 && mix.transport.pager !== null) pageBounds(mix, child, history, start, from);
     child.boundsHistory = [...history.slice(start, end), change];
   }
   trackBounds(mix, child);
 }
 
+function pageBounds<I, O>(
+  mix: Mixer<I, O>,
+  child: Voice<I, O>,
+  history: readonly BoundsChange[],
+  count: number,
+  from: number,
+): void {
+  const records = new Map<number, { at: number; seq: number; bounds: BoundsChange[] }>();
+  for (let i = 0; i < count; i++) {
+    const { t: at, seq } = (history[i + 1] as BoundsChange).place;
+    const change = history[i] as BoundsChange;
+    const row = records.get(seq);
+    if (row === undefined) records.set(seq, { at, seq, bounds: [change] });
+    else row.bounds.push(change);
+  }
+  pageOut(
+    mix,
+    'span-bounds',
+    child.id,
+    undefined,
+    [...records.values()],
+    (row) => row.bounds,
+    from,
+  );
+}
+
+/** Prefix a voice's resident bounds with the versions loaded for a prepared rewind. */
+export function restoreBounds<I, O>(child: Voice<I, O>, paged: BoundsChange[]): void {
+  const resident = child.boundsHistory;
+  if (paged.length === 0) return;
+  const byPlace = (a: BoundsChange, b: BoundsChange) =>
+    knownAt(a.place, b.place, false) ? -1 : knownAt(b.place, a.place, false) ? 1 : 0;
+  const first = resident?.[0];
+  const older = paged
+    .sort(byPlace)
+    .filter(
+      (change, i) =>
+        (first === undefined || byPlace(change, first) < 0) &&
+        (i === 0 || byPlace(paged[i - 1] as BoundsChange, change) < 0),
+    );
+  if (older.length > 0) child.boundsHistory = [...older, ...(resident ?? [])];
+}
+
 /** A probe after a call can share its stamp with a fit inside it. */
-function knownAt(growth: Place, fit: Place): boolean {
-  if (growth.k === fit.k && growth.t === fit.t && fit.call && !growth.call) return false;
-  return placedBefore(growth, fit, true);
+function knownAt(growth: Place, fit: Place, same = true): boolean {
+  if (growth.k === fit.k && growth.t === fit.t && !!growth.call !== !!fit.call)
+    return growth.call === true;
+  return placedBefore(growth, fit, same);
 }
 
 /** The bounds this fit could have known at its tape position. */

@@ -1209,3 +1209,30 @@ it('refits a pending successor when its predecessor’s end anchor answers', () 
   m.sync(100);
   expect(startOf(m, 'next')).toEqual([400]);
 });
+it('restores stagger bounds paged out while their span is still live', async () => {
+  const store = memoryStore();
+  const m = mix<Row, Pose>(K, { history: { ms: 30, tape, store }, keyOf: (r) => r.id });
+  const seen: number[] = [];
+  m.sync(0);
+  const s = m.span({
+    duration: 2000,
+    fit: (_span, claims, plan) => {
+      if (claims.length === 2) seen.push(claims[0]?.natural ?? 0);
+      return plan;
+    },
+  });
+  m.sync(100);
+  m.cue({ owner: s, patch: write(300), stagger: (r) => Number(r.id) });
+  m.probe({ id: '150' });
+  m.cue({ owner: s, patch: write(100) });
+  m.sync(200);
+  m.probe({ id: '250' });
+  m.sync(300);
+  m.probe({ id: '350' });
+  expect([...store.held.values()].some((r) => r.stream === 'span-bounds')).toBe(true);
+  seen.length = 0;
+  await m.prepare(50);
+  m.seek(50);
+  m.seek(120);
+  expect(seen[0]).toBe(450);
+});
