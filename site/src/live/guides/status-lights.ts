@@ -108,9 +108,11 @@ export default demo((d) => {
             const send = () => {
               if (!finish()) {
                 if (!hasFuture(m)) {
-                  queryWatch.refresh();
                   const query = client.getQueryCache().find({ queryKey: [name] });
-                  if (query !== undefined) showStatus(query);
+                  if (query !== undefined) {
+                    queryWatch.refresh(query);
+                    showStatus(query);
+                  }
                 }
                 return;
               }

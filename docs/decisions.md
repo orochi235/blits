@@ -1051,7 +1051,7 @@ runs at the precision of its runtime.
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.
 - **A restored status-light reply settles at its recorded reply time.** If a new branch
-  cuts off the recorded status change, the reply refreshes the lights and status text from the
+  cuts off the recorded status change, the reply refreshes its own light and status text from the
   live query cache when it lands.
 - **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares

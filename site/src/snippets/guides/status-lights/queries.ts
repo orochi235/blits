@@ -10,7 +10,7 @@ export function watchQueries(
   client: QueryClient,
   lights: StatusLights,
   lightOf: (query: Query) => Light | undefined,
-): (() => void) & { refresh(): void } {
+): (() => void) & { refresh(query?: Query): void } {
   const cache = client.getQueryCache();
   const displayed = new Map<Query, Light>();
   const owners = new Map<Light, number>();
@@ -80,8 +80,10 @@ export function watchQueries(
     for (const query of displayed.keys()) release(query);
   };
   return Object.assign(stop, {
-    refresh: () => {
-      if (watching) refresh();
+    refresh: (query?: Query) => {
+      if (!watching) return;
+      if (query === undefined) refresh();
+      else show(query);
     },
   });
 }

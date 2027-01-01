@@ -155,3 +155,24 @@ it('blocks Fetch while a debugger holds the mix behind recorded replies', async 
   fetchBuilds?.click();
   expect(state('builds')).toContain('fetching');
 });
+
+it('updates only the light whose restored reply lands on a new branch', async () => {
+  await advance(1000);
+  const m = mix();
+  const during = m.now;
+  await advance(4000);
+  setHeld(root, true);
+  m.seek(during);
+  fetcher('inbox')?.click();
+  const builds = fetcher('builds')?.closest('.status-row')?.querySelector<HTMLElement>('.status-light');
+  const tint = () => builds?.style.getPropertyValue('--tint');
+  const pending = tint();
+  setHeld(root, false);
+  await advance(1250);
+  expect(state('jobs')).toBe('success, idle');
+  expect(state('builds')).toBe('pending, fetching');
+  expect(tint()).toBe(pending);
+  await advance(1400);
+  expect(state('builds')).toBe('success, idle');
+  expect(tint()).not.toBe(pending);
+});
