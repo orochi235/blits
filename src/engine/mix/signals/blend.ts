@@ -173,10 +173,8 @@ export function unjoin<I, O>(voice: Voice<I, O>): void {
   const i = members.indexOf(voice);
   if (i < 0) return;
   members.splice(i, 1);
-  if (of.ballBound?.voice === voice)
-    of.ballBound =
-      members.find((member) => member.bound !== null && member.spec.within === undefined)?.bound ??
-      undefined;
+  // All members after the first stop share this implicit bound and stay in cue order.
+  if (of.ballBound?.voice === voice) of.ballBound = members.at(-1)?.bound ?? undefined;
   if (members.length === 0) clearReads(of);
 }
 
