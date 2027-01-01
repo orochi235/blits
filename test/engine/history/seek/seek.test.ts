@@ -1906,27 +1906,30 @@ it('checkpoints completed ticks when a later tick throws', () => {
   expect((log?.rows.length ?? 0) - (log?.head ?? 0)).toBeLessThanOrEqual(8 * BATCH_WIDTH);
 });
 
-it('bounds fixed-step generations while a paused handle is scrubbed', () => {
-  const m = mix<Part, Pose>(K, {
-    lanes: false,
-    stepMs: 10,
-    maxDt: 20,
-    history: { ms: 50, every: 20, tape },
-  }) as Mixer<Part, Pose>;
-  m.sync(0);
-  const h = m.cue({
-    patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'], step: () => {} }),
-  });
-  m.sync(20);
-  m.probe(a);
-  m.rate = 0;
-  for (let t = 30; t <= 3020; t += 10) {
-    m.sync(t);
-    h.seek(t % 100);
+it.each([false, true])(
+  'bounds fixed-step generations while a paused handle is scrubbed (sync: %s)',
+  (sync) => {
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: 10,
+      maxDt: 20,
+      history: { ms: 50, every: 20, tape },
+    }) as Mixer<Part, Pose>;
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'], step: () => {} }),
+    });
+    m.sync(20);
     m.probe(a);
-  }
-  const held = m.chains.get(a);
-  const logs = held === undefined ? undefined : m.stepBatches?.get(held);
-  expect(logs).toBeDefined();
-  expect(logs?.length).toBeLessThan(40);
-});
+    m.rate = 0;
+    for (let t = 30; t <= 3020; t += 10) {
+      if (sync) m.sync(t);
+      h.seek(t % 100);
+      m.probe(a);
+    }
+    const held = m.chains.get(a);
+    const logs = held === undefined ? undefined : m.stepBatches?.get(held);
+    expect(logs).toBeDefined();
+    expect(logs?.length).toBeLessThan(40);
+  },
+);

@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Repeatedly seeking and reading a paused fixed-step voice in one frame keeps its history bounded.
+
 - Seeking to a frozen voice restores the reduced step at the frame that delivered it.
 
 - A reduced-motion step that throws during a fixed-step history restore is retried on the next read.
