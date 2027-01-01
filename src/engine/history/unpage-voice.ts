@@ -6,7 +6,7 @@ import type { SendLog, SentCount } from '../fold/step-sends.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Reads } from '../mix/signals/taps.js';
-import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
+import type { Left, Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import { type PackedControls, unpackControls } from '../voice/gone/controls.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import { type PagedStagger, type StaggerKey, trackStaggers } from '../voice/stagger/ledger.js';
@@ -269,12 +269,14 @@ function unpageVoice(
   for (const [key, list] of bySubject(of('snap').filter((row) => packed.has(row)))) {
     const subject = keys.subject(key);
     for (const [held, snaps] of lives(voice, subject, list, false)) {
-      const copies = snaps.map((r) => ({
-        at: r.at,
-        seq: r.seq,
-        dropOrder: (lifeData(r).data as PackedRecord).snapDrop,
-        held: packed.get(r) as Subject<unknown>,
-      }));
+      const copies = snaps.map(
+        (r): Snap<unknown> => ({
+          at: r.at,
+          seq: r.seq,
+          dropOrder: (lifeData(r).data as PackedRecord).snapDrop,
+          held: packed.get(r) as Subject<unknown>,
+        }),
+      );
       const all = before(copies, held.snaps ?? []);
       held.snaps = all;
       // The page of a copy memory still holds may have reads made after it that a seek back discarded.

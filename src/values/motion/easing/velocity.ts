@@ -55,8 +55,7 @@ export function readOf<I, O>(
   for (const request of requests) {
     if (
       request.voice === voice &&
-      (request.subject === subject ||
-        (Number.isNaN(request.subject) && Number.isNaN(subject))) &&
+      (request.subject === subject || (Number.isNaN(request.subject) && Number.isNaN(subject))) &&
       (request.at === at || (Number.isNaN(request.at) && Number.isNaN(at)))
     )
       throw new Error('blits: recursive velocity read');

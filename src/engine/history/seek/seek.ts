@@ -729,12 +729,8 @@ function backTo(
     });
     unfixAhead(transport.announced, u, transport.driving);
     transport.frames.set(transport.frames.all().filter((f) => f.seq <= seq));
-    if (stopped !== undefined) {
-      transport.pace = stopped.pace?.until(Infinity) ?? null;
-      transport.pacedSeq = stopped.pacedSeq;
-      transport.dozedRamp = stopped.dozedRamp;
-      transport.grids = stopped.grids?.copy() ?? null;
-    } else if (transport.pacedSeq > seq) {
+    if (stopped !== undefined) transport.restoreDropClock(stopped);
+    else if (transport.pacedSeq > seq) {
       transport.pace = null;
       transport.pacedSeq = Number.POSITIVE_INFINITY;
     } else transport.pace?.cut(u, seq);
