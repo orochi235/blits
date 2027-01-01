@@ -272,6 +272,18 @@ it('tracks open-shadow modals and clears blocking when a moved dialog stops bein
       delete dialog.dataset.modal;
     });
     expect(status()).toBeUndefined();
+    await act(async () => {
+      dialog.open = false;
+      dialog.dataset.modal = '';
+      dialog.open = true;
+    });
+    expect(status()).toContain('modal dialog');
+    await act(async () => {
+      shadow.appendChild(dialog);
+      delete dialog.dataset.modal;
+    });
+    expect(dialog.isConnected).toBe(true);
+    expect(status()).toBeUndefined();
     const host = document.body.appendChild(document.createElement('div'));
     await act(async () => {
       // Attach to an existing host. Its root creation itself produces no child-list mutation.

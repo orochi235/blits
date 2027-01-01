@@ -7,6 +7,14 @@ import type { Sample } from './protocol.js';
 export const BACKFILL_MS = 10_000;
 const BACKFILL_STEP_MS = 100;
 
+function lastRead<T>(reads: readonly T[], usable: (read: T) => boolean): T | undefined {
+  for (let i = reads.length - 1; i >= 0; i--) {
+    const read = reads[i] as T;
+    if (usable(read)) return read;
+  }
+  return undefined;
+}
+
 export const sampleOf = (
   e: Watched,
   frame: WatchedFrame<unknown, unknown>,
@@ -14,18 +22,20 @@ export const sampleOf = (
 ): Sample | null => {
   const wholeProbe = (p: (typeof frame.probed)[number]) =>
     p.role === undefined && p.pose !== undefined && sameSubject(p.subject, subject);
-  let probe = frame.probed.findLast(wholeProbe);
+  let probe = lastRead(frame.probed, wholeProbe);
   let at = probe?.sampled ?? frame.now;
   const order = probe?.order;
   // An older copy of blits numbers no reads, so its whole probe stands.
   if (probe === undefined || order !== undefined) {
-    const last = frame.pulled.findLast(
+    const last = lastRead(
+      frame.pulled,
       (p) => (order === undefined || (p.order ?? order) > order) && readsSubject(p, subject),
     );
     if (last !== undefined) {
       at = last.sampled ?? frame.now;
       if (!Object.is(at, probe?.sampled ?? frame.now))
-        probe = frame.probed.findLast(
+        probe = lastRead(
+          frame.probed,
           (p) => Object.is(p.sampled ?? frame.now, at) && wholeProbe(p),
         );
     }

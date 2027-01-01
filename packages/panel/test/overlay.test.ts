@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { Circles } from '../src/circles.js';
 import { Outline } from '../src/outline.js';
+import { hueColor, voiceHue } from '../src/ui/hue.js';
 
 /** What is in the top layer, bottom first, as a browser keeps it: this DOM has none. */
 let top: Element[] = [];
@@ -114,7 +115,7 @@ it.each(['circles', 'outline'])('keeps the newer %s draw during opening', (name)
   const other = new Outline();
   const draw = (x: number) =>
     name === 'circles'
-      ? circles.draw([{ voice: 1, x, y: 0, r: 5 }])
+      ? circles.draw([{ voice: x, x, y: 0, r: 5 }])
       : other.show(new DOMRect(x, 2, 3, 4));
   const el = document.querySelector('[data-blits-panel="outline"]');
   el?.addEventListener('beforetoggle', () => draw(20), { once: true });
@@ -125,6 +126,10 @@ it.each(['circles', 'outline'])('keeps the newer %s draw during opening', (name)
         ? document.querySelector('svg path')?.getAttribute('d')?.split(' ')[0]
         : document.querySelectorAll<HTMLElement>('[data-blits-panel="outline"]')[1]?.style.left,
     ).toBe(name === 'circles' ? 'M25' : '20px');
+    if (name === 'circles')
+      expect(document.querySelector<SVGPathElement>('svg path')?.style.stroke).toBe(
+        hueColor(voiceHue(20)),
+      );
   } finally {
     active.show(undefined);
     other.show(undefined);

@@ -133,7 +133,8 @@ export function stampPage(change: Change, copy: PagedChange): void {
   const event = eventOrders.get(change);
   const wake = change.slept === undefined ? undefined : eventOrders.get(change.slept);
   if (clock === undefined && event === undefined && wake === undefined) return;
-  pageSession ??= globalThis.crypto?.randomUUID?.() ?? `${Date.now()}:${Math.random()}`;
+  const crypto = (globalThis as { crypto?: { randomUUID?(): string } }).crypto;
+  pageSession ??= crypto?.randomUUID?.() ?? `${Date.now()}:${Math.random()}`;
   copy.motionStamp = {
     session: pageSession,
     clock: clock === undefined ? undefined : tokenFor(clock),

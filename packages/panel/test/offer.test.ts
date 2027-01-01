@@ -10,8 +10,8 @@ it('registers prototype callbacks with their adapter as receiver', () => {
     outline() {
       return { left: this.offset } as DOMRect;
     }
-    screen(x: number, y: number): [number, number] {
-      return [x + this.offset, y];
+    screen(x: number, y: number) {
+      return { x: x + this.offset, y };
     }
   }
   offer(new Adapter());
@@ -19,7 +19,7 @@ it('registers prototype callbacks with their adapter as receiver', () => {
     const { pick, outline, screen } = offered();
     expect(pick?.(2, 3)).toBe(12);
     expect(outline?.(null)?.left).toBe(10);
-    expect(screen?.(2, 3)).toEqual([12, 3]);
+    expect(screen?.(2, 3)).toEqual({ x: 12, y: 3 });
   } finally {
     offer({});
   }

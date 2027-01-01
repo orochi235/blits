@@ -137,9 +137,9 @@ export default demo((d) => {
     },
     onWake: capped.mix.onWake.bind(capped.mix),
     onSeek: (notify) =>
-      capped.mix.onSeek(() => {
+      capped.mix.onSeek((sought) => {
         cappedSeek = true;
-        notify();
+        notify(sought);
       }),
   };
   const applyRate = () => {
