@@ -1981,3 +1981,9 @@ using each change object's identity to deliver it only once.
 A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
 Playback and projection place dependent anchors again after the ended voice enters history or the
 departed index, then visit placements that became due before finishing the frame.
+
+### In-memory Rapier snapshots keep body user data by reference
+
+Seeking from a world copy restores each body’s `userData` as it stood when captured, including an
+explicit assignment to `undefined`. Copies loaded from a history store use the body description’s
+value, so stored snapshots remain plain data.

@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- In-memory world snapshots retain direct assignments to a Rapier body’s `userData`.
+
 - Replaying a call at an exact logged frame uses that frame’s controls and holds when several frames are within the replay tolerance.
 
 ## 0.9.4

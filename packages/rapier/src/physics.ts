@@ -84,7 +84,8 @@ export interface Physics<O, H> {
   /**
    * The world as it stands after the last `sync`, for reading. A change made to it directly is not
    * recorded: a seek that replays from a copy of the world made before it loses it, and one from a
-   * copy made after keeps it. Make a change that must replay through `impulse`, `drive`, `cue`, or `drop`.
+   * copy made after keeps it. Copies loaded from a history store use the body description’s
+   * `userData`. Make a change that must replay through `impulse`, `drive`, `cue`, or `drop`.
    */
   world(): RapierWorld | undefined;
   /**

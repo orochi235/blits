@@ -44,6 +44,27 @@ it('holds no more than one rebuilt world beside the live one, however many copie
   worlds.free();
 });
 
+it('keeps user data by reference in copied and shelved worlds', () => {
+  const original = { original: true };
+  const assigned = { assigned: true };
+  const worlds = createWorlds(R2 as never, new Map([[0, original]]));
+  const live = worlds.create({ x: 0, y: 0 });
+  worlds.keep(live);
+  const body = worlds.of(live).createRigidBody(R2.RigidBodyDesc.dynamic() as never);
+  live.handles.set(0, body.handle);
+  body.userData = original;
+  const before = copy(live);
+  body.userData = assigned;
+  const after = copy(live);
+  body.userData = undefined;
+  const cleared = copy(live);
+  expect(worlds.of(before).getRigidBody(body.handle).userData).toBe(original);
+  expect(worlds.of(after).getRigidBody(body.handle).userData).toBe(assigned);
+  expect(worlds.of(cleared).getRigidBody(body.handle).userData).toBeUndefined();
+  expect(worlds.of(after).getRigidBody(body.handle).userData).toBe(assigned);
+  worlds.free();
+});
+
 it.each([
   ['addForce', 0],
   ['addTorque', 0],

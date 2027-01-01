@@ -2,12 +2,14 @@ import type { Frame } from './frames.js';
 import type { Dims, RapierModule, RapierWorld } from './rapier.js';
 
 /**
- * A world as the world subject's state. A copy for history holds only `bytes`, Rapier's snapshot,
- * so a copy blits lets go of is plain memory; `Worlds.of` rebuilds the world on first use.
+ * A world as the world subject's state. A copy for history holds Rapier's snapshot and JavaScript
+ * body data. `Worlds.of` rebuilds the world on first use.
  */
 export interface State {
   bytes: Uint8Array | null;
   world: RapierWorld | null;
+  /** The values held by a snapshot, including explicitly unset values. Store records omit them. */
+  userData?: ReadonlyMap<number, unknown> | undefined;
   /** Each present body's Rapier handle, by its key. */
   handles: Map<number, number>;
   /** The mix time of the last step, NaN before the first. */
@@ -55,6 +57,7 @@ export function createWorlds(
   let current: State | undefined;
   const shelve = (s: State) => {
     if (s.world !== null) {
+      s.userData = bodyData(s, s.world);
       s.bytes = s.world.takeSnapshot();
       s.world.free();
       s.world = null;
@@ -74,9 +77,10 @@ export function createWorlds(
         state.world = rapier.World.restoreSnapshot(state.bytes as Uint8Array);
         state.bytes = null;
         holding.add(state);
-        if (userData.size > 0)
+        const data = state.userData ?? userData;
+        if (data.size > 0)
           for (const [key, handle] of state.handles)
-            if (userData.has(key)) state.world.getRigidBody(handle).userData = userData.get(key);
+            if (data.has(key)) state.world.getRigidBody(handle).userData = data.get(key);
       }
       return state.world;
     },
@@ -95,11 +99,18 @@ export function createWorlds(
   };
 }
 
-/** A copy sharing nothing with `state`, holding the world as a snapshot. */
+function bodyData(state: State, world: RapierWorld): ReadonlyMap<number, unknown> {
+  const data = new Map<number, unknown>();
+  for (const [key, handle] of state.handles) data.set(key, world.getRigidBody(handle).userData);
+  return data;
+}
+
+/** A snapshot of the world with each body's user data retained by reference. */
 export function copy(state: State): State {
   return {
     bytes: state.world === null ? state.bytes : state.world.takeSnapshot(),
     world: null,
+    userData: state.world === null ? state.userData : bodyData(state, state.world),
     handles: new Map(state.handles),
     t: state.t,
   };
