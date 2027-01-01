@@ -74,7 +74,7 @@ export class Fitting {
     this.fit = spec.fit ?? defaultFit;
     this.spill = spec.spill ?? 'instant';
     this.end = Number.isFinite(budget) ? budget : 0;
-    this.report = { budget, length: 0, over: 0, skipped: 0, fell: false };
+    this.report = Object.freeze({ budget, length: 0, over: 0, skipped: 0, fell: false });
   }
 }
 
@@ -285,13 +285,13 @@ function fit<I, O>(
   const within = over < 1e-6;
   const end = endOf(fitting.budget, reach);
   const was = fitting.report;
-  const report = {
+  const report = Object.freeze({
     budget: fitting.budget,
     length: reach,
     over: within ? 0 : over,
     skipped: plan.skip.filter((s, i) => s && kids[i]?.holding === null).length,
     fell,
-  };
+  });
   fitting.report = report;
   if (end !== fitting.end || unresolved !== fitting.waiting) {
     if (end !== fitting.end) {

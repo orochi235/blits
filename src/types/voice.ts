@@ -538,15 +538,15 @@ export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
  */
 export interface FitResult {
   /** Its budget, ms on its own clock; Infinity for none. */
-  budget: number;
+  readonly budget: number;
   /** Where its children end, ms on its own clock from its start. */
-  length: number;
+  readonly length: number;
   /** How far `length` runs past the budget, 0 where it does not. */
-  over: number;
+  readonly over: number;
   /** How many children it jumps to their end. */
-  skipped: number;
+  readonly skipped: number;
   /** Whether the fit failed and {@link SpanSpec.spill | `spill`} decided. */
-  fell: boolean;
+  readonly fell: boolean;
 }
 
 /**

@@ -1092,3 +1092,16 @@ it('keeps an explicit waiting seek when a later fit takes back a skip', () => {
   m.seek(490);
   expect(child.elapsed).toBe(10);
 });
+
+it('protects a fit report shared with the seek controls', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const span = m.span({ duration: 500 });
+  m.cue({ patch: write(100), owner: span });
+  m.sync(10);
+  const length = span.result.length;
+  expect(Reflect.set(span.result, 'length', length + 1)).toBe(false);
+  m.sync(20);
+  m.seek(10);
+  expect(span.result.length).toBe(length);
+});
