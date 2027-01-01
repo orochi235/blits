@@ -329,9 +329,9 @@ function ExplainerBody<I, O, C>({
     };
   }, [players]);
 
-  // Paused, nothing plays a frame, so a debugger seeking the mix is shown on the frame after.
+  // When the frame loop is suspended, publish a debugger seek on the next frame.
   useEffect(() => {
-    if (!players || !visible || (playing && focused)) return;
+    if (!players || (playing && visible && focused)) return;
     let id = 0;
     const look = () => {
       id = 0;
