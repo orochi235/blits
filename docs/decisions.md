@@ -1967,3 +1967,9 @@ captured them, since skipped reads did not necessarily sample those inputs.
 
 A stock motion solver has an identity shared by copies of the same release. A vector
 compares its member solvers by that same identity, along with their widths and layout.
+
+### Finite speed before span condensation
+
+When uncondensed children cannot fit at any finite rate, retiming still leaves room for
+condensation if full overlap can fit at a finite rate. This prevents a feasible span from
+spilling. A custom fit that does not condense may receive a higher rate than it needs.

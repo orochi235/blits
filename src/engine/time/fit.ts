@@ -312,12 +312,25 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
       const limit = at(top);
       const shortest = layout(span, kids, limit);
       const budget = span.left + plan.allow;
-      if (
-        shortest.length > budget ||
-        (shortest.length === budget && growsAtLimit(span, kids, limit, shortest))
-      )
+      if (finiteFit(limit, shortest)) top = Number.MAX_VALUE;
+      else {
         top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest.length + 1);
-      else top = Number.MAX_VALUE;
+        // Leave enough room for condensation when it can fit at a finite rate.
+        if (kids.some((k) => k.overlap)) {
+          const condensed = { ...limit, share: 0 };
+          if (finiteFit(condensed, layout(span, kids, condensed))) {
+            top = least(top, Number.MAX_VALUE, (f) => fits(span, kids, { ...at(f), share: 0 }));
+          }
+        }
+        return at(top);
+      }
+
+      function finiteFit(candidate: FitPlan, laid: Layout): boolean {
+        return (
+          laid.length < budget ||
+          (laid.length === budget && !growsAtLimit(span, kids, candidate, laid))
+        );
+      }
     }
     return at(least(1, top, (f) => fits(span, kids, at(f))));
   }

@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An unbounded speed hint can make room for overlapping span children before the span spills.
+
 - Staggered span children wait correctly when a custom fit pauses their predecessor.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.

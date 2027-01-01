@@ -310,3 +310,18 @@ it('waits for a paused stagger predecessor only until it has reached the share',
   const kids = [kid(100), kid(100)];
   expect(layout(s, kids, { ...plain(s, kids), rate: [0, 1] }).at).toEqual([0, Infinity]);
 });
+
+it('uses enough finite speed for condensation to avoid a spill', () => {
+  for (const order of ['queue', 'stagger'] as const) {
+    const s = span(200, { order });
+    const kids = [
+      kid(200, { faster: Infinity }),
+      kid(100, { floor: 100 }),
+      kid(100, { overlap: true }),
+    ];
+    const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+    expect(fell).toBe(false);
+    expect(plan.skip).toEqual([false, false, false]);
+    expect(Number.isFinite(plan.rate[0])).toBe(true);
+  }
+});
