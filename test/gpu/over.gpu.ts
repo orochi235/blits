@@ -313,3 +313,23 @@ test('opaque darker color preserves a positive component through divide', async 
   });
   close(got[0] as number, 1, 'dark gray divided by itself');
 });
+
+test('luminosity finds the gamut edge when blue falls short of reentry', async (device) => {
+  const base = [0, 0, 0.5] as const;
+  const [light = 0] = labOf(...base);
+  const gray = (light + 0.00001) ** 3;
+  const expected = [...base];
+  STACKED.luminosity.whole?.(expected, gray, gray, gray);
+  const got = await rows(device, {
+    lib: OVER_WGSL,
+    inputs: [[...base, gray]],
+    out: 3,
+    call: `let b0 = vec3f(ins[b], ins[b + 1u], ins[b + 2u]);
+      let layer = vec4f(vec3f(ins[b + 3u]), 1.0);
+      let result = blits_lay(${STACKED.luminosity.tag}.0, b0, layer);
+      for (var a = 0u; a < 3u; a++) { outs[o + a] = result[a]; }`,
+  });
+  expected.forEach((v, i) => {
+    close(got[i] as number, v, `luminosity channel ${i}`);
+  });
+});
