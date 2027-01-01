@@ -1147,3 +1147,13 @@ it('records each read’s sample time when a grid changes within a visit', () =>
     pulled: [{ sampled: 130 }],
   });
 });
+
+
+it('lists the subjects the voice retained when the caller reuses its array', () => {
+  const m = mix<Part, Pose>(K);
+  const subjects = [a];
+  m.cue({ patch: clock, subjects });
+  subjects[0] = { id: 'b' };
+  expect(entryOf(m).subjects()).toEqual([a]);
+  expect(entryOf(m).knows(a)).toBe(true);
+});

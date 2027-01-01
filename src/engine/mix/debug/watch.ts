@@ -333,7 +333,7 @@ function subjectsOf(mix: Any): unknown[] {
 }
 
 function* cuedSubjects(mix: Any) {
-  for (const v of mix.cued) if (v.state !== 'done') yield* v.spec.subjects ?? [];
+  for (const v of mix.cued) if (v.state !== 'done') yield* v.named?.list ?? [];
 }
 
 function knowsCued(mix: Any, subject: unknown): boolean {
