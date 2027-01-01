@@ -13,7 +13,7 @@ import { KeyRows } from '../keys/keyrows.js';
 import { Arg, keepProbed, type Laned, Per, type Positions, Row, SPARSE } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { grown } from '../subjects/grow.js';
-import { bareRows, clock, Sampled, unbare } from './bare.js';
+import { bareRows, clock, dropBare, Sampled, unbare } from './bare.js';
 import { move } from './sample.js';
 
 /** The law of a row that has none, a keys or fn voice's. */
@@ -323,160 +323,168 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
   const samples = c.samples;
   const coverage = ch.coverage?.axes === n ? ch.coverage : null;
   let p = first;
-  for (; p < list.length; p++) {
-    const h = p * H;
-    if ((hot[h + Hot.ID] as number) >= id) break;
-    let f = hot[h + Hot.FLAGS] as number;
-    if (p > first && bare(f)) break;
-    if (data[p * Row.STRIDE + Row.SAMPLED] === Sampled.BARE) unbare(c, p);
-    if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.gain);
-    if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
-    const slot = list[p] as number;
-    const o = p * Row.STRIDE;
-    const q = slot * Per.SLOT;
-    keepProbed(data, o, per, q, fills);
-    if (lanes.lately >= 0 && lanes.unread(slot)) continue;
-    const record = c.records[p] as Subject<unknown>;
-    const delay = data[o + Row.DELAY] as number;
-    const fast = (f & Flag.FAST) !== 0;
-    const voice = c.voices[p] as Voice<I, O>;
-    const elapsedNow = fast ? clock(hot, h, now) : voice.elapsedAt(now);
-    let elapsed = elapsedNow - delay;
-    // The edge rules from `one`, inlined so a row inside its pass needs only two comparisons.
-    if (!(elapsed >= 0)) elapsed = voice.holdsFirstAt(now) ? 0 : Number.NaN;
-    else if (elapsed > voice.span) elapsed = voice.hidesPastAt(now) ? Number.NaN : voice.span;
-    if (!(elapsed >= 0)) {
-      data[o + Row.WEIGHT] = 0;
-      continue;
-    }
-    let w: number;
-    const signal = !fast && typeof voice.spec.weight === 'function';
-    if (fast) w = hot[h + Hot.WEIGHT] as number;
-    else if (signal) {
-      // The envelope first: it may call out, and `signalled` reads `arg` as it starts.
-      const fade = lanes.host.envelope(voice, data[o + Row.SINCE] as number);
-      arg[Arg.ELAPSED] = elapsed;
-      arg[Arg.PASS] = passAt(elapsed, voice.duration, voice.passes);
-      arg[Arg.FADE] = fade;
-      const weighed = lanes.signalled(voice, slot, record);
-      if (list[p] !== slot || c.records[p] !== record || c.voices[p] !== voice) continue;
-      if (!weighed) {
+  try {
+    for (; p < list.length; p++) {
+      const h = p * H;
+      if ((hot[h + Hot.ID] as number) >= id) break;
+      let f = hot[h + Hot.FLAGS] as number;
+      if (p > first && bare(f)) break;
+
+      const slot = list[p] as number;
+      const o = p * Row.STRIDE;
+      const q = slot * Per.SLOT;
+      if (data[o + Row.SAMPLED] === Sampled.BARE) {
+        if ((per[q + Per.LANE_PROBE] as number) > from) unbare(c, p);
+        else dropBare(c, p);
+      }
+      if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.gain);
+      if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
+      keepProbed(data, o, per, q, fills);
+      if (lanes.lately >= 0 && lanes.unread(slot)) continue;
+      const record = c.records[p] as Subject<unknown>;
+      const delay = data[o + Row.DELAY] as number;
+      const fast = (f & Flag.FAST) !== 0;
+      const voice = c.voices[p] as Voice<I, O>;
+      const elapsedNow = fast ? clock(hot, h, now) : voice.elapsedAt(now);
+      let elapsed = elapsedNow - delay;
+      // The edge rules from `one`, inlined so a row inside its pass needs only two comparisons.
+      if (!(elapsed >= 0)) elapsed = voice.holdsFirstAt(now) ? 0 : Number.NaN;
+      else if (elapsed > voice.span) elapsed = voice.hidesPastAt(now) ? Number.NaN : voice.span;
+      if (!(elapsed >= 0)) {
         data[o + Row.WEIGHT] = 0;
         continue;
       }
-      f = hot[h + Hot.FLAGS] as number;
-      w = arg[Arg.WEIGHT] as number;
-    } else
-      w =
-        weighed(
-          voice.weight,
-          lanes.host.envelope(voice, data[o + Row.SINCE] as number),
-          lanes.parting(voice, slot),
-        ) * lanes.gain;
-    data[o + Row.WEIGHT] = w;
-    if ((f & Flag.FLAT) !== 0) {
-      if (w > 0)
-        c.keys.fold(
-          hot[h + Hot.AT] as number,
-          phaseAt(elapsed, hot[h + Hot.X0] as number, hot[h + Hot.MS] as number),
-          c.chans,
-          slot,
-          w,
-        );
-      if (signal) stampSignal(lanes, record, voice);
-      continue;
-    }
-    arg[Arg.ELAPSED] = elapsed;
-    arg[Arg.DELAY] = delay;
-    arg[Arg.WEIGHT] = w;
-    if ((f & Flag.MOTION) === 0) {
-      lanes.row(c, p, voice, slot);
-      if (signal && voice.built !== null) stampSignal(lanes, record, voice);
-      continue;
-    }
-    // Met as `runMotion` meets one.
-    if (data[o + Row.MET] === 0) {
-      const rec = c.records[p] as Subject<unknown>;
-      const waits = elapsedNow - delay < 0;
-      if (waits ? Number.isNaN(rec.probed) : isUnread(rec)) {
-        lanes.late.push(slot);
+      let w: number;
+      const signal = !fast && typeof voice.spec.weight === 'function';
+      if (fast) w = hot[h + Hot.WEIGHT] as number;
+      else if (signal) {
+        // The envelope first: it may call out, and `signalled` reads `arg` as it starts.
+        const fade = lanes.host.envelope(voice, data[o + Row.SINCE] as number);
+        arg[Arg.ELAPSED] = elapsed;
+        arg[Arg.PASS] = passAt(elapsed, voice.duration, voice.passes);
+        arg[Arg.FADE] = fade;
+        const weighed = lanes.signalled(voice, slot, record);
+        if (list[p] !== slot || c.records[p] !== record || c.voices[p] !== voice) continue;
+        if (!weighed) {
+          data[o + Row.WEIGHT] = 0;
+          continue;
+        }
+        f = hot[h + Hot.FLAGS] as number;
+        w = arg[Arg.WEIGHT] as number;
+      } else
+        w =
+          weighed(
+            voice.weight,
+            lanes.host.envelope(voice, data[o + Row.SINCE] as number),
+            lanes.parting(voice, slot),
+          ) * lanes.gain;
+      data[o + Row.WEIGHT] = w;
+      if ((f & Flag.FLAT) !== 0) {
+        if (w > 0)
+          c.keys.fold(
+            hot[h + Hot.AT] as number,
+            phaseAt(elapsed, hot[h + Hot.X0] as number, hot[h + Hot.MS] as number),
+            c.chans,
+            slot,
+            w,
+          );
+        if (signal) stampSignal(lanes, record, voice);
         continue;
       }
-      if (!waits) data[o + Row.MET] = 1;
+      arg[Arg.ELAPSED] = elapsed;
+      arg[Arg.DELAY] = delay;
+      arg[Arg.WEIGHT] = w;
+      if ((f & Flag.MOTION) === 0) {
+        lanes.row(c, p, voice, slot);
+        if (signal && voice.built !== null) stampSignal(lanes, record, voice);
+        continue;
+      }
+      // Met as `runMotion` meets one.
+      if (data[o + Row.MET] === 0) {
+        const rec = c.records[p] as Subject<unknown>;
+        const waits = elapsedNow - delay < 0;
+        if (waits ? Number.isNaN(rec.probed) : isUnread(rec)) {
+          lanes.late.push(slot);
+          continue;
+        }
+        if (!waits) data[o + Row.MET] = 1;
+      }
+      if (!(w > 0)) {
+        move(lanes, c, c.motions[p] as Motions<I>, p, slot, record);
+        continue;
+      }
+      const ms = data[o + Row.MSLOT] as number;
+      if (
+        ms < 0 ||
+        (f & (Flag.BARE | Flag.STALE)) !== Flag.BARE ||
+        (probed &&
+          ((per[q + Per.LANE_PROBE] as number) > from ||
+            (per[q + Per.GENERAL_PROBE] as number) > from))
+      ) {
+        const run = c.motions[p] as Motions<I>;
+        move(lanes, c, run, p, slot, c.records[p] as Subject<unknown>);
+        // The first sample numbered the subject in the patch: copy its stretch from the next fill.
+        if (ms < 0) c.restale(p, hot[h + Hot.FLAGS] as number);
+        continue;
+      }
+      const space = (c.motions[p] as Motions<I>).space;
+      const placed = c.placed;
+      if (placed !== undefined && space !== null)
+        placed.closed(
+          c.laws[p] as Float64Array,
+          c.eases[p],
+          hot[h + Hot.AT] as number,
+          hot[h + Hot.MS] as number,
+          hot,
+          h + c.placedAt,
+          elapsed,
+          xs,
+          vs,
+        );
+      else if (space !== null)
+        space.closed(
+          c.laws[p] as Float64Array,
+          c.eases[p],
+          hot[h + Hot.AT] as number,
+          hot[h + Hot.MS] as number,
+          hot,
+          h + Hot.X0,
+          hot,
+          h + Hot.X0 + n,
+          hot,
+          h + Hot.X0 + 2 * n,
+          elapsed,
+          xs,
+          vs,
+        );
+      else
+        closed(
+          c.laws[p] as Float64Array,
+          c.eases[p],
+          n,
+          hot[h + Hot.AT] as number,
+          hot[h + Hot.MS] as number,
+          hot,
+          h + Hot.X0,
+          hot,
+          h + Hot.X0 + n,
+          hot,
+          h + Hot.X0 + 2 * n,
+          elapsed,
+          xs,
+          vs,
+        );
+      if (coverage !== null) cover(coverage, xs, hot, h + Hot.X0, hot, h + Hot.X0 + 2 * n);
+      for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
+      if (c.deltas[p] !== null) c.deltas[p] = null;
+      data[o + Row.SAMPLED] = fills;
+      data[o + Row.SEEKS] = hot[h + Hot.SEEKS] as number;
+      // A vec with angle axes folds its sample as numbers too, though never bare: see `foldRun`.
+      if ((f & Flag.FOLDS) !== 0 || ch.turns !== null) lanes.foldRun(ch, slot, xs);
+      else lanes.foldInto(ch, slot, (c.motions[p] as Motions<I>).value(ms, xs));
     }
-    if (!(w > 0)) {
-      move(lanes, c, c.motions[p] as Motions<I>, p, slot, record);
-      continue;
-    }
-    const ms = data[o + Row.MSLOT] as number;
-    if (
-      ms < 0 ||
-      (f & (Flag.BARE | Flag.STALE)) !== Flag.BARE ||
-      (probed &&
-        ((per[q + Per.LANE_PROBE] as number) > from ||
-          (per[q + Per.GENERAL_PROBE] as number) > from))
-    ) {
-      const run = c.motions[p] as Motions<I>;
-      move(lanes, c, run, p, slot, c.records[p] as Subject<unknown>);
-      // The first sample numbered the subject in the patch: copy its stretch from the next fill.
-      if (ms < 0) c.restale(p, hot[h + Hot.FLAGS] as number);
-      continue;
-    }
-    const space = (c.motions[p] as Motions<I>).space;
-    const placed = c.placed;
-    if (placed !== undefined && space !== null)
-      placed.closed(
-        c.laws[p] as Float64Array,
-        c.eases[p],
-        hot[h + Hot.AT] as number,
-        hot[h + Hot.MS] as number,
-        hot,
-        h + c.placedAt,
-        elapsed,
-        xs,
-        vs,
-      );
-    else if (space !== null)
-      space.closed(
-        c.laws[p] as Float64Array,
-        c.eases[p],
-        hot[h + Hot.AT] as number,
-        hot[h + Hot.MS] as number,
-        hot,
-        h + Hot.X0,
-        hot,
-        h + Hot.X0 + n,
-        hot,
-        h + Hot.X0 + 2 * n,
-        elapsed,
-        xs,
-        vs,
-      );
-    else
-      closed(
-        c.laws[p] as Float64Array,
-        c.eases[p],
-        n,
-        hot[h + Hot.AT] as number,
-        hot[h + Hot.MS] as number,
-        hot,
-        h + Hot.X0,
-        hot,
-        h + Hot.X0 + n,
-        hot,
-        h + Hot.X0 + 2 * n,
-        elapsed,
-        xs,
-        vs,
-      );
-    if (coverage !== null) cover(coverage, xs, hot, h + Hot.X0, hot, h + Hot.X0 + 2 * n);
-    for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
-    if (c.deltas[p] !== null) c.deltas[p] = null;
-    data[o + Row.SAMPLED] = fills;
-    data[o + Row.SEEKS] = hot[h + Hot.SEEKS] as number;
-    // A vec with angle axes folds its sample as numbers too, though never bare: see `foldRun`.
-    if ((f & Flag.FOLDS) !== 0 || ch.turns !== null) lanes.foldRun(ch, slot, xs);
-    else lanes.foldInto(ch, slot, (c.motions[p] as Motions<I>).value(ms, xs));
+  } catch (error) {
+    lanes.failRow(list[p], error);
   }
   return p;
 }

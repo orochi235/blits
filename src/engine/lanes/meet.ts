@@ -1,5 +1,5 @@
 import type { Subject } from '../subject/subject.js';
-import { open, shut } from '../voice/records/everyone.js';
+import { borrow, giveBack, shut } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { Flag, Hot } from './crowd/crowd.js';
 import { seatOf } from './crowd/seat.js';
@@ -201,12 +201,18 @@ function foldNow<I, O>(lanes: Lanes<I, O>, slot: number, subject: I, again: bool
         continue;
       }
       const rec = v.everyone as Subject<unknown>;
-      open(v, rec, slot);
+      const held = borrow(v, rec, slot);
+      if (held !== rec) lane.records[p] = held;
       try {
         lanes.one(lane, p, slot);
       } finally {
-        // A patch that just made kept state gave this record to the subject.
-        if (!v.keeping) shut(v, rec, slot, lanes.cap);
+        // A patch that kept state gave its borrowed record to the subject.
+        try {
+          if (v.sharing) shut(v, held, slot, lanes.cap);
+        } finally {
+          if (held !== rec && lane.records[p] === held && v.sharing) lane.records[p] = rec;
+          giveBack(v, rec, held);
+        }
       }
     }
   } catch (error) {
@@ -215,6 +221,8 @@ function foldNow<I, O>(lanes: Lanes<I, O>, slot: number, subject: I, again: bool
     lanes.foldsFill = -1;
     throw error;
   } finally {
+    lanes.folding = null;
+    lanes.rec = null;
     lanes.meeting = meeting;
   }
   // A patch that just made kept state takes its voice off its lane: check the next subject again.

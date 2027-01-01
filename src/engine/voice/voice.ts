@@ -36,7 +36,8 @@ import {
   spanOf,
 } from '../time/clock.js';
 import { boundsCue } from '../time/cue-layer.js';
-import { lastRunBack, nextReach } from '../time/map.js';
+import type { Claim } from '../time/fit.js';
+import { lastRunBack, nextReach, openingRate } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import { hasStarted } from '../time/origin.js';
 import {
@@ -53,14 +54,14 @@ import {
 } from '../time/owner.js';
 import type { ReducedSwitches } from '../time/reduced.js';
 import type { NextAnnouncement, NextReading, ResolvedTime, Source } from '../time/resolve.js';
-import type { Bounds } from '../time/span-staggers.js';
+import type { Bounds, BoundsChange } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
 import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
+import { type StopChange, stopChanged } from '../time/stops.js';
 import type { Woke } from '../time/transport/doze.js';
 import type { DrivePoint } from '../time/transport/drive.js';
-import type { Group } from './gone/filed.js';
 import { PartedSubjects } from './parted.js';
 import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
@@ -73,6 +74,7 @@ export const none: readonly string[] = Object.freeze([]);
 
 /** A voice's clock, weight and fade from one mix time on, kept under `history`. */
 export interface Controls extends Clock {
+  dropOrder?: number;
   /** `rebuilds` when its clock was made; absent from a store written before it was kept. */
   clockRebuilds?: number;
   /** Absent with no rebuild, and from a store written before it was kept. */
@@ -81,6 +83,7 @@ export interface Controls extends Clock {
   skipped?: boolean;
   opensBack?: boolean;
   pendingSeek?: boolean;
+  openingElapsed?: number;
   pendingKeep?: boolean;
   at: number;
   /** The frame it was made in. */
@@ -98,6 +101,8 @@ export interface Controls extends Clock {
    */
   floorSeen?: number | null;
   floorSeenAt?: number;
+  fitBounds?: Bounds;
+  fitLimit?: Claim['limit'];
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -108,6 +113,7 @@ export interface Controls extends Clock {
   hold: number;
   /** Absent for one its arc never holds, and from a store written before a voice kept it. */
   stopsAt?: number;
+  stopChanges?: readonly StopChange[];
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
@@ -129,7 +135,7 @@ export interface Controls extends Clock {
   later?: Earlier | null;
   /** A span's end and how its fit came out; absent for any other voice. */
   /** Its `left` is absent from a store written before a span kept it. */
-  fitted?: { end: number; report: FitResult; left?: number } | null;
+  fitted?: { end: number; report: FitResult; left?: number; waiting?: boolean } | null;
   /** A join's last answer by its path in the authored spec. Older snapshots omit it. */
   answers?: ReadonlyMap<string, number | ResolvedTime | NextAnnouncement | NextReading> | null;
   /** Whose marks its anchors answered with, by their paths. Absent for none, and from a store written before a voice kept them. */
@@ -215,8 +221,12 @@ export interface Release {
 }
 
 export interface Ramp {
+  /** Begun by a host fade that superseded the authored exit anchor. */
+  host?: boolean;
   /** A timed fade requested by its handle, whose span refits at the historical clock reading. */
   authored?: boolean;
+  /** The owner's readings on the clock that dated this fade. */
+  readings?: { at: number; endAt: number; out: number; end: number };
   from: number;
   at: number;
   over: number;
@@ -290,6 +300,8 @@ export class Voice<I, O> {
    */
   anchorNow: number;
   anchorElapsed = 0;
+  /** Where the voice opens, even if a fit has jumped its clock to its end. */
+  openingElapsed = 0;
   ramp: Clock['ramp'] = null;
   out: Ramp | null = null;
   /** A fade out turned around, still climbing back; null once back in, or never turned. */
@@ -302,10 +314,6 @@ export class Voice<I, O> {
   subjects = new Store<I, Subject<unknown>>();
   /** The subjects its spec names, or null where it names none. */
   readonly named: Named<I> | null;
-  /** The group the mix's `named` index files it in, where it names many subjects; see `Filed`. */
-  group: Group<unknown> | null = null;
-  /** The group the mix's index of gone voices files it in; see `Filed`. */
-  goneGroup: Group<unknown> | null = null;
   /** Kit slot of each channel the patch writes, in `writes` order. */
   readonly slots: number[];
   /** Mean inputs that need an owned value when the role fold stages reads. */
@@ -478,10 +486,11 @@ export class Voice<I, O> {
   latest = 0;
   /** The least stagger of any subject seen, 0 or below, which a voice running back ends at. */
   soonest = 0;
-  /** Under a span, the staggers known by the end of the frame it was cued in; null for only those named. */
-  cueStaggers: Bounds | null = null;
-  /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
-  fitStaggers: Bounds | null = null;
+  /** Every growth of this child's known stagger bounds, shared immutably with copies. */
+  boundsHistory: readonly BoundsChange[] | null = null;
+  /** Bounds used in its span's last successful fit. */
+  fitBounds: Bounds | null = null;
+  fitLimit: Claim['limit'];
   restedCount = 0;
   followersMoving = 0;
   followersRebuilt = 0;
@@ -502,6 +511,7 @@ export class Voice<I, O> {
   joinedPlaying = false;
   /** The frame it was cued in. */
   cuedSeq = Number.NEGATIVE_INFINITY;
+  cuedDrop = 0;
   /**
    * The frame it last went live in, Infinity while pending: a seek of an owner back before its
    * start leaves it live, which a read back by its clock alone would take for still to start.
@@ -509,8 +519,10 @@ export class Voice<I, O> {
   begunSeq = Number.POSITIVE_INFINITY;
   /** The mix time it left at, which a fade or seek given a time already passed puts behind now. */
   doneAt = Number.POSITIVE_INFINITY;
+  doneReading: number | undefined;
   /** The frame its leaving was decided in, which a seek or read back partitions by. */
   doneSeq = Number.POSITIVE_INFINITY;
+  doneDrop = 0;
   /** The mix time of that frame, later than `doneAt` for a leaving put behind now. */
   decidedAt = Number.NEGATIVE_INFINITY;
 
@@ -631,6 +643,7 @@ export class Voice<I, O> {
    * the enter's end; Infinity for every other voice, and while a fade begun in the enter plays it on.
    */
   stopsAt = Number.POSITIVE_INFINITY;
+  stopChanges: readonly StopChange[] | null = null;
   /** For a voice an arc holds, which part it plays: 0 enter, 1 active, 2 exit; -1 for any other. */
   part = -1;
   /**
@@ -736,7 +749,7 @@ export class Voice<I, O> {
    * A seek back to frame `seq`: `done` and `played`, where they settled after it, start over with
    * fresh promises. True where `played` had settled true, which its owner counted.
    */
-  reopen(seq: number): boolean {
+  reopen(seq: number, dropOrder = Infinity): boolean {
     let unplayed = false;
     if (this.playedAs !== undefined && !(this.playedSeq <= seq)) {
       unplayed = this.playedAs && !this.cueBoundary;
@@ -746,7 +759,10 @@ export class Voice<I, O> {
         this.playedSettle = null;
       }
     }
-    if (this.finished && !(this.doneSeq <= seq)) {
+    if (
+      this.finished &&
+      (this.doneSeq > seq || (this.doneSeq === seq && this.doneDrop > dropOrder))
+    ) {
       this.finished = false;
       if (!this.donePending) {
         this.donePromise = null;
@@ -769,6 +785,7 @@ export class Voice<I, O> {
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
     this.clockRebuilds = c.clockRebuilds ?? c.rebuilds;
     this.anchorElapsed = c.anchorElapsed;
+    this.openingElapsed = c.openingElapsed ?? this.openingFor(c);
     this.opensBack = c.opensBack ?? (this.spec.rate ?? 1) < 0;
     this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
     this.pendingSeek = c.pendingSeek ?? false;
@@ -799,6 +816,10 @@ export class Voice<I, O> {
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
+    if (this.stopChanges !== (c.stopChanges ?? null)) stopChanged();
+    this.stopChanges = c.stopChanges ?? null;
+    this.fitBounds = c.fitBounds ?? null;
+    this.fitLimit = c.fitLimit;
     this.stopsAt = c.stopsAt ?? Number.POSITIVE_INFINITY;
     this.released = c.released ?? null;
     this.stilled = c.stilled ?? null;
@@ -820,6 +841,7 @@ export class Voice<I, O> {
     if (fitted && this.fitting !== null) {
       this.fitting.end = fitted.end;
       this.fitting.report = fitted.report;
+      this.fitting.waiting = fitted.waiting ?? false;
       this.fitting.left = fitted.left ?? Number.NEGATIVE_INFINITY;
     }
   }
@@ -878,9 +900,12 @@ export class Voice<I, O> {
     this.cuedAfter = undefined;
     this.joinedPlaying = false;
     this.cuedSeq = Number.NEGATIVE_INFINITY;
+    this.cuedDrop = 0;
     this.begunSeq = Number.POSITIVE_INFINITY;
     this.doneAt = Number.POSITIVE_INFINITY;
+    this.doneReading = undefined;
     this.doneSeq = Number.POSITIVE_INFINITY;
+    this.doneDrop = 0;
     this.placing = false;
     this.answers = null;
     this.sources = null;
@@ -973,7 +998,7 @@ export class Voice<I, O> {
     this.rate = spec.rate ?? 1;
     this.weight = typeof spec.weight === 'number' ? spec.weight : 1;
     this.anchorNow = start;
-    this.anchorElapsed = spec.seek ?? 0;
+    this.openingElapsed = this.anchorElapsed = spec.seek ?? 0;
     this.pendingSeek = spec.seek !== undefined;
     this.poseOpening(true);
     if (now >= start) this.state = 'live';
@@ -994,20 +1019,32 @@ export class Voice<I, O> {
     if (this.settingMade !== null) this.settingMade.host = host;
   }
 
-  /**
-   * Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it.
-   * Answers whether that moved the frame it opens on.
-   */
+  /** Recovers the opening from controls or stints written before it had its own field. */
+  openingFor(c: {
+    skipped?: boolean;
+    rate: number;
+    ramp: Clock['ramp'];
+    anchorElapsed: number;
+  }): number {
+    if (!c.skipped) return c.anchorElapsed;
+    return this.spec.seek ?? this.openingAtRate(c.ramp?.from ?? c.rate);
+  }
+
+  /** The default opening before any explicit seek. */
+  openingAtRate(rate: number): number {
+    return rate < 0 && Number.isFinite(this.span) ? this.span : 0;
+  }
+
+  /** Sets the opening of an unstarted voice and poses it there if a fit has not skipped it. */
   poseOpening(cue = false): boolean {
-    const rate = this.ramp?.from ?? this.rate;
+    const rate = openingRate(this);
     const { opensBack, anchorElapsed } = this;
-    const endless = !Number.isFinite(this.span);
     this.opensBack = rate < 0;
-    this.beginless = this.opensBack && endless && this.motion === undefined;
-    if (!this.pendingSeek && !this.skipped) {
-      this.anchorElapsed = this.opensBack && !endless ? this.span : 0;
+    this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
+    if (!this.pendingSeek) this.openingElapsed = this.openingAtRate(rate);
+    if (!this.skipped) this.anchorElapsed = this.openingElapsed;
+    if ((!this.pendingSeek && !this.skipped) || cue || rate !== 0)
       this.lastWay = Math.sign(rate) || 1;
-    } else if (cue || rate !== 0) this.lastWay = Math.sign(rate) || 1;
     return this.opensBack !== opensBack || this.anchorElapsed !== anchorElapsed;
   }
 
@@ -1024,7 +1061,11 @@ export class Voice<I, O> {
 
   /** The mix time its clock reads `elapsed`, inverting `elapsedAt`; Infinity where it never will. */
   timeAt(elapsed: number): number {
-    return nextReach(this, elapsed);
+    if (!this.backs) return nextReach(this, elapsed);
+    const at = nextReach(this, elapsed, true);
+    const written =
+      this.owner === null ? this.anchorNow : (ranOn(this, Infinity)?.wrote ?? this.cuedAt);
+    return at < written ? Infinity : at;
   }
 
   /** Whether its clock runs back by its controls: see `backsWith`. */
@@ -1231,13 +1272,14 @@ export class Voice<I, O> {
   }
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */
-  note(at: number, seq: number, sync = false): void {
+  note(at: number, seq: number, sync = false, dropOrder = 0): void {
     if (this.log === null) return;
     const ran = ranOn(this, at);
     this.log.push({
       at,
       seq,
       sync,
+      dropOrder,
       anchorNow: this.anchorNow,
       clockSince: this.clockSince,
       lastWay: this.lastWay,
@@ -1248,6 +1290,7 @@ export class Voice<I, O> {
       rateWritten: this.rateWritten,
       skipped: this.skipped,
       pendingSeek: this.pendingSeek,
+      openingElapsed: this.openingElapsed,
       pendingKeep: this.pendingKeep,
       ramp: this.ramp,
       weight: this.weight,
@@ -1271,6 +1314,9 @@ export class Voice<I, O> {
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
       ...(this.stopsAt < Infinity ? { stopsAt: this.stopsAt } : {}),
+      ...(this.stopChanges === null ? {} : { stopChanges: this.stopChanges }),
+      ...(this.fitBounds === null ? {} : { fitBounds: this.fitBounds }),
+      ...(this.fitLimit === undefined ? {} : { fitLimit: this.fitLimit }),
       ...(this.released === null ? {} : { released: this.released }),
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)
@@ -1287,7 +1333,12 @@ export class Voice<I, O> {
       fitted:
         this.fitting === null
           ? null
-          : { end: this.fitting.end, report: this.fitting.report, left: this.fitting.left },
+          : {
+              end: this.fitting.end,
+              report: this.fitting.report,
+              left: this.fitting.left,
+              waiting: this.fitting.waiting,
+            },
     });
   }
 
@@ -1334,8 +1385,6 @@ export class Voice<I, O> {
     v.met = null;
     v.metRead = null;
     v.leaps = null;
-    v.group = null;
-    v.goneGroup = null;
     // A span's fit writes its own, which a read ahead's must not write through to the live span.
     if (this.fitting !== null) v.fitting = { ...this.fitting };
     if (controls) v.take(controls, this.log);

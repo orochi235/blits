@@ -204,23 +204,35 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
 const borrowed: Subject<unknown>[] = [];
 const borrowedSlots: number[] = [];
 
-/** A reentrant read opens its own record, which it can keep without touching the outer read. */
+/** Shares the open record on the same subject and gives another subject its own record. */
 export function borrow<I, O>(
   voice: Voice<I, O>,
   template: Subject<unknown>,
   slot: number,
 ): Subject<unknown> {
-  const held =
-    borrowed.length > 0 && borrowed.includes(template)
-      ? { ...template, delta: null, kept: null }
-      : template;
-  borrowed.push(held);
-  borrowedSlots.push(slot);
-  if (held !== template) {
-    delete held.keepSpans;
+  let held = template;
+  let opened = false;
+  let busy = false;
+  for (let i = borrowed.length - 1; i >= 0; i--) {
+    const active = borrowed[i] as Subject<unknown>;
+    if (active.voice !== voice) continue;
+    busy = true;
+    if (slot >= 0 && borrowedSlots[i] === slot) {
+      held = active;
+      opened = true;
+      break;
+    }
+  }
+  if (busy) {
+    if (!opened) {
+      held = { ...template, delta: null, kept: null };
+      delete held.keepSpans;
+    }
     voice.everyone = held;
   }
-  open(voice, held, slot);
+  borrowed.push(held);
+  borrowedSlots.push(slot);
+  if (!opened) open(voice, held, slot);
   return held;
 }
 

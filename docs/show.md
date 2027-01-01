@@ -16,7 +16,7 @@ a weight signal.
 ```ts
 import { play, type Show } from '@msb235/blits/show';
 
-const show: Show = {
+const show = {
   name: 'intro',
   duration: 12000,
   cues: [
@@ -25,7 +25,7 @@ const show: Show = {
     { name: 'title', enter: { kind: 'rise' }, active: [{ kind: 'float' }, { kind: 'shimmer' }],
       exit: { kind: 'sink' }, hold: 3000, blend: 200, start: { after: 'draw' } },
   ],
-};
+} as const satisfies Show;
 
 const handle = play(m, show, {
   'fade-in': () => patch(1, () => ({ parts: 1 }), { writes: ['parts'] }),
@@ -70,13 +70,15 @@ Settled from the code, all 2026-11-25:
   voices for, a boundary around them all carries the name, so an anchor to it reads the last layer's
   marks: `{ after: 'intro' }` starts once every layer has left. A layer keeps the name its kind gave
   it, unless a cue of the show has that name, and an anchor to it means that layer alone. This
-  holds for one voice too: where its kind named it, the boundary goes around it.
+  holds for one voice too: where its kind named it, the boundary goes around it. A query that names
+  the cue and also gives tags or writes matches if one layer meets all its selectors. A name given
+  to an arc piece also answers named anchors from other cues in the same show.
 - **A kind cue's end is placed, and its `fade.out` ends there**, as x-pcb's ramp out does and as
   blits' `Placement.end` does. `length` places it after the start (an anchored start shifted by
   `length`, which every anchor form allows); `end` places it outright. With neither, the cue lasts
   to the show's `duration` where its start is a number, and otherwise as long as its patch. A cue
   freezing `'after'` gets no placed end, since it stays until the show is stopped, and an `end` on
-  one is refused; its `length` still goes to the factory.
+  one is refused. A patch layer that inherits `'after'` or `'both'` from the show or an owner above it also refuses an `end`. Set the cue's freeze to `'before'` to place an end. Its `length` still goes to the factory.
 - **The factory gets the length to build its patch to**, `(params, { length, cue })`, since x-pcb's
   and x-xstitch's patches are built to it. It is not how long the cue plays; `KindInput.length` says
   what it is for each cue. It is undefined where no number gives one, and the factory picks its

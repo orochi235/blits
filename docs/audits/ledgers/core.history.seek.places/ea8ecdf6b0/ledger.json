@@ -2,6 +2,7 @@
  "area": "core.history.seek.places",
  "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
  "files": [
+  "src/engine/history/seek/effects.ts",
   "src/engine/history/seek/entry.ts",
   "src/engine/history/seek/places.ts"
  ],
@@ -1255,6 +1256,32 @@
      7
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "A store failure during seek commit can strand later voices' completion promises",
+   "where": "src/engine/history/seek/effects.ts:12 (finish)",
+   "severity": "medium",
+   "scenario": "Seek forward on a paged transport with two mixes. The first has an old completed voice that the seek would page out, and the second has a live finite voice whose done promise is already being awaited. Both moves succeed. If HistoryStore.page throws while the first mix's deferred forget runs, finish skips the second voice's deferred settlement. That voice is already marked finished, so later syncs do not settle its outstanding promise.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "fallible paging and promise settlement share a short-circuiting commit queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.seek.seek",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D30",
+    "sightings": [
+     8,
+     9,
+     10
+    ]
+   }
   }
  ],
  "carried": {
@@ -1439,7 +1466,7 @@
   "lines": 742,
   "kept": 0.884
  },
- "reviewAt": "d1b02e74ad3432cc54daa7a59604138e35adc2b0",
+ "reviewAt": "036a455ab5cb5ef597f1a39207b98bd10a2c8b48",
  "drifts": [
   {
    "after": 0,
@@ -1468,6 +1495,20 @@
    "from": "d938fd69aabf3d70a7ce64510e60356f725253e4",
    "to": "99c45c9ae9902b9947ddc07a3db2fe6c695cb9bd",
    "changed": true
+  },
+  {
+   "run": 973,
+   "after": 7,
+   "from": "d1b02e74ad3432cc54daa7a59604138e35adc2b0",
+   "to": "a3f5243fbb107662b6ef0bcb3e977c337051288a",
+   "changed": true
+  },
+  {
+   "run": 993,
+   "after": 7,
+   "from": "a3f5243fbb107662b6ef0bcb3e977c337051288a",
+   "to": "036a455ab5cb5ef597f1a39207b98bd10a2c8b48",
+   "changed": false
   }
  ]
 }

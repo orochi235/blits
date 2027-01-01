@@ -11,7 +11,7 @@ import type { Entry, Placement, Regions } from './region.js';
 import { type ChannelLookup, type Packed, packOf, type Runner, unpack } from './runner.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { elapsedOf, type Slot, type Table, voiceTable } from './table.js';
-import { fadeCurve, sizeOf, type Timings } from './timings.js';
+import { fadeCurveSize, sizeOf, type Timings } from './timings.js';
 import { unreadOf } from './unread.js';
 import { perSubject, type Weighs, weighsOf } from './weight.js';
 
@@ -48,7 +48,7 @@ export function roomOf<I>(
   const rows = p.perSubject === undefined ? 0 : n * (p.runner.stride ?? 0);
   const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
   const block = answer === null ? 0 : sizeOf(answer, (v.fade.in ?? 0) > 0, v.duration);
-  const curve = answer === null ? 0 : (fadeCurve(v, answer)?.length ?? 0);
+  const curve = answer === null ? 0 : fadeCurveSize(v, answer);
   const reads = perSubject(v) ? n : 0;
   return { values: p.values.length + curve, persub: rows + block + reads };
 }
@@ -63,7 +63,7 @@ function fitsHosted<I>(p: Preparing<I>): boolean {
     const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
     if (answer !== null) {
       persub += sizeOf(answer, (v.fade.in ?? 0) > 0, v.duration);
-      if (runners[k] !== ROLE_PLACEHOLDER) values += fadeCurve(v, answer)?.length ?? 0;
+      if (runners[k] !== ROLE_PLACEHOLDER) values += fadeCurveSize(v, answer);
     }
     persub += reads.preciseOf(v)?.length ?? 0;
     if (runners[k] === ROLE_PLACEHOLDER) continue;

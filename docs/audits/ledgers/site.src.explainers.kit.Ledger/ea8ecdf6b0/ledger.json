@@ -1800,7 +1800,11 @@
    },
    "fix": [
     "site/src/explainers/kit/frameStore.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "site.src.explainers.kit.Explainer",
+    "id": "D114"
+   }
   },
   {
    "id": "D49",
@@ -2008,6 +2012,154 @@
      4
     ]
    }
+  },
+  {
+   "id": "D58",
+   "claim": "A drag that returns to where it started toggles playback",
+   "where": "site/src/explainers/kit/click.ts:40 (toggleOnClick)",
+   "severity": "medium",
+   "scenario": "On a non-pickable explainer canvas, press the primary mouse button, move well beyond 5 pixels, then return to the start and release on the canvas. A mouse click delivered on release passes the endpoint check and pauses or resumes the demo despite the drag.",
+   "fix": [
+    "site/src/explainers/kit/click.ts"
+   ],
+   "size": "function",
+   "cause": "only endpoint displacement is measured",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D109",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A click claim remains after the owning listener is removed",
+   "where": "site/src/explainers/kit/click.ts:15 (claimClicks)",
+   "severity": "low",
+   "scenario": "Use the documented demo.on API to attach a click handler to the supplied root itself. Live reuses that root when the run is replaced. The previous run removes its listener, but the next run still has data-clicks on its root, so plain clicks anywhere in its output fail to pause or resume it.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "click ownership has no teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D110",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D4",
+     "sightings": [
+      1,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Glow's pointer-capture workaround disables click-to-pause on the card row",
+   "where": "site/src/explainers/kit/click.ts:16 (claimClicks)",
+   "severity": "medium",
+   "scenario": "Click a Channel, Patch, Voice, or Mix card in Glow. Glow registers a row-level pointerdown handler through d.on solely to release implicit pointer capture. claimClicks marks the entire row as handling clicks, so taken rejects the stage click even though the row has no click action.",
+   "fix": [
+    "site/src/live/demo.ts",
+    "site/src/live/examples/glow.ts",
+    "site/src/styles/guide-patch-library.css"
+   ],
+   "size": "design",
+   "cause": "pointer listener presence conflated with click ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D111",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D7",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Releasing a press just outside a stage control can toggle playback",
+   "where": "site/src/explainers/kit/click.ts:44 (toggleOnClick)",
+   "severity": "medium",
+   "scenario": "Press the edge of the explainer's overlaid Play button, move a few pixels off the button onto the canvas, and release. A mouse click can target their common ancestor, the stage. The button never receives activation, but the stage toggles playback anyway because the press was within slop and only the click target is checked for ownership. Moving off the button before release should cancel the action.",
+   "size": "function",
+   "cause": "click ownership ignores the press target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D112",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D10",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Clicking a passive Inks swatch fails to pause the demo",
+   "where": "site/src/explainers/kit/click.ts:23 (taken)",
+   "severity": "low",
+   "scenario": "Click one of the colored swatches in the live Inks demo. The swatch is a display-only div with no click handler, but its explicit default cursor differs from the stage's pointer cursor, so the click is ignored. The stage shortcut should work there as it does on the neighboring labels.",
+   "size": "function",
+   "cause": "cursor used as a proxy for event ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.Explainer",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D113",
+    "sightings": [],
+    "from": {
+     "area": "site.src.explainers.kit.prefs",
+     "commit": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+     "id": "D11",
+     "sightings": [
+      5
+     ]
+    }
+   }
   }
  ],
  "carried": {
@@ -2079,7 +2231,7 @@
   "after": 5,
   "lines": 253
  },
- "reviewAt": "c9866fc29156203fe1a5fab5b24d42fb58b6fed4",
+ "reviewAt": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
  "drifts": [
   {
    "after": 0,
@@ -2088,5 +2240,16 @@
    "kept": 1
   }
  ],
- "lines": 919
+ "lines": 919,
+ "spotFixes": [
+  {
+   "id": "D48",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "c9866fc29156203fe1a5fab5b24d42fb58b6fed4",
+   "to": "562e60a6db603fb9de3f0d3c8ee14e18155d6a3d",
+   "changed": true
+  }
+ ]
 }

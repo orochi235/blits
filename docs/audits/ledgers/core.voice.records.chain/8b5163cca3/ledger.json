@@ -4,8 +4,8 @@
  "files": [
   "src/engine/voice/records/chain.ts",
   "src/engine/voice/records/everyone.ts",
-  "src/engine/voice/records/relink.ts",
-  "src/engine/voice/records/unreached.ts"
+  "src/engine/voice/records/record.ts",
+  "src/engine/voice/records/relink.ts"
  ],
  "occasions": [
   {
@@ -40,6 +40,42 @@
    "at": "2026-12-20T01:24:11.164Z",
    "matcher": "gpt-6.2-sol",
    "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5549127,
+   "minutes": 3.181483333333333,
+   "at": "2026-12-27T08:28:21.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7686365000000001,
+   "minutes": 4.959816666666667,
+   "at": "2026-12-27T08:33:24.260Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5591304,
+   "minutes": 3.64195,
+   "at": "2026-12-27T08:37:05.110Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -313,6 +349,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.records.held",
+    "id": "D26"
    }
   },
   {
@@ -344,6 +384,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.records.held",
+    "id": "D27"
    }
   },
   {
@@ -376,6 +420,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.records.held",
+    "id": "D28"
    }
   },
   {
@@ -405,6 +453,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.voice.records.held",
+    "id": "D29"
    }
   },
   {
@@ -429,6 +481,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.records.held",
+    "id": "D30"
    }
   },
   {
@@ -555,6 +611,188 @@
      3
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested same-subject probe can discard the outer patch's kept state",
+   "where": "src/engine/voice/records/everyone.ts:309 (unshare)",
+   "severity": "medium",
+   "scenario": "Cue a sharing function patch on a custom channel with a rest, so it folds on the general path. On the first probe of A, the patch makes one guarded nested probe of A. The nested call keeps a counter under one key, then the outer call resumes and keeps a counter under another key. The inner call unshares the voice and adopts its borrowed record for A. The adoption loop skips the outer record because A is already in the store. The outer call successfully initializes and updates its counter on the discarded record, but on the next frame probing A initializes that counter again instead of continuing it.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/voice/setting.ts"
+   ],
+   "size": "design",
+   "cause": "same-subject borrowed records diverge across promotion",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Seeking before first sight applies different target rules to accepted and rejected subjects",
+   "where": "src/engine/voice/records/chain.ts:237 (heldAt)",
+   "severity": "medium",
+   "scenario": "With tape history, cue a stateless constant patch whose target reads a subject flag. First probe two subjects at 32 ms, with A accepted and B rejected. Advance to 48 ms, change both flags, and seek to the frame at 16 ms, before either subject was seen. The next probe still accepts A using its record from 32 ms, but asks the target again for B and now accepts it too. Both decisions were first made after the cut. The rejected-sighting test establishes that a seek before first sight can ask again, and the accepted sighting should follow the same rule.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "the historical sighting check only applies to negative reach records",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A patch that throws after keeping state exposes that state to another subject",
+   "where": "src/engine/voice/records/everyone.ts:176 (borrow)",
+   "severity": "medium",
+   "scenario": "Cue a sharing function patch that calls setting.keep(key, () => ({ n: 0 })) and increments n. Have it throw once after the increment when called for A, then probe B. The failed call bypasses the stateful check, and giveBack leaves A's keep map on the common template. B takes the template, finds A's counter, and reads 2 instead of initializing its own counter to 1. Reusing that key also leaves the keep counter unchanged, so the voice can continue sharing the contaminated record.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "keep maps survive a failed shared read without promotion or rollback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A nested target probe can see a parked voice from after a seek",
+   "where": "src/engine/voice/records/chain.ts:35 (relink)",
+   "severity": "medium",
+   "scenario": "With lanes and history enabled, use a custom sum channel so the voice folds off lanes. Cue a nonzero writer with freeze: 'before', probe A, then seek to before the cue. Cue a new writer whose target checks whether probe(A) equals rest. The seek kept A's old chain for its slot alone. While the new target runs, the nested probe borrows that chain and folds the parked writer, which is pending and still shows its frozen first frame. The target therefore rejects A based on a voice that had yet to be cued at the seek point.",
+   "size": "function",
+   "cause": "the reentrant fallback exposes a chain retained only for its slot",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An idle subject's chain pins retired voices and their records",
+   "where": "src/engine/voice/records/chain.ts:255 (changed)",
+   "severity": "low",
+   "scenario": "In a mix without history, cue several short-lived general voices, probe a persistent subject while they play, then sync until they retire. Keep the subject available for later use without probing or dropping it. Retirement removes the voices from the live list and clears their step references, but the subject's old chain still points at every retired voice and its subject store. Those remain reachable from the mix indefinitely unless the subject is read again or dropped. The same sequence with different persistent subjects can accumulate arbitrarily many retired voices.",
+   "fix": [
+    "src/engine/voice/gone/release.ts",
+    "src/engine/voice/records/relink.ts"
+   ],
+   "size": "design",
+   "cause": "lazy chain invalidation leaves strong references across retirement",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A nested pull can renumber an open subject before its shared record is adopted",
+   "where": "src/engine/voice/records/everyone.ts:306 (unshare)",
+   "severity": "medium",
+   "scenario": "On a lanes-enabled mix with a custom sum channel, number a dummy subject, A, and B in that order. Drop the dummy. During the shared patch's next call for A from a probe, run pull([A], { x: new Float64Array(1) }) under a recursion guard, then probe B. The pull can move A into the free first slot even though A's outer patch call is still running. If B keeps state, unshare looks up A's borrowed record by the old slot, finds it empty, and skips adoption. A's outer setting.keep then writes to a detached record and loses its state for the next frame.",
+   "fix": [
+    "src/engine/subject/renumber.ts",
+    "src/engine/fold/fold.ts"
+   ],
+   "size": "design",
+   "cause": "open reads identify their subject by a mutable slot",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A nested probe can give its subject the record still in use by an outer lane call",
+   "where": "src/engine/voice/records/everyone.ts:171 (borrow)",
+   "severity": "medium",
+   "scenario": "Enable lanes and warm a shared sum-channel function patch by probing all known subjects. Sync and probe an existing subject to fill its active lane, then probe a new subject A in that fill. The lane's first-meeting fast path calls the patch for A. Have A's patch probe B, and have B's patch call setting.keep and return a different delta from A. The lane opened A with open rather than borrow, so borrow sees no active record and gives B the very same object. Unshare installs it for B. When A's suspended lane call returns, it overwrites B's cached delta with A's at the same mix time. A subsequent general probe of B can return A's delta, and state A keeps after the nested probe goes onto B's record.",
+   "fix": [
+    "src/engine/lanes/meet.ts"
+   ],
+   "size": "function",
+   "cause": "the first-meeting lane call bypasses the shared-record borrow stack",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Unsharing can replace a subject's last lane weight with an older general-path weight",
+   "where": "src/engine/voice/records/everyone.ts:341 (inherit)",
+   "severity": "medium",
+   "scenario": "Warm a shared numeric function patch on several subjects. Change its handle weight from 0.25 to 0.75 and probe B through the lane. On a later frame have the patch call setting.keep on A, and probe A so the voice leaves its lane. Before probing B again, ask handle.weightOf(B). B's promoted record gets the old general-path weight (or 0 if there was none), although B's last probe gave it 0.75. Lane calls update the lane row and shut saves timing and delta, but inherit takes the weight only from voice.weights.",
+   "fix": [
+    "src/engine/lanes/lanevoices.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "promotion does not carry the last weight reported by the lane",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "carried": {
@@ -619,7 +857,68 @@
    }
   ],
   "after": 5,
-  "lines": 1026
+  "lines": 1026,
+  "earlier": [
+   {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3856172,
+      "minutes": 2.520016666666667,
+      "at": "2026-12-07T04:24:20.518Z",
+      "findings": 4
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.45074440000000005,
+      "minutes": 3.19405,
+      "at": "2026-12-07T04:27:32.981Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 9
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.4181224,
+      "minutes": 2.53905,
+      "at": "2026-12-07T04:30:05.890Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     }
+    ],
+    "after": 3
+   }
+  ]
  },
- "lines": 772
+ "lines": 772,
+ "reviewAt": "b368a155463659e9306c77e619e6aae69e26414f",
+ "fixMoves": [
+  {
+   "run": 400,
+   "after": 3,
+   "from": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "to": "d9620bfefc006de45c32671c6b11ed0276816040",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "d9620bfefc006de45c32671c6b11ed0276816040",
+   "to": "b368a155463659e9306c77e619e6aae69e26414f",
+   "kept": 1,
+   "gained": 1,
+   "lost": 1
+  }
+ ]
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, type Vec, vec } from '../../../src/engine/fold/channels.js';
 import { fold } from '../../../src/engine/fold/stack.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import type { Kit } from '../../../src/types.js';
 import { ink, oklab } from '../../../src/values/color/color.js';
 import { quat } from '../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -441,4 +442,35 @@ it.each([true, false])('writes and omits inherited output fields, lanes %s', (la
   m.sync(20);
   expect({ ...m.probe('a', out) }).toEqual({ x: 0 });
   expect(out.label).toBeUndefined();
+});
+
+it.each([false, true])('refreshes lanes after live arithmetic changes, packed %s', (packed) => {
+  const channel = sum();
+  const merge = channel.merge;
+  const play = <V>(channels: Kit<{ x: V }>, inputs: V[], summed: V, merged: V) => {
+    const m = mix<string, { x: V }>(channels, { lanes: true }) as Mixer<string, { x: V }>;
+    for (const x of inputs) m.cue({ patch: keys(100, [{ at: 0, delta: { x } }]) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      expect(m.probe('a').x).toEqual(summed);
+      m.probe('b');
+    }
+    channel.merge = Math.max;
+    expect(m.probe('a').x).toEqual(merged);
+    expect(m.lanes?.laned).toHaveLength(0);
+    channel.merge = merge;
+    expect(m.probe('a').x).toEqual(summed);
+    expect(m.lanes?.laned).toHaveLength(1);
+  };
+  if (packed)
+    play<[number, number]>(
+      kit({ x: vec([channel, sum()]) }),
+      [
+        [2, 2],
+        [3, 3],
+      ],
+      [5, 5],
+      [3, 5],
+    );
+  else play(kit({ x: channel }), [2, 3], 5, 3);
 });

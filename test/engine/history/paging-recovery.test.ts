@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { HistoryMiss, Keys, lifeData, objectPage } from '../../../src/engine/history/paging.js';
+import { Restored } from '../../../src/engine/history/seek/restored.js';
 import { inspectPage } from '../../../src/engine/history/tape/inspect-page.js';
 import { cover } from '../../../src/engine/history/unpage.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
@@ -179,6 +180,98 @@ it('retries a prepared restore after the patch rejects its first unpack', async 
   expect(m.transport.pager?.loaded).toBe(loaded);
   reject = false;
   expect(cover(m.transport, 10)).toBe(true);
+});
+
+it('skips decoding a resident snapshot when a wider page overlaps it', async () => {
+  const disk = memoryStore();
+  const store = {
+    ...disk,
+    async load(t: number) {
+      const rows = await disk.load(t);
+      return t >= 50 ? rows.filter((r) => r.at >= 50) : rows;
+    },
+  };
+  let rejectResident = false;
+  const unpacked: number[] = [];
+  const value = patch<string, { x: number }, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+    pack: (s) => s.x,
+    unpack: (x) => {
+      unpacked.push(x as number);
+      if (rejectResident && x === 50) throw new Error('resident snapshot');
+      return { x: x as number };
+    },
+  });
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, every: 0, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: value });
+  m.probe('a');
+  for (const t of [10, 20, 50, 100, 200]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  await m.prepare(50);
+  expect(cover(m.transport, 50)).toBe(true);
+  expect(unpacked).toContain(50);
+  unpacked.length = 0;
+  rejectResident = true;
+  await m.prepare(10);
+  expect(cover(m.transport, 10)).toBe(true);
+  expect(unpacked).toContain(10);
+  expect(unpacked).not.toContain(50);
+  expect(m.project(10).probe('a').x).toBe(10);
+});
+
+it('installs a page without materializing a lazy subject record', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, every: 0, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 0 }),
+      step: (s, dt) => {
+        s.x += dt;
+      },
+      pack: (s) => s.x,
+      unpack: (x) => ({ x: x as number }),
+    }),
+  });
+  for (const t of [10, 20, 50, 100, 200]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('missing voice');
+  let fail = true;
+  const lazy = new Restored(
+    voice.subjects,
+    (_key, held) => held,
+    (held) => {
+      if (fail) {
+        fail = false;
+        throw new Error('lazy subject');
+      }
+      return held;
+    },
+    () => false,
+  );
+  lazy.back(200, { seq: m.seq, strict: false }, null);
+  voice.subjects = lazy;
+  await m.prepare(10);
+  expect(cover(m.transport, 10)).toBe(true);
+  expect(() => voice.subjects.get('a')).toThrow('lazy subject');
+  expect(voice.subjects.get('a')?.snaps?.map((snap) => snap.at)).toContain(10);
 });
 
 it('stores and restores two lives that leave in the same frame', async () => {
@@ -1130,4 +1223,208 @@ it('loads scoped host rows at the checkpoint time for a numbered preparation', a
   const t = transport({ history: { ms: 50, store: { ...memoryStore(), load } } });
   await t.prepare({ frame: 4 });
   expect(load).toHaveBeenLastCalledWith(100);
+});
+
+it('blocks a revive callback from installing the live page during inspection', async () => {
+  const finite = patch<string, { x: number }>(100, () => ({ x: 2 }), { writes: ['x'] });
+  const refused: unknown[] = [];
+  let calls = 0;
+  const t = transport({
+    history: {
+      ms: 100,
+      tape,
+      store: memoryStore(),
+      revive: () => {
+        if (++calls === 1) {
+          try {
+            b.project(50);
+          } catch (error) {
+            refused.push(error);
+          }
+        }
+        return { patch: finite, subjects: ['a'] };
+      },
+    },
+  });
+  const a = mix<string, { x: number }>(K, { transport: t, name: 'a' });
+  const b = mix<string, { x: number }>(K, { transport: t, name: 'b' });
+  t.sync(0);
+  a.cue({ patch: finite, subjects: ['a'], as: { kind: 'finite', data: null } });
+  t.sync(50);
+  expect(a.probe('a').x).toBe(2);
+  t.sync(150);
+  t.sync(300);
+  await t.prepare(50);
+  expect(inspectPage(a as never, 'a', 50)?.pose).toEqual({ x: 2 });
+  expect(calls).toBe(1);
+  expect(refused).toEqual([
+    expect.objectContaining({ message: expect.stringContaining('being restored') }),
+  ]);
+  expect(a.project(50).probe('a').x).toBe(2);
+});
+
+it('leaves the live motion registry alone when inspecting an archived voice', async () => {
+  const moving = tween<string, { x: number }>('x', { from: 0, to: 100, ms: 100 });
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: () => ({ patch: moving }) },
+  });
+  const mixer = m as Mixer<string, { x: number }>;
+  m.sync(0);
+  const voice = m.cue({ patch: moving, as: { kind: 'motion', data: null } });
+  m.sync(50);
+  const pose = m.probe('a');
+  m.sync(150);
+  voice.fade({ over: 0 });
+  m.sync(300);
+  await m.prepare(50);
+  const registry = [...mixer.playedMotions];
+  expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
+  expect([...mixer.playedMotions]).toEqual(registry);
+});
+it('inspects an archived motion with inherited voice options', async () => {
+  const moving = tween<string, { x: number }>('x', { from: 0, to: 100, ms: 100 });
+  class Spec {
+    patch = moving;
+    get weight() {
+      return 0.5;
+    }
+    get subjects() {
+      return ['a'];
+    }
+  }
+  const m = mix<string, { x: number }>(K, {
+    history: { ms: 100, tape, store: memoryStore(), revive: () => new Spec() },
+  });
+  m.sync(0);
+  const voice = m.cue({
+    ...new Spec(),
+    weight: 0.5,
+    subjects: ['a'],
+    as: { kind: 'motion', data: null },
+  });
+  m.sync(50);
+  const pose = m.probe('a');
+  m.sync(150);
+  voice.fade({ over: 0 });
+  m.sync(300);
+  await m.prepare(50);
+  expect(inspectPage(m as never, 'a', 50)?.pose).toEqual(pose);
+  expect(inspectPage(m as never, 'b', 50)?.pose).toEqual({ x: 0 });
+  expect(m.project(50).probe('a')).toEqual(pose);
+});
+
+it.each([false, true])(
+  'inspects reused motion runs without mixing archived owners (later also archived %s)',
+  async (archived) => {
+    const store = memoryStore();
+    const motion = tween<string, { x: number }>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const m = mix<string, { x: number }>(K, {
+      history: {
+        ms: 100,
+        every: 0,
+        tape,
+        store,
+        revive: () => ({ patch: motion, subjects: ['a'] }),
+      },
+    });
+    m.sync(0);
+    const first = m.cue({ patch: motion, subjects: ['a'], as: { kind: 'first', data: null } });
+    m.probe('a');
+    first.to('a', 20);
+    m.sync(30);
+    m.probe('a');
+    first.fade({ over: 0 });
+    m.sync(40);
+    const later = m.cue({ patch: motion, subjects: ['a'], as: { kind: 'later', data: null } });
+    m.probe('a');
+    later.to('a', 100);
+    m.sync(80);
+    const wanted = m.probe('a');
+    for (const at of [100, 140, 180, 220, 260]) {
+      m.sync(at);
+      later.to('a', at);
+      m.probe('a');
+    }
+    if (archived) {
+      later.fade({ over: 0 });
+      m.sync(500);
+    }
+    expect([...store.held.values()].some((row) => row.stream === 'stretch')).toBe(true);
+    await m.prepare(80);
+    expect(inspectPage(m as never, 'a', 80)?.pose).toEqual(wanted);
+    expect(m.project(80).probe('a')).toEqual(wanted);
+  },
+);
+
+it('keeps the first registered key when keyOf probes its own subject', () => {
+  const subject = {};
+  let nested = false;
+  const m = mix<typeof subject, { x: number }>(K, {
+    history: { ms: 30, tape, store: memoryStore() },
+    keyOf: () => {
+      if (nested) return 'inner';
+      nested = true;
+      m.probe(subject);
+      return 'outer';
+    },
+  }) as Mixer<typeof subject, { x: number }>;
+  m.sync(0);
+  m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }) });
+  expect(m.keys?.key(subject)).toBe('inner');
+  expect(m.keys?.known(subject)).toBe('inner');
+  expect([...(m.cued[0]?.keyed ?? [])]).toEqual(['inner']);
+  m.drop(subject);
+  expect(m.cued[0]?.keyed?.size).toBe(0);
+  m.close();
+});
+
+it.each([false, true])(
+  'releases a paging key after seeking before its meeting (fade %s)',
+  (fade) => {
+    const m = mix<string, { x: number }>(K, {
+      history: { ms: 300, tape, store: memoryStore() },
+    }) as Mixer<string, { x: number }>;
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<string, { x: number }, object>(1000, () => ({ x: 1 }), {
+        writes: ['x'],
+        state: () => ({}),
+        pack: () => 0,
+        unpack: () => ({}),
+      }),
+    });
+    m.sync(20);
+    m.sync(40);
+    m.probe('late');
+    m.sync(60);
+    m.seek(20);
+    const voice = m.cued[0];
+    expect(voice?.keyed?.has('late')).toBe(true);
+    if (fade) h.fade({ subject: 'late', over: 0 });
+    else m.drop('late');
+    expect(voice?.keyed?.has('late')).toBe(false);
+    m.close();
+  },
+);
+
+it('expires motion meeting removals from the middle of a held run', () => {
+  const m = mix<object, { x: number }>(K, { history: { ms: 50, tape } }) as Mixer<
+    object,
+    { x: number }
+  >;
+  m.sync(0);
+  m.cue({ patch: tween('x', { from: 0, to: 1, ms: 1000 }), stagger: () => 500, loop: true });
+  m.sync(10);
+  m.rate = 0;
+  m.sync(20);
+  const subjects = Array.from({ length: 40 }, () => ({}));
+  for (const a of subjects) m.probe(a);
+  m.sync(21);
+  for (const a of subjects) m.drop(a);
+  const voice = m.cued[0];
+  expect(voice?.metRead?.length).toBe(40);
+  for (let stamp = 22; stamp <= 150; stamp++) m.sync(stamp);
+  expect(m.transport.frames.cuts).toBeGreaterThan(0);
+  expect(voice?.metRead).toBeNull();
+  m.close();
 });

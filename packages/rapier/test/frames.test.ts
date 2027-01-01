@@ -5,15 +5,18 @@ import { FrameLog } from '../src/frames.js';
 import { madeSince, standOf } from '../src/tape.js';
 
 it('can find an exact frame when an older frame is on the open tolerance boundary', () => {
-  const frames = new FrameLog(
-    'test',
-    Math.floor,
-    () => ({ now: 0, timestamp: 0 }),
-    () => 0,
-  );
+  const frames = new FrameLog('test', Math.floor);
   for (const at of [0, 1]) frames.record({ at, seq: at, pushes: {}, holds: {}, goals: {} }, at - 1);
   expect(frames.has(1, 1)).toBe(true);
   expect(frames.has(2, 1)).toBe(false);
+});
+
+it('prefers an exact frame to an earlier frame inside the tolerance', () => {
+  const frames = new FrameLog('test', Math.floor);
+  for (const at of [0, 0.5, 1])
+    frames.record({ at, seq: at * 2, pushes: {}, holds: {}, goals: {} }, at - 0.5);
+  expect(frames.near(1, 1)?.at).toBe(1);
+  expect(frames.near(0.75, 1)?.at).toBe(0);
 });
 
 it.each([true, false])(
@@ -36,12 +39,7 @@ it.each([true, false])(
     expect(branches).toHaveLength(2);
     expect(branches[0]?.timestamp).toBe(branches[1]?.timestamp);
 
-    const frames = new FrameLog(
-      'test',
-      Math.floor,
-      () => ({ now: 0, timestamp: 0 }),
-      () => 0,
-    );
+    const frames = new FrameLog('test', Math.floor);
     const record = (force: number) =>
       frames.record({ at: 20, seq: force, pushes: { 0: [force] }, holds: {}, goals: {} }, 0);
     const before = standOf(tape);

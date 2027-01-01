@@ -736,3 +736,67 @@ describe.each([false, true])('a rate that turns a pending voice around, with lan
     m.close();
   });
 });
+
+it('reports a stateless seek that uses a host field as held', () => {
+  const host = { id: 'a' };
+  const m = mix<Part, Pose>(K, { host });
+  const h = m.cue({
+    patch: patch<Part, Pose>(
+      1000,
+      (_p, _subject, st) => ({ x: (st.host as typeof host).id.length }),
+      {
+        writes: ['x'],
+        reads: ['id'],
+      },
+    ),
+  });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(1);
+  host.id = 'new';
+  m.touch();
+  expect(h.seek(0)).toBe('held');
+  expect(m.probe(a).x).toBe(3);
+});
+
+it.each([false, true])(
+  'keeps a retired child’s clock reading under later owner writes, history %s',
+  (history) => {
+    const m = mix<Part, Pose>(K, history ? { history: { ms: 1000, tape } } : {});
+    m.sync(0);
+    const outer = m.owns({});
+    const inner = m.owns({ owner: outer });
+    const child = m.cue({ patch: ten(), owner: inner });
+    m.cue({ patch: ten(), owner: inner, loop: true });
+    child.ramp(2, 200);
+    m.sync(50);
+    child.fade({ over: 0 });
+    expect(child.rate).toBeCloseTo(1.25);
+    m.sync(100);
+    outer.rate = 0;
+    expect(child.rate).toBeCloseTo(1.25);
+    outer.seek(150);
+    expect(child.rate).toBeCloseTo(1.25);
+  },
+);
+
+it('keeps the rate of a finished child during an owner seek', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const p = patch<Part, Pose>(1000, (_u, _a, { elapsed }) => ({ x: elapsed }), { writes: ['x'] });
+  const h = m.cue({ patch: p, owner });
+  m.cue({ patch: p, owner });
+  m.sync(100);
+  h.ramp(3, 100);
+  m.sync(125);
+  m.sync(175);
+  const rate = h.rate;
+  expect(rate).toBeGreaterThan(1);
+  h.fade({ over: 0 });
+  expect(h.rate).toBe(rate);
+  expect(m.timing(h).rate).toBeCloseTo(rate);
+  owner.seek(20);
+  expect(m.timing(h).rate).toBeCloseTo(rate);
+  expect(h.rate).toBe(rate);
+  m.close();
+});

@@ -276,3 +276,89 @@ it('ends a voice met at weight 0 when the CPU does, by the delays its stagger gi
   expect(await run(false)).toBe(1);
   expect(await run(true)).toBe(1);
 });
+
+it.each([false, true])(
+  'reads an established GPU meeting after a relist (stagger %s)',
+  async (staggered) => {
+    const d = fakeDevice();
+    const a = { x: 1 };
+    const b = { x: 2 };
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+    const s = spring<C, P>('y', { to: (c) => c.x });
+    const seen: C[] = [];
+    m.sync(0);
+    m.cue({
+      patch: s,
+      target: (c) => {
+        seen.push(c);
+        if (c === b) s.read(a);
+        return true;
+      },
+      ...(staggered ? { stagger: () => 0 } : {}),
+    });
+    const side = gpuOf(m);
+    side.subjects([a], () => ({}));
+    side.channel('y');
+    await side.ready;
+    m.sync(16);
+    side.channel('y');
+    seen.length = 0;
+    side.subjects([a, b], () => ({}));
+    s.to(a, 10);
+    expect(seen).toEqual([]);
+    m.sync(32);
+    side.channel('y');
+    expect(seen).toContain(b);
+  },
+);
+
+it('forgets GPU meetings in expired pause frames', async () => {
+  const { m, side, voice, cells } = await folded();
+  const subject = cells[0] as C;
+  m.historyMs = 40;
+  m.rate = 0;
+  for (let t = 216; t < 4000; t += 16) {
+    m.sync(t);
+    m.drop(subject);
+    side.channel('y');
+  }
+  const { met } = side as unknown as {
+    met: {
+      marks: WeakMap<object, { takes: unknown[] }>;
+      registrations: { get: (subject: C) => { dropped: unknown[] } | undefined };
+    };
+  };
+  expect(met.marks.get(voice)?.takes.length).toBeLessThan(70);
+  expect(met.registrations.get(subject)?.dropped.length).toBeLessThan(70);
+});
+
+it('restores the meeting before a subject left and rejoined the GPU list', async () => {
+  const { m, side, cells, unheld } = await folded();
+  const a = cells[0] as C;
+  const before = m.seq;
+  m.sync(216);
+  side.subjects(cells.slice(1), () => ({}));
+  const gap = m.seq;
+  m.sync(232);
+  side.subjects(cells, () => ({}));
+  expect(unheld(a)).toBeUndefined();
+  m.seek({ frame: gap });
+  expect(unheld(a)).toBeUndefined();
+  m.seek({ frame: before });
+  expect(unheld(a)).toBe(0);
+});
+
+it('waits for a fresh fold after reviving a parted GPU spring subject', async () => {
+  const { m, h, s, side, cells, unheld } = await folded();
+  const a = cells[0] as C;
+  const before = m.seq;
+  m.sync(216);
+  h.fade({ subject: a, over: 0 });
+  s.to(a, 9);
+  expect(unheld(a)).toBeUndefined();
+  m.sync(232);
+  side.channel('y');
+  expect(unheld(a)).toBe(0);
+  m.seek({ frame: before });
+  expect(unheld(a)).toBe(0);
+});

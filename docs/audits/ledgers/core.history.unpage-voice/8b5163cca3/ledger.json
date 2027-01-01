@@ -2,8 +2,8 @@
  "area": "core.history.unpage-voice",
  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
  "files": [
-  "src/engine/history/leave-expiry.ts",
-  "src/engine/history/pack.ts",
+  "src/engine/history/page-records.ts",
+  "src/engine/history/then.ts",
   "src/engine/history/unpage-voice.ts",
   "src/engine/history/unpage.ts"
  ],
@@ -216,7 +216,11 @@
      ]
     }
    },
-   "firstOccasion": 10
+   "firstOccasion": 10,
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D6"
+   }
   },
   {
    "id": "D2",
@@ -245,6 +249,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D7"
    }
   },
   {
@@ -331,6 +339,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D8"
    }
   },
   {
@@ -355,6 +367,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D9"
    }
   },
   {
@@ -378,6 +394,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D10"
    }
   },
   {
@@ -509,6 +529,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D11"
    }
   },
   {
@@ -596,6 +620,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D12"
    }
   },
   {
@@ -724,6 +752,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "core.history.pack",
+    "id": "D13"
    }
   },
   {
@@ -1938,7 +1970,7 @@
   ]
  },
  "lines": 995,
- "reviewAt": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+ "reviewAt": "a3f5243fbb107662b6ef0bcb3e977c337051288a",
  "fixMoves": [
   {
    "run": 405,
@@ -1952,6 +1984,13 @@
    "after": 7,
    "from": "a06ce168256e3aefbe18e4aad8319ecc66a25d25",
    "to": "eaa199cbb6a0366e8333f3e38cb6b43ba1f82a8d",
+   "changed": true
+  },
+  {
+   "run": 973,
+   "after": 14,
+   "from": "b15454225ef64fbe96cb25adc5aef0fe9856c966",
+   "to": "a3f5243fbb107662b6ef0bcb3e977c337051288a",
    "changed": true
   }
  ],

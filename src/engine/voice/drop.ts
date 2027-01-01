@@ -2,16 +2,11 @@ import type { Motions } from '../../values/motion/motions.js';
 import { noteControls, releasing } from '../history/history.js';
 import { beforeRead } from '../history/seek/cut.js';
 import { Masked } from '../history/seek/masked.js';
-import { matchesPlace, type PlacementDrop, placementCall } from '../history/seek/places.js';
+import { type PlacementOp, placementCall } from '../history/seek/places.js';
 import { settleOutstanding } from '../history/tape/outstanding.js';
-import {
-  calling,
-  forkStaggers,
-  record,
-  stampEntry,
-  taping,
-  unplayable,
-} from '../history/tape/tape.js';
+import { placementOp, rememberPlacement } from '../history/tape/placement-ops.js';
+import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
+import { forgetEarlySubject } from '../mix/debug/early-reads.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { prunePlaces } from '../mix/plot.js';
@@ -28,72 +23,14 @@ import type { Voice } from './voice.js';
 
 const maskedPoses = new WeakSet<object>();
 
-type DropLog = { entries: WeakRef<PlacementDrop>[]; sweep: number };
-const drops = new WeakMap<object, DropLog>();
-
-/** A plot replaces placement effects of drops currently on the made side of the tape. */
-export function replaceDrops<I, O>(mix: Mixer<I, O>): void {
-  const log = drops.get(mix);
-  const { transport } = mix;
-  const { tape } = transport;
-  if (log === undefined || tape === undefined) return;
-  const group = calling.get(transport);
-  const depth = tape.undoDepth();
-  log.entries = log.entries.filter((ref) => {
-    const drop = ref.deref();
-    if (drop === undefined || drop.superseded === true) return false;
-    const made = drop.call.made;
-    if (made?.evicted) return false;
-    if (made === undefined) {
-      if (group?.drops?.includes(drop)) drop.superseded = true;
-      return drop.superseded !== true;
-    }
-    const index = tape.depthAt(made.k) - 1;
-    if (index >= 0 && index < depth && stampEntry(transport, tape, index) === made) {
-      drop.superseded = true;
-      return false;
-    }
-    return true;
-  });
-  log.sweep = Math.max(64, log.entries.length * 2);
-}
-
-function rememberDrop(mix: object, drop: PlacementDrop): void {
-  let log = drops.get(mix);
-  if (log === undefined) {
-    log = { entries: [], sweep: 64 };
-    drops.set(mix, log);
-  }
-  if (log.entries.length >= log.sweep) {
-    log.entries = log.entries.filter((ref) => {
-      const entry = ref.deref();
-      return entry !== undefined && entry.superseded !== true && !entry.call.made?.evicted;
-    });
-    log.sweep = Math.max(64, log.entries.length * 2);
-  }
-  log.entries.push(new WeakRef(drop));
-}
-
-export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDrop): void {
+export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementOp): void {
   refuseInRead(this, 'drop');
   this.attached();
   if (this.transport.outstanding !== null && !this.projecting) settleOutstanding(this, subject);
   forkStaggers(this);
   const transport = this.transport;
-  const group = calling.get(transport);
-  if (group !== undefined) {
-    const index = group.dropCursor ?? 0;
-    group.dropCursor = index + 1;
-    const previous = group.drops?.[index];
-    if (previous !== undefined && matchesPlace(previous.call, this.slot, subject))
-      recorded = previous;
-    else if (!this.replaying) {
-      recorded = { call: placementCall(this.slot, subject, group) };
-      group.drops ??= [];
-      group.drops[index] = recorded;
-      rememberDrop(this, recorded);
-    }
-  }
+  recorded ??= placementOp(this, 'drop', subject);
+  if (recorded !== undefined && !this.replaying) recorded.index = this.places?.at.get(subject);
   const superseded = recorded?.superseded === true;
   transport.hushed++;
   try {
@@ -128,6 +65,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
             seq: transport.seq,
             t: transport.now,
             early: beforeRead(this),
+            dropOrder: transport.dropOrder,
           });
         }
       }
@@ -138,6 +76,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
     this.restStamps?.delete(subject);
     if (chained !== undefined) this.chained--;
     this.chains.delete(subject);
+    forgetEarlySubject(this, subject);
     if (this.opts.history === undefined) this.unnumbered?.delete(subject);
     this.stir();
     // A record of it is only in a voice over every subject, one naming it, or one gone; a ramp out
@@ -192,8 +131,8 @@ export function dropIn<I, O>(
     const out = voice.out;
     unrecord(this, voice, subject, held);
     if (voice.out !== out) noteControls(this, voice);
-    unkey(this, voice, subject);
   }
+  if (!this.projecting) unkey(this, voice, subject);
   unmeet(this, voice, subject, held);
   if (!this.projecting) this.forgot?.(voice, subject);
   if (voice.motion !== undefined) this.releaseIn(voice.motion, subject, kept);
@@ -214,13 +153,13 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  const owner = motion.owner ?? motion.pagedBy;
-  if (owner !== null && owner !== (this.projecting ? this.playedBy : this.owner)) return;
   if (this.projecting) {
+    const owner = motion.owner ?? motion.pagedBy;
+    if (owner !== null && owner !== this.playedBy) return;
     if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
     return;
   }
-  releaseMotion(this, motion, subject, kept);
+  if (!motion.heldOutside(subject, this.owner)) releaseMotion(this, motion, subject, kept);
 }
 
 export function releaseMotion<I, O>(
@@ -235,10 +174,10 @@ export function releaseMotion<I, O>(
 
 function recordDrop<I, O>(mix: Mixer<I, O>, subject: I): void {
   const call = placementCall(mix.slot, subject);
-  const entry: PlacementDrop = { call };
+  const entry: PlacementOp = { kind: 'drop', slot: mix.slot, owner: call, call };
   call.made = record(mix, 'drop', (stage) => {
     const target = stage.mix(mix);
     if (target !== undefined) (drop<I, O>).call(target, subject, entry);
   });
-  if (call.made !== undefined) rememberDrop(mix, entry);
+  if (call.made !== undefined) rememberPlacement(mix, entry);
 }

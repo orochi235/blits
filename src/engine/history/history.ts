@@ -1,5 +1,5 @@
 import { childTimeFor } from '../../values/motion/easing/remap.js';
-import { packBatchesAfter } from '../fold/step-batches.js';
+import { checkpointBatches, packBatchesAfter } from '../fold/step-batches.js';
 import { scoreTouched } from '../marks/scored.js';
 import { clone, cloneApart, copySample } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -21,13 +21,14 @@ import { pageOut } from './paging.js';
 import { beforeRead, type Cut, clockOf, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 import { sampledIndex } from './sorted.js';
+import { beforeVoiceBand } from './tape/outstanding.js';
 import { placeOn } from './tape/stagger-branches.js';
 
 /**
  * The last entry of a list kept in the order it was made that falls inside `cut`, an entry made
  * before its frame was read counting as `early`.
  */
-export function lastWithin<T extends { seq: number; sync?: boolean }>(
+export function lastWithin<T extends { seq: number; sync?: boolean; dropOrder?: number }>(
   list: readonly T[],
   cut: Cut,
 ): T | undefined {
@@ -37,7 +38,7 @@ export function lastWithin<T extends { seq: number; sync?: boolean }>(
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     const e = list[mid] as T;
-    if (within(cut, e.seq, e.sync)) {
+    if (within(cut, e.seq, e.sync, e.dropOrder)) {
       found = e;
       lo = mid + 1;
     } else hi = mid - 1;
@@ -77,7 +78,7 @@ const owedControls = new WeakMap<object, Set<Voice<never, never>>>();
 export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
-  voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix));
+  voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix), mix.transport.dropOrder);
   // A move can still be walking the entries appended since the one it saw on entry.
   if (!mix.moving) {
     sweepControls(mix, voice);
@@ -112,7 +113,12 @@ function sweepControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (log === null || log.length === 0) return;
   const latest = log[log.length - 1] as Controls;
   let keep = log.length - 1;
-  while (keep > 0 && log[keep - 1]?.seq === latest.seq && log[keep - 1]?.sync === latest.sync)
+  while (
+    keep > 0 &&
+    log[keep - 1]?.seq === latest.seq &&
+    log[keep - 1]?.sync === latest.sync &&
+    (log[keep - 1]?.dropOrder ?? 0) === (latest.dropOrder ?? 0)
+  )
     keep--;
   log[keep] = latest;
   log.length = keep + 1;
@@ -129,6 +135,31 @@ function sweepControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 }
 
 const pagedControls = (c: Controls) => packControls(c);
+
+export interface ReducedFrame {
+  seq: number;
+  at: number;
+  value: boolean;
+}
+
+/** Keeps only switches in the reducer's frame answers. */
+export function noteFrameReduction<I, O>(mix: Mixer<I, O>, at: number): void {
+  if (
+    (mix.opts.history === undefined && mix.transport.past === undefined) ||
+    typeof mix.opts.reduce !== 'function'
+  )
+    return;
+  let log = mix.reducedFrames;
+  if ((log?.at(-1)?.value ?? false) !== mix.reducedNow) {
+    if (log === null) {
+      log = [];
+      mix.reducedFrames = log;
+    }
+    log.push({ seq: mix.seq, at, value: mix.reducedNow });
+  }
+  const frames = mix.transport.frames;
+  if (log !== null && journalChanged(log, frames)) trimJournal(log, frames, () => {});
+}
 
 type JournalEntry = { seq: number; sync?: boolean };
 const sweptJournal = new WeakMap<object, { cuts: number; limit: number }>();
@@ -272,6 +303,7 @@ export function copyHeld<I, O>(
   voice: Voice<I, O>,
   h: Subject<unknown>,
   shared = false,
+  band: Pick<Subject<unknown>, 'bands' | 'bandLog'> = h,
 ): Subject<unknown> {
   const { kept, unkept } = keepsOf(h);
   // Every field in `record`'s order, written out: a spread with fields after it costs a third more.
@@ -284,12 +316,15 @@ export function copyHeld<I, O>(
     restedAt: h.restedAt,
     restedSeq: h.restedSeq,
     rests: h.rests,
-    bands: h.bands === null ? null : h.bands.slice(),
+    bands: band.bands?.slice() ?? null,
     state: h.state === undefined || shared ? h.state : copyState(voice, h.state),
     metSeq: h.metSeq,
     lifeOrder: h.lifeOrder,
     stepped: h.stepped,
-    steppedFrom: h.steppedFrom,
+    stepping: false,
+    steppedFrom: Number.NaN,
+    steppedFromAt: Number.NaN,
+    steppedFromSeq: -1,
     ticks: h.ticks,
     probed: h.probed,
     provisional: false,
@@ -309,7 +344,7 @@ export function copyHeld<I, O>(
     keepSpans: h.keepSpans === undefined ? undefined : new Map(h.keepSpans),
     unkeptSpans: h.unkeptSpans?.slice(),
     snaps: h.snaps,
-    bandLog: h.bandLog,
+    bandLog: band.bandLog,
     from: h.from,
     unknown: h.unknown,
     inputs: h.inputs,
@@ -413,6 +448,8 @@ export function unread(h: Subject<unknown>): Subject<unknown> {
   h.probed = Number.NaN;
   h.provisional = false;
   h.steppedFrom = Number.NaN;
+  h.steppedFromAt = Number.NaN;
+  h.steppedFromSeq = -1;
   h.delta = null;
   h.deltaWeight = Number.NaN;
   h.phase = 0;
@@ -576,6 +613,7 @@ export function recordBands<I, O>(
 ): void {
   const history = mix.opts.history;
   if (history === undefined || mix.projecting) return;
+  beforeVoiceBand(mix, held);
   const log = held.bandLog ?? [];
   held.bandLog = log;
   const prev = log[log.length - 1];
@@ -643,15 +681,25 @@ function snapOf<I, O>(
   // The seeks it had seen, so a record put back from the copy is checked for one sent back only
   // where a seek came after the copy, as the record it copies would be.
   copied.seeks = held.seeks;
+  if (voice.patch.step !== undefined) checkpointBatches(mix, held, copied);
   // A sampler may have already advanced kept state to produce this delta.
   if (held.kept !== null && held.delta !== null) {
     copied.delta = copySample(held.delta) as typeof held.delta;
     copied.deltaWeight = held.deltaWeight;
     copied.steppedFrom = held.steppedFrom;
+    copied.steppedFromAt = held.steppedFromAt;
+    copied.steppedFromSeq = held.steppedFromSeq;
   }
-  if (spare === undefined) return { at: mix.sampled, seq: mix.transport.seq, held: copied };
+  if (spare === undefined)
+    return {
+      at: mix.sampled,
+      seq: mix.transport.seq,
+      dropOrder: mix.transport.dropOrder,
+      held: copied,
+    };
   spare.at = mix.sampled;
   spare.seq = mix.transport.seq;
+  spare.dropOrder = mix.transport.dropOrder;
   return spare;
 }
 
@@ -708,7 +756,7 @@ function keepSnap<I, O>(
   prev: Snap<unknown> | undefined,
   gone: Snap<unknown> | undefined,
 ): void {
-  if (prev?.seq === mix.transport.seq) {
+  if (prev?.seq === mix.transport.seq && (prev.dropOrder ?? 0) === mix.transport.dropOrder) {
     const index = snaps.length - 1;
     const spare = prev.shared ? gone : reusable(snaps, snaps.length, index);
     snaps[index] = snapOf(mix, voice, held, spare);
@@ -734,8 +782,9 @@ function pageSnaps<I, O>(
     snaps.slice(start, end),
     (e) => {
       const p = packHeld(voice, e.held, true, mix.transport.pager?.poses);
-      const to = snaps[snaps.indexOf(e) + 1]?.seq ?? Number.POSITIVE_INFINITY;
-      const batches = packBatchesAfter(mix, held, e.held, e.seq, to);
+      if (e.dropOrder !== undefined) p.snapDrop = e.dropOrder;
+      const next = snaps[snaps.indexOf(e) + 1];
+      const batches = packBatchesAfter(mix, held, e.held, e.seq, next?.seq ?? Infinity, next?.held);
       if (batches !== undefined) p.batches = batches;
       return p;
     },
@@ -803,6 +852,7 @@ export function leave<I, O>(
     at: nowSoFar(mix),
     seq: mix.transport.seq,
     sync: beforeRead(mix),
+    dropOrder: mix.transport.dropOrder,
     held: held ?? null,
     ramp,
     parted,

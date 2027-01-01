@@ -4,6 +4,30 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- Seeking across an authored hold no longer expires its cue while the hold is still seekable.
+
+- Physics keeps numbered holds and prepared inputs as long as the engine can seek to them, including across pauses and host-clock rebases.
+
+- Seeking into a capped physics frame preserves the original step budget on later replays.
+
+- Seeking forward restores the last frame’s outgoing hold and preserves the original pose sample time when landing inside a frame.
+
+- Pending physics history loads retain only the latest rewrite of each paged record.
+
+- If removing a temporary force or torque fails, Rapier keeps the completed step and removes the remaining pushes before applying new ones.
+
+- Retrying a failed physics step after a hold changes applies the new pose and velocity.
+
+- If an authored pose probe throws, all held bodies calculate their next velocity from the last completed pose sample.
+
+- In-memory world snapshots retain direct assignments to a Rapier body’s `userData`.
+
+- Replaying a call at an exact logged frame uses that frame’s controls and holds when several frames are within the replay tolerance.
+
 ## 0.9.4
 
 ### Changed

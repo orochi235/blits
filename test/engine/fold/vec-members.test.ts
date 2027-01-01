@@ -13,6 +13,7 @@ import {
 import { restsAt } from '../../../src/engine/fold/fold.js';
 import { mean } from '../../../src/engine/fold/mean.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
+import { foldAxesApart } from '../../../src/engine/fold/vec/axes.js';
 import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle, Resting } from '../../../src/types.js';
@@ -724,6 +725,32 @@ it('requires a stored width for an array replacement member at the type boundary
   expect(check).toBeTypeOf('function');
 });
 
+it('requires a definite width or rest for custom array members', () => {
+  const check = () => {
+    const open: Channel<number[]> = { merge: (_a, b) => b, lerp: (a) => a };
+    const optional: Channel<number[]> & { width?: number } = open;
+    // @ts-expect-error no stored width or array rest
+    vec([open, sum()]);
+    // @ts-expect-error optional width does not establish a layout
+    vec([optional, sum()]);
+    vec([{ ...open, width: 2 }, sum()]);
+    vec([{ ...open, rest: [0, 0] }, sum()]);
+    vec([color(last()), ink(last()), sum()]);
+  };
+  expect(check).toBeTypeOf('function');
+});
+
+it('requires each packed member to have a definite rest for required fields', () => {
+  const check = (rest: number | undefined) => {
+    const maybe = vec([{ ...sum(), rest }, sum()]);
+    // @ts-expect-error the packed rest may be absent
+    kit<{ v: [number, number] }>({ v: maybe });
+    kit<{ v?: [number, number] }>({ v: maybe });
+    kit<{ v: [number, number] }>({ v: vec([sum(), sum()]) });
+  };
+  expect(check).toBeTypeOf('function');
+});
+
 it('uses the current scale of a repeated vector member in both folds', () => {
   const axis = sum();
   const channel = vec(2, axis) as unknown as Resting<number[]>;
@@ -1185,33 +1212,36 @@ it.each([
   },
 );
 
-it('keeps an overshot affine form until all packed members settle', () => {
-  const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
-  const subject = { id: 0 };
-  const from = [0, ...matrix({ scale: 0.01 })];
-  const to = [10, ...matrix({ scale: 0.001 })];
-  const turn = Math.PI * 100;
-  const run = (retarget: boolean) => {
-    const m = mix<Part, Wide>(kit({ v: channel }));
-    const motion = spring<Part, Wide, number[]>('v', {
-      from,
-      to,
-      stiffness: 100,
-      damping: 0,
-      settle: 0.02,
-      settleBy: 'length',
-    });
-    m.cue({ patch: motion, subjects: [subject] });
-    m.sync(0);
-    m.probe(subject);
-    m.sync(turn);
-    expect(m.probe(subject).v[1]).toBeCloseTo(-0.008, 9);
-    if (retarget) motion.to(subject, [15, ...to.slice(1)], turn);
-    m.sync(turn + 80);
-    return m.probe(subject).v.slice(1);
-  };
-  close(run(true), run(false), 9);
-});
+it.each(['length', 'axis'] as const)(
+  'keeps an overshot affine form until all packed members settle by %s',
+  (settleBy) => {
+    const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
+    const subject = { id: 0 };
+    const from = [0, ...matrix({ scale: 0.01 })];
+    const to = [10, ...matrix({ scale: 0.001 })];
+    const turn = Math.PI * 100;
+    const run = (retarget: boolean) => {
+      const m = mix<Part, Wide>(kit({ v: channel }));
+      const motion = spring<Part, Wide, number[]>('v', {
+        from,
+        to,
+        stiffness: 100,
+        damping: 0,
+        settle: 0.02,
+        settleBy,
+      });
+      m.cue({ patch: motion, subjects: [subject] });
+      m.sync(0);
+      m.probe(subject);
+      m.sync(turn);
+      expect(m.probe(subject).v[1]).toBeCloseTo(-0.008, 9);
+      if (retarget) motion.to(subject, [15, ...to.slice(1)], turn);
+      m.sync(turn + 80);
+      return m.probe(subject).v.slice(1);
+    };
+    close(run(true), run(false), 9);
+  },
+);
 
 it.each([color, ink])('keeps authored packed layers at rest and at both endpoints', (make) => {
   const member = make(difference({ layers: 2 })) as unknown as Required<Channel<number[]>>;
@@ -1265,5 +1295,79 @@ it('holds packed layers while a spring sibling moves and when a glide is retarge
     m.sync(60);
     m.probe(subject);
     expect(motion.read(subject)?.value.slice(0, stack.length)).toEqual(stack);
+  }
+});
+
+it('sleeps an undamped orbit across straight and affine member coordinates', () => {
+  const channel = vec([sum(), affine()]) as unknown as Resting<number[]>;
+  const a = { id: 0 };
+  const m = mix<Part, Wide>(kit({ v: channel }));
+  const h = m.cue({
+    patch: spring<Part, Wide, number[]>('v', {
+      from: [0.8, ...matrix({})],
+      to: [0, ...matrix({})],
+      velocity: [0, 0, 0, 0, 0, 0.8, 0],
+      stiffness: 1,
+      damping: 0,
+      settle: 1,
+      settleBy: 'length',
+    }),
+  });
+  m.sync(0);
+  m.probe(a);
+  expect(h.landed).toBe(true);
+  expect(m.inert).toBe(true);
+});
+
+it.each([Infinity, -Infinity])('recognizes a packed numeric rest of %s', (rest) => {
+  const channel = vec([{ ...sum(), rest }, angle({ turn: 360 }), quat()]);
+  expect(restsAt(channel as Channel<unknown>, [rest, 360, 0, 0, 0, -1])).toBe(true);
+  expect(restsAt(channel as Channel<unknown>, [-rest, 360, 0, 0, 0, -1])).toBe(false);
+});
+
+it('gives a uniformly weighted vector its own merge result', () => {
+  const channel = vec(2, sum());
+  const scratch: [number, number] = [0, 0];
+  channel.fold = undefined;
+  channel.merge = (a, b) => {
+    scratch[0] = a[0] + b[0];
+    scratch[1] = a[1] + b[1];
+    return scratch;
+  };
+  const weights = Object.assign([0.5, 0.5], { uniform: 0.5 });
+  const fold = (value: number[]) =>
+    foldAxesApart(channel as Channel<unknown>, [0, 0], value, 1, weights, 'v');
+  const first = fold([2, 4]);
+  expect(fold([6, 8])).toEqual([3, 4]);
+  expect(first).toEqual([1, 2]);
+});
+
+it('uses the current scalar member fold in every vector layout', () => {
+  const scalar = sum();
+  const repeated = vec(2, scalar);
+  const narrow = vec([scalar, sum()]);
+  const wide = vec([scalar, quat()]);
+  scalar.fold = (into, value, weight) => into + value * weight * 2;
+  for (const channel of [repeated, narrow, wide]) {
+    const input = channel.rest.slice();
+    input[0] = 4;
+    const packed = channel as unknown as Resting<number[]>;
+    expect(
+      packed.fold?.(
+        input.map((value, i) => (i === 0 ? 0 : value)),
+        input,
+        0.5,
+      )?.[0],
+    ).toBe(4);
+    expect(
+      foldAxesApart(
+        packed as Channel<unknown>,
+        [...packed.rest],
+        input,
+        1,
+        input.map(() => 0.5),
+        'v',
+      )[0],
+    ).toBe(4);
   }
 });

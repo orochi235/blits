@@ -325,8 +325,6 @@ it('releases the stagger codes of a voice whose cue the tape no longer reaches',
     m.sync(host);
     m.seek(0);
   }
-  // A cue is staged before the tape drops what it branches from, which the next fold lets go of.
-  gpuOf(m).channel('x');
   // Parked with its cue still ahead, the last keeps its codes; those branched away from do not.
   expect(fake.made('codes') - fake.destroyed.filter((name) => name === 'codes').length).toBe(1);
   m.close();
@@ -346,8 +344,8 @@ it('releases the stagger codes of a voice that ends while no channel folds', () 
   expect(side.channel('x')).toBeNull();
   expect(fake.destroyed).not.toContain('codes');
   m.sync(300);
-  expect(side.channel('x')).toBeNull();
   expect(fake.destroyed).toContain('codes');
+  expect(side.channel('x')).toBeNull();
   m.close();
 });
 
@@ -954,4 +952,31 @@ it('bounds a nested query after a field callback reports an input change', async
   } finally {
     m.close();
   }
+});
+
+it('restages a voice’s timing codes when a seek brings it back', async () => {
+  const fake = fakeDevice();
+  const list = Array.from({ length: 33_000 }, (_, i) => i);
+  const m = mix<number, { x: number }>(K, {
+    engine: gpu(fake),
+    history: { ms: 1000, tape: createHistory },
+  });
+  const side = gpuOf(m);
+  side.subjects(list, () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: keys(100, [{ at: 0, delta: { x: 1 } }]),
+    subjects: list,
+    stagger: (i) => i % 4,
+  });
+  m.sync(16);
+  expect(fake.made('codes')).toBe(1);
+  m.sync(200);
+  expect(fake.destroyed).toContain('codes');
+  m.seek(16);
+  side.channel('x');
+  await side.ready;
+  expect(side.channel('x')).not.toBeNull();
+  expect(fake.made('codes')).toBe(2);
+  m.close();
 });

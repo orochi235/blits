@@ -12,7 +12,7 @@ import {
   Staggers,
 } from '../../voice/stagger/staggers.js';
 import { cuedById } from '../../voice/stagger/strays.js';
-import { calling, madeTo, nextStamp, stampEntry } from './tape.js';
+import { calling, madeTo, nextStamp, replayPosition, stampEntry } from './tape.js';
 
 type Member = Mixer<unknown, unknown>;
 
@@ -36,37 +36,31 @@ interface Stretch {
 }
 
 /** A branch the live journals do not stand for: its answers from its first call on, and the stretch before. */
-interface Filed {
+export interface Filed {
   readonly own: Answers;
   readonly stretch: Stretch;
 }
 
-/**
- * Each branch the live journals do not stand for, by its first stamp, whose lifetime follows the
- * tape's eviction. Of the branches at one entry, the one with none here owns the journals'
- * future, whichever the tape has selected since: a host's `switchBranch` tells no one.
- */
-const detached = new WeakMap<Stamp, Filed>();
-
 const NONE: Answers = new Map();
 
-/** The transports that ever had a branch in `detached`, so one with none pays nothing to ask. */
+/** The transports that ever had a branch filed, so one with none pays nothing to ask. */
 const branched = new WeakSet<Transport>();
 
 /** The entry each transport's next recorded call is to replace, its answers already filed. */
 const starting = new WeakMap<Transport, Stamp>();
 
 function file(t: Transport, branch: Stamp, filed: Filed | undefined): void {
+  if (branch.evicted) return;
   t.seekEffects?.keep(branch, () => {
-    const was = detached.get(branch);
+    const was = branch.stagger;
     return () => {
-      if (was === undefined) detached.delete(branch);
-      else detached.set(branch, was);
+      if (was === undefined || branch.evicted) delete branch.stagger;
+      else branch.stagger = was;
     };
   });
-  if (filed === undefined) detached.delete(branch);
+  if (filed === undefined) delete branch.stagger;
   else {
-    detached.set(branch, filed);
+    branch.stagger = filed;
     branched.add(t);
   }
 }
@@ -149,7 +143,7 @@ function forkAt(
   tape: Tape,
   next: Stamp,
 ): { owner: Stamp | undefined; stretch: Stretch } {
-  const filed = detached.get(next);
+  const filed = next.stagger;
   let owner = filed === undefined ? next : undefined;
   let stretch = filed?.stretch;
   const prev = madeTo(tape);
@@ -159,7 +153,7 @@ function forkAt(
     const id = tape.idAt === undefined ? undefined : branch.id;
     const other = t.stamps.entry(prev, branch.timestamp, id)?.s;
     if (other === undefined) continue;
-    const at = detached.get(other);
+    const at = other.stagger;
     if (at === undefined) owner ??= other;
     else stretch ??= at.stretch;
   }
@@ -174,7 +168,7 @@ function lastCall(t: Transport): number {
 
 /** Where a voice's `stagger` answer made on `t` now is on its tape; past the last call made, inside one. */
 export function placeOn(t: Transport): Place {
-  const k = t.projecting ? t.projectedCall : lastCall(t);
+  const k = t.projecting ? t.projectedCall : (replayPosition(t)?.before ?? lastCall(t));
   return t.replaying || calling.has(t)
     ? { k: above(k), t: t.now, u: t.u, seq: t.seq, call: true }
     : { k, t: t.now, u: t.u, seq: t.seq };
@@ -206,6 +200,15 @@ function leaveFor(t: Transport, tape: Tape, next: Stamp, to: Place, synced = tru
     const [by, own] = split(off, start);
     shared = by;
     file(t, owner, { own, stretch });
+  } else if (owner === undefined && off.size > 0) {
+    // An abandoned owner can still have answers from the stretch before any saved branch.
+    const k = lastCall(t);
+    const answers = new Map<string, SavedJournal>();
+    for (const [key, { mix, id, future }] of off) {
+      const entries = future.entries.filter((entry) => entry.place.k === k);
+      if (entries.length > 0) answers.set(key, { mix, id, future: new Future(entries) });
+    }
+    shared = answers;
   }
   const [by, after] = split(joined(shared, stretch.answers), to);
   pool(t, stretch, after);
@@ -236,7 +239,7 @@ export function branchStarted(t: Transport): void {
 
 /** Has the live journals stand for the branch starting at `next`, the tape's selected one. */
 export function selectBranch(t: Transport, tape: Tape, next: Stamp): void {
-  const filed = detached.get(next);
+  const filed = next.stagger;
   if (filed === undefined) return;
   starting.delete(t);
   leaveFor(t, tape, next, startOf(t, next));
@@ -304,7 +307,7 @@ export function branchAhead(
   next: Stamp | undefined,
   on: BranchAhead | undefined,
 ): BranchAhead | undefined {
-  const filed = next === undefined ? undefined : detached.get(next);
+  const filed = next?.stagger;
   if (next === undefined || filed === undefined || (on && 'next' in on && on.next === next))
     return on;
   const { owner } = forkAt(t, t.tape as Tape, next);
@@ -322,12 +325,25 @@ export function queuedOn<I>(
   id: number,
 ): ReturnType<Staggers<I>['queued']> {
   if (on === undefined) return journal.queued(subject);
+  if (on === undefined) return journal.queued(subject);
+  const key = journalKey(slot, id);
   const of = (answers: Answers) =>
-    (answers.get(journalKey(slot, id))?.future as Future<I> | undefined)?.of(subject) ?? [];
+    (answers.get(key)?.future as Future<I> | undefined)?.of(subject) ?? [];
   if ('live' in on) return on.answers === undefined ? journal.queued(subject) : of(on.answers);
-  return [
-    ...madeBy(queuedOn(journal, subject, on.up, slot, id), on.parting),
-    ...madeBy(of(on.stretch), on.start),
-    ...of(on.own),
-  ];
+  const saved: SavedAnswers[] = [];
+  let branch: BranchAhead | undefined = on;
+  while (branch !== undefined && !('live' in branch)) {
+    saved.push(branch);
+    branch = branch.up;
+  }
+  let queue = branch?.answers === undefined ? journal.queued(subject) : of(branch.answers);
+  for (let i = saved.length - 1; i >= 0; i--) {
+    const step = saved[i] as SavedAnswers;
+    queue = [
+      ...madeBy(queue, step.parting),
+      ...madeBy(of(step.stretch), step.start),
+      ...of(step.own),
+    ];
+  }
+  return queue;
 }

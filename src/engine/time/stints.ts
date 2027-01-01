@@ -10,6 +10,7 @@ export interface Standing extends Clock {
   readonly skipped: boolean;
   readonly rateWritten: boolean;
   readonly pendingSeek: boolean;
+  readonly openingElapsed?: number;
   readonly pendingKeep: boolean;
 }
 
@@ -100,6 +101,7 @@ export function standingOf(
     skipped: c.skipped ?? false,
     rateWritten: c.rateWritten ?? false,
     pendingSeek: c.pendingSeek ?? false,
+    ...(c.openingElapsed === undefined ? {} : { openingElapsed: c.openingElapsed }),
     pendingKeep: c.pendingKeep ?? false,
   };
 }
@@ -117,6 +119,7 @@ export function standing<I, O>(c: Voice<I, O>): Standing {
     skipped: c.skipped,
     rateWritten: c.rateWritten,
     pendingSeek: c.pendingSeek,
+    openingElapsed: c.openingElapsed,
     pendingKeep: c.pendingKeep,
   };
 }
@@ -457,6 +460,7 @@ export function onto<I, O>(voice: Voice<I, O>, i: number): void {
   voice.pendingSeek = s.pendingSeek;
   voice.pendingKeep = s.pendingKeep;
   voice.anchorElapsed = s.anchorElapsed;
+  voice.openingElapsed = s.openingElapsed ?? voice.openingFor(s);
   voice.rate = s.rate;
   voice.ramp = s.ramp;
   voice.rateWritten = s.rateWritten;

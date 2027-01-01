@@ -1,5 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { recordBands, roleKept } from '../../history/history.js';
+import { beforeRoleBand } from '../../history/tape/outstanding.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { type RoleKey, roleKey } from '../../mix/signals/blend.js';
@@ -35,7 +36,6 @@ export function foldRoles<I, O>(
   }
   this.roleDepth++;
   const outer = openLent();
-  let reading: Voice<I, O> | null = null;
   try {
     k.n = 0;
     k.m = 0;
@@ -62,7 +62,6 @@ export function foldRoles<I, O>(
       if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
       if (voice.id === except || voice.state === 'done') continue;
       if (only !== undefined && roleKey(voice) !== only) continue;
-      reading = voice;
       const share = this.share as Share;
       const held = mine ? rec : share.borrow(voice, rec, head.slot);
       const next = sharers[q];
@@ -83,7 +82,7 @@ export function foldRoles<I, O>(
       sharers = this.sharers;
       if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);
-      if (role === undefined && !(this.w > 0) && !voice.bound?.finding && unband(held))
+      if (role === undefined && !(this.w > 0) && !voice.bound?.finding && unband(this, held))
         recordBands(this, subject, held);
       if (
         delta === null &&
@@ -118,14 +117,14 @@ export function foldRoles<I, O>(
     }
 
     // Every member is read before any role folds.
-    reading = null;
-    if (laned) lanedRead(this, head.slot, null);
+    if (laned) lanedRead(this, head.slot);
     if (weights !== undefined)
       for (let m = 0; m < k.m; m++)
         weights.set((k.mVoices[m] as Voice<I, O>).id, k.mWeights[m] as number);
 
     let bands = head.roles;
     if (bands === null) {
+      beforeRoleBand(this, subject, null);
       bands = new Map();
       const live = this.rolesAhead?.(subject);
       if (live) for (const [name, on] of live) bands.set(name, on.slice());
@@ -139,8 +138,8 @@ export function foldRoles<I, O>(
 
     // Looking up a replacement's base omits a voice, and a probe of one role leaves the rest out:
     // neither may change the live role's bands.
-    if (except !== undefined || only !== undefined)
-      bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
+    const isolated = except !== undefined || only !== undefined;
+    if (isolated) bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
     else {
       for (const [name, on] of bands) {
         if (k.names.includes(name)) continue;
@@ -155,6 +154,7 @@ export function foldRoles<I, O>(
           !((group.sum[head.slot] ?? 0) > 0)
         ) {
           const switched = logs && on.includes(1);
+          beforeRoleBand(this, subject, bands);
           on.fill(2);
           if (switched) keepRoleMembers(this, subject, head, name, on);
         }
@@ -180,15 +180,28 @@ export function foldRoles<I, O>(
       const weight = this.foldRole(k, group);
       const name = k.names[group] as RoleKey;
       const lead = k.helds[n] as Subject<unknown>;
-      let on = bands.get(name) ?? seeded(bands, name, lead, head);
+      let on = bands.get(name);
+      if (on === undefined) {
+        on = seeded(name, lead, head);
+        if (on !== undefined) {
+          if (!isolated) beforeRoleBand(this, subject, bands);
+          bands.set(name, on);
+        }
+      }
       try {
         if (!(weight > 0)) {
-          on?.fill(2);
+          if (on !== undefined) {
+            if (!isolated) beforeRoleBand(this, subject, bands);
+            on.fill(2);
+          }
           continue;
         }
         if (on !== undefined) {
           for (let slot = 0; slot < on.length; slot++)
-            if (on[slot] === 1 && k.values[slot] === undefined) on[slot] = 2;
+            if (on[slot] === 1 && k.values[slot] === undefined) {
+              if (!isolated) beforeRoleBand(this, subject, bands);
+              on[slot] = 2;
+            }
         }
         for (let t = 0; t < k.touched.length; t++) {
           const slot = k.touched[t] as number;
@@ -233,11 +246,16 @@ export function foldRoles<I, O>(
           }
           if (on === undefined) {
             on = new Uint8Array(this.channels.length);
+            if (!isolated) beforeRoleBand(this, subject, bands);
             bands.set(name, on);
           }
           const band = on[slot] as number;
           const passes = this.passes(band === 0 ? undefined : band === 1, w);
-          on[slot] = passes ? 1 : 2;
+          const next = passes ? 1 : 2;
+          if (band !== next) {
+            if (!isolated) beforeRoleBand(this, subject, bands);
+            on[slot] = next;
+          }
           if (passes) pose[key] = contributed(channel, key, pose[key], value);
         }
       } finally {
@@ -246,9 +264,6 @@ export function foldRoles<I, O>(
       }
     }
     return pose as O;
-  } catch (err) {
-    if (laned && reading !== null) lanedRead(this, head.slot, reading);
-    throw err;
   } finally {
     for (let n = 0; n < k.n; n++) {
       k.voices[n] = null;
@@ -273,9 +288,8 @@ export function foldRoles<I, O>(
   }
 }
 
-/** A role's band state as its first member last kept it, set on the chain; undefined for none. */
+/** A role's band state as its first member last kept it; undefined for none. */
 function seeded(
-  bands: Map<RoleKey, Uint8Array>,
   name: RoleKey,
   lead: Subject<unknown>,
   head: Subject<unknown>,
@@ -294,9 +308,7 @@ function seeded(
     }
   }
   if (!kept) return undefined;
-  const on = kept.slice();
-  bands.set(name, on);
-  return on;
+  return kept.slice();
 }
 
 /**

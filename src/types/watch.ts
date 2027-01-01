@@ -153,7 +153,7 @@ export interface Watched<I = unknown, O = unknown> {
   readonly canPlay?: boolean;
   /**
    * Whether a grid written to `mix.grid` is this mix's alone: false once dropped, and while its shared
-   * transport has a grid of its own, which any other throws against. Under a hold ask `Hold.canSetGrid`.
+   * transport has a host grid now or retained ahead. Under a hold ask `Hold.canSetGrid`.
    * A copy of blits older than this one leaves it out.
    */
   readonly canSetGrid?: boolean;

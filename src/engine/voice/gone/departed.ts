@@ -1,13 +1,20 @@
 import type { MarkName, Query } from '../../../types.js';
+import { within } from '../../history/seek/cut.js';
 import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { playedReading } from '../../marks/readings.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { type CueLayer, cueLayer, matchesCueLayer } from '../../time/cue-layer.js';
+import {
+  type CueLayer,
+  cueLayer,
+  cueLayersOf,
+  cueOwner,
+  cueSelectors,
+  matchesQuery,
+} from '../../time/cue-layer.js';
 import { earliestSample } from '../../time/grid.js';
 import type { MarkClock } from '../../time/pick.js';
 
 import { none, type Voice } from '../voice.js';
-import { writesChannel } from '../writes.js';
 
 /**
  * What a mix keeps of a voice it has forgotten, on leaving without history or past history's reach:
@@ -17,10 +24,14 @@ import { writesChannel } from '../writes.js';
 export interface Departed extends CueLayer {
   readonly id: number;
   readonly cuedSeq: number;
+  readonly cuedDrop?: number;
+  readonly doneDrop?: number;
   readonly doneSeq: number;
   readonly score: string | undefined;
   /** Its owner's id, -1 for none. */
   readonly owner: number;
+  /** Which scope retains it after any owner that held it has left. */
+  readonly scope: number;
   readonly name: string | undefined;
   readonly tags: readonly string[];
   readonly writes: readonly unknown[];
@@ -94,6 +105,7 @@ export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
   /** Buckets holding departures with a mark still ahead. */
+  private readonly retiredLayers = new WeakSet<object>();
   private readonly waiting = new Set<Bucket>();
   readonly all = new Set<Departed>();
   private readonly scores = new Map<string, number>();
@@ -110,8 +122,14 @@ export class DepartedIndex {
     const owner = voice.owner;
     // Nothing can be cued beside a voice whose owner has gone, so only a query naming its score can
     // still ask for it.
+    const spec = voice.spec as typeof voice.spec & CueLayer;
+    const show =
+      spec[cueOwner] === owner?.owner?.id && owner?.owner?.state !== 'done'
+        ? spec[cueOwner]
+        : undefined;
+    const token = spec[cueLayer];
     const gone = owner?.state === 'done';
-    if (!gone || voice.spec.score !== undefined) {
+    if (!gone || show !== undefined || voice.spec.score !== undefined) {
       const clock = owner === null || gone ? null : owner;
       const marks = new Marks();
       for (const mark of voiceMarks) marks[mark] = markOf(mix, voice, mark);
@@ -127,28 +145,71 @@ export class DepartedIndex {
       const d: Departed = {
         id: voice.id,
         cuedSeq: voice.cuedSeq,
+        cuedDrop: voice.cuedDrop,
+        doneDrop: voice.doneDrop,
         doneSeq: voice.doneSeq,
         score: voice.spec.score,
         owner: owner?.id ?? -1,
+        scope: gone ? (show ?? shared) : (owner?.id ?? -1),
         name: voice.spec.name,
         tags: voice.spec.tags ?? none,
-        [cueLayer]: (voice.spec as CueLayer)[cueLayer],
+        [cueLayer]: token !== undefined && this.retiredLayers.has(token) ? undefined : token,
+        [cueSelectors]: spec[cueSelectors],
+        [cueOwner]: show,
         writes: voice.patch.writes,
         marks,
         readings,
         clock: clock as Voice<unknown, unknown> | null,
         held: 0,
       };
-      this.put(this.scopeOf(d.score, gone ? shared : d.owner), d, Math.min(reach, this.nextFrom));
+      this.put(this.scopeOf(d.score, d.scope), d, Math.min(reach, this.nextFrom));
     }
-    if (voice.holding !== null) this.dropOwner(voice.id, Math.min(reach, this.nextFrom));
+    if (transport.pager === null) {
+      const layers = cueLayersOf(voice.spec.anchor?.end);
+      if (layers !== undefined) {
+        const scopes = this.scopes.get(spec.score);
+        this.retireLayers(layers, scopes?.get(owner?.id ?? -1), Math.min(reach, this.nextFrom));
+        this.retireLayers(layers, scopes?.get(shared), Math.min(reach, this.nextFrom));
+      }
+    }
+    if (voice.holding !== null)
+      this.dropOwner(
+        voice.id,
+        Math.min(reach, this.nextFrom),
+        owner?.state === 'done' ? undefined : owner?.id,
+      );
+  }
+
+  /** A boundary that can no longer come back has already fixed its layer marks. */
+  private retireLayers(layers: readonly object[], scope: Scope | undefined, now: number): void {
+    for (const layer of layers) this.retiredLayers.add(layer);
+    if (scope === undefined) return;
+    const refile: Departed[] = [];
+    for (const [key, buckets] of scope) {
+      let kept = 0;
+      for (const bucket of buckets) {
+        const layer = bucket[cueLayer];
+        if (layer === undefined || !layers.includes(layer)) {
+          buckets[kept++] = bucket;
+          continue;
+        }
+        this.waiting.delete(bucket);
+        for (const d of membersOf(bucket)) {
+          this.remove(d);
+          refile.push({ ...d, [cueLayer]: undefined, held: 0 });
+        }
+      }
+      buckets.length = kept;
+      if (kept === 0) scope.delete(key);
+    }
+    for (const d of refile) this.put(scope, d, now);
   }
 
   /**
    * Lets go of the voices an owner that has left held: nothing can be cued beside them again. Those
    * on a score move, to where a query naming the score still finds them.
    */
-  private dropOwner(owner: number, now: number): void {
+  private dropOwner(owner: number, now: number, above: number | undefined): void {
     for (const [score, owners] of this.scopes) {
       const scope = owners.get(owner);
       if (scope === undefined) continue;
@@ -161,12 +222,13 @@ export class DepartedIndex {
           for (const d of membersOf(b)) {
             this.remove(d);
             d.held = 0;
-            if (score !== undefined) moved.push({ ...d, clock: null });
+            if (above !== undefined && above === d[cueOwner])
+              moved.push({ ...d, clock: null, scope: above });
+            else if (score !== undefined)
+              moved.push({ ...d, [cueOwner]: undefined, clock: null, scope: shared });
           }
         }
-      if (moved.length === 0) continue;
-      const to = this.scopeOf(score, shared);
-      for (const d of moved) this.put(to, d, now);
+      for (const d of moved) this.put(this.scopeOf(score, d.scope), d, now);
     }
   }
 
@@ -194,12 +256,20 @@ export class DepartedIndex {
     }
     let b: Bucket | undefined;
     for (const c of buckets)
-      if (c[cueLayer] === d[cueLayer] && sameWrites(c.writes, d.writes)) b = c;
+      if (
+        c[cueLayer] === d[cueLayer] &&
+        c[cueOwner] === d[cueOwner] &&
+        sameWrites(c.writes, d.writes) &&
+        sameSelectors(c[cueSelectors], d[cueSelectors])
+      )
+        b = c;
     if (b === undefined) {
       b = {
         name: d.name,
         tags: d.tags,
         [cueLayer]: d[cueLayer],
+        [cueSelectors]: d[cueSelectors],
+        [cueOwner]: d[cueOwner],
         writes: d.writes,
         lo: d,
         hi: d,
@@ -239,9 +309,11 @@ export class DepartedIndex {
     for (const d of source.all) {
       const clock = d.clock === null ? null : clockOf(d.clock.id);
       if (clock === undefined && d.score === undefined) continue;
-      const copy = clock === undefined ? { ...d, clock: null, held: 0 } : { ...d, clock, held: 0 };
-      const owner = copy.owner >= 0 && copy.clock === null ? shared : copy.owner;
-      this.put(this.scopeOf(copy.score, owner), copy, this.nextFrom);
+      const copy =
+        clock === undefined
+          ? { ...d, clock: null, held: 0, scope: shared }
+          : { ...d, clock, held: 0 };
+      this.put(this.scopeOf(copy.score, copy.scope), copy, this.nextFrom);
     }
   }
 
@@ -260,9 +332,12 @@ export class DepartedIndex {
   }
 
   /** A rewind discards departures that had not happened in the sought frame. */
-  back(seq: number, reach: number): void {
+  back(seq: number, reach: number, dropOrder?: number): void {
+    const cut = { seq, strict: false, dropOrder };
     this.nextFrom = reach;
-    const retained = [...this.all].filter((d) => d.cuedSeq <= seq && d.doneSeq <= seq);
+    const retained = [...this.all].filter(
+      (d) => within(cut, d.cuedSeq, true, d.cuedDrop) && within(cut, d.doneSeq, true, d.doneDrop),
+    );
     if (retained.length === this.all.size) return;
     this.scopes.clear();
     this.waiting.clear();
@@ -270,8 +345,7 @@ export class DepartedIndex {
     this.scores.clear();
     for (const d of retained) {
       d.held = 0;
-      const scope = d.owner >= 0 && d.clock === null ? shared : d.owner;
-      this.put(this.scopeOf(d.score, scope), d, reach);
+      this.put(this.scopeOf(d.score, d.scope), d, reach);
     }
   }
 
@@ -327,6 +401,26 @@ function sameWrites(a: readonly unknown[], b: readonly unknown[]): boolean {
   return true;
 }
 
+function sameSelectors(
+  a: CueLayer[typeof cueSelectors],
+  b: CueLayer[typeof cueSelectors],
+): boolean {
+  if (a === b) return true;
+  return (
+    a !== undefined &&
+    b !== undefined &&
+    a.length === b.length &&
+    a.every((s, i) => {
+      const other = b[i];
+      return (
+        other !== undefined &&
+        sameWrites(s.tags ?? none, other.tags ?? none) &&
+        sameWrites(s.writes, other.writes)
+      );
+    })
+  );
+}
+
 /** Whether a departed voice answers `q`, asked by a voice of `owner` (-1 for none) on `score`. */
 export function departedMatches(
   d: Departed,
@@ -335,12 +429,5 @@ export function departedMatches(
   anywhere: boolean,
   owner: number,
 ): boolean {
-  return (
-    d.score === score &&
-    matchesCueLayer(q, d) &&
-    (anywhere || d.owner === owner) &&
-    (q.name === undefined || d.name === q.name) &&
-    (q.tag === undefined || d.tags.includes(q.tag)) &&
-    (q.writes === undefined || writesChannel(d.writes, q.writes))
-  );
+  return matchesQuery(q, d, d.writes, score, anywhere, d.owner, owner);
 }

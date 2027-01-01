@@ -132,7 +132,10 @@ export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const implied = spec.within === undefined;
   if (area === undefined || (implied && mix.places === null)) return;
   voice.bound = new Bound(mix, voice, area, implied);
-  if (implied) voice.bound.checks = false;
+  if (implied) {
+    voice.bound.checks = false;
+    if (voice.blend !== null) voice.blend.of.ballBound ??= voice.bound;
+  }
   listBall(mix, voice);
   // Outside, a read writes weight 0 and nothing else only without these.
   if (
@@ -388,7 +391,7 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
     } catch (error) {
       // The next fill still has to clear weights left over from either pass.
       for (const previouslyLit of old) lit(b, previouslyLit, fills);
-      throw error;
+      lanes.failRow(slot, error);
     } finally {
       places.cur = -1;
       places.curSubject = undefined;

@@ -4,6 +4,8 @@
  "files": [
   "src/gpu/levels.ts",
   "src/gpu/origins.ts",
+  "src/gpu/region.ts",
+  "src/gpu/run-row.ts",
   "src/gpu/timings.ts"
  ],
  "occasions": [
@@ -142,6 +144,90 @@
    "at": "2026-12-27T14:41:31.438Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5618258,
+   "minutes": 3.776133333333333,
+   "at": "2026-12-29T08:05:45.627Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4066885,
+   "minutes": 2.1441666666666666,
+   "at": "2026-12-29T08:07:56.192Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5286304,
+   "minutes": 3.37295,
+   "at": "2026-12-29T08:11:23.406Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.49875860000000005,
+   "minutes": 3.0813333333333333,
+   "at": "2026-12-29T08:14:38.166Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5691156,
+   "minutes": 2.9075666666666664,
+   "at": "2026-12-29T08:17:34.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.3851169,
+   "minutes": 2.14175,
+   "at": "2026-12-29T08:19:44.716Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5661207,
+   "minutes": 3.5764,
+   "at": "2026-12-29T08:23:21.837Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1608,6 +1694,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D19"
    }
   },
   {
@@ -1646,6 +1736,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D20"
    }
   },
   {
@@ -1688,6 +1782,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D21"
    }
   },
   {
@@ -1728,6 +1826,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D22"
    }
   },
   {
@@ -1765,6 +1867,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D23"
    }
   },
   {
@@ -1799,6 +1905,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D24"
    }
   },
   {
@@ -1825,6 +1935,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D25"
    }
   },
   {
@@ -1850,6 +1964,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D26"
    }
   },
   {
@@ -1883,6 +2001,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D27"
    }
   },
   {
@@ -1913,6 +2035,10 @@
       7
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D28"
    }
   },
   {
@@ -1944,6 +2070,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D29"
    }
   },
   {
@@ -1974,6 +2104,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D30"
    }
   },
   {
@@ -2003,6 +2137,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D31"
    }
   },
   {
@@ -2032,6 +2170,10 @@
       6
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D32"
    }
   },
   {
@@ -2057,6 +2199,10 @@
      4,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D33"
    }
   },
   {
@@ -2081,6 +2227,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D34"
    }
   },
   {
@@ -2104,6 +2254,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D35"
    }
   },
   {
@@ -2128,6 +2282,10 @@
     "sightings": [
      8
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D36"
    }
   },
   {
@@ -2166,6 +2324,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D37"
    }
   },
   {
@@ -2207,6 +2369,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D38"
    }
   },
   {
@@ -2242,6 +2408,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D39"
    }
   },
   {
@@ -2278,6 +2448,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D40"
    }
   },
   {
@@ -2308,6 +2482,10 @@
       2
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D41"
    }
   },
   {
@@ -2334,6 +2512,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D42"
    }
   },
   {
@@ -2354,6 +2536,10 @@
     "sightings": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D43"
    }
   },
   {
@@ -2379,6 +2565,10 @@
     "sightings": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D44"
    }
   },
   {
@@ -2403,11 +2593,795 @@
     "sightings": [
      9
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.table",
+    "id": "D45"
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Closed GPU sides retain the last frame's value-region owners and backing array.",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "low",
+   "scenario": "Fold a frame with voices and close the mix or lose the device while the mix remains reachable. GPU-side release clears mirrors and timing blocks, but Regions still holds the last frame's owners and packed values and keeps its peak-sized backing array. The retained mix's close closure still references the GPU side, so these allocations outlive teardown.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "value-region storage has no teardown path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D6",
+    "sightings": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.mirror",
+    "id": "D47"
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Rebasing a long stagger against the undelayed clock loses motion time.",
+   "where": "src/gpu/run-row.ts:38 (putRun)",
+   "severity": "low",
+   "scenario": "Give a registered subject a delay of 2^27 ms and a 10 ms linear tween starting at its voice time 0. Jump the voice clock to 2^27 + 8 ms, forcing a full re-anchor. The packed release offset -2^27 - 8 rounds to -2^27 in f32. The runner also subtracts the 2^27 ms lag from the rebased clock of 0, making the tween's age zero although its CPU age is 8 ms.",
+   "fix": [
+    "src/gpu/anchors.ts",
+    "src/gpu/mirror.ts",
+    "src/gpu/runners/motion.ts"
+   ],
+   "size": "design",
+   "cause": "large delay and release offsets cancel after independent f32 rounding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.mirror",
+    "id": "D48"
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A length-settled spring can snap to its goal on the release frame",
+   "where": "src/gpu/run-row.ts:78 (putRun)",
+   "severity": "low",
+   "scenario": "Cue a two-axis spring with from [1.00000003, 0], to [0, 0], zero initial velocity, settle 1 and settleBy 'length'. At release the CPU keeps the initial position because the distance exceeds 1. The negative law threshold bypasses clearOf, so the GPU gets a displacement of exactly [1, 0], computes a length of 1 and outputs the goal [0, 0] immediately.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "the length settle test loses the f64 boundary decision",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D20",
+    "sightings": [
+     9,
+     10,
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.mirror",
+    "id": "D49"
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Rounding a hard-edge crossing can snap the other axis a frame early",
+   "where": "src/gpu/run-row.ts:61 (putRun)",
+   "severity": "low",
+   "scenario": "Take the two-axis hard-stop glide used by the GPU motion tests and set its release to `[0, 50]`, velocity to `[100, 0.05]`, upper bounds to `[9.516258467855266, 100]`, friction time to 1000 ms, and settle to 0.1. At 100 ms the CPU is still coasting on the first axis because the crossing is at 100.000003 ms. The packed crossing and the shader's elapsed seconds round to the same f32, so the shader applies the hard stop and snaps both axes. The second axis returns about 50.05 instead of 50.00476.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "hard-stop comparison loses the crossing-time residual",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D21",
+    "sightings": [
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.mirror",
+    "id": "D50"
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Unregistering the last GPU subjects leaves the last fold's voice owners retained",
+   "where": "src/gpu/region.ts:25 (Regions)",
+   "severity": "medium",
+   "scenario": "Fold a GPU voice naming a list of object subjects, end and drop the voice, and unregister the subjects with `side.subjects([], fieldsOf)` before another fold. Keep the mix open. Regions still strongly references the departed voice and its packed values, so it can retain the named subject list. Empty registration bypasses frame placement, which would discard the old owners, and only closing the GPU side clears the cache.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "line",
+   "cause": "subject teardown bypasses packed-region eviction",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.mirror",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D22",
+    "sightings": [
+     12
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.mirror",
+    "id": "D51"
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A tween crossing the angle cut can fold with the opposite sign",
+   "where": "src/gpu/run-row.ts:101 (putRun)",
+   "severity": "medium",
+   "scenario": "Cue a linear 1,000 ms tween from 179.99° to −179.990001° on a degree angle channel with weight 0.5. At 500 ms, the CPU's short arc is at about +179.9999995° and contributes about +90°. The GPU row packs the shifted release and goal symmetrically around −180°, so the same midpoint lands on −180° and contributes −90°.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts",
+    "src/gpu/runners/motion.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "rounding tween endpoints before choosing the side of the angle cut",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A staggered stepped fade can jump before its step boundary",
+   "where": "src/gpu/timings.ts:252 (Block.lay)",
+   "severity": "medium",
+   "scenario": "Cue a GPU-supported patch over named subjects with one subject delayed by 5.0000001 ms, and set fade to `{ in: 50, ease: { steps: 2 } }`. At mix time 30 ms the subject has faded for slightly less than 25 ms, so the CPU still gives it weight zero. The timing block stores its origin relative to 30 ms as exactly −25 in f32, and the GPU fade gives the subject half weight.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/columns.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/wgsl/easing.ts"
+   ],
+   "size": "design",
+   "cause": "fade origins round away the residual needed for step comparisons",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Values placement can double its backing store before compacting to fit",
+   "where": "src/gpu/region.ts:67 (Regions.frame)",
+   "severity": "medium",
+   "scenario": "With a 128 MiB values limit, fold a voice with an 8192 × 4096 f32 lookup table bound through `shaderPatch().with()`. Replace it with a new voice using the same patch between two GPU folds. The live values still fit in 128 MiB, but placement appends the new owner and allocates a 256 MiB CPU store while the old 128 MiB store is still live. It then compacts back to 128 MiB of used space and retains the 256 MiB allocation for later frames. Compacting before growth lets the new voice reuse the existing store.",
+   "fix": [
+    "src/gpu/region.ts"
+   ],
+   "size": "function",
+   "cause": "checking the cap after allocating for an already obsolete layout",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A moving drift can stay pinned on the GPU for its first second",
+   "where": "src/gpu/run-row.ts:113 (putRun)",
+   "severity": "medium",
+   "scenario": "Cue a two-axis spring from and to [0, 0] with stiffness and damping both zero, velocity [3, 4.00000001], settle 5 and settleBy 'length'. The drift keeps its velocity because its f64 length exceeds 5. The release flag correctly records that it is moving, but the packed velocity is [3, 4]. At 500 ms the GPU measures speed 5 and distance 2.5, ignores the release flag at positive elapsed times, and snaps to [0, 0]. The CPU shows approximately [1.5, 2], and the GPU can jump once the packed distance exceeds 5.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "function",
+   "cause": "release precision discarded from the later length settle test",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A timing block first built late in a long fade-out can lose its held fade-in progress",
+   "where": "src/gpu/timings.ts:164 (Block constructor)",
+   "severity": "low",
+   "scenario": "Cue a looping GPU shader with a named stagger returning 0, a linear 4 ms fade-in, and a 12-hour fade-out. Start the fade-out at mix time 1 ms and first register and fold its subject at 21,600,000 ms. The CPU holds fade-in progress at 1/4. The new block anchors to the current time, so its shown origin packs as -21,600,000 and the fade end at -21,599,999 rounds to the same f32. The first GPU fold computes zero fade-in weight even though the voice is still fading out. An existing block would have used the held fade end as its anchor through follow.",
+   "size": "line",
+   "cause": "constructor anchors to the current time instead of the fade end",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    19
+   ],
+   "sources": {
+    "codex": [
+     14,
+     19
+    ]
+   },
+   "fix": [
+    "src/gpu/timings.ts"
+   ]
+  },
+  {
+   "id": "D85",
+   "claim": "Grouping zero delays loses the sign of a subject's authored shader lag",
+   "where": "src/gpu/levels.ts:55 (distinct)",
+   "severity": "low",
+   "scenario": "Register two subjects in order and cue a shader patch with a stagger of `s => s.reverse ? -s.offset : s.offset` on subjects with offset 0 and opposite reverse flags. With the forward subject first, both subjects get its +0 lag in WGSL. A shader that reads the lag sign using `bitcast<u32>(lag)` differs from its JS `at` implementation using `Object.is(lag, -0)` for the reverse subject. The shader API exposes the original stagger as lag, and the CPU preserves the -0 returned by this callback.",
+   "size": "line",
+   "cause": "level equality merges positive and negative zero",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Retiring a large GPU values table leaves its CPU staging allocation at peak size",
+   "where": "src/gpu/region.ts:72 (Regions.compact)",
+   "severity": "low",
+   "scenario": "Fold a shaderPatch with a large per-voice table alongside a small looping voice, then end the table's voice. Compaction moves the survivor down and resets length, but keeps the entire peak Float32Array backing store indefinitely while the side continues folding. The staging allocation should fall when compaction drops almost all of its contents.",
+   "size": "function",
+   "cause": "compaction resets offsets but never shrinks the backing array",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Eagerly staged code buffers survive their voices when the host stops requesting GPU folds",
+   "where": "src/gpu/timings.ts:311 (Timings.stage)",
+   "severity": "low",
+   "scenario": "Register 40,000 subjects, cue several named staggered voices with a few shared delay levels, and keep the GPU side attached while switching to CPU probes. Each cue creates an 80 KB GPU codes buffer immediately. When the voices end, CPU sync and probes never run pruneSent, so all staged buffers and their voice references remain until another staging call, a GPU fold, re-registration, or side close.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/mix/move.ts",
+    "src/gpu/timings.ts"
+   ],
+   "size": "design",
+   "cause": "eager allocation paired with cleanup that depends on later GPU activity",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "The release settle correction changes the trajectory after release",
+   "where": "src/gpu/run-row.ts:116 (putRun)",
+   "severity": "low",
+   "scenario": "Start a scalar spring from 1.00000003 toward 0 with stiffness 1, damping 2, mass 1, zero initial velocity, and settle 1. The CPU correctly starts in motion and settles at 0 by 0.3 ms after release. The row replaces the starting distance with 1.0000001192092896 to preserve the release decision. The GPU continues solving with the inflated distance after release, which can keep it above 1 and leave the visible value near 1 at that sample. The release comparison needs to preserve the authored side of settle without changing the solver inputs for subsequent samples.",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "release comparison encoded in solver inputs",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A length-settled GPU spring can snap immediately after release while the CPU still moves",
+   "where": "src/gpu/run-row.ts:68 (putRun)",
+   "severity": "low",
+   "scenario": "Extend the spring in the existing “release retains a length just beyond settle” GPU test to read at 0.1 ms, with stiffness 1 and damping 2. For the subject released from [1.00000003, 0] toward [0, 0] with settle: 1 and settleBy: 'length', the CPU distance is still about 1.000000025 and the spring stays near its release. The row correctly records “unsettled” for time zero, but rounds the release distance to 1. The GPU ignores the release verdict at positive elapsed time, computes a distance of 1 and snaps all the way to [0, 0].",
+   "fix": [
+    "src/gpu/wgsl/closed.ts"
+   ],
+   "size": "design",
+   "cause": "exact length verdict only represented at zero elapsed time",
+   "confidence": "sure",
+   "recurs": "D77",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A motion mirror can remain subscribed after GPU folding stops",
+   "where": "src/gpu/mirrors.ts:42 (Mirrors)",
+   "severity": "medium",
+   "scenario": "GPU-fold a motion on the mix's only channel, then cue a CPU-only patch on that channel and retire the motion while the CPU-only patch stays active. Dispatch returns with zero eligible channels before calling Mirrors.place, so the retired motion's mirror, rows, and watch remain indefinitely while the side stays open.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "mirror pruning depends on a successful placement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.webgpu",
+       "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+       "id": "D5",
+       "sightings": [],
+       "from": {
+        "area": "core.gpu.timings",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D5",
+        "sightings": [
+         1,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A mirror that throws during construction leaves an orphaned motion watch.",
+   "where": "src/gpu/mirrors.ts:81 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a subject for which a motion's initial-value callback throws. Mirror installs its watch before numbering runs the callback. The constructor throws before Mirrors.of stores the mirror, so clearing the collection or closing the GPU side cannot detach that watch. A caller retaining the motion patch also retains the failed mirror and its subject list.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts",
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "watch installed before fallible initialization",
+   "confidence": "sure",
+   "late": [
+    2,
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D8",
+      "sightings": [
+       1
+      ],
+      "from": {
+       "area": "core.gpu.webgpu",
+       "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+       "id": "D8",
+       "sightings": [],
+       "from": {
+        "area": "core.gpu.timings",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D11",
+        "sightings": [
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Clearing mirrors retains their previous subject list and size.",
+   "where": "src/gpu/mirrors.ts:121 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "After folding a large registered population with a spring, replace the population with an empty list or a list used only by shader patches. clear detaches the mirrors but leaves their old subject list strongly referenced and their old length exposed. The list is only replaced by the next motion mirror, which these registrations never create.",
+   "size": "line",
+   "cause": "clear leaves the cached subject list and length intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.gpu.webgpu",
+       "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+       "id": "D11",
+       "sightings": [
+        2
+       ],
+       "from": {
+        "area": "core.gpu.timings",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D15",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A failed incremental mirror upload drops the rows that a retry needs to re-upload",
+   "where": "src/gpu/mirrors.ts:117 (Mirrors.upload)",
+   "severity": "low",
+   "scenario": "After a successful motion fold, retarget a subject on a mix without history and let the device queue throw once on the incremental mirror write. The due change has already committed and `take()` has drained the dirty rows. The next channel read retries with the same buffer and unchanged layout, so it uploads no rows for the now-settled change and dispatches with the old run. A failed write should leave the rows pending or force a full mirror upload on retry.",
+   "fix": [
+    "src/gpu/submit.ts"
+   ],
+   "size": "line",
+   "cause": "dirty ranges drained before upload succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D57",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D18",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "The motion registry grows for the life of the GPU side while the subject list stays stable",
+   "where": "src/gpu/mirrors.ts:88 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a fixed object pool once and repeatedly cue fresh short-lived motion patches over it. After their voices and patches are collected, their WeakRef entries remain in the side's Set. The only sweep is in relist, so normal frame preparation with a fixed subject list accumulates an entry per patch indefinitely.",
+   "size": "function",
+   "cause": "weak reference entries are swept only on registration changes",
+   "confidence": "sure",
+   "fix": [
+    "src/gpu/mirrors.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D58",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D36",
+      "sightings": [
+       4,
+       5,
+       6,
+       7,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Closing after a failed shared motion fold can leave a motion watch attached",
+   "where": "src/gpu/mirrors.ts:94 (Mirrors.of), src/gpu/mirrors.ts:151 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "Cue the same bounded glide in two ordinary voices and schedule a push on a numbered subject. Make its bounds callback throw at release. The earlier mirror leaves the registry when the later one is built. During the placement callbacks the earlier mirror retakes the watch, then the release throws before the later mirror can take it back. Closing the GPU side detaches only the later mirror, leaving the externally retained patch listening to the earlier mirror and retaining its registered subjects.",
+   "fix": [
+    "src/gpu/mirror.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "a placed mirror can own a watch after leaving the teardown registry",
+   "confidence": "sure",
+   "recurs": "D5",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D37",
+      "sightings": [
+       4,
+       5,
+       6,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A mirror constructor that fails can leave an unregistered subject cached on the patch",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register two subjects for a fresh spring whose from callback succeeds for the first subject and throws for the second. Numbering caches the first stretch before construction fails. Close the GPU side or unregister the subjects immediately after catching the error. The motion was never added to the registry consulted by relist, so the still-live patch retains the first subject and can reuse its stale initial stretch on a later registration.",
+   "size": "function",
+   "cause": "first-stretch cache ownership is registered after fallible initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D60",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D38",
+      "sightings": [
+       4
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Removing a subject from one GPU mix evicts another mix's shared first stretch",
+   "where": "src/gpu/mirrors.ts:143 (Mirrors.relist)",
+   "severity": "medium",
+   "scenario": "Cue the same spring on two mixes using the same subject, with a from initializer that reads the subject's current position. Both GPU mixes fold without a CPU probe, so the spring still has only a cached first stretch. Change the position field and unregister the subject on the first mix. This deletes the spring's cached stretch globally and the second mix rebuilds it from the new position even though its registration and voice never changed. Its subject should retain the first stretch.",
+   "size": "design",
+   "cause": "registration cleanup ignores other sides using a shared motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D61",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D43",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "A motion initializer can attach a watch after the GPU side closes",
+   "where": "src/gpu/mirrors.ts:85 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "A spring's from callback closes its GPU side when the first GPU fold meets a registered subject. Mirror construction calls the initializer before installing its watch and before Mirrors registers it. Close therefore misses the new mirror, and construction then attaches a listener to a patch the host may retain and reuse. The closed side should leave that patch unwatched.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "mirror published after callback-triggered teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D62",
+    "sightings": [],
+    "from": {
+     "area": "core.gpu.mirror",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "core.gpu.hosted",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D46",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A motion initializer can cache a first stretch after its subject is unregistered",
+   "where": "src/gpu/mirrors.ts:121 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register string subject \"a\" for a spring, then have its first `from` callback replace the GPU registration with [\"b\"] via `side.subjects()`. The relist tries to forget \"a\" while its initializer is still running. Once the initializer returns, the abandoned mirror caches \"a\"'s first stretch. The rebuilt fold and eventual close only see \"b\", so the old stretch survives and registering \"a\" later reuses it instead of initializing again.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/numbering.ts",
+    "src/values/motion/motions.ts",
+    "src/gpu/mirrors.ts"
+   ],
+   "size": "design",
+   "cause": "relist cleanup precedes cache writes from the abandoned fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.gpu.side",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D67",
+    "sightings": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
    }
   }
  ],
  "lines": 946,
- "reviewAt": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+ "reviewAt": "be026267142b1a5757d61f2db360d487b7be2efc",
  "fixMoves": [
   {
    "run": 163,
@@ -2436,6 +3410,13 @@
    "from": "2adb51625bcfdf7bf09faf10979ed36641730d20",
    "to": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
    "changed": true
+  },
+  {
+   "run": 825,
+   "after": 12,
+   "from": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
+   "to": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -2456,6 +3437,14 @@
    "from": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
    "to": "7229dcdf762155c7edc4739650cf81568c6a4cf3",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 12,
+   "from": "24b235a5a67627bffb1b33ba2d41fcaca85af47b",
+   "to": "be026267142b1a5757d61f2db360d487b7be2efc",
+   "kept": 1
   }
  ]
 }

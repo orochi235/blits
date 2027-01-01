@@ -11,6 +11,7 @@ import {
   patch,
   peak,
   type Signal,
+  scale,
   slew,
   sum,
 } from '../../../src/index.js';
@@ -481,4 +482,81 @@ it('records a combinator marked an input whole, though nothing under it is one',
   s.m.sync(20);
   v = 0.8;
   expect(x(s.m.project(0))).toBeCloseTo(0.2);
+});
+
+it.each([true, false])('projects a transparent input over a moved ball, lanes %s', (lanes) => {
+  const s = scene({ lanes });
+  s.m.cue({ patch: flat(), weight: times(s.knob, input(s.near)) });
+  play(s);
+  expect(x(s.m.project(40))).toBeCloseTo(0.2);
+});
+
+it.each([true, false])('records a ball follower beside a level whole, lanes %s', (lanes) => {
+  const s = scene({ lanes });
+  const weight = times(s.knob, slew(s.near, { riseMs: 200, fallMs: 200 }));
+  s.m.cue({ patch: flat(), owner: s.m.owns({ weight }) });
+  play(s);
+  expect(x(s.m.project(40))).toBeCloseTo(0.1);
+});
+
+it('records a weight whole when one input gives different values in the same read', () => {
+  const s = scene();
+  let value = 0;
+  const next = input<Dot>(() => ++value / 10);
+  const weight = input<Dot>((d, st) => s.near(d, st) * (next(d, st) + next(d, st)), [s.near, next]);
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  const was = x(s.m);
+  s.m.sync(20);
+  s.ball.x = 1;
+  expect(x(s.m.project(0))).toBeCloseTo(was);
+});
+
+it('does not run custom easing for a weight that stopped at its ball edge', () => {
+  const s = scene({ lanes: false });
+  const curve = scale(s.knob, 0, 1, {
+    curve: () => {
+      throw new Error('unread calibration');
+    },
+  });
+  s.ball.x = 100;
+  const weight = input<Dot>((d, st) => s.near(d, st) && curve(d, st), [s.near, curve]);
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  expect(x(s.m)).toBe(0);
+});
+
+it('uses the recorded level when a moved ball makes custom easing necessary', () => {
+  const s = scene({ lanes: false });
+  const curve = scale(s.knob, 0, 1, { curve: (u) => u * u });
+  s.ball.x = 100;
+  const weight = input<Dot>((d, st) => s.near(d, st) && curve(d, st), [s.near, curve]);
+  s.m.cue({ patch: flat(), weight });
+  s.m.sync(0);
+  expect(x(s.m)).toBe(0);
+  s.m.sync(20);
+  s.knob.set(0.8);
+  s.ball.x = 1;
+  expect(x(s.m.project(0))).toBeCloseTo(0.04);
+});
+
+it('keeps a nested subject probe outside a spatial weight’s history taps', () => {
+  const s = scene({ lanes: false });
+  const press = input<Dot>((d) => (d === far ? 0.8 : 0.2));
+  let nested = true;
+  s.m.cue({ patch: flat(), subjects: [far], weight: press });
+  s.m.cue({
+    patch: flat(),
+    subjects: [dot],
+    weight: input<Dot>(
+      (d, st) => {
+        if (nested) s.m.probe(far);
+        return s.near(d, st) * press(d, st);
+      },
+      [s.near, press],
+    ),
+  });
+  play(s);
+  nested = false;
+  expect(x(s.m.project(40))).toBeCloseTo(0.2);
 });

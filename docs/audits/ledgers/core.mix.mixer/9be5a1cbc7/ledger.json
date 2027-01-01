@@ -163,6 +163,78 @@
    "at": "2026-12-27T14:51:31.307Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.45639060000000004,
+   "minutes": 2.4818833333333337,
+   "at": "2026-12-29T08:43:17.020Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.7227100000000001,
+   "minutes": 3.9682833333333334,
+   "at": "2026-12-29T08:47:16.470Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.6500166,
+   "minutes": 3.47215,
+   "at": "2026-12-29T08:50:46.339Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5613112,
+   "minutes": 3.2436499999999997,
+   "at": "2026-12-29T08:54:02.947Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6768726999999999,
+   "minutes": 3.954533333333333,
+   "at": "2026-12-29T08:58:01.903Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.7019887,
+   "minutes": 3.5679166666666666,
+   "at": "2026-12-29T09:01:37.921Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1099,10 +1171,298 @@
      14
     ]
    }
+  },
+  {
+   "id": "D39",
+   "claim": "Dropping a paused mix changes the arrival time when() reports for its held position",
+   "where": "src/engine/mix/mixer.ts:1127 (when)",
+   "severity": "medium",
+   "scenario": "Sync a shared transport at 0 and 100, set its rate to zero, and sync again at 200. The mix is still at 100. Asking when it reached 100 returns 100 before the drop and 200 after dropping it. The stopped clock still retains the arrival at host time 100, and `when` promises the earliest retained timestamp.",
+   "size": "line",
+   "cause": "current-position shortcut bypasses retained pace",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A stagger callback can change the blend's member count after the cues are captured",
+   "where": "src/engine/mix/mixer.ts:1025 (blend)",
+   "severity": "low",
+   "scenario": "Pass a mutable array of two patches, a named subject, and a stagger callback that appends a patch to the host's array while calculating that subject's delay. The two checked specs still become the only two voices, but the blend now has three signal stops. At signal value 1 the weight goes to an index with no voice. The current call should split the signal across the two voices it actually cues.",
+   "size": "function",
+   "cause": "blend metadata rereads the caller's array after callbacks",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A wake listener that drops its mix still lets later listeners on that mix be triggered",
+   "where": "src/engine/mix/mixer.ts:449 (wake)",
+   "severity": "medium",
+   "scenario": "Register two wake listeners on a shared mix with the first dropping it from the transport and the second probing or cueing it to resume playback. After a cue wakes the mix, the first listener drops it, but the same dispatch calls the second anyway. A cue from that listener throws and is rethrown on a microtask. Wake delivery should stop for the dropped mix, just as the transport skips a mix dropped before its turn in the same wake.",
+   "size": "line",
+   "cause": "wake dispatch continues after its mix is detached",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A listener added during a wake can hear that same wake when the last mix is dropped",
+   "where": "src/engine/mix/mixer.ts:448 (wake)",
+   "severity": "low",
+   "scenario": "On a running shared transport with one mix, register a mix wake listener that subscribes a transport wake listener and then drops the mix. A cue wakes the mix. Dropping the last member calls the transport's wake immediately, using the new listener list before the mix can deliver the original snapshot. The newly added listener runs during the current wake instead of waiting for the next wake.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "nested transport wake bypasses the captured listener list",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    20
+   ],
+   "sources": {
+    "codex": [
+     15,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An already retired voice makes a zero-duration mute call the reducer",
+   "where": "src/engine/mix/mixer.ts:1246 (muteAs)",
+   "severity": "low",
+   "scenario": "Cue and sync two voices, one with a nonzero default fade-out and one with a zero default fade-out. Immediately retire the first with `handle.fade({ over: 0 })`. Before the next sync prunes it, call `mix.mute()` with a reducer that now throws. The retired voice's default still makes the mixer ask the reducer, and the zero-duration mute of the remaining voice never happens. The effective fade is zero and should go through without asking.",
+   "size": "function",
+   "cause": "reduction preflight includes voices no longer eligible to fade",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "An immediate (zero-duration) mute can throw after it has already started an owner's fade, leaving the mute partly applied",
+   "where": "src/engine/mix/mixer.ts:1246 (Mixer.muteAs)",
+   "severity": "medium",
+   "scenario": "Cue an owner and a finite child with `fade: { out: 100 }`, then sync while the child is live. Switch the mix's `reduce` callback to throw and call `mute({ over: 0 })`. The mute skips taking a reduction answer and starts the owner's zero-length fade. Retiring the owner computes its uncapped end from the child's natural end mark, which consults the child's 100 ms fade and calls `reduce`. The throw leaves the owner fading, the child still live, and the mute unrecorded. A zero-length mute should retire both without asking about the child's unused natural fade.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "immediate retirement still calculates a reduction-dependent natural end",
+   "confidence": "sure",
+   "recurs": "D35",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Reading a tagged velocity from inside its own patch recurses without a guard and can overflow the stack",
+   "where": "src/engine/mix/mixer.ts:1179 (Mixer.velocity)",
+   "severity": "medium",
+   "scenario": "Cue a stateless function patch tagged `move` that writes position `x` from phase and a display channel from `m.velocity(subject, { tag: 'move', channel: 'x' }) ?? 0` after its initial sample. Its `velocity` callback returns a constant for `x`, and the position calculation is independent of the display channel. Probe the subject on the initial frame, then sync and probe again within the voice's duration. The velocity read calls the same `at` for its position sample and re-enters the same velocity query until the stack overflows.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "design",
+   "cause": "velocity re-enters the entire patch sample without a cycle check",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A mix dropped during an active rewind loses its host-time history, so time() and when() no longer map correctly",
+   "where": "src/engine/mix/mixer.ts:1121 (time, when)",
+   "severity": "medium",
+   "scenario": "On a taped transport, sync at host times 0 and 100, set the public transport rate to -1, sync at 140, then drop the mix. The mix stopped at 60, and had read 70 at host time 130 during the rewind. The detached time(130) bypasses the saved drive and reads the sought pace with the shifted offset, yielding 50. Likewise when(80) can return Infinity even though the mix played 80 at host time 80 before reversing. The stopped clock should preserve the readings already played.",
+   "fix": [
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "function",
+   "cause": "stopped conversions ignore the saved drive history",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A wake listener can run while the probe still owns the read context",
+   "where": "src/engine/mix/mixer.ts:433 (endRead)",
+   "severity": "low",
+   "scenario": "Let a mix settle and read inert so it subscribes to the level on a voice. If a later patch read reports a change with level.set, nudge defers the wake until endRead. An onWake listener that then probes a subject runs with readDepth zero but with reading.mix still set to the original probe. The listener's probe is treated as nested for debugger delivery, so the watcher never receives that host read. Listeners should run after the original read has restored its context.",
+   "fix": [
+    "src/engine/mix/probe.ts"
+   ],
+   "size": "function",
+   "cause": "wake dispatched before the caller restores read context",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A rest fade option that only applies to owners can make a mute with no owners throw",
+   "where": "src/engine/mix/mixer.ts:1243 (muteAs)",
+   "severity": "low",
+   "scenario": "On a synced mix with one ordinary voice and no fade.out, have reduce throw, then call mute({ at: 'rest', over: 100 }). The public over option sets only owners' ramps, and there are no owners. muteAs still uses it to decide to ask reduce, so the voice never starts fading at rest. The same call without over, and the equivalent voice handle's fade({ at: 'rest' }), start the rest fade without asking reduce.",
+   "size": "function",
+   "cause": "owner-only duration applied to the reduction preflight for ordinary voices",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A velocity callback's nested probe can be logged as a host read",
+   "where": "src/engine/mix/mixer.ts:1179 (velocity)",
+   "severity": "medium",
+   "scenario": "Watch mix B, then call mix A's velocity on a function patch whose velocity callback probes B for a moving reference. A only increments its own read depth, so B sees zero read depth and no active mix in the shared read context. B's watcher reports a host probe the host never made. The same callback probe under an ordinary fold is excluded from B's watched reads.",
+   "size": "function",
+   "cause": "missing shared read context",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Muting one subject invalidates history-free projections of voices the mute did not touch",
+   "where": "src/engine/mix/mixer.ts:1249 (muteAs)",
+   "severity": "medium",
+   "scenario": "Cue a stateless keys voice naming only subject A on a mix without history and sync through 100 ms. Confirm that projecting the same voice at 50 ms works, then call `mix.mute({ subject: B })` for a different subject. `fadeSubject` exits because the voice does not aim at B, but `muteAs` has already set its `written` flag. The same 50 ms projection now throws that the voice's handle has been written to, even though neither its pose nor its controls changed.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "marks every voice written before knowing whether its fade applies",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A patch evaluated during a projection can see a future push through a live velocity query",
+   "where": "src/engine/mix/mixer.ts:1179 (velocity)",
+   "severity": "medium",
+   "scenario": "On a taped mix, start and probe a tagged spring, sync to 100 ms, and record a push with explicit voice time 0. Seek to 50 ms and meet the subject on the live mix again. Project past the push and probe a function patch whose callback asks the live mix for the spring's tagged velocity. The projected replay puts the push in `reading.ahead`. The live velocity query inherits that map, so the push due at voice time 0 affects its answer at live time 50 even though the live tape has yet to play the push call. A live handle read clears that projection context and reads the unpushed run.",
+   "size": "function",
+   "cause": "velocity lacks the live-read context guard used by probe and handle reads",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
   }
  ],
  "lines": 1000,
- "reviewAt": "1e4914449aae346bc42af7565ad61a5f5fa51b1c",
+ "reviewAt": "0adc80209670a9fa4ec5461bc626aeb8618bbba6",
  "fixMoves": [
   {
    "run": 123,
@@ -1116,6 +1476,13 @@
    "after": 8,
    "from": "fffdab542eb1d58825c6ae572d25821196147bf8",
    "to": "db37bd5885e4c006a94797c25a54a87871271511",
+   "changed": true
+  },
+  {
+   "run": 772,
+   "after": 14,
+   "from": "1e4914449aae346bc42af7565ad61a5f5fa51b1c",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
    "changed": true
   }
  ],
@@ -1137,6 +1504,15 @@
    "from": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
    "to": "e8b2b9ccfcbfb42baa41428941ce4c2752ec806b",
    "changed": false
+  },
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "changed": false
   }
  ],
  "drifts": [
@@ -1146,6 +1522,12 @@
    "to": "1e4914449aae346bc42af7565ad61a5f5fa51b1c",
    "kept": 0.749,
    "lost": 1
+  },
+  {
+   "after": 14,
+   "from": "4f94287abcc9a9c40f563b3618831643adb49a8a",
+   "to": "0adc80209670a9fa4ec5461bc626aeb8618bbba6",
+   "kept": 0.942
   }
  ]
 }

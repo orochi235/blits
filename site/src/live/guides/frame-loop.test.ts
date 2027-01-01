@@ -203,9 +203,10 @@ it('syncs a hidden Catch up trip up to the pause and rebases on resume', () => {
   const before = x();
   vi.advanceTimersByTime(600);
   setHeld(root, true);
-  expect(x()).toBe(before);
+  const paused = x();
+  expect(paused).toBeGreaterThan(before);
   vi.advanceTimersByTime(1000);
-  expect(x()).toBe(before);
+  expect(x()).toBe(paused);
   setHeld(root, false);
   vi.advanceTimersByTime(48);
   expect(x()).toBeGreaterThan(before);
@@ -248,7 +249,7 @@ it('keeps the hidden Catch up gap when Pause preempts the first returning frame'
   try {
     vi.advanceTimersByTime(1505);
     setHeld(root, true);
-    expect(x()).toBe(before);
+    expect(x()).toBeGreaterThan(before);
   } finally {
     suspend.mockRestore();
   }
@@ -302,4 +303,65 @@ it('finishes settling at the end of a Hide interval while blurred', () => {
   window.dispatchEvent(new Event('focus'));
   vi.advanceTimersByTime(350);
   expect(x()).toBeGreaterThan(0);
+});
+
+it('disables the trip cue during a held silent gap with a later recorded trip', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(4500);
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'frame-loop');
+  if (entry === undefined) throw new Error('missing frame-loop mix');
+  entry.mix.sync(5200);
+  press('Cue a trip');
+  vi.advanceTimersByTime(200);
+  const hold = entry.hold();
+  try {
+    hold.seek(4500);
+    const cue = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Cue a trip');
+    expect(cue?.disabled).toBe(true);
+    cue?.dispatchEvent(new Event('click'));
+    expect(entry.mix.voices('trip')).toHaveLength(0);
+  } finally {
+    hold.free();
+  }
+});
+
+it('finishes a focus fade begun on the frame that ends the trip', () => {
+  const blurAtEnd = (now: number) => {
+    if (now >= 4000) window.dispatchEvent(new Event('blur'));
+    else pending = requestAnimationFrame(blurAtEnd);
+  };
+  // Register ahead of the ticker so both callbacks see the same frame timestamp.
+  let pending = requestAnimationFrame(blurAtEnd);
+  try {
+    stop = run(root);
+    const m = watched()
+      .entries()
+      .find((e) => e.name === 'frame-loop')?.mix;
+    if (m === undefined) throw new Error('missing frame-loop mix');
+    vi.advanceTimersByTime(4450);
+    expect(m.gain).toBe(0);
+    const completed = frames();
+    vi.advanceTimersByTime(150);
+    expect(frames()).toBe(completed);
+  } finally {
+    cancelAnimationFrame(pending);
+  }
+});
+
+it('starts settling when the page pause is released while the window is still away', () => {
+  stop = run(root);
+  vi.advanceTimersByTime(900);
+  const m = watched()
+    .entries()
+    .find((e) => e.name === 'frame-loop')?.mix;
+  if (m === undefined) throw new Error('missing frame-loop mix');
+  setHeld(root, true);
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(500);
+  expect(m.gain).toBe(1);
+  setHeld(root, false);
+  vi.advanceTimersByTime(450);
+  expect(m.gain).toBe(0);
 });

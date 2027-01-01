@@ -1,0 +1,2646 @@
+{
+ "area": "site.src.live.guides.frame-loop",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "site/src/live/guides/frame-loop-grid.ts",
+  "site/src/live/guides/frame-loop.ts",
+  "site/src/live/guides/patch-library.ts",
+  "site/src/live/guides/status-lights.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.42073659999999996,
+   "minutes": 3.0802666666666667,
+   "at": "2027-01-01T03:37:46.408Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3117639,
+   "minutes": 1.9748833333333333,
+   "at": "2027-01-01T03:39:52.117Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3436431,
+   "minutes": 2.1179666666666668,
+   "at": "2027-01-01T03:42:03.943Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.37688489999999997,
+   "minutes": 2.4294333333333333,
+   "at": "2027-01-01T03:44:32.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3895763,
+   "minutes": 2.3266833333333334,
+   "at": "2027-01-01T03:46:57.080Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3682486,
+   "minutes": 2.4596666666666667,
+   "at": "2027-01-01T03:49:27.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3541886,
+   "minutes": 2.2163,
+   "at": "2027-01-01T03:51:43.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3930696,
+   "minutes": 2.4607666666666668,
+   "at": "2027-01-01T03:54:12.629Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Status text disagrees with the light during a replay",
+   "where": "site/src/live/guides/status-lights.ts:142 (query-cache subscriber)",
+   "severity": "medium",
+   "scenario": "Let a jobs fetch succeed, then seek to the middle of that fetch. The light replays its busy pulse, but the text still says `success, idle` until a live cache event arrives. The page presents the text as an accessible equivalent of the light.",
+   "size": "design",
+   "cause": "text displays live query state while the light displays historical mix state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D30",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Removing the demo can overwrite another consumer's online setting",
+   "where": "site/src/live/guides/status-lights.ts:167 (demo cleanup)",
+   "severity": "low",
+   "scenario": "Mount two instances of the demo, toggle Offline in each and leave the second instance offline, then stop the first. If the browser is online, the first instance sets the shared manager online and resumes the other instance's queued requests.",
+   "size": "design",
+   "cause": "teardown resets shared online state without ownership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D31",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Seeking past a pending reply leaves the query fetching indefinitely",
+   "where": "site/src/live/guides/status-lights.ts:72 (fetchIt)",
+   "severity": "medium",
+   "scenario": "Click Fetch for builds, then seek the mix forward past the reply before it lands → the booker skips hits crossed by a seek, leaving the query promise pending even after playback resumes. Clicking Fetch again for the same row joins that unfinished fetch instead of starting a new one.",
+   "size": "design",
+   "cause": "pending requests depend on hits that a seek can skip",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts",
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "late": [
+    5
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D1",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Branching after a rewind can discard the only reply to a live request",
+   "where": "site/src/live/guides/status-lights.ts:75 (fetchIt)",
+   "severity": "medium",
+   "scenario": "After the initial requests finish, fetch builds, seek back to before that click, and click Fetch for inbox while the mix is still behind the builds request → the new cue truncates the recorded future containing the builds reply, while the QueryClient still owns the pending builds promise. Builds should finish or be canceled so it can be fetched again.",
+   "size": "design",
+   "cause": "reply cues are rewindable while their pending requests are not",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rewinding the lights leaves the row text showing a later query state",
+   "where": "site/src/live/guides/status-lights.ts:113 (query cache subscriber in demo setup)",
+   "severity": "medium",
+   "scenario": "Let inbox finish, then seek back to the initial busy pulse → the light returns to the pending animation but its adjacent text still says success, idle. The displayed state and light should agree at the selected time.",
+   "size": "design",
+   "cause": "status text updates only on live cache notifications",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts",
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D6",
+   "claim": "The Offline button changes connectivity for unrelated query clients",
+   "where": "site/src/live/guides/status-lights.ts:131 (Offline click handler in demo setup)",
+   "severity": "medium",
+   "scenario": "Mount two copies of the demo and toggle Offline in one → Fetch in the other also pauses. Stopping the first can take the second back online and resume its fetches. The pretend server's connectivity control should affect its own demo.",
+   "size": "design",
+   "cause": "simulation writes to the shared TanStack online manager",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D4",
+     "sightings": [
+      1,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Teardown overwrites connectivity changes made after the demo's last toggle",
+   "where": "site/src/live/guides/status-lights.ts:135 (client teardown in demo setup)",
+   "severity": "medium",
+   "scenario": "Use Offline once, then let another consumer set the shared online manager to offline while the browser is online → stopping this demo forces the manager online and can resume that consumer's paused fetches. Teardown should leave the later connectivity decision in effect.",
+   "size": "design",
+   "cause": "sticky override flag with unconditional browser-state reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D43",
+    "sightings": [
+     5
+    ],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The guide keeps redrawing after all lights have settled",
+   "where": "site/src/live/guides/status-lights.ts:154 (frame registration in demo setup)",
+   "severity": "low",
+   "scenario": "Open the guide and let all three fetches and their flashes finish → every focused animation frame still probes all three lights and writes their CSS variables, although the guide describes a loop that sleeps while nothing changes.",
+   "size": "line",
+   "cause": "frame sleeping explicitly disabled",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The query's Fetch buttons have indistinguishable accessible names",
+   "where": "site/src/live/guides/status-lights.ts:97 (query row setup)",
+   "severity": "low",
+   "scenario": "Open a screen reader's list of buttons → jobs, inbox, and builds all appear as Fetch, with no programmatic association between each button and its adjacent query label. A user should be able to choose which query to fetch from the control's name.",
+   "size": "line",
+   "cause": "query label is separate from the button's accessible name",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Losing focus after a backward seek settles the demo, which branches off the recorded tape and discards the playback ahead",
+   "where": "site/src/live/guides/status-lights.ts:182 (demo setup)",
+   "severity": "medium",
+   "scenario": "Seek back to a point with active voices, resume playback, then switch tabs before playback reaches the later recorded calls. The default loop settles the mix by calling fade on live handles, which writes to the tape and branches away from those later calls. The repository's loop contract calls for settle: false on a demo that seeks back, so it can resume the recorded playback.",
+   "size": "line",
+   "cause": "default blur settling mutates a replaying mix",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D8",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Discarding a reply from the tape fabricates a server result instead of leaving the request unanswered",
+   "where": "site/src/live/guides/status-lights.ts:68 (settleReplies)",
+   "severity": "medium",
+   "scenario": "Start a Builds fetch, seek back to before its reply cue, and fetch Inbox to branch the tape. The discarded Builds handle reports done, so the demo writes a successful Builds result and flashes its light immediately (or reports a server error if Replies fail is pressed). The discarded request should be canceled without recording a server outcome.",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts"
+   ],
+   "size": "design",
+   "cause": "discarded and completed replies share the same settlement path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D9",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The status demo restores an outdated global online state",
+   "where": "site/src/live/guides/status-lights.ts:124 (demo cleanup)",
+   "severity": "medium",
+   "scenario": "Mount while online, then let the browser go offline without using the demo's Offline button. Scroll out of view to stop the demo. Cleanup sets TanStack Query's global manager back online even though the browser is still offline, so a remounted demo can start fetching when it should wait.",
+   "size": "design",
+   "cause": "cleanup always writes the mount-time snapshot to a shared manager",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D45",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D5",
+       "sightings": [
+        1,
+        3
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D5",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The Offline button can disagree with whether queries can start",
+   "where": "site/src/live/guides/status-lights.ts:43 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the guide while TanStack Query's manager already reports offline. Queries wait, but the Offline toggle starts with aria-pressed=false. Likewise a browser connectivity change while the demo is mounted updates the manager without updating the toggle. The toggle should reflect the same state that gates queries.",
+   "size": "function",
+   "cause": "the button only updates after its own click handler runs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D46",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D6",
+       "sightings": [
+        3
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D6",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Seeking the status lights rewinds the animation without rewinding the query state",
+   "where": "site/src/live/guides/status-lights.ts:51 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let a query finish, then use the debug panel to seek back to where it was fetching. The mix restores its busy voice, but the row still says success, idle and the pending reply has already been removed. A fresh fetch at that point can cue a second busy voice because the query adapter already removed the original handle from its live map.",
+   "fix": [
+    "site/src/snippets/guides/status-lights/lights.ts"
+   ],
+   "size": "design",
+   "cause": "the mix tape and the query client keep different timelines",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D47",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D7",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Server replies are delivered by the status-light animation frame callback.",
+   "where": "site/src/live/guides/status-lights.ts:132 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Fetch jobs → when the due time comes, the drawing loop resolves or rejects the query promise, which drives query status and cues more motion. CLAUDE.md requires the frame loop to sync, probe, and draw only.",
+   "size": "design",
+   "cause": "reply scheduling lives in the drawing callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D48",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D8",
+       "sightings": [
+        1
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D8",
+        "sightings": [
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The Offline switch changes connectivity for unrelated query clients.",
+   "where": "site/src/live/guides/status-lights.ts:118 (demo)",
+   "severity": "medium",
+   "scenario": "Use Offline in the demo while another mounted QueryClient is fetching on the page → the process-wide online state changes for both. If the second client or browser changes connectivity before the demo is reset, teardown writes the demo's old snapshot over the newer state. A demo mounted while the browser is already offline also starts with an unpressed Offline button despite paused requests.",
+   "size": "design",
+   "cause": "demo owns a snapshot of shared network state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D57",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D17",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A panel seek can stop the frame loop while a reply is pending.",
+   "where": "site/src/live/guides/status-lights.ts:130 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Let the opening fetches finish, click Fetch, and seek back to a quiet frame before the new fetch → the pending reply stays queued with its original due time, but the restored mix has no busy pulse. The default loop can sleep with the reply still outstanding and no advancing mix time to reach it.",
+   "size": "line",
+   "cause": "frame sleep ignores pending query work",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.status-lights",
+     "commit": "4cd37029b5765b4bb5317db6143460e3fa1951b8",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D58",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D18",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A Fetch on the same query can be swallowed by a request parked in the recorded future",
+   "where": "site/src/live/guides/status-lights.ts:74 (fetchIt)",
+   "severity": "medium",
+   "scenario": "fetch builds after the first builds request completed, hold the mix before the refetch completes, then seek to a frame before the refetch. The row shows success and idle. Press Fetch builds at that point → QueryClient deduplicates against the existing in-flight builds request, whose reply voice is parked in the future. The button creates no new cue and leaves the row idle, although Fetch for an idle row should start a request from its present state. Branch cleanup runs only after a cue has been made or when a reply is done.",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "size": "function",
+   "cause": "live query deduplication against a parked reply",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D76",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Starting a new history branch can leave a completed query's light pulsing forever",
+   "where": "site/src/live/guides/status-lights.ts:91 (send)",
+   "severity": "medium",
+   "scenario": "Let the initial jobs reply complete and seek back to roughly 1 second, when jobs was still fetching. On that earlier frame, start a fresh inbox fetch to branch, then resume. The jobs status and busy voice were restored, but its recorded success is off the new branch and the original QueryClient request was already resolved. Playing the restored jobs reply calls send again, where finish finds no pending entry and returns false. Jobs stays pending and fetching after its reply time, with its busy pulse running until someone fetches jobs again.",
+   "size": "design",
+   "cause": "tape restores reply voices but the server closures are single-use",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D84",
+    "sightings": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Fetch can start a live request whose reply is lost during a panel scrub",
+   "where": "site/src/live/guides/status-lights.ts:129 (Fetch click handler and fetchIt)",
+   "severity": "medium",
+   "scenario": "Let the initial requests finish, hold the mix in the panel, and seek back behind a recorded status change. Click Fetch for one of the completed queries. The real QueryClient starts the request, but the held tape does not record the reply cue. Seeking again can discard that cue and the demo cancels the now-orphaned request. Fetch should initiate work only when its reply can survive playback, or defer the whole request until it can.",
+   "size": "function",
+   "cause": "live fetch starts while its reply cue is excluded from the tape",
+   "confidence": "sure",
+   "recurs": "D40",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D86",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Catch up advances the demo from a host-maintained clock",
+   "where": "site/src/live/guides/frame-loop.ts:140 (endHiddenPlay and catchHidden)",
+   "severity": "medium",
+   "scenario": "Cue a trip, select Catch up, and click Hide. Instead of resuming the mix against the frame timestamp, the demo accumulates hidden playback milliseconds in local state, syncs at a fabricated timestamp, paints from the timer handler, and rebases before the real frame. CLAUDE.md requires the mix to own playback time and frames to use sync with their actual timestamps.",
+   "size": "design",
+   "cause": "simulated playback clock outside the mix",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D104",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D131",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Selecting Catch up after returning can apply an already discarded gap",
+   "where": "site/src/live/guides/frame-loop.ts:146 (catchHidden)",
+   "severity": "medium",
+   "scenario": "Hide midway through a trip with Pick up selected. Wait for it to return and draw a frame, then select Catch up. The previous hidden interval is still in hiddenPlayed, so the moving bar jumps by about 1.5 seconds immediately. The selected policy is for returning from Hide, and Pick up already rebased that return.",
+   "size": "function",
+   "cause": "retained elapsed time after the hidden interval ends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D105",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D132",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D2",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Pick up can retain catch-up time committed during the same hide",
+   "where": "site/src/live/guides/frame-loop.ts:184 (stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up, click Hide during a trip, press the page's Pause button partway through the hide, and select Pick up before the hide ends. Pausing has already synced the hidden play time into the mix. On return and resume, the bar picks up from the advanced pose even though Pick up was selected before return.",
+   "size": "function",
+   "cause": "applying the return mode before the hidden interval ends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D106",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D135",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D7",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Rewinding a paused mix keeps the guide drawing indefinitely",
+   "where": "site/src/live/guides/frame-loop.ts:89 (idle)",
+   "severity": "medium",
+   "scenario": "Leave the guide itself playing, pause its mix in the debug panel, and rewind before a recorded trip cue. The hold has rate zero, but the cue still counts as future work, so the ticker keeps syncing and the frame counter keeps climbing while the pose is fixed. The React guide also disables sleep for any recorded future, so its draw counter climbs under the same panel pause. Both should idle until the panel advances or resumes the mix.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/loop.ts"
+   ],
+   "size": "design",
+   "cause": "testing for recorded calls without checking whether the clock can reach them",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D107",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D137",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D9",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Cue a trip can stack several trips while the debug panel holds playback",
+   "where": "site/src/live/guides/frame-loop.ts:108 (show)",
+   "severity": "medium",
+   "scenario": "Pause the mix with the debug panel halfway through a trip. The stationary mix becomes inert, so the demo says asleep and enables Cue a trip even though the original trip still exists. Click it and resume in the panel. The two voices write to the same sum channel and their displacements add, so the bar can travel past the end of its lane instead of making one trip.",
+   "size": "function",
+   "cause": "the cue gate treats inert as proof the previous trip ended",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D108",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D138",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D31",
+      "sightings": [
+       4,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Focus recovery can cancel a recorded fade that a seek has restored",
+   "where": "site/src/live/guides/frame-loop.ts:180 (going)",
+   "severity": "medium",
+   "scenario": "Blur and refocus partway through a trip, then blur again before the trip ends. While the second settle is stopped, use the watched mix to seek back into the first blur fade. Refocusing rises the trip using the second settle's saved handle, which now points to the first fade. That host write can replace the recorded future, including the original rise. Focus recovery should discard the interrupted settle when a seek restores another point in the tape.",
+   "size": "function",
+   "cause": "settle handles survive a seek into a different fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D109",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D140",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D35",
+      "sightings": [
+       5,
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Returning to a hidden tab before its next frame lets the trip jump ahead",
+   "where": "site/src/live/guides/frame-loop.ts:199 (focus)",
+   "severity": "medium",
+   "scenario": "Switch tabs during a trip and return several seconds later, with animation frames suspended in between. Focus arrives before the next frame, clears resting and rises the voice without rebasing. The next ticker sync counts the entire background gap, potentially finishing the trip instead of resuming from its settled position.",
+   "size": "function",
+   "cause": "focus bypasses the settle deadline and resume rebase",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D110",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D141",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D37",
+      "sightings": [
+       6,
+       8,
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Pausing just after the Hide timeout expires can discard the hidden interval that Catch up should apply",
+   "where": "site/src/live/guides/frame-loop.ts:143 (Hide timeout and stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up and hide a trip partway through. If the page's Pause runs after the timeout but before its requested animation frame, the timeout has already cleared `hiding` and Pause cancels that frame. `stopped` therefore skips the final catch-up sync, and Play rebases away the whole gap. The trip should count the hidden interval up to the pause, as it does when Pause runs just before the timeout.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "hidden state cleared before catch-up sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D111",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D142",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D39",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Pausing partway through a simulated hide visibly advances the trip",
+   "where": "site/src/live/guides/frame-loop.ts:161 (stopped)",
+   "severity": "low",
+   "scenario": "Select Catch up, hide during a trip, and press the page's Pause before the hide timer expires. The bar jumps to the current pose while the display still says hidden and the ticker frame counter stays unchanged. The guide promises that Hide stops frames and that the catch-up appears on return. Accounting for the elapsed part of the hide should leave the displayed pose frozen during the hide.",
+   "size": "line",
+   "cause": "The hidden pause path paints the clock sample it takes for later playback.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D112",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D146",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D43",
+      "sightings": [
+       9
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The simulated hidden interval can end with the demo still reporting hidden",
+   "where": "site/src/live/guides/frame-loop.ts:109 (hide click handler)",
+   "severity": "low",
+   "scenario": "Click Hide, then pause the stage before the timeout expires. The timeout clears the hide timer but skips waking the ticker while paused. The status stays hidden and the Hide control becomes available again, even though the actual state is now paused.",
+   "size": "line",
+   "cause": "the timeout leaves status updates to a frame it may never request",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D113",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D149",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D62",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.three",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D64",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D26",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.three",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D4",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.react-stage",
+          "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+          "id": "D5",
+          "sightings": [
+           1,
+           2
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Window blur stops the frame-loop demo without settling its trip",
+   "where": "site/src/live/guides/frame-loop.ts:142 (blur)",
+   "severity": "medium",
+   "scenario": "Switch windows halfway through a trip. The ticker stops immediately and leaves the bar partway across the lane. CLAUDE.md requires the voices to fade to rest on blur and rise again on focus, with an exception for demos that seek backward.",
+   "size": "design",
+   "cause": "custom focus handling stops the ticker immediately",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D114",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D150",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D63",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.three",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D65",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D27",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.three",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D5",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.react-stage",
+          "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+          "id": "D6",
+          "sightings": [
+           1,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The frame ticker can start while the demo is already paused.",
+   "where": "site/src/live/guides/frame-loop.ts:68 (run)",
+   "severity": "medium",
+   "scenario": "Start or restart the demo while the Live figure is paused or the window is unfocused → adding the mix queues a frame before either condition is checked, and the frame synchronizes the paused mix. A demo initialized in that state should wait without advancing the clock.",
+   "size": "function",
+   "cause": "unconditional ticker registration schedules an initial frame",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D115",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D151",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D64",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.three",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D66",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D28",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.three",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D10",
+         "sightings": [
+          1,
+          2,
+          3
+         ],
+         "from": {
+          "area": "site.src.live.guides.react-stage",
+          "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+          "id": "D12",
+          "sightings": [
+           2,
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Catch up advances the trip by hidden time even while the demo is paused.",
+   "where": "site/src/live/guides/frame-loop.ts:112 (Hide timeout)",
+   "severity": "medium",
+   "scenario": "Select Catch up, hide during a trip and press the live demo's Pause before the timeout → the timeout explicitly syncs the mix while held and counts the hidden interval even after Pause was pressed. On Play the bar jumps from its displayed pose. Paused time should be excluded from catch-up.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "a direct timeout sync advances the mix without accounting for hold transitions during Hide",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D116",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D152",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D65",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.three",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D67",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D29",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.three",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D14",
+         "sightings": [],
+         "from": {
+          "area": "site.src.live.guides.react-stage",
+          "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+          "id": "D19",
+          "sightings": [
+           3
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Starting playback on a stage that opened paused skips the opening trip.",
+   "where": "site/src/live/guides/frame-loop.ts:194 (run)",
+   "severity": "medium",
+   "scenario": "Pause the stage and press Run again, then press Play. The replacement mix never gets the opening trip: the paused setup skips the only initial cue, and resume just wakes an empty mix. The opening trip should start when the restarted stage is first allowed to play.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "initial cue tied to setup focus and pause state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D117",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D153",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.redraw",
+      "commit": "1f95fb5bf0e221aff1f5bc4c747699580bcb6952",
+      "id": "D66",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.three",
+       "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+       "id": "D68",
+       "sightings": [],
+       "from": {
+        "area": "site.src.live.guides.physics",
+        "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+        "id": "D30",
+        "sightings": [],
+        "from": {
+         "area": "site.src.live.guides.three",
+         "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+         "id": "D19",
+         "sightings": [
+          1,
+          2,
+          3
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "With reduced motion, window blur leaves the frame-loop bar frozen away from rest",
+   "where": "site/src/live/guides/frame-loop.ts:205 (blur)",
+   "severity": "low",
+   "scenario": "With reduced motion enabled, switch windows halfway through a trip → the ticker stops with the last nonzero bar offset still on screen. The blur settle should snap the pose to rest immediately under reduced motion, while keeping the trip position for resume.",
+   "size": "function",
+   "cause": "reduced-motion path skips settling and repaint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D118",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D158",
+     "sightings": [
+      11,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A blur-settle frame draws twice but increments the frame readout once",
+   "where": "site/src/live/guides/frame-loop.ts:140 (mix wake listener)",
+   "severity": "low",
+   "scenario": "Switch away midway through a trip. On each falling-gain frame, `rest.at(t)` writes the gain before `m.sync(t)`. The gain write wakes the mix synchronously, and because `away` is true the wake listener probes and paints the old mix time. The ticker then syncs and paints again in `after`, which alone increments the readout. The example should paint the synced pose once per ticker frame.",
+   "size": "function",
+   "cause": "wake paint runs inside the ticker's settle and sync sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D119",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D161",
+     "sightings": [
+      12,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Blurring while the frame ticker is asleep does not settle the gain, so a later panel seek shows the trip at full gain",
+   "where": "site/src/live/guides/frame-loop.ts:205 (blur)",
+   "severity": "low",
+   "scenario": "Let a trip finish and the ticker fall asleep, switch focus away, then seek back into the trip through the debugger while the page remains unfocused → the seek paints the bar at full trip displacement because blur skipped settling on an inert mix. The demo should be at rest after focus loss even when a seek restores a voice.",
+   "size": "function",
+   "cause": "idle blur stops frames without lowering mix gain",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D120",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D167",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Frame-loop input bypasses the demo paint and failure lifecycle",
+   "where": "site/src/live/guides/frame-loop.ts:123 (demo setup)",
+   "severity": "low",
+   "scenario": "The ticker guide registers its own seek paint and draws directly from its wake listener when paused. Because it never installs a demo frame, seeking and paused input bypass the shared paint path, and a draw or probe failure reaches the ticker or mix callback instead of the demo's failure handler and teardown. CLAUDE.md requires demo sync and paint to go through the shared lifecycle.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "ticker is wired outside the demo frame lifecycle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.physics",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D121",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.three",
+     "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+     "id": "D168",
+     "sightings": [
+      15
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The frame comparison runs three independent playback clocks",
+   "where": "site/src/live/guides/frame-loop-grid.ts:55 (demo setup)",
+   "severity": "medium",
+   "scenario": "Start the comparison or resume after pausing at rate zero. The raw and grid lanes sync on the first display frame, while the capped lane can wait for the ticker's next slot and establish its rebased host time there. The sweeps can therefore compare different elapsed times as well as different sampling policies. The repository requires multiple mixes in a demo to share a transport.",
+   "size": "design",
+   "cause": "independent transports for the comparison lanes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D12",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The pose-rate readout can stay above zero indefinitely at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:122 (count)",
+   "severity": "medium",
+   "scenario": "Let all three lanes run, then move Rate to zero and leave the page focused. Once all mixes are inert, the demo loop stops calling count, so the readout can keep showing the last nonzero counts even after a full second with no pose changes.",
+   "size": "function",
+   "cause": "wall-time expiry only runs on playback frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D13",
+      "sightings": [
+       1,
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The pose counter samples during sync and can misreport the poses the guide actually draws.",
+   "where": "site/src/live/guides/frame-loop-grid.ts:116 (count)",
+   "severity": "low",
+   "scenario": "Pause the demo and seek a lane in the panel. The loop calls paint, which draws the sought pose without updating the counter's last-drawn baseline. That pose never enters the readout when drawn, and the next sync can credit a pose change that already appeared during the seek. CLAUDE.md also requires probes to live on the drawing side of the frame boundary.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/demo.ts",
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "design",
+   "cause": "separate sampling path bypasses paint-only frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D38",
+     "sightings": [
+      4
+     ],
+     "from": {
+      "area": "site.src.live.guides.frame-loop-grid",
+      "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+      "id": "D16",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The frame-loop comparison changes its two clocks at different timestamps, so the compared lanes can drift apart",
+   "where": "site/src/live/guides/frame-loop-grid.ts:58 (demo setup and rate input)",
+   "severity": "medium",
+   "scenario": "move the rate slider between capped ticks → the raw and gridded lanes apply the new rate from the last display frame, while the capped lane applies it from its older sync timestamp. That changes the phase offset even after both clocks are running at the same rate. The lanes should share elapsed mix time, as required by CLAUDE.md, and differ in when they display a pose.",
+   "fix": [
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "design",
+   "cause": "separately advanced mix clocks",
+   "confidence": "sure",
+   "recurs": "D36",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D74",
+     "sightings": [
+      4,
+      7,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The capped lane still does drawing work at the display frame rate instead of at its capped rate",
+   "where": "site/src/live/guides/frame-loop-grid.ts:117 (count and paint)",
+   "severity": "medium",
+   "scenario": "run the comparison at rate 1 on a 60 Hz screen → the ticker skips most capped syncs, but the outer frame still probes the capped bar in count, probes it again in paint and assigns its CSS position on every display frame. The guide describes the cap as a way to skip this work between capped updates.",
+   "fix": [
+    "site/src/live/guides/frame-loop-grid.ts"
+   ],
+   "size": "function",
+   "cause": "rendering independent of ticker callbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D75",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The grid readout can credit a seek as a playback pose at rate zero",
+   "where": "site/src/live/guides/frame-loop-grid.ts:117 (count)",
+   "severity": "low",
+   "scenario": "Stop the raw lane at rate 0, seek its transport back to a different pose in the panel, and let the panel resume at a time where the recorded rate is still 0. The seek paint shows the new pose without updating the last sampled x. When the next sync runs at the same mix time, count credits that already-drawn pose as a new playback pose for a second, even though the lane stayed still throughout playback.",
+   "size": "function",
+   "cause": "seek paints leave the playback comparison baseline stale",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D77",
+     "sightings": [
+      5,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Once the two clocks' rates have split, the rate slider cannot apply its displayed rate to both of them",
+   "where": "site/src/live/guides/frame-loop-grid.ts:111 (rate input handler)",
+   "severity": "low",
+   "scenario": "Run both clocks at rate 1, set the slider to 0, then use the panel to seek just the capped mix to before the rate change. Raw and grid stay at 0 and the capped mix restores rate 1. The slider shows 0. Clicking its zero end or pressing Home on it leaves the input value unchanged and fires no input event, so the capped lane keeps its separate rate. Applying 0 to both requires moving through another rate first.",
+   "size": "function",
+   "cause": "a single range thumb represents only the first clock's rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D82",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Focus settling bypasses the capped lane's frame cap",
+   "where": "site/src/live/guides/frame-loop-grid.ts:153 (demo frame setup)",
+   "severity": "low",
+   "scenario": "Return focus to the page while the capped bar is away from the start. The common loop raises the capped mix's gain before each display frame. Gain affects the next probe immediately, so the capped bar draws new positions on frames its 12 Hz ticker skipped. The readout correctly counts those positions and can show the capped lane running at the display refresh rate during the gain ramp.",
+   "size": "function",
+   "cause": "capped rendering probes gain changes on every display frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.in-order",
+    "commit": "ea32e789bd40b23f7465644156630d9042d95388",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D88",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Patch library leaves its controls and stage behind after teardown",
+   "where": "site/src/live/guides/patch-library.ts:90 (demo setup)",
+   "severity": "medium",
+   "scenario": "Stop a mounted patch-library demo → the mix, observers, and handlers are disposed, but the appended rig remains visible with dead controls. Remounting into the same root adds a second rig.",
+   "size": "line",
+   "cause": "missing DOM cleanup registration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D169",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D25",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Patch-library layout notifications can erase a recorded future",
+   "where": "site/src/live/guides/patch-library.ts:110 (measure)",
+   "severity": "medium",
+   "scenario": "Record fault-button toggles, rewind to before them, then resize the window while replay is still behind them → a resize can call the recorded `m.touch()` even if the pointer is outside and every lamp's relative position is identical. That forks playback and loses the later toggles without a change to any patch input.",
+   "size": "function",
+   "cause": "unconditional history write on layout notification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D170",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D26",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Patch-library mix created by the clash button has no history",
+   "where": "site/src/live/guides/patch-library.ts:181 (clash button handler)",
+   "severity": "low",
+   "scenario": "Press the clash button → its named test mix is constructed without the tape required by the repository's demo rules. The primary lamp mix uses the demo history options, while this construction bypasses them.",
+   "size": "line",
+   "cause": "direct mix options omit demo history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D171",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D27",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The patch checker displays results for a flicker that has not been cued yet.",
+   "where": "site/src/live/guides/patch-library.ts:198 (paint)",
+   "severity": "low",
+   "scenario": "Enable a fault, then seek in the panel to before the initial flicker cue → the buttons clear because there is no current flicker, but the checker still shows the future fault report. The readout should clear when there is no current result.",
+   "size": "line",
+   "cause": "the no-current-voice path skips the readout update",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/patch-library.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D172",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D32",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D51",
+   "claim": "Hover highlights stay at their old location when the page scrolls.",
+   "where": "site/src/live/guides/patch-library.ts:125 (measure registration)",
+   "severity": "low",
+   "scenario": "Hold the mouse still over the lamps and scroll slightly so it remains inside the stage → the stage moves under the pointer without resizing, but the recorded pointer stays at the old stage-relative position until the mouse moves again. The glow should follow the actual pointer-to-lamp distance.",
+   "size": "function",
+   "cause": "geometry refresh only follows pointer and resize events",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D173",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D33",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Changing a flicker fault rewrites the behavior of previously cued voices",
+   "where": "site/src/live/guides/patch-library.ts:132 (recue)",
+   "severity": "medium",
+   "scenario": "Turn on Change the subject while the clean flicker is playing. Its outgoing voice starts mutating the lamps during its fade, too. Seek back to before the toggle and the old voice still reads the current toggle, so the tape no longer reproduces which patch ran at that point.",
+   "size": "function",
+   "cause": "every patch captures the same mutable fault set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D174",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D54",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D43",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D1",
+        "sightings": [
+         1,
+         2,
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Resizing the lamp stage can leave the wrong lamp glowing",
+   "where": "site/src/live/guides/patch-library.ts:119 (pointermove handler)",
+   "severity": "low",
+   "scenario": "Hold the pointer over a lamp and resize the viewport with the pointer still over the stage, such as by using browser zoom. The flex layout moves the lamps, but the near patch uses the old lamp and pointer coordinates until another pointermove. Brightness should follow the lamps' current positions relative to the pointer.",
+   "size": "function",
+   "cause": "geometry is refreshed only on pointer motion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D175",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D55",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D44",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D3",
+       "sightings": [
+        3
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D3",
+        "sightings": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Scrubbing the glow lamps loses the recorded pointer interaction",
+   "where": "site/src/live/guides/patch-library.ts:98 (demo mix options)",
+   "severity": "medium",
+   "scenario": "Hover over a lamp to brighten it, move the pointer out, then use the debug panel to inspect the earlier hover. The mix has a tape but does not record host inputs. Each pointer handler mutates the same live host and calls touch, so the historical near contribution uses the pointer's current position instead of its position at the time being inspected.",
+   "size": "function",
+   "cause": "pointer input bypasses history",
+   "confidence": "sure",
+   "fix": [
+    "site/src/snippets/guides/patch-library/glow.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D176",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D56",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D49",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D9",
+       "sightings": [
+        1
+       ],
+       "from": {
+        "area": "site.src.live.guides.patch-library",
+        "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+        "id": "D9",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The fault checker advances the shared state before the live flicker starts.",
+   "where": "site/src/live/guides/patch-library.ts:133 (recue)",
+   "severity": "low",
+   "scenario": "Enable Share one state. The checker steps the shared phase on its test subject, then the exact same patch supplies that already-stepped object to the running lamps. The fault should demonstrate sharing among the live subjects without importing the diagnostic run's state.",
+   "size": "line",
+   "cause": "diagnostic and live playback use one stateful patch instance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D177",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D57",
+     "sightings": [],
+     "from": {
+      "area": "site.src.live.guides.three",
+      "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+      "id": "D60",
+      "sightings": [],
+      "from": {
+       "area": "site.src.live.guides.physics",
+       "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+       "id": "D21",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Fault changes made behind a panel hold disappear on the next seek",
+   "where": "site/src/live/guides/patch-library.ts:184 (fault toggle handler)",
+   "severity": "medium",
+   "scenario": "Turn on a fault, hold the lamps in the panel and seek to before that click. Turn on a different fault while held. The button and checker show the new selection, but the fade and cue behind recorded calls are unrecorded. Seek away and back and the new fault vanishes. The toggle should either be disabled for that hold or make a recorded change.",
+   "size": "function",
+   "cause": "fault controls accept edits behind a debugger hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D178",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D78",
+     "sightings": [
+      5,
+      6,
+      7,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A rewind combines the current lamp positions with the recorded pointer, so the glow after a layout change does not match what was recorded",
+   "where": "site/src/live/guides/patch-library.ts:119 (measure)",
+   "severity": "medium",
+   "scenario": "Move the pointer over an outer lamp on a wide viewport, narrow the viewport enough to change lamp spacing, then seek back in the panel to the hover. The mix records the host pointer, but measure overwrites each subject's x and y in place. The near patch combines the recorded pointer with the new spacing, so the old hover can light a different lamp.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/glow.ts"
+   ],
+   "size": "design",
+   "cause": "patch inputs split between recorded host fields and mutable subjects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D179",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D81",
+     "sightings": [
+      6,
+      8,
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A layout shift can leave the pointer glow centered on the old spot",
+   "where": "site/src/live/guides/patch-library.ts:113 (measure)",
+   "severity": "low",
+   "scenario": "Keep the pointer inside the lamp stage while content above the stage changes height and moves it down without scrolling or resizing it. The stage and bulbs keep the same sizes, so their ResizeObserver does not call measure. The pointer stays inside, so there is no pointerleave either. The near patch continues using the old local pointer position until another measured event, though the lamps have moved under the pointer.",
+   "size": "design",
+   "cause": "size and input notifications do not cover position-only layout changes",
+   "confidence": "sure",
+   "recurs": "D33",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.three",
+    "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+    "id": "D180",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.guides.physics",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D85",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Cue a trip stays enabled while a panel hold prevents recording the cue",
+   "where": "site/src/live/guides/frame-loop.ts:113 (canCue)",
+   "severity": "medium",
+   "scenario": "Let the initial trip finish, allow a silent gap, cue another trip, then use the panel to seek into the gap and hold there. The window and page are still playing and the mix has no current trip, so Cue a trip is enabled. Clicking it adds a trip that the held tape does not record. Another seek can erase the trip. The control should be disabled behind the panel hold's recorded future, as Fetch is in the status-lights demo.",
+   "size": "function",
+   "cause": "cue eligibility ignores the panel's recording lock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ]
+  },
+  {
+   "id": "D60",
+   "claim": "Returning the grid rate slider to 1 can leave the capped lane at half speed",
+   "where": "site/src/live/guides/frame-loop-grid.ts:137 (applyRate)",
+   "severity": "medium",
+   "scenario": "Hold just the capped lane in the panel with its mix rate at 1. Set the demo slider to 0.5 and then back to 1. The first input sets the shared transport to 0.5 and queues the capped mix's write behind the hold. The second puts the transport back at 1 but skips the capped mix because its getter still returns 1. Free the hold and the capped lane takes the stale queued rate of 0.5, even though the last input selected 1 for both clocks.",
+   "size": "function",
+   "cause": "rate equality check ignores deferred writes",
+   "confidence": "sure",
+   "recurs": "D45",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Changing speed while the grid demo is paused can move the capped bar",
+   "where": "site/src/live/guides/frame-loop-grid.ts:118 (catchUp)",
+   "severity": "low",
+   "scenario": "Pause the live demo after a raw frame that the capped ticker skipped, and move the Rate slider while still paused. The page's pause does not count as a panel hold, so applying the rate syncs the capped mix to the newer raw timestamp. The input repaint then moves the capped bar even though playback is paused. Changing the speed should take effect without advancing the bar during the pause.",
+   "size": "function",
+   "cause": "input catch-up ignores the live stage pause",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A reconnect can cue an unrecorded reply while the panel is rewound",
+   "where": "site/src/live/guides/status-lights.ts:97 (fetchIt queryFn)",
+   "severity": "medium",
+   "scenario": "With the browser offline, start a refetch so React Query pauses it. Hold and rewind the mix to before that Fetch, where recorded cache updates still lie ahead, then reconnect the browser. The mounted QueryClient resumes its existing request and invokes queryFn directly. The lock checked when Fetch ran never guards this callback, so it cues a reply while the tape refuses to record it. A subsequent panel seek loses the reply that the still-active query was waiting for. Reconnect needs to preserve the request until its reply can be represented on the mix.",
+   "size": "design",
+   "cause": "resumed query bypasses the tape recording lock",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The trip ticker can sleep before its focus fade finishes",
+   "where": "site/src/live/guides/frame-loop.ts:103 (ticker adapter inert getter)",
+   "severity": "medium",
+   "scenario": "Blur shortly before a trip naturally ends. The trip can become inert during the 400 ms gain ramp, so ticker stops requesting frames before rest.at reaches its endpoint. The mix keeps a partial gain and the demo keeps its resting flag instead of completing the settle.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "ticker sleep ignores the active gain ramp",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Rewinding a reply leaves the failure mode at its later setting",
+   "where": "site/src/live/guides/status-lights.ts:192 (Replies fail click handler)",
+   "severity": "medium",
+   "scenario": "During the initial builds fetch, turn on Replies fail, then rewind to an earlier point during the fetch and resume on a new branch. The button remains pressed and the pending reply reads the later fails value when it lands, so it fails even though the selected point predates the switch. The demo's failure setting should follow its recorded controls and reply timeline.",
+   "fix": [
+    "site/src/live/guides/status-lights.ts"
+   ],
+   "size": "function",
+   "cause": "reply policy lives in a mutable host flag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A pointer leave during held playback can leave the live lamp glow stuck on",
+   "where": "site/src/live/guides/patch-library.ts:111 (measure)",
+   "severity": "low",
+   "scenario": "Move over the lamps during playback to record a nearby glow, then hold and seek in the panel to a point with that glow and more tape ahead. Move off the lamps while held. The leave clears pointer, but measure skips the locked cue change. Resume through the recorded end with the pointer still outside and no resize or scroll. No handler measures again, so the indefinite near voice keeps lighting the lamps even after playback returns to live input.",
+   "fix": [
+    "site/src/live/guides/patch-library.ts"
+   ],
+   "size": "function",
+   "cause": "pointer updates skipped while locked are never reconciled",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The lamp glow does not come back when the row moves back underneath a stationary pointer, because only pointer events register it",
+   "where": "site/src/live/guides/patch-library.ts:158 (pointer event registration)",
+   "severity": "medium",
+   "scenario": "Move the mouse over the lamps, then scroll the row away from the stationary mouse and let the browser dispatch pointerleave. Scroll the row back under the same mouse without moving it. The leave cleared the saved client coordinates and no pointerenter handler restores them, so the scroll measurement leaves the glow off until the mouse moves. The glow should follow the row as it moves beneath the pointer in both directions.",
+   "size": "function",
+   "cause": "pointer position is captured only on movement inside the stage",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     3,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The paint callback cancels a query and edits the mix when it draws a status-light seek, instead of only drawing",
+   "where": "site/src/live/guides/status-lights.ts:229 (frame paint callback)",
+   "severity": "medium",
+   "scenario": "Fetch builds, then seek beyond its outstanding reply in the panel. The seek repaint calls settleReplies, which cancels the query. The cache subscribers can then cue replacement status and light voices from inside the paint path. The demo's paint callback should only read and draw the mix, with reply cancellation handled separately from rendering.",
+   "size": "function",
+   "cause": "reply lifecycle reconciliation runs in paint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "The capped lane can lose time when playback resumes, because its clock is rebased on resume",
+   "where": "site/src/live/guides/frame-loop-grid.ts:124 (cappedClock.rebase)",
+   "severity": "medium",
+   "scenario": "On a high-refresh display, quickly pause and resume just after a capped tick, with the first resumed frame still inside the ticker's 83 ms cap interval. The raw clock consumes its rebase on that frame while the capped clock skips it and consumes its own rebase on a later tick. Both clocks stood at the same phase before resuming, but the capped lane now permanently trails by the playback time between those two frames.",
+   "size": "function",
+   "cause": "independent rebases take effect on different frames",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Pausing during a Catch up hide leaves the bar at the old pose",
+   "where": "site/src/live/guides/frame-loop.ts:184 (stopped)",
+   "severity": "medium",
+   "scenario": "Select Catch up, cue a trip, click Hide during the trip, then click the page's Pause button partway through the 1.5 s hide. The pause handler syncs the mix to the pause instant to count the elapsed portion of the hide. The ticker is already stopped, and the handler updates only the readout, so the bar stays at its pre-hide pose even after the hide expires. The paused view should show the pose the mix reached at the pause.",
+   "size": "line",
+   "cause": "manual sync skips the paint callback",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "One restored reply updates lights whose own replies are still ahead",
+   "where": "site/src/live/guides/status-lights.ts:111 (send)",
+   "severity": "medium",
+   "scenario": "Let all startup requests succeed, rewind to about one second into startup, then Fetch inbox to start a new branch. At the restored jobs reply around 1.8 s, the cache-wide refresh turns the builds light to success even though its recorded reply is still due at 3.2 s and its row still says pending, fetching. Each restored reply should update its own light and text when it lands.",
+   "fix": [
+    "site/src/snippets/guides/status-lights/queries.ts"
+   ],
+   "size": "function",
+   "cause": "single-reply recovery refreshes every query light",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "An offline request parked by rewinding absorbs a new Fetch press",
+   "where": "site/src/live/guides/status-lights.ts:79 (fetchIt)",
+   "severity": "medium",
+   "scenario": "Let builds succeed, go Offline, then Fetch builds so its new request waits. Pause the stage and seek back before that Fetch, then press Fetch builds again while still offline. The existing paused query is deduplicated, and the row stays at success, idle instead of showing the newly requested fetch as paused. The branch check only tracks reply handles created inside the query function, which has yet to run for an offline request.",
+   "size": "function",
+   "cause": "request ownership begins only after the query function starts",
+   "confidence": "likely",
+   "recurs": "D18",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Pausing before blur skips the settle entirely",
+   "where": "site/src/live/guides/frame-loop.ts:234 (blur)",
+   "severity": "low",
+   "scenario": "Pause the stage midway through a trip and switch tabs. The blur handler returns while held, leaving the bar at full gain. The shared loop starts the settle if the stage is released while still away, but this demo's `going()` also returns while away, so releasing it in that state leaves the bar at full gain as well.",
+   "size": "function",
+   "cause": "held-to-away transition skips settling",
+   "confidence": "sure",
+   "recurs": "D37",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.physics",
+  "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+  "reviewAt": "2267bef562f4274998ed42a17e6b94f7a42ea814",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1636713,
+    "minutes": 1.3912333333333333,
+    "at": "2026-12-20T01:25:37.422Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.19912180000000002,
+    "minutes": 1.6877833333333334,
+    "at": "2026-12-20T01:27:19.591Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.1596376,
+    "minutes": 1.3063,
+    "at": "2026-12-20T01:28:38.868Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.281128,
+    "minutes": 1.59195,
+    "at": "2026-12-27T06:01:40.950Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.345844,
+    "minutes": 2.1571666666666665,
+    "at": "2026-12-27T06:03:55.014Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.39146119999999995,
+    "minutes": 2.441966666666667,
+    "at": "2026-12-27T06:06:25.497Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.3628888,
+    "minutes": 2.3914333333333335,
+    "at": "2026-12-27T06:08:53.916Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.3784819,
+    "minutes": 2.5348,
+    "at": "2026-12-27T06:11:30.072Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.43179999999999996,
+    "minutes": 2.690933333333333,
+    "at": "2026-12-27T06:14:14.819Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.321771,
+    "minutes": 1.8274166666666667,
+    "at": "2026-12-27T06:16:08.690Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 10,
+  "lines": 959
+ },
+ "reviewAt": "b71f5f95a31e7313a650c480303c14b3aec98177",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "to": "b71f5f95a31e7313a650c480303c14b3aec98177",
+   "kept": 1
+  }
+ ],
+ "lines": 970
+}

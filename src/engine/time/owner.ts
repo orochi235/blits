@@ -30,6 +30,8 @@ export class Holding<V> {
   played = 0;
   /** The owner has stayed while a quiet child was due to return. */
   returning = false;
+  /** The furthest landed end reading among children leaving together this frame. */
+  lastExit: { seq: number; at: number; read: number } | undefined;
   /**
    * When the children that left coast, as pairs of the frame one left in and the latest coast so
    * far, mix time: a pair only where the latest grew, so a seek back cuts it to a prefix.
@@ -68,6 +70,7 @@ export class Holding<V> {
 
   /** Forgets the children that left after frame `seq`, for a seek or read back to it. */
   back(seq: number, strict = false): void {
+    if (this.lastExit !== undefined && this.lastExit.seq >= seq) this.lastExit = undefined;
     const c = this.coasts;
     while (c.length > 0 && (c[c.length - 2] as number) > seq) c.length -= 2;
     if (this.cutSeq > seq || (strict && this.cutSeq === seq && !this.cutEarly)) {
@@ -302,6 +305,7 @@ export function rewire<I, O>(copies: readonly Voice<I, O>[], cut?: Cut): void {
       h.kids = v.holding.kids;
       h.played = v.holding.played;
       h.returning = v.holding.returning;
+      h.lastExit = v.holding.lastExit;
       h.coasts = v.holding.coasts.slice();
       h.cutSeq = v.holding.cutSeq;
       h.cutEarly = v.holding.cutEarly;

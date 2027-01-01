@@ -63,21 +63,26 @@ export function gatherRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
       const b = voice.bound;
       if (b !== null) meetBound(lanes, b);
       const fills = lanes.fills;
-      for (let p = 0; p < list.length; p++) {
-        const slot = list[p] as number;
-        if (b !== null && !inside(b, slot, fills)) {
-          // A member at weight 0 holds its role's place, though not before its subject has started.
-          const raw = lane.elapsedNow - (lane.data[p * Row.STRIDE + Row.DELAY] as number);
-          if (voice.shownAt(raw, lanes.now) >= 0) meetRole(lanes, g, slot);
-          leave(lanes, lane, p, slot);
-          continue;
+      let p = 0;
+      try {
+        for (; p < list.length; p++) {
+          const slot = list[p] as number;
+          if (b !== null && !inside(b, slot, fills)) {
+            // A member at weight 0 holds its role's place, though not before its subject has started.
+            const raw = lane.elapsedNow - (lane.data[p * Row.STRIDE + Row.DELAY] as number);
+            if (voice.shownAt(raw, lanes.now) >= 0) meetRole(lanes, g, slot);
+            leave(lanes, lane, p, slot);
+            continue;
+          }
+          if (lanes.one(lane, p, slot)) {
+            meetRole(lanes, g, slot);
+            g.sum[slot] =
+              (g.sum[slot] as number) + (lane.data[p * Row.STRIDE + Row.WEIGHT] as number);
+          }
+          if (voice.keeping) break;
         }
-        if (lanes.one(lane, p, slot)) {
-          meetRole(lanes, g, slot);
-          g.sum[slot] =
-            (g.sum[slot] as number) + (lane.data[p * Row.STRIDE + Row.WEIGHT] as number);
-        }
-        if (voice.keeping) break;
+      } catch (error) {
+        lanes.failRow(list[p], error);
       }
     }
   } finally {
@@ -214,10 +219,15 @@ export function foldRole<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, g: Role<I, 
   const id = lane.voice.id;
   const fills = lanes.fills;
   const list = lane.list;
-  for (let p = 0; p < list.length; p++) {
-    const slot = list[p] as number;
-    if (g.met[slot] !== fills || g.first[slot] !== id) continue;
-    if ((g.sum[slot] as number) > 0) foldAt(lanes, g, slot);
+  let p = 0;
+  try {
+    for (; p < list.length; p++) {
+      const slot = list[p] as number;
+      if (g.met[slot] !== fills || g.first[slot] !== id) continue;
+      if ((g.sum[slot] as number) > 0) foldAt(lanes, g, slot);
+    }
+  } catch (error) {
+    lanes.failRow(list[p], error);
   }
 }
 
@@ -290,8 +300,9 @@ export function runRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
   const fills = lanes.fills;
   const list = (members[0] as Lane<I, O>).list;
   lanes.into = g;
+  let p = 0;
   try {
-    for (let p = 0; p < list.length; p++) {
+    for (; p < list.length; p++) {
       const slot = list[p] as number;
       let sum = 0;
       for (let i = 0; i < members.length; i++) {
@@ -313,6 +324,8 @@ export function runRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
       }
       if (sum > 0) foldAt(lanes, g, slot);
     }
+  } catch (error) {
+    lanes.failRow(list[p], error);
   } finally {
     lanes.into = null;
   }
@@ -487,6 +500,7 @@ export function gate<I, O>(this: Lanes<I, O>, ch: Laned, slot: number): boolean 
       this.late.push(slot);
       return false;
     }
+    this.host.beforeBand(rec);
     const bands = rec.bands ?? new Uint8Array(lane.chans.length);
     rec.bands = bands;
     // A channel `writes` names twice crosses in every place it has: `indexOf` finds only the first.

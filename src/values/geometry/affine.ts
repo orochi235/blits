@@ -1,4 +1,5 @@
 import { doubles, foldsInto, keepsEnds, type Vec, vouch } from '../../engine/fold/channels.js';
+import { release } from '../../shared.js';
 import type { Channel, Resting } from '../../types.js';
 import { movesIn, type Space } from '../motion/laws/spaces.js';
 import {
@@ -16,6 +17,7 @@ type M = Vec<6>;
 
 /** A transform: a motion moves its parts, as `lerp` goes between two. */
 const PARTS: Space = {
+  key: `affine@${release}`,
   is: 'is a 2D transform',
   values: 'matrices, six numbers each',
   axes: 6,

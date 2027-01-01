@@ -68,6 +68,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   weight: { back: 'logged', copy: 'share' },
   anchorNow: { back: 'logged', copy: 'share' },
   anchorElapsed: { back: 'logged', copy: 'share' },
+  openingElapsed: { back: 'logged', copy: 'share' },
   ramp: { back: 'logged', copy: 'share' },
   out: { back: 'logged', copy: 'share' },
   back: { back: 'logged', copy: 'share' },
@@ -76,8 +77,6 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   subjects: { back: 'logged', copy: 'own' },
   named: { back: 'fixed', copy: 'share' },
   // Its place in an index a seek makes anew.
-  group: { back: 'derived', copy: 'blank', stale: true },
-  goneGroup: { back: 'derived', copy: 'blank', stale: true },
   slots: { back: 'fixed', copy: 'share' },
   axes: { back: 'fixed', copy: 'share' },
   built: { back: 'fixed', copy: 'share' },
@@ -167,8 +166,9 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   latest: { back: 'host', copy: 'share' },
   soonest: { back: 'host', copy: 'share' },
   // Those met by the end of its cue frame, which a replay places it by.
-  cueStaggers: { back: 'host', copy: 'share' },
-  fitStaggers: { back: 'host', copy: 'share' },
+  boundsHistory: { back: 'host', copy: 'share' },
+  fitBounds: { back: 'logged', copy: 'share' },
+  fitLimit: { back: 'logged', copy: 'share' },
   restedCount: { back: 'derived', copy: 'share' },
   followersMoving: { back: 'scratch', copy: 'blank' },
   followersRebuilt: { back: 'scratch', copy: 'blank' },
@@ -181,9 +181,12 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cuedAfter: { back: 'clock', copy: 'share' },
   joinedPlaying: { back: 'clock', copy: 'share' },
   cuedSeq: { back: 'clock', copy: 'share' },
+  cuedDrop: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
   doneAt: { back: 'clock', copy: 'share' },
+  doneReading: { back: 'clock', copy: 'share' },
   doneSeq: { back: 'clock', copy: 'share' },
+  doneDrop: { back: 'clock', copy: 'share' },
   // Read only where `doneAt` is finite, and set with it.
   decidedAt: { back: 'clock', copy: 'share', stale: true },
   leftOn: { back: 'clock', copy: 'share', stale: true },
@@ -245,6 +248,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   arc: { back: 'fixed', copy: 'share' },
   hold: { back: 'logged', copy: 'share' },
   stopsAt: { back: 'logged', copy: 'share' },
+  stopChanges: { back: 'logged', copy: 'share' },
   released: { back: 'logged', copy: 'share' },
   stilled: { back: 'logged', copy: 'share' },
   part: { back: 'fixed', copy: 'share' },
@@ -333,6 +337,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   // A seek or read back asks again. A read ahead takes the last answer.
   // Which frame a change of it is dated from.
   movedTo: { back: 'clock', copy: 'share' },
+  moveOwed: { back: 'clock', copy: 'share' },
+  reducedFrames: { back: 'logged', copy: 'own' },
   reducedNow: { back: 'clock', copy: { ahead: 'share', back: 'resample' } },
   // A host call since the last sync wakes the next frame, which a read ahead plays and one back does not.
   stirred: { back: 'clock', copy: { ahead: 'share', back: 'blank' } },
@@ -344,6 +350,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   gpuSample: { back: 'host', copy: 'blank' },
   closing: { back: 'host', copy: 'blank' },
   delayed: { back: 'host', copy: 'blank' },
+  gpuRetired: { back: 'host', copy: 'blank' },
   unseen: { back: 'host', copy: 'blank' },
   folds: { back: 'host', copy: 'blank' },
   foldDelay: { back: 'host', copy: 'blank' },
@@ -418,6 +425,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   stepSends: { back: 'scratch', copy: 'blank' },
   sentTo: { back: 'clock', copy: 'blank' },
   resent: { back: 'clock', copy: 'blank' },
+  frameResent: { back: 'clock', copy: 'blank' },
   redone: { back: 'clock', copy: 'blank' },
   // By record, cut as each record is put back.
   sends: { back: 'logged', copy: 'blank' },
@@ -450,6 +458,8 @@ export const mixFields: Readonly<Record<string, Field>> = {
   owners: { back: 'derived', copy: 'own' },
   ownerMarks: { back: 'count', copy: 'blank' },
   owesFit: { back: 'derived', copy: 'share' },
+  staggerFits: { back: 'derived', copy: 'own' },
+  endFits: { back: 'derived', copy: 'own' },
   pausedSample: { back: 'scratch', copy: 'own' },
   keys: { back: 'host', copy: 'blank' },
   outs: { back: 'host', copy: 'blank' },
@@ -489,6 +499,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   shared: { back: 'fixed', copy: 'own' },
   members: { back: 'logged', copy: 'own' },
   dropped: { back: 'logged', copy: 'blank' },
+  dropOrder: { back: 'clock', copy: 'blank' },
   // Remembers the frame cut revision seen by the last pruning pass.
   dropCuts: { back: 'host', copy: 'blank' },
   // A seek puts on it each voice it parks, and the cue that brings one back takes it off.
@@ -500,12 +511,15 @@ export const transportFields: Readonly<Record<string, Field>> = {
   slots: { back: 'count', copy: 'own' },
   holders: { back: 'derived', copy: 'blank' },
   wakeFns: { back: 'host', copy: 'blank' },
+  waking: { back: 'scratch', copy: 'blank' },
   woken: { back: 'clock', copy: 'blank' },
   now: { back: 'clock', copy: 'own' },
   askingAt: { back: 'scratch', copy: 'blank' },
   seq: { back: 'clock', copy: 'own' },
   // A seek adds the frame it begins.
   frames: { back: 'logged', copy: 'blank' },
+  // Remembers the frame cut revision the voices' meetings were last swept at.
+  meetingCuts: { back: 'host', copy: 'blank' },
   u: { back: 'clock', copy: 'own' },
   offset: { back: 'clock', copy: 'share' },
   left: { back: 'clock', copy: 'blank' },

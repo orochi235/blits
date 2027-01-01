@@ -18,6 +18,25 @@ function segment(prefix: string, name: string): string {
   return prefix === '' ? name : `${prefix}.${name}`;
 }
 
+/** Object keys have no stable plot name. Symbols are labeled by their description. */
+function mapSegment(prefix: string, name: unknown): string | undefined {
+  if (name === null) return `${prefix}[null]`;
+  switch (typeof name) {
+    case 'string':
+      return segment(prefix, name);
+    case 'number':
+    case 'boolean':
+    case 'undefined':
+      return `${prefix}[${name}]`;
+    case 'bigint':
+      return `${prefix}[${name}n]`;
+    case 'symbol':
+      return `${prefix}[Symbol(${JSON.stringify(name.description) ?? ''})]`;
+    default:
+      return undefined;
+  }
+}
+
 type Visit = { pose: unknown; key: string } | { leave: object };
 
 /** Each numeric part of a pose under a flat key: `x`, `position[1]`, `color.l`. */
@@ -45,7 +64,8 @@ export function flatten(pose: unknown, out: Record<string, number> = {}, key = '
       const entries = pose instanceof Map ? [...pose] : Object.entries(pose);
       for (let i = entries.length - 1; i >= 0; i--) {
         const [k, v] = entries[i] as [unknown, unknown];
-        if (typeof k === 'string') stack.push({ pose: v, key: segment(key, k) });
+        const path = mapSegment(key, k);
+        if (path !== undefined) stack.push({ pose: v, key: path });
       }
     }
   }
@@ -113,35 +133,56 @@ function arrayOf(e: Watched, name: string, subject: unknown, probe: unknown): bo
   return isNumbers(value);
 }
 
-/** The latest host read of each column for this subject, without assuming buffers are full. */
+function pullIndex({ axes, subjects }: Pulled<unknown>, subject: unknown): number {
+  if (axes === undefined) return -1;
+  let index = subjects.length - 1;
+  while (index >= 0 && !sameSubject(subjects[index], subject)) index--;
+  return index;
+}
+
+function hasRow(column: Float64Array, width: number, index: number) {
+  return width > 0 && (index + 1) * width <= column.length;
+}
+
+/** Whether this pull supplied a column for the subject, including a column of missing values. */
+export function readsSubject(pull: Pulled<unknown>, subject: unknown): boolean {
+  const index = pullIndex(pull, subject);
+  if (index < 0) return false;
+  for (const name in pull.columns) {
+    if (!Object.hasOwn(pull.columns, name)) continue;
+    const column = pull.columns[name];
+    const width = pull.axes?.[name];
+    if (column !== undefined && width !== undefined && hasRow(column, width, index)) return true;
+  }
+  return false;
+}
+
+/** The latest host read of each column at the selected time. */
 export function pulledPose(
   entry: Watched,
   pulls: readonly Pulled<unknown>[],
   subject: unknown,
   frameTime: number,
-  probe?: unknown,
-): { fields: Record<string, unknown>; at: number } | undefined {
+  at: number,
+  probe?: { order?: number; pose: unknown },
+): Record<string, unknown> | undefined {
   let fields: Record<string, unknown> | undefined;
-  let at = frameTime;
-  for (const { columns, axes, arrays, subjects, sampled } of pulls) {
-    if (axes === undefined) continue;
-    let index = subjects.length - 1;
-    while (index >= 0 && !sameSubject(subjects[index], subject)) index--;
+  const since = probe?.order;
+  for (const pull of pulls) {
+    const { columns, axes, arrays, sampled, order } = pull;
+    if (!Object.is(sampled ?? frameTime, at)) continue;
+    if (probe !== undefined && (since === undefined || (order ?? since) <= since)) continue;
+    const index = pullIndex(pull, subject);
     if (index < 0) continue;
-    const time = sampled ?? frameTime;
     for (const [name, column] of Object.entries(columns)) {
-      const width = axes[name];
-      if (column === undefined || width === undefined || width <= 0) continue;
-      if ((index + 1) * width > column.length) continue;
-      if (fields === undefined || !Object.is(at, time)) {
-        fields = Object.create(null) as Record<string, unknown>;
-        at = time;
-      }
+      const width = axes?.[name];
+      if (column === undefined || width === undefined || !hasRow(column, width, index)) continue;
+      fields ??= Object.create(null) as Record<string, unknown>;
       const start = index * width;
-      const array = width > 1 || (arrays?.[name] ?? arrayOf(entry, name, subject, probe));
+      const array = width > 1 || (arrays?.[name] ?? arrayOf(entry, name, subject, probe?.pose));
       const row = column.subarray(start, start + width);
       fields[name] = row.every(Number.isNaN) ? undefined : array ? row : row[0];
     }
   }
-  return fields === undefined ? undefined : { fields, at };
+  return fields;
 }

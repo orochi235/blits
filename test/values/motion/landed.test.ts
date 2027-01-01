@@ -339,3 +339,69 @@ describe('landing queries through clock and subject changes', () => {
     expect(h.landed).toBe(true);
   });
 });
+
+it.each([undefined, 'stop', { reflect: 0 }, { reflect: 0.5 }] as const)(
+  'does not land a zero-settle glide released at rest inside bounds (%j)',
+  (edge) => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const h = m.cue({
+      patch: glide<Part, Pose>('x', { from: 50, velocity: 0, settle: 0, bounds: [0, 100], edge }),
+    });
+    m.sync(0);
+    m.probe(a);
+    expect(h.landed).toBe(false);
+  },
+);
+
+it('lands a zero-settle vector when its moving axis stops at a wall', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const h = m.cue({
+    patch: glide<Part, Pose, number[]>('p', {
+      from: [50, 50],
+      velocity: [1000, 0],
+      ms: 1000,
+      bounds: [
+        [0, 0],
+        [100, 100],
+      ],
+      edge: 'stop',
+      settle: 0,
+    }),
+  });
+  m.sync(0);
+  m.probe(a);
+  expect(h.landed).toBe(false);
+  m.sync(100);
+  m.probe(a);
+  expect(h.landed).toBe(true);
+  h.seek(0);
+  m.sync(100);
+  m.probe(a);
+  expect(h.landed).toBe(false);
+});
+
+it.each([false, true])(
+  'sleeps only if an undamped orbit stays within tolerance (in phase=%s)',
+  (inPhase) => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const h = m.cue({
+      patch: spring<Part, Pose, number[]>('p', {
+        from: [0.8, 0],
+        to: [0, 0],
+        velocity: inPhase ? [0.8, 0] : [0, 0.8],
+        stiffness: 1,
+        mass: 1,
+        damping: 0,
+        settle: 1,
+        settleBy: 'length',
+      }),
+    });
+    m.sync(0);
+    m.probe(a);
+    expect(h.landed).toBe(true);
+    expect(m.inert).toBe(!inPhase);
+  },
+);

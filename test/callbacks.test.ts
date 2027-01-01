@@ -1315,11 +1315,10 @@ describe('a callback that reads the mix', () => {
       m.seek(5);
       setting = 200;
       m.sync(30);
-      // A replay with an answer kept never asks `stagger`, nor for a key it has.
-      if (asked !== 'stagger' && asked !== 'keyOf') {
-        arm(boom);
-        twice(() => m.probe(s));
-      } else m.probe(s);
+      arm(boom);
+      // A replay with its answers kept never asks `target` or `stagger`, nor for a key it has.
+      if (asked === 'state') twice(() => m.probe(s));
+      else m.probe(s);
       expect(voice.subjects.get(s)?.delay).toBe(100);
       expect(voice.seen).toBe(1);
       expect(voice.staggers?.size).toBe(1);
@@ -1518,3 +1517,87 @@ it.each(['read', 'sample'] as const)(
     }
   },
 );
+
+it('ignores an owner-only mute duration on an ordinary voice at rest', () => {
+  let fail = false;
+  const m = mix<Part, Pose>(K(), {
+    reduce: () => {
+      if (fail) boom();
+      return false;
+    },
+  });
+  const voice = m.cue({ patch: line(1000) });
+  m.sync(0);
+  fail = true;
+  m.mute({ at: 'rest', over: 100 });
+  expect(voice.state).toBe('fading');
+});
+
+it('mutes a zero-duration voice without resolving a retired voice’s fade', () => {
+  let fail = false;
+  const m = mix<Part, Pose>(K(), {
+    reduce: () => {
+      if (fail) boom();
+      return false;
+    },
+  });
+  const retired = m.cue({ patch: line(1000), fade: { out: 100 } });
+  const live = m.cue({ patch: line(1000) });
+  m.sync(0);
+  retired.fade({ over: 0 });
+  fail = true;
+  m.mute();
+  expect(live.state).toBe('done');
+});
+
+it.each(['mute', 'handle'])(
+  'resolves end-mark fades before retiring an owner through %s',
+  (how) => {
+    let fail = false;
+    const m = mix<Part, Pose>(K(), {
+      ...past,
+      reduce: () => {
+        if (fail) boom();
+        return false;
+      },
+    });
+    const owner = m.owns({});
+    const child = m.cue({ patch: line(1000), owner, fade: { out: 100 } });
+    m.sync(0);
+    m.sync(100);
+    const { tape } = m as unknown as Mixer<Part, Pose>;
+    const depth = tape?.undoDepth();
+    const silence = () => (how === 'mute' ? m.mute({ over: 0 }) : owner.fade({ over: 0 }));
+    fail = true;
+    expect(silence).toThrow('boom');
+    expect([owner.state, child.state]).toEqual(['live', 'live']);
+    expect(tape?.undoDepth()).toBe(depth);
+    fail = false;
+    silence();
+    expect([owner.state, child.state]).toEqual(['done', 'done']);
+  },
+);
+
+it('retries a retirement fit inside the same grid cell', () => {
+  const m = mix<Part, Pose>(K(), { grid: 20 });
+  let stage = 'initial';
+  m.sync(0);
+  const span = m.span({
+    order: 'together',
+    fit: (_span, _kids, plan) => {
+      if (stage === 'initial') return plan;
+      if (stage === 'throw') {
+        stage = 'retry';
+        boom();
+      }
+      return { ...plan, rate: plan.rate.map(() => 2) };
+    },
+  });
+  m.cue({ patch: line(40), owner: span });
+  const survivor = m.cue({ patch: line(200), owner: span });
+  m.sync(20);
+  stage = 'throw';
+  expect(() => m.sync(60)).toThrow('boom');
+  m.sync(70);
+  expect(survivor.rate).toBe(2);
+});

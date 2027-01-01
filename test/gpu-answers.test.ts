@@ -291,11 +291,11 @@ it('releases expired target history for dropped string subjects', () => {
   }
   answers.register([]);
   const { known } = answers as unknown as {
-    known: WeakMap<object, { runs: Map<string, unknown> }>;
+    known: WeakMap<object, { runs: { countById: number } }>;
   };
   const state = known.get(voice);
   expect(state).toBeDefined();
-  expect(state?.runs.size).toBeLessThan(64);
+  expect(state?.runs.countById).toBeLessThan(64);
   m.close();
 });
 
@@ -508,5 +508,23 @@ it('gives a CPU read the GPU target answer sought before the next fold', async (
   const before = asks;
   expect(m.probe(cell).y).toBe(0);
   expect(asks).toBe(before);
+  m.close();
+});
+
+it('stops asking targets for a registration replaced by its first row', async () => {
+  const [a, b, c] = [{ id: 0 }, { id: 1 }, { id: 2 }];
+  const { m, side, fold } = made([a, b]);
+  const seen: C[] = [];
+  m.cue({
+    patch: one(),
+    target: (subject) => {
+      seen.push(subject);
+      if (subject === a) side.subjects([c], () => ({}));
+      return true;
+    },
+  });
+  await fold();
+  expect(seen).toContain(c);
+  expect(seen).not.toContain(b);
   m.close();
 });

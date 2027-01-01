@@ -3,7 +3,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { angle, color, kit, mix, overlay, patch, screen, spring, sum, vec } from '../src/index.js';
+import {
+  angle,
+  color,
+  kit,
+  mix,
+  overlay,
+  patch,
+  type Setting,
+  screen,
+  spring,
+  sum,
+  vec,
+} from '../src/index.js';
 import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
@@ -59,7 +71,8 @@ describe('gpu stand-in kernel', () => {
 
   it('leaves a due motion change pending when the only stand-in cannot host its shader', async () => {
     const d = fakeDevice({ compile: 'held' });
-    Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+    // Room for 15 subjects' motion rows of 12 floats, and too little left to host the shader for 14.
+    Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 752 } });
     const subjects = Array.from({ length: 14 }, (_, x) => ({ x }));
     const first = subjects[0] as C;
     const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
@@ -301,7 +314,7 @@ it('keeps unrelated channels when a stand-in shader requires state', async () =>
   m.cue({
     patch: shaderPatch<C, { x: number; y: number }>(1000, {
       wgsl: 'out.x = 1.0;',
-      at: (_time, _subject, s) => ({ x: s.keep(m, init) }),
+      at: (_time, _subject, s) => ({ x: (s as Setting<void, unknown>).keep(m, init) }),
       writes: ['x'],
     }),
   });
@@ -686,5 +699,28 @@ it('restores hosted shader time onto the sampled grid before a seek listener fol
   m.sync(450);
   side.channel('y');
   expect(dt).toBe(100);
+  m.close();
+});
+
+it('stops hosted samples for a registration replaced by its first row', async () => {
+  const { m, side } = await compiled();
+  const [a, b, c] = [{ x: 0 }, { x: 1 }, { x: 2 }];
+  const seen: C[] = [];
+  side.subjects([a, b], () => ({}));
+  m.cue({
+    patch: shaderPatch<C, P>(100, {
+      wgsl: 'out.y = phase;',
+      at: (phase, subject) => {
+        seen.push(subject);
+        if (subject === a) side.subjects([c], () => ({}));
+        return { y: phase };
+      },
+      writes: ['y'],
+    }),
+  });
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+  expect(seen).toContain(c);
+  expect(seen).not.toContain(b);
   m.close();
 });

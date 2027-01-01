@@ -83,6 +83,8 @@ const REFUSED = Symbol('gpu hosted sample refused');
  * laid end to end in `persub` after the reads.
  */
 export class Hosted<I> {
+  constructor(private readonly checkRegistration: (list: readonly I[]) => void) {}
+
   /** f32s the hosted voices take in `persub`. */
   length = 0;
   private placed: Laid<Float32Array>[] = [];
@@ -174,9 +176,13 @@ export class Hosted<I> {
       try {
         delta = voice.patch.at(phase, subject, s as never) as Record<string, unknown>;
       } catch (error) {
-        if (error === REFUSED) return null;
+        if (error === REFUSED) {
+          this.checkRegistration(list);
+          return null;
+        }
         throw error;
       }
+      this.checkRegistration(list);
       if (this.refused) return null;
       if (voice.unchecked) checkWrites(voice, delta);
       for (const slot of slots) {

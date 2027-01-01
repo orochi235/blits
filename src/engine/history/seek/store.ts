@@ -39,6 +39,15 @@ export class Store<K, V> {
     return same(this.oneKey, key) ? this.oneValue : this.strong.get(key);
   }
 
+  /** The resident entry without asking a lazy store to materialize it. */
+  peek(key: K): V | undefined {
+    return isReference(key)
+      ? this.weak.get(key)
+      : same(this.oneKey, key)
+        ? this.oneValue
+        : this.strong.get(key);
+  }
+
   set(key: K, value: V): void {
     if (isReference(key)) {
       if (this.weak === noWeak) this.weak = new WeakMap();

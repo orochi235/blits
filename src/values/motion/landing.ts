@@ -14,6 +14,7 @@ function landingMeasure(form: number | undefined, permanent: boolean): SettleMea
   if (!permanent || !canSpringBack(form)) return undefined;
   energy.distance = 0;
   energy.speed = 0;
+  energy.dot = 0;
   return energy;
 }
 

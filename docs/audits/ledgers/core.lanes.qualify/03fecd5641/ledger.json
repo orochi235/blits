@@ -131,6 +131,42 @@
    "at": "2026-12-27T14:05:03.323Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6909528000000001,
+   "minutes": 4.5954500000000005,
+   "at": "2026-12-29T08:25:26.182Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.884111,
+   "minutes": 5.0725,
+   "at": "2026-12-29T08:30:32.201Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5548533,
+   "minutes": 3.3459333333333334,
+   "at": "2026-12-29T08:33:54.436Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -598,10 +634,75 @@
      11
     ]
    }
+  },
+  {
+   "id": "D21",
+   "claim": "A finder can leave a newly numbered subject out of an earlier bound's mask",
+   "where": "src/engine/lanes/off.ts:69 (markSubject)",
+   "severity": "medium",
+   "scenario": "Plot three subjects and warm up a wide keys lane by reading the first two. Cue two off-lane voices on other channels, using the stateful patch and finder pattern in test/engine/lanes/incremental.test.ts. The first finder includes the still-unprobed third subject. The second finder probes that subject before returning an empty result. The first bound has already skipped its index because it had no lane slot. The nested probe assigns a slot and reads the first voice, but markSubject skips bound marking while boundsAt is NaN and the pass never revisits the first bound. A subsequent level.set causes a refill at the same mix frame without invalidating boundsAt. The third subject can now take the lane-only shortcut and lose the first voice's contribution even though the finder still includes it.",
+   "size": "function",
+   "cause": "a bound pass publishes its mask after skipping slots acquired during the pass",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13
+    ]
+   },
+   "fix": [
+    "src/engine/lanes/off.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Changing a live channel's merge leaves its existing lanes on the old arithmetic",
+   "where": "src/engine/lanes/qualify.ts:83 (qualifyLanes)",
+   "severity": "medium",
+   "scenario": "Extend the mutable sum channel setup from the \"uses a modified numeric merge in both folds\" test in test/engine/fold/stack.test.ts. Cue the two scalar patches returning 2 and 3 on a stock sum channel and sync and probe enough frames to establish lane reads. Then assign channel.merge = Math.max, sync, and probe again with both voices still active. The lane fill uses its stored sum operation and returns 5, while a general fold uses the new merge and returns 3. Sync refreshes fill data but channel arithmetic changes do not invalidate qualification. An unrelated incremental touch can also preserve the stale lanes because it only visits the touched voices.",
+   "fix": [
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "qualification validity omits mutable channel arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Full requalification can preserve a stale role interpolation shortcut",
+   "where": "src/engine/lanes/qualify.ts:213 (requalify)",
+   "severity": "medium",
+   "scenario": "Cue wide scalar patches returning x = 0 and x = 8 in one role on a stock sum channel and probe across frames to establish its lane. Replace the channel's lerp with (a, b, u) => a + (b - a) * u * u, as callers customize interpolation in test/engine/fold/channels.test.ts. Cue another wide role on x to force full qualification without adding or taking away a laned channel or crowd. The scalar sum still qualifies with custom interpolation, so sameChannels and sameCrowds skip rebuilding its descriptor. The original role still interpolates halfway to 4 at equal weights, while its current lerp gives 2. Requalifying should update the shortcut even when lane membership is unchanged.",
+   "size": "function",
+   "cause": "descriptor reuse compares membership alone",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "lines": 650,
- "reviewAt": "617912446d94bc6c414ac545c3b88958cbf891a7",
+ "reviewAt": "2175d59cb52d9d78ea39f067d38d173999895a78",
  "fixMoves": [
   {
    "run": 149,
@@ -616,6 +717,13 @@
    "from": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
    "to": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
    "changed": true
+  },
+  {
+   "run": 787,
+   "after": 11,
+   "from": "617912446d94bc6c414ac545c3b88958cbf891a7",
+   "to": "321c137d6f41ac6bd4033ad1adb088c5e27b7e9c",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -627,6 +735,15 @@
    "from": "14de7e482d021f5842e558db26de57fcdea80669",
    "to": "d8abbdf8f5d0dd43586d8fc4de24e048e11db527",
    "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "321c137d6f41ac6bd4033ad1adb088c5e27b7e9c",
+   "to": "321c137d6f41ac6bd4033ad1adb088c5e27b7e9c",
+   "changed": false
   }
  ],
  "drifts": [
@@ -636,6 +753,12 @@
    "to": "617912446d94bc6c414ac545c3b88958cbf891a7",
    "kept": 0.907,
    "gained": 1
+  },
+  {
+   "after": 11,
+   "from": "321c137d6f41ac6bd4033ad1adb088c5e27b7e9c",
+   "to": "2175d59cb52d9d78ea39f067d38d173999895a78",
+   "kept": 1
   }
  ]
 }

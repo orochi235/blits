@@ -51,13 +51,16 @@ export function advances<I, O>(
   now: number,
   lands: boolean,
 ): boolean {
-  return (now !== was && shows(mix, was, now)) || (lands && waits(mix));
+  return (
+    mix.moveOwed ||
+    (mix.grids === null && mix.clock.grids === null ? now !== was : shows(mix, now)) ||
+    (lands && waits(mix))
+  );
 }
 
-/** Whether a move of the clock from `was` to `now` shows on `mix`, whose grid may round both alike. */
-function shows<I, O>(mix: Mixer<I, O>, was: number, now: number): boolean {
-  if (mix.grids === null && mix.clock.grids === null) return true;
-  return sampleOf(mix, now) !== sampleOf(mix, was);
+/** Whether a grid samples somewhere other than the last completed visit. */
+export function shows<I, O>(mix: Mixer<I, O>, now: number): boolean {
+  return sampleOf(mix, now) !== mix.movedTo;
 }
 
 /** Advance the departure cutoff after every mix has placed for the frame. */

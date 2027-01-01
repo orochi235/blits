@@ -1,5 +1,11 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import {
+  BATCH_WIDTH,
+  Batch,
+  packBatchesAfter,
+  unpackBatches,
+} from '../../../src/engine/fold/step-batches.js';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
 import { kit, mix, patch, sum } from '../../../src/index.js';
 import { memoryStore } from '../../store.js';
@@ -23,12 +29,12 @@ const times = () =>
 /** Host frames of 10 ms, `a` read only on every fifth or, past 1 s, seventh: 2 of 5 or 7 steps are taken. */
 const reads = (t: number) => (t < 1000 ? t % 50 === 0 : t % 70 === 0);
 
-const playing = (lanes: boolean, every = 200) => {
+const playing = (lanes: boolean, every = 200, stepMs = 10) => {
   const store = memoryStore();
   const m = mix<string, X>(kit<X>({ x: sum() }), {
     name: 'paged',
     history: { ms: 300, every, tape: createHistory, store },
-    stepMs: 10,
+    stepMs,
     maxDt: 20,
     ...(lanes ? {} : { lanes: false }),
   });
@@ -191,4 +197,94 @@ it('expires pause frames and their generations before they can be paged', async 
   m.probe('a');
   m.seek(0);
   expect(m.probe('a').x).toBe(at);
+});
+
+it('discards superseded same-frame rebuilds while a scrubber holds the mix', () => {
+  const { m } = playing(false);
+  const live = m as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  m.probe('a');
+  for (let i = 0; i < 100; i++) {
+    h.seek(i * 10);
+    m.probe('a');
+  }
+  const held = live.chains.get('a');
+  expect(held && live.stepBatches?.get(held)?.length).toBeLessThanOrEqual(2);
+});
+
+it('keeps batches taken after a checkpoint in the same frame', () => {
+  const { m } = playing(false, 200, 5);
+  const live = m as Mixer<string, X>;
+  m.grid = 10;
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  m.sync(28);
+  m.probe('a');
+  const held = live.chains.get('a');
+  const snap = held?.snaps?.[0];
+  if (held === undefined || snap === undefined) throw new Error('missing checkpoint');
+  h.weight = 0.5;
+  m.grid = 0;
+  m.probe('a');
+  const packed = packBatchesAfter(live, held, snap.held, snap.seq, m.seq);
+  expect(packed?.rows[Batch.Weight]).toBe(0.5);
+  m.sync(40);
+  m.probe('a');
+  const log = live.stepBatches?.get(held)?.at(-1);
+  expect(log?.rows[(log?.head ?? 0) + Batch.Weight]).toBe(0.5);
+});
+
+it('restores a checkpoint generation before a same-frame rebuild on an older page', () => {
+  const { m } = playing(false);
+  const live = m as Mixer<string, X>;
+  m.sync(0);
+  m.cue({ patch: times() });
+  m.probe('a');
+  const held = live.chains.get('a');
+  if (held === undefined) throw new Error('missing record');
+  unpackBatches(live, held, {
+    version: 2,
+    covered: 0,
+    rows: [],
+    seq: m.seq,
+    other: [
+      {
+        since: 30,
+        rebuilt: held.rebuilt + 1,
+        seq: m.seq,
+        covered: 0,
+        rows: [m.seq, 30, 1, 2, 1, 0],
+      },
+    ],
+  });
+  const logs = live.stepBatches?.get(held);
+  expect(logs?.map((log) => log.rebuilt)).toEqual([held.rebuilt, held.rebuilt + 1]);
+  expect(logs?.at(-1)?.rows.length).toBe(BATCH_WIDTH);
+});
+
+it.each([
+  { grid: 0, historyMs: 0 },
+  { grid: 20, historyMs: 30 },
+])('bounds rebuild history during a pause with %o', ({ grid, historyMs }) => {
+  const m = mix<string, X>(kit({ x: sum() }), {
+    history: { ms: 0, every: 200, tape: createHistory },
+    grid,
+    stepMs: 10,
+    lanes: false,
+  }) as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: times() });
+  m.probe('a');
+  m.sync(55);
+  m.probe('a');
+  m.historyMs = historyMs;
+  m.rate = 0;
+  for (let t = 60; t <= 3000; t += 10) {
+    m.sync(t);
+    h.seek(10 + (t % 100));
+    m.probe('a');
+  }
+  const held = m.chains.get('a');
+  expect(held && m.stepBatches?.get(held)?.length).toBeLessThan(70);
 });

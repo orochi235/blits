@@ -9,12 +9,13 @@ export interface TimingOptions<I> {
   /**
    * Answer for these subjects alone: each one's times, and the voice's `state`, `plays`, `shows` and
    * `elapsed` over them. Default: those the voice names. Where it names none, no subject is listed, and
-   * the rest covers those the voice has met. An owner, span or arc has none, and ignores it.
+   * the rest covers those the voice has met. An unstaggered voice can report a nominal interval
+   * before meeting any subject. An owner, span or arc has none, and ignores it.
    */
   subjects?: readonly I[];
   /**
    * Answer as if the voice played this many passes, as {@link VoiceSpec.loop | `loop`} counts them.
-   * A voice cued backward with no seek starts from that many passes' end. A span holding the voice
+   * This applies only to leaf voices. A voice cued backward with no seek starts from that many passes' end. A span holding the voice
    * is not fitted again.
    */
   loop?: boolean | number;
@@ -34,7 +35,8 @@ export interface Stretch {
 }
 
 /**
- * When one subject plays a voice's passes: all of them, as if nothing cut them. It is not all the
+ * When one subject plays the passes its clock reaches, as if nothing cut them. See
+ * {@link Timing.plays} for the empty stretch convention. This does not cover all the
  * time the subject is on screen: past its passes it holds its last frame until the voice's last
  * subject ends, and a freeze holds it longer.
  *
@@ -75,6 +77,8 @@ export interface Timing<I> {
   /**
    * All its passes from its start on, the entry of the first subject asked about to the end of the
    * last, as if no owner, anchor or fade cut them. For an owner, span or arc, when its clock runs what it holds.
+   * Passes the clocks as they stand never reach are omitted. If none is reached, or the voice
+   * reaches none of the requested subjects, both endpoints are the voice’s start, marking no entry.
    * Undefined while waiting.
    */
   readonly plays: Stretch | undefined;
@@ -93,7 +97,7 @@ export interface Timing<I> {
   readonly elapsed: number;
   /** The freeze that applies: its own, or the one its owners give it. */
   readonly freeze: VoiceSpec<unknown, unknown>['freeze'];
-  /** The freeze its owners would give it without its own. */
+  /** The freeze its owners would give it without its own. Motion voices do not inherit freezes. */
   readonly ownersFreeze: VoiceSpec<unknown, unknown>['freeze'];
   /** Each subject asked for that the voice reaches, or did until it faded out of it. Empty while waiting. */
   readonly subjects: readonly SubjectTiming<I>[];

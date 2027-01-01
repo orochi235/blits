@@ -294,7 +294,8 @@ export interface Mix<I, O, H = unknown> {
    * The members share one reading of the signal per subject per frame, on the mix clock: `elapsed`
    * is the mix time, `pass` is zero, and `state` is undefined. Each takes its share of it. The
    * signal is read again within the frame once an input reports a change, such as a `level` set or
-   * an `input` touched, or a ball it reads moves, so don't count on it running once a frame. A
+   * an `input` touched, or a ball it reads moves, so don't count on it running once a frame. When the
+   * selector’s ball bounds some members, this refresh only reaches subjects inside the frame’s ball. A
    * signal keeping state keeps it once for the blend. One `spec` cues them all, and a member given as a
    * `BlendMember` carries its own {@link BlendMember.name | `name`}, {@link BlendMember.tags | `tags`}, {@link BlendMember.hits | `hits`},
    * and {@link BlendMember.track | `track`} in place of the spec's. A span owning a blend must
@@ -346,7 +347,7 @@ export interface Mix<I, O, H = unknown> {
    * so late ones can still join, and its `end` mark is where its children end or its budget does,
    * whichever is later. Its {@link Handle.played | `played`} settles at its `coast`, or as it leaves where a fade cuts it
    * sooner: true where every voice it held finished its passes, false where one did not. A voice
-   * that loops for good cannot join one. Throws for a `rate` below 0: a
+   * that loops for good cannot join one. A span accepts spans and finite arcs but refuses plain owners. Throws for a `rate` below 0: a
    * span lays its children out forward from its start, and its handle's `rate` turns it once it
    * plays. A child cued at a rate below 0 is refused for the same reason, and its handle turns it.
    */
@@ -734,12 +735,16 @@ export interface Mix<I, O, H = unknown> {
    * microtask, and the seek or sync playing it goes on. A debugger holding the clock defers the
    * entire call until it frees the hold.
    *
-   * `fn` runs between reads, so it may change the mix. A callback the mix runs inside a read (a
+   * `fn` is synchronous and runs between reads, so it may change the mix.
+   * Finish async work before calling `call`. A callback the mix runs inside a read (a
    * patch, channel function, easing, motion parameter, weight signal, `within`, `target`, `stagger`
    * or `reduce`) may only read it: `probe`, `pull`, `atRest`, `velocity`. A call from one that
    * changes the mix or its transport throws.
    */
-  call(label: string, fn: () => void): void;
+  call<R>(
+    label: string,
+    fn: (() => R) & (Extract<R, PromiseLike<unknown>> extends never ? unknown : never),
+  ): void;
   /**
    * Takes the mix off the list debuggers read (see `watched`). It is for a host done with it, where
    * it would otherwise stay until collected. Stops every watcher, and frees a hold no other listed

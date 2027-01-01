@@ -6,6 +6,32 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+- Pick and outline DOM subjects in same-origin frames, and clear page hover at cross-origin frame boundaries.
+
+- Stop an interrupted page pick if the outline callback disposes the panel.
+
+- Show modal blocking for dialogs in open shadow roots and clear it when a moved dialog leaves the top layer.
+
+- Open the plan’s marks disclosure to read full labels, voice spans and times.
+
+- Preserve circle stroke and fill on pages with SVG path styles.
+
+- Backfill the first eligible grid sample in short plot histories.
+
+- Sample circle outlines before simplifying strokes so clipped spans and wrap seams break the path.
+
+- Combine watched channels from the final sample time even when a frame reads more than one grid cell.
+
+- Restore live circle and outline overlays after the page removes their elements.
+
+- Keep circle and outline overlays consistent when popover listeners redraw or dispose the panel.
+
+- Plot numeric values under primitive map keys as well as string keys.
+
+- Preserve the adapter receiver for callbacks registered with `offer()`, including inherited methods.
+
 ## 3.3.0
 
 ### Changed
@@ -88,6 +114,8 @@ section here.
   ahead of that state.
 
 ### Fixed
+
+- The clock explains when a host transport grid prevents setting a mix grid, even if the visible grid is off.
 
 - Restore the hold and playback rate when a wake callback rebuilds a mix during close.
 

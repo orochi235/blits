@@ -50,21 +50,24 @@ export function unpark<I, O>(transport: Transport, voice: Voice<I, O>): void {
 }
 
 /** Settles a parked voice's promises where it is over, and makes fresh ones where it no longer is. */
-export function settleParked<I, O>(transport: Transport, voice: Voice<I, O>): void {
-  if (!voice.parked) return;
-  if (!comesBack(voice)) {
+export function settleParked<I, O>(transport: Transport, voice: Voice<I, O>): boolean {
+  if (!voice.parked) return false;
+  if (phaseOf(voice) === 'over') {
     transport.parked.delete(voice as unknown as Any);
     voice.lapse();
-  } else if (voice.over) {
+    return true;
+  }
+  if (voice.over) {
     voice.reopen(Number.NEGATIVE_INFINITY);
     transport.parked.add(voice as unknown as Any);
   }
+  return false;
 }
 
 /** The voices a transport's seeks have parked and its tape will cue again. */
 export class Parked {
   private readonly voices = new Set<Any>();
-  /** The stamp of the tape's next call when the list was last gone over. */
+  /** The identity of the tape's next call when the list was last gone over. */
   private next: number | undefined = undefined;
 
   add(voice: Any): void {
@@ -77,7 +80,13 @@ export class Parked {
 
   /** Settles each voice the tape's path no longer cues, after a seek or a call that changed it. */
   settle(transport: Transport): void {
-    if (this.voices.size > 0) for (const voice of [...this.voices]) settleParked(transport, voice);
+    let retired = false;
+    if (this.voices.size > 0)
+      for (const voice of [...this.voices]) if (settleParked(transport, voice)) retired = true;
+    if (retired) {
+      for (const mix of transport.members) mix.gpuRetired?.();
+      for (const { mix } of transport.dropped) mix.gpuRetired?.();
+    }
     this.note(transport.tape);
   }
 
@@ -93,5 +102,7 @@ export class Parked {
 }
 
 function nextOf(tape: Tape | undefined): number | undefined {
-  return tape?.timestampAt(tape.undoDepth());
+  if (tape === undefined) return undefined;
+  const depth = tape.undoDepth();
+  return tape.idAt === undefined ? tape.timestampAt(depth) : tape.idAt(depth);
 }

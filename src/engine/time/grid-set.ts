@@ -1,8 +1,9 @@
-import { muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
+import { calling, muteHeldTape, record, stampEntry } from '../history/tape/tape.js';
+import { shows } from '../mix/each.js';
 import type { Mixer } from '../mix/mixer.js';
 import { refuseInAnyRead } from '../mix/refuse.js';
 import { checkGrid, GridLine, type GridMark, nextBoundary } from './grid.js';
-import type { Made } from './transport/stamps.js';
+import { joinedHere } from './transport/joined.js';
 import type { Transport } from './transport/transport.js';
 
 type Any = Mixer<unknown, unknown>;
@@ -26,10 +27,6 @@ function gridForWrite(line: GridLine | null, at: number, recorded: boolean): num
   return (recorded ? line?.recordedAt(at) : line?.hostAt(at))?.grid ?? 0;
 }
 
-// The tape owns the stamp for each directly recorded transport grid write, including after a seek
-// has cut it from the live grid line.
-const tapedGrid = new WeakMap<Made, number>();
-
 function futureSharedGrid(t: Transport, grid: number, joining: boolean): number | undefined {
   const retained = t.grids?.conflictAfter(t.now, grid);
   if (retained !== undefined || !joining) return retained;
@@ -38,9 +35,18 @@ function futureSharedGrid(t: Transport, grid: number, joining: boolean): number 
   for (let i = tape.undoDepth(); ; i++) {
     const entry = stampEntry(t, tape, i);
     if (entry === undefined) break;
-    const next = tapedGrid.get(entry);
-    if (next !== undefined && next > 0 && next !== grid) return next;
+    if (entry.sharedGrids !== undefined)
+      for (const next of entry.sharedGrids) if (next !== grid) return next;
   }
+}
+
+/** Whether a host write of any grid to this mix is free of shared-clock conflicts. */
+export function canSetHostGrid(mix: Any): boolean {
+  const t = mix.transport;
+  return (
+    !t.shared ||
+    (gridForWrite(t.grids, t.now, false) === 0 && futureSharedGrid(t, 0, false) === undefined)
+  );
 }
 
 /** The first incompatible grid at the other level, if any. */
@@ -61,6 +67,7 @@ function gridConflict(
     }
   } else if (grid > 0) {
     for (const member of t.members) {
+      if (recorded && !joinedHere(t, member)) continue;
       const own = debuggerWrite
         ? (member.grids?.at(t.now).grid ?? 0)
         : gridForWrite(member.grids, t.now, recorded);
@@ -139,8 +146,6 @@ function writeGrid(
   } else {
     let cleared = false;
     if (!recorded) {
-      const edit = line.debugAt(at);
-      if (edit?.grid === grid) origin ??= edit.origin;
       cleared = line.clearDebug();
       if (mix === null)
         for (const member of reached) if (member.grids?.clearDebug()) cleared = true;
@@ -174,7 +179,14 @@ function writeGrid(
     for (const m of reached) m.stir();
     if (changed && !t.projecting && mix === null) {
       const entry = record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
-      if (entry !== undefined) tapedGrid.set(entry, grid);
+      if (grid > 0) {
+        const group = calling.get(t);
+        if (group !== undefined && t.tape !== undefined) {
+          group.sharedGrids ??= new Set();
+          // Two different intervals already conflict with every possible member interval.
+          if (group.sharedGrids.size < 2) group.sharedGrids.add(grid);
+        } else if (entry !== undefined) entry.sharedGrids = new Set([grid]);
+      }
     } else if (changed && !t.projecting && mix !== null)
       record(mix, 'grid', (stage) => {
         const on = stage.mix(mix);
@@ -198,7 +210,9 @@ export function nextFrameAt(mix: Any, timestamp: number, hostFrames = false): nu
   const t = mix.transport;
   const held = t.debug?.held;
   const line = held?.lineAt(timestamp) ?? timestamp;
-  const at = byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
+  const at = needsVisit(mix, line, hostFrames)
+    ? line
+    : byReplay(t, nextStepAt(t, mix.grids, line, hostFrames), line);
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
@@ -222,16 +236,12 @@ function nextStepAt(
   const shared = t.grids;
   // The first sync samples a new time whenever it comes.
   if (Number.isNaN(t.now)) return timestamp;
-  if (own === null && shared === null) return hostFrames ? timestamp : gridlessStepAt(t, timestamp);
+  if (own === null && shared === null) return hostFrames ? timestamp : t.nextGridless(timestamp);
   const now = t.time(timestamp);
   const top = nextBoundary(shared, own, now, 1);
-  if (top === now) return hostFrames ? timestamp : gridlessStepAt(t, timestamp);
+  if (top === now) return hostFrames ? timestamp : t.nextGridless(timestamp);
   const at = t.leaves(timestamp, top, nextBoundary(shared, own, now, -1));
   return at < timestamp ? timestamp : at;
-}
-
-function gridlessStepAt(t: Transport, timestamp: number): number {
-  return t.clockStopped(timestamp) ? Number.POSITIVE_INFINITY : timestamp;
 }
 
 /**
@@ -245,6 +255,10 @@ export function nextFrameOn(t: Transport, timestamp: number, hostFrames = false)
   return held?.deadline(at, line, timestamp) ?? at;
 }
 
+function needsVisit(mix: Any, timestamp: number, hostFrames: boolean): boolean {
+  return mix.moveOwed || (hostFrames && mix.grid > 0 && shows(mix, mix.clock.time(timestamp)));
+}
+
 function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean): number {
   if (t.members.length === 0)
     return byReplay(t, nextStepAt(t, null, timestamp, hostFrames), timestamp);
@@ -252,6 +266,7 @@ function nextTransportStep(t: Transport, timestamp: number, hostFrames: boolean)
   let resting = Number.POSITIVE_INFINITY;
   let awake = false;
   for (const m of t.members) {
+    if (needsVisit(m, timestamp, hostFrames)) return timestamp;
     const at = nextStepAt(t, m.grids, timestamp, hostFrames);
     // Whether it rests matters only where it would be the soonest. Not `inert`, which puts it to sleep.
     if (awake && !(at < next)) continue;
@@ -281,6 +296,7 @@ function promotionOn(t: Transport, shared: GridMark | null, mine: [Any, GridMark
     shared !== null &&
     requested > 0 &&
     t.members.some((mix) => {
+      if (!joinedHere(t, mix)) return false;
       const hold = dueOn(t, mix.grids);
       if (hold !== null && fits(hold.grid)) return false;
       const own = gridForWrite(mix.grids, t.now, true);
@@ -288,8 +304,8 @@ function promotionOn(t: Transport, shared: GridMark | null, mine: [Any, GridMark
     })
   )
     shared = null;
-  const kept = mine.filter(
-    ([, { grid }]) => fits(grid) && (shared !== null || was === 0 || grid === was),
+  const kept = mine.filter(([, { grid }]) =>
+    shared === null && sharedDue ? grid === was : fits(grid),
   );
   return { shared, kept, was };
 }

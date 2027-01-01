@@ -8,6 +8,7 @@ import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js
 import { delayAheadUnmet, staggerKept, staggerMet } from '../engine/voice/stagger/delay.js';
 import { journalOf } from '../engine/voice/stagger/ledger.js';
 import type { Voice } from '../engine/voice/voice.js';
+import { SubjectHistory } from './subject-history.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */
 export interface Answer {
@@ -92,8 +93,8 @@ interface Known<I> {
   backs: number;
   sought: boolean;
   /** Dated answers are needed only with history. */
-  readonly runs: Map<I, DatedAnswer[]> | null;
-  readonly closed: Set<I>;
+  readonly runs: SubjectHistory<I, DatedAnswer[]> | null;
+  readonly closed: SubjectHistory<I, true>;
   untilSweep: number;
 }
 
@@ -129,7 +130,10 @@ export class Answers<I> {
   /** Ended by `detach`, which can reach only the voices in the mix, and not one a seek parked. */
   private life: Life<I> = { answers: this };
 
-  constructor(private readonly mix: Mixer<I, unknown>) {}
+  constructor(
+    private readonly mix: Mixer<I, unknown>,
+    private readonly checkRegistration?: (list: readonly I[]) => void,
+  ) {}
 
   /**
    * Indexes `list`; each voice's arrays are made again at its next `of`, asking only subjects it
@@ -235,7 +239,7 @@ export class Answers<I> {
       if (prior.from === seq) run.pop();
       else {
         prior.to = seq;
-        known.closed.add(subject);
+        known.closed.set(subject, true);
       }
     }
     if (delay !== undefined) run.push({ delay, from: seq, to: Infinity });
@@ -244,11 +248,11 @@ export class Answers<I> {
   }
 
   /** Spend a sweep only after enough closed entries accumulated to pay for visiting them. */
-  private sweep(known: Known<I>, runs: Map<I, DatedAnswer[]>): void {
+  private sweep(known: Known<I>, runs: SubjectHistory<I, DatedAnswer[]>): void {
     const first = oldestFrame(this.mix);
     const { frames } = this.mix.transport;
     let closed = 0;
-    for (const subject of known.closed) {
+    for (const [subject] of known.closed) {
       const run = runs.get(subject);
       if (run === undefined) {
         known.closed.delete(subject);
@@ -321,6 +325,29 @@ export class Answers<I> {
     return voice.staggers?.next(subject) ?? this.knownOf(voice)?.by.get(subject) ?? undefined;
   }
 
+  /** Looks ahead for one row without making unrelated subjects meet the voice. */
+  delayOf(voice: Voice<I, unknown>, subject: I, row: number): number | undefined {
+    const candidate = this.candidate.get(voice);
+    const made =
+      this.made.get(voice) ?? (candidate?.checked === this.checking ? candidate.answer : undefined);
+    if (made !== undefined) return reached(made.reach, row) ? (made.delays?.[row] ?? 0) : undefined;
+    const { named } = voice;
+    if (named !== null) return named.has(subject) ? (named.delayOf(subject) ?? 0) : undefined;
+    const known = this.knownOf(voice);
+    const before = candidate?.frame === this.mix.frame ? candidate.answer : undefined;
+    const delay =
+      before === undefined
+        ? undefined
+        : reached(before.reach, row)
+          ? (before.delays?.[row] ?? 0)
+          : null;
+    journalOf(this.mix, voice);
+    return (
+      this.unnamed(voice, subject, known?.by.get(subject), known?.sought === true, delay) ??
+      undefined
+    );
+  }
+
   /** Looks up answers without making the voice meet the subjects. */
   of(voice: Voice<I, unknown>): Answer {
     const made = this.made.get(voice);
@@ -360,8 +387,8 @@ export class Answers<I> {
       cuedSeq: voice.cuedSeq,
       backs: this.backs,
       sought: false,
-      runs: this.mix.transport.history === undefined ? null : new Map(),
-      closed: new Set(),
+      runs: this.mix.transport.history === undefined ? null : new SubjectHistory(),
+      closed: new SubjectHistory(),
       untilSweep: 32,
     };
     if (before === undefined) this.known.set(voice, known);
@@ -413,7 +440,7 @@ export class Answers<I> {
    * mix's index files in one group, which name the same list.
    */
   private inOrder(voice: Voice<I, unknown>, named: readonly I[]): boolean {
-    const key = voice.group?.list ?? named;
+    const key = this.mix.named.listOf(voice, named);
     let known = this.inOrders.get(key);
     if (known === undefined) {
       known = inOrder(this.list, named);
@@ -462,6 +489,7 @@ export class Answers<I> {
               : null;
         delay = this.unnamed(voice, s, known?.by.get(s), sought, before);
       }
+      if (list !== this.list) break;
       put(i, delay);
     }
     // A callback for a later subject can have met an earlier one.
@@ -511,9 +539,11 @@ export class Answers<I> {
     if (candidate !== undefined) return candidate;
     if (had === null) return null;
     const { target, stagger } = voice.spec;
+    const list = this.list;
     if (had === undefined && target !== undefined) {
       this.asks++;
       const reaches = askIn(this.mix, target, s);
+      this.checkRegistration?.(list);
       met = this.metAs(voice, s);
       if (met !== undefined) return met;
       if (reaches === false) return null;
@@ -527,6 +557,7 @@ export class Answers<I> {
     const reservations = this.provisional;
     this.asks++;
     const delay = delayAheadUnmet(this.mix, voice, s);
+    this.checkRegistration?.(list);
     met = this.metAs(voice, s);
     if (met !== undefined) return met;
     if (this.mix.transport.history !== undefined) {

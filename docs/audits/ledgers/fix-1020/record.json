@@ -1,0 +1,614 @@
+{
+ "run": 1020,
+ "areas": [
+  {
+   "area": "apps.playground.blits.anchor",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/anchorFaults.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/wire.ts",
+        "apps/playground/src/blits/score.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "apps/playground/src/blits/pickQuery.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/pickQuery.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Blend deadline probe | scour | fixed 84a8c0b5f",
+       "sha": "84a8c0b5f"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] End join missed by initial probe | scour | fixed f21854581 | Resource-cost: The editor queries each anchored edge at each simulated clock step until it settles or reaches the horizon.",
+       "sha": "f21854581"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Provisional ends used for wiring | scour | fixed f21854581 | Resource-cost: The editor queries each anchored edge at each simulated clock step until it settles or reaches the horizon.",
+       "sha": "f21854581"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Settlement horizon for `before` | scour | fixed f564e7247",
+       "sha": "f564e7247"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Signed offset on speculative marks | scour | fixed f564e7247",
+       "sha": "f564e7247"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] One live beat simulated at two times | scour | fixed 5f39039f8 | Resource-cost: An editor check compiles and settles a second build when an unannounced mark controls both starts and ends.",
+       "sha": "5f39039f8"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Divergent blend anchors hidden by the checker | scour | fixed 98c8d329b",
+       "sha": "98c8d329b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Failed cue shadows a live beat | scour | fixed 0624af214",
+       "sha": "0624af214"
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] Time-based wire among same-named voices | scour | not a defect (no longer applies). The playground refuses duplicate voice and group names before cueing.",
+       "sha": null
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Tied announcements unavailable to wiring | scour | fixed 2e9ca6b84 | Resource-cost: A wire with no stable query compiles and settles a probe for each time-based candidate it needs.",
+       "sha": "2e9ca6b84"
+      },
+      {
+       "id": "D46",
+       "verdict": "not a defect",
+       "line": "[D46] Combined tag and channel query | scour | not a defect (no longer applies). The five same-named sibling voices cannot all cue, and a channel query already distinguishes a uniquely named voice from announcements.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1020-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.6634484266666667,
+     "minutes": 6.659326666666667
+    }
+   ]
+  },
+  {
+   "area": "apps.playground.blits.compile",
+   "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/spec.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "apps/playground/src/blits/spec.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] Blank saved state and step expressions | scour | fixed ff60aaa64 | Both fields were verified with temporary regression tests.",
+       "sha": "ff60aaa64"
+      },
+      {
+       "id": "D49",
+       "verdict": "question",
+       "line": "[D49] Array returned as a patch delta | scour | question (where to validate dynamic callback results). A callback can return an array based on its runtime inputs. Catching every such return requires a per-sample check or a narrower callback language.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1020-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.060313493333333336,
+     "minutes": 0.6053933333333333
+    }
+   ]
+  },
+  {
+   "area": "core.time.grid",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "src/engine/history/tape/onseek.ts",
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid-set.ts",
+        "src/engine/history/seek/seek.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/grid.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts",
+        "src/engine/time/transport/pace.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] Future transport grids inside recorded calls | scour | fixed 7ecdaa05a",
+       "sha": "7ecdaa05a"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Later join blocks earlier grid replay | scour | fixed de2690a52",
+       "sha": "de2690a52"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] Host write inherits debugger grid origin | scour | fixed ef8fc8868",
+       "sha": "ef8fc8868"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] Rejected transport hold discards compatible member hold | scour | fixed abf701084",
+       "sha": "abf701084"
+      },
+      {
+       "id": "D39",
+       "verdict": "not a defect",
+       "line": "[D39] Post-drop grid survives exact-frame seek | scour | not a defect (no longer applies). The seek restores the stopped transport’s grid snapshot, and a temporary test confirmed that the later write is removed.",
+       "sha": null
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] Backward scan revisits a shed baseline | scour | fixed 6c2b12017",
+       "sha": "6c2b12017"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Aligned grids add a trace boundary | scour | fixed 660b666bb",
+       "sha": "660b666bb"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Gridless query misses recorded resume | scour | fixed 046ad9296",
+       "sha": "046ad9296"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1020-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4825079466666667,
+     "minutes": 4.843146666666667
+    }
+   ]
+  },
+  {
+   "area": "core.motion.patch",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts",
+        "src/values/motion/key-bend.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/patch.ts"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/voice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D76",
+       "verdict": "not a defect",
+       "line": "[D76] Mutable patch read declarations | scour | not a defect (no longer applies). Patch construction already snapshots `reads`.",
+       "sha": null
+      },
+      {
+       "id": "D78",
+       "verdict": "not a defect",
+       "line": "[D78] Non-enumerable orphan handles | scour | not a defect (no longer applies). Both construction and replacement stop lists validate all own handle names.",
+       "sha": null
+      },
+      {
+       "id": "D73",
+       "verdict": "not a defect",
+       "line": "[D73] Inherited partial-kit channels | scour | not a defect (no longer applies). Kits use a null-prototype snapshot, and replacement kits are read by own channel names.",
+       "sha": null
+      },
+      {
+       "id": "D80",
+       "verdict": "not a defect",
+       "line": "[D80] Arrival handle on a single retarget stop | scour | not a defect (no longer applies). The path check already probes straightness when no authored span moves.",
+       "sha": null
+      },
+      {
+       "id": "D75",
+       "verdict": "not a defect",
+       "line": "[D75] Pacing bypasses a channel’s overshoot clamp | scour | not a defect (no longer applies). Straight paced spans already use the channel’s interpolation.",
+       "sha": null
+      },
+      {
+       "id": "D72",
+       "verdict": "not a defect",
+       "line": "[D72] Shared scratch overwrites keyed samples | scour | not a defect (no longer applies). The sampler already takes ownership of borrowed custom lerp results before reading the next track.",
+       "sha": null
+      },
+      {
+       "id": "D77",
+       "verdict": "not a defect",
+       "line": "[D77] Nested mutable built-ins survive keyframe copying | scour | not a defect (no longer applies). Keyframes already use the engine copier for nested values.",
+       "sha": null
+      },
+      {
+       "id": "D79",
+       "verdict": "not a defect",
+       "line": "[D79] Custom lerps lose their receiver | scour | not a defect (no longer applies). Standalone and mix interpolation already preserve custom channel receivers.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1020-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.4825079466666667,
+     "minutes": 4.843146666666667
+    }
+   ]
+  },
+  {
+   "area": "core.values",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "src/values/ramp.ts",
+        "test/values/ramp.test.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "src/values/ramp.ts",
+        "test/values/ramp.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] Decimal ramp stop rounds off its exact position | scour | fixed 728973edc",
+       "sha": "728973edc"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] Prototype stop getters lost when copying | scour | fixed 4c2935297",
+       "sha": "4c2935297"
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1020-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.12062698666666667,
+     "minutes": 1.2107866666666667
+    }
+   ]
+  },
+  {
+   "area": "core.voice.gone.revive",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/phase.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] Earlier overlapping voice restores a later run | scour | question (how to date shared motion pages across independent transports). I reproduced the wrong pose when the release occurs both before and after the first voice retires. A complete fix needs each reader’s local frame for shared releases and pruned stretches, plus deduplication when two revived voices restore the same run.",
+       "sha": null
+      }
+     ],
+     "commits": 22,
+     "branch": "scour1020-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 22,
+      "testFiles": {
+       "failed": 0,
+       "passed": 518,
+       "total": 518
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  }
+ ],
+ "commit": "8817e2de41e667ee07205d68f1118b88576a128f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T16:26:25.730Z"
+}

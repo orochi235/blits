@@ -2,8 +2,9 @@
  "area": "core.lanes.pull.probes",
  "commit": "f19819e02a5624324ed12947b96e546d87205e4b",
  "files": [
+  "src/engine/lanes/pull/columns.ts",
   "src/engine/lanes/pull/copyout.ts",
-  "src/engine/lanes/pull/gather.ts",
+  "src/engine/lanes/pull/layout.ts",
   "src/engine/lanes/pull/probes.ts",
   "src/engine/lanes/pull/sample.ts",
   "src/engine/lanes/pull/written.ts"
@@ -54,6 +55,42 @@
    "costUsd": 0.39209540000000004,
    "minutes": 2.1041333333333334,
    "at": "2026-12-25T23:08:31.708Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4615036,
+   "minutes": 2.9514666666666667,
+   "at": "2026-12-27T05:39:01.067Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4618514,
+   "minutes": 2.56605,
+   "at": "2026-12-27T05:41:40.695Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4552856,
+   "minutes": 2.9337166666666668,
+   "at": "2026-12-27T05:44:41.080Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
   }
@@ -336,6 +373,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D2"
    }
   },
   {
@@ -371,6 +412,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D3"
    }
   },
   {
@@ -407,6 +452,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D4"
    }
   },
   {
@@ -442,6 +491,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D5"
    }
   },
   {
@@ -479,6 +532,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D6"
    }
   },
   {
@@ -507,6 +564,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D7"
    }
   },
   {
@@ -536,6 +597,10 @@
       4
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D8"
    }
   },
   {
@@ -566,6 +631,10 @@
       5
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D9"
    }
   },
   {
@@ -591,6 +660,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.lanes.pull.gather",
+    "id": "D10"
    }
   },
   {
@@ -980,6 +1053,194 @@
      3
     ]
    }
+  },
+  {
+   "id": "D33",
+   "claim": "A queued contiguous run can read a slot reassigned later in the same pull",
+   "where": "src/engine/lanes/pull/columns.ts:267 (copies)",
+   "severity": "medium",
+   "scenario": "After warming up slots 0 through 20 on a lane, drop slot 2 and pull the subjects in slots 4 through 19, then the subjects in slots 1, 4, 3 and 20, in that order. The first 16 rows queue a contiguous block starting at 4. The repeated subject in slot 4 can move into free slot 2 after slot 1, and the last subject can move from 20 into the now-free slot 4 after slot 3. The first row's fixed block still reads slot 4 at flush, so it gets the last subject's values.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "queued fixed ranges survive lane slot renumbering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.columns",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.layout",
+     "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.lanes.pull.pull",
+      "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+      "id": "D11",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Pull silently ignores output columns supplied by prototype getters.",
+   "where": "src/engine/lanes/pull/layout.ts:40 (columnsOf)",
+   "severity": "low",
+   "scenario": "Pass a class instance with a public `get x()` returning its Float64Array as the output for a kit's x channel. The instance satisfies the structural Columns type, but its getter is on the prototype, so Object.keys never visits x. Pull succeeds and leaves the buffer untouched.",
+   "size": "function",
+   "cause": "column discovery only considers enumerable own properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.columns",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.layout",
+     "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+     "id": "D23",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Overlapping output views produce different values on the lane and general paths",
+   "where": "src/engine/lanes/pull/columns.ts:205 (flush)",
+   "severity": "low",
+   "scenario": "Supply x as buffer positions 0–1 and y as positions 1–2, in that key order, with x rows 1 and 2 and y rows 10 and 20. The general path writes by row and leaves 2 at position 1. The lane path writes by column and leaves 10 there. The same valid views and poses produce different buffer contents after the lanes warm up.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "column batching changes the write order for aliased destinations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.columns",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.layout",
+     "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+     "id": "D24",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A non-enumerable output column defined on the destination object itself is skipped by pull",
+   "where": "src/engine/lanes/pull/layout.ts:40 (columnsOf)",
+   "severity": "low",
+   "scenario": "Put a public Float64Array field on a typed column holder and make the initialized field non-enumerable using Object.defineProperty, as with a hidden backing buffer. Passing the holder to pull leaves that column untouched and skips its capacity check. Defining the same property on the class prototype works because the prototype pass checks ownership regardless of enumerability.",
+   "size": "line",
+   "cause": "own and inherited columns use different property discovery",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.columns",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.layout",
+     "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+     "id": "D27",
+     "sightings": [
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An empty column can disable pull history by appearing to overlap another column.",
+   "where": "src/engine/lanes/pull/layout.ts:81 (overlaps)",
+   "severity": "low",
+   "scenario": "Extend the zero-width column pull in test/engine/lanes/pull/history.test.ts by using a zero-length view at byte offset 8 inside the two-element scalar column's buffer. Both strict inequalities succeed even though the empty column writes no bytes. pullBatch then suppresses trail.record for the entire batch, so a later from-current cue can lose the scalar pull sample that the identical pull with a separately allocated empty column retains.",
+   "size": "line",
+   "cause": "overlap predicate assumes both ranges have positive width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.gather",
+    "commit": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.lanes.pull.columns",
+     "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+     "id": "D13",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A pull can turn a scalar into a one-element array when retargeting",
+   "where": "src/engine/lanes/pull/layout.ts:70 (columnsOf)",
+   "severity": "low",
+   "scenario": "Use a custom number | number[] replacement channel of the kind exercised in test/alias.test.ts, with a one-element array as its rest and a voice contributing the scalar 7. A one-row pull accepts the scalar and writes 7. A subsequent from: 'current' cue for that channel receives [7] as the source value, even though a probe recorded in place of the pull would supply 7. The cached array flag comes from the rest, and both Trail and Probes use it to decode the row without knowing the value's shape. A custom lerp that distinguishes scalars and arrays can therefore take a different branch.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "column format permits two pose shapes for the same one-number row",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Pull misses overlapping columns backed by different wrappers for the same shared memory",
+   "where": "src/engine/lanes/pull/layout.ts:98 (overlaps)",
+   "severity": "low",
+   "scenario": "Give a warm laned mix two scalar columns for two subjects. Back the first view with a SharedArrayBuffer at byte offset 0 and the second view with structuredClone of that buffer at byte offset 8. The views share one element, but the buffer objects compare unequal. The general path writes the second column of row 0 before the first column of row 1, so the shared element ends with the first column of row 1. The lane flush writes by column and leaves the second column of row 0 there instead. The pull trail also skips staging, so one column's remembered sample is read back after the other overwrites it.",
+   "size": "function",
+   "cause": "shared backing storage inferred from buffer object identity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
   }
  ],
  "carried": {
@@ -1055,7 +1316,102 @@
    }
   ],
   "after": 6,
-  "lines": 133
+  "lines": 133,
+  "earlier": [
+   {
+    "area": "core.lanes.pull.probes",
+    "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.3547796,
+      "minutes": 2.5276833333333335,
+      "at": "2026-12-08T00:06:31.626Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.3426388,
+      "minutes": 2.7155500000000004,
+      "at": "2026-12-08T00:54:50.126Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 7
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.37480280000000005,
+      "minutes": 2.19555,
+      "at": "2026-12-08T00:57:02.811Z",
+      "matcher": "gpt-6.2-sol",
+      "findings": 6
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.6383746,
+      "minutes": 3.3390500000000003,
+      "at": "2026-12-09T02:58:43.892Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 4
+     },
+     {
+      "n": 5,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/05-codex.md",
+      "costUsd": 0.5623374,
+      "minutes": 2.94995,
+      "at": "2026-12-09T03:01:41.548Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 3
+     },
+     {
+      "n": 6,
+      "source": "codex",
+      "kind": "review",
+      "file": "reviews/06-codex.md",
+      "costUsd": 0.7868162000000001,
+      "minutes": 3.989216666666667,
+      "at": "2026-12-09T03:05:41.540Z",
+      "matcher": "claude-opus-5-5",
+      "findings": 2
+     }
+    ],
+    "after": 6,
+    "lines": 800,
+    "kept": 0.468
+   }
+  ]
  },
- "lines": 924
+ "lines": 924,
+ "reviewAt": "11614fccf92c0944c55d88aee7c9cd50766e04c9",
+ "fixMoves": [
+  {
+   "run": 540,
+   "after": 4,
+   "from": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "to": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "dbf6aed5f2f8be910c0f613d02e057df887c369e",
+   "to": "11614fccf92c0944c55d88aee7c9cd50766e04c9",
+   "kept": 1
+  }
+ ]
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kernel } from '../src/gpu/kernel.js';
 import {
   gpuDescriptor,
@@ -347,4 +347,58 @@ it('binds WGSL whitespace, table arguments, and helper types without renaming in
   expect(code).toMatch(/array<blits_shader_\d+_subject, 1>\(/);
   expect(code).toMatch(/return blits_shader_\d+_pair\(0\.0, 0\.0\)/);
   expect(code).toContain('blits_number(vec2 < 0.5)');
+});
+
+it('requires table names when shader subject and pose types are explicit', () => {
+  shaderPatch<C, P>(0, {
+    // @ts-expect-error Explicit subject and pose types leave table names at their default.
+    tables: { grid: { width: 1, height: 1 } },
+    wgsl: '',
+    at: () => ({}),
+    writes: [],
+  });
+  const inferred = shaderPatch(0, {
+    tables: { grid: { width: 1, height: 1 } },
+    wgsl: 'out.y = table_grid(0.0, 0.0);',
+    at: (_phase, _subject: C, _setting, params) => ({ y: params.grid(0, 0) }),
+    writes: ['y'],
+  }).with({ grid: [7] });
+  expect(inferred.at(0, { x: 0 }, undefined as never)).toEqual({ y: 7 });
+});
+
+it('types shader callback inputs as read-only numeric samples', () => {
+  const p = shaderPatch<C, P, { gain: 1 | 2 }, 'grid'>(0, {
+    params: { gain: 'f32' },
+    tables: { grid: { width: 1, height: 1 } },
+    wgsl: 'out.y = params.gain + table_grid(0.0, 0.0);',
+    at: (_phase, _subject, _setting, params) => {
+      const write = (inputs: typeof params) => {
+        // @ts-expect-error Bound scalars are read-only.
+        inputs.gain = 2;
+        // @ts-expect-error Bound table lookups are read-only.
+        inputs.grid = () => 5;
+      };
+      void write;
+      expectTypeOf(params.gain).toEqualTypeOf<number>();
+      return { y: params.gain + params.grid(0, 0) };
+    },
+    writes: ['y'],
+  }).with({ gain: 1, grid: [2] });
+  expect(p.at(0, { x: 0 }, undefined as never)).toEqual({ y: 3 });
+});
+
+it('exposes only readable setting fields to a shader callback', () => {
+  shaderPatch<C, P>(0, {
+    wgsl: 'out.y = phase;',
+    at: (phase, _subject, setting) => {
+      // @ts-expect-error Shader samples cannot send events.
+      setting.send('sampled');
+      // @ts-expect-error Shader samples cannot retain values.
+      setting.keep({}, () => 1);
+      // @ts-expect-error Shader samples do not have patch state.
+      void setting.state;
+      return { y: phase + setting.weight };
+    },
+    writes: ['y'],
+  });
 });

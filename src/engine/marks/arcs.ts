@@ -1,7 +1,15 @@
 import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { mixTime, nextBackward, nextForward, openedAt, originOf } from '../time/map.js';
+import {
+  forwardMark,
+  mixTime,
+  nextBackward,
+  nextForward,
+  openedAt,
+  originOf,
+} from '../time/map.js';
+import { nowSoFar } from '../time/now.js';
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
@@ -9,6 +17,7 @@ import { switchedAt, switchesBefore } from '../time/reduced.js';
 import { unfit } from '../time/span-clock.js';
 import { refit } from '../time/spans.js';
 import { shifts } from '../time/stints.js';
+import { stopChanged } from '../time/stops.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { retire } from '../voice/fade.js';
@@ -109,7 +118,16 @@ export function cutMoved<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     for (const child of voice.holding?.children ?? []) {
       const stop = voice.out?.arcPart === 0 ? Number.POSITIVE_INFINITY : stopOf(voice, child);
       if (stop === child.stopsAt) continue;
+      const at = nowSoFar(mix);
+      if (child.log !== null && Number.isFinite(at)) {
+        const from = mix.transport.memoryFrom();
+        child.stopChanges = [
+          ...(child.stopChanges?.filter((change) => change.at >= from && change.at <= at) ?? []),
+          { at, stop: child.stopsAt === Infinity ? null : child.stopsAt },
+        ];
+      }
       child.stopsAt = stop;
+      stopChanged();
       child.seeks++;
       reorigin(mix, child, mix.sampled);
       noted(mix, child);
@@ -458,7 +476,12 @@ export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number
 function markTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, elapsed: number): number {
   if (!Number.isFinite(elapsed)) return Infinity;
   const reached = originOf(voice, elapsed, true);
-  return Number.isFinite(reached) && reached <= mix.sampled ? reached : voice.timeAt(elapsed);
+  if (Number.isFinite(reached) && reached <= mix.sampled) return reached;
+  if (voice.backs) {
+    if (voice.unstarted(mix.sampled) && Number.isFinite(reached)) return reached;
+    return nextForward(voice, elapsed, mix.sampled);
+  }
+  return voice.timeAt(elapsed);
 }
 
 /** Whether a part ends as its arc's hold does: its active, or its enter where it has no active. */
@@ -483,7 +506,7 @@ function edgeTime<I, O>(
   const t = markTime(mix, voice, elapsed);
   if (!held || by === null || t >= by.at) return t;
   const onHold = elapsed <= (voice.arc as Arc).enter + voice.hold;
-  return by.past && onHold ? by.at : nextForward(voice, elapsed, by.at);
+  return by.past && onHold ? by.at : forwardMark(voice, elapsed, by.at);
 }
 
 /** An arc's marks: when its enter ends, its hold ends and its exit begins and ends. */

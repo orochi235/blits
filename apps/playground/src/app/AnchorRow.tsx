@@ -5,6 +5,7 @@ import {
   parsePlacement,
   placesStart,
   presetFault,
+  queried,
   SPAN_PLACES_START,
   waitableVoices,
 } from '@pg/blits/anchor';
@@ -38,19 +39,25 @@ function AnchorRow({ row }: { row: LeafContext }) {
     const cued = (id: string) => placed.handles.has(id) || placed.groupHandles.has(id);
     const targets = waitableVoices(comp, x, cued);
     const it = targets[0]?.name;
-    const queries = targets.map((target) => ({ target, query: queryPicking(comp, x, target) }));
     const beats = (comp.announced ?? []).filter((a) => a.name === 'beat' && a.score === undefined);
     const authoredBeat = beats.map((a) => queryPicking(comp, x, a)).find((q) => q !== undefined);
     const beat = authoredBeat ?? (beats.length === 0 ? liveMarkQuery(comp, x, 'beat') : undefined);
     /** The placement each preset offered writes. */
     const made = new Map<string, Placement>();
     const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-      const candidates =
-        preset.withoutVoice || queries.length === 0
-          ? [{ target: undefined, query: undefined }]
-          : queries;
+      const candidates = preset.withoutVoice || targets.length === 0 ? [undefined] : targets;
+      const sample = preset.make('it');
+      const slot = sample.start !== undefined ? 'start' : sample.in !== undefined ? 'in' : 'out';
+      const anchor = sample[slot];
+      const leaf =
+        typeof anchor === 'object' ? ((anchor.all ?? anchor.any)?.[0] ?? anchor) : undefined;
+      const mark =
+        leaf !== undefined && leaf.all === undefined && leaf.any === undefined
+          ? queried(leaf).mark
+          : 'start';
       let why: string | undefined;
-      for (const { target, query } of candidates) {
+      for (const target of candidates) {
+        const query = target === undefined ? undefined : queryPicking(comp, x, target, slot, mark);
         const change = preset.make(query ?? '', beat);
         const placement = mergePlacement(x.anchor, change);
         const fault =

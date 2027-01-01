@@ -95,7 +95,7 @@ export function readAnchor(a: Anchor, side: string): Target {
   };
 }
 
-function readTime(a: number | Anchor, side: string): number | Target {
+export function readTime(a: number | Anchor, side: string): number | Target {
   if (typeof a !== 'number') return readAnchor(a, side);
   if (Number.isNaN(a))
     throw new RangeError(`blits: a placement's ${side} is a time in ms or an anchor, not NaN`);

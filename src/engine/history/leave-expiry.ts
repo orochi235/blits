@@ -41,7 +41,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
           frames,
           (e) => {
             const key = keys.key(e.subject);
-            pageSends(mix, voice, e.subject, e.held, reach, batch);
+            pageSends(mix, voice, e.subject, e.held, from, batch);
             pageOut(
               mix,
               'left',
@@ -53,8 +53,9 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
                 x.sync,
                 x.ramp,
                 x.parted,
+                x.dropOrder,
               ],
-              reach,
+              from,
               e.order,
               pages.add,
             );
@@ -63,7 +64,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
         );
         const records = pages.packed();
         if (records.length > 0) {
-          page(mix.transport, records, reach);
+          page(mix.transport, records, from);
           batch.sent.commit();
         }
       }

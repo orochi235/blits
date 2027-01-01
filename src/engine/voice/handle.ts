@@ -9,6 +9,7 @@ import type {
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
+import { openingRate } from '../time/map.js';
 import { heading } from '../time/owner.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import { type Fade, handleFade } from './fade-options.js';
@@ -44,6 +45,7 @@ export interface HandleHost<I, O> {
    * state is made again for where they now are. How sure that leaves it.
    */
   sought(voice: Voice<I, O>, rebuild: boolean, ahead: boolean): Doubt;
+  fadeAsks(voice: Voice<I, O>, fade: Fade<I>): boolean;
   fade(voice: Voice<I, O>, fade: Fade<I>): void;
   rise(voice: Voice<I, O>, opts: RiseOptions | undefined): boolean;
   cutQuiet(voice: Voice<I, O>): boolean;
@@ -111,11 +113,12 @@ function appliesFrom<I, O>(voice: Voice<I, O>, now: number, mixNow: number): num
 }
 
 /** What a handle answers for a voice a history store paged out, which left long ago. */
-export interface Gone {
+export interface Gone<I> {
   weight: number;
   rate: number;
   played: boolean;
   takes: Takes;
+  read?: ((subject: I, at: number) => Motion<Value> | undefined) | undefined;
 }
 
 /**
@@ -126,7 +129,7 @@ export interface Gone {
 export class VoiceHandle<I, O> implements Handle<I> {
   readonly id: number;
   #voice: Voice<I, O> | null;
-  #gone: Gone | null = null;
+  #gone: Gone<I> | null = null;
   #cue: (() => boolean) | undefined;
   readonly #host: HandleHost<I, O>;
 
@@ -147,7 +150,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   /** Lets go of a voice a history store paged out. */
-  static page<I, O>(h: VoiceHandle<I, O>, gone: Gone): void {
+  static page<I, O>(h: VoiceHandle<I, O>, gone: Gone<I>): void {
     h.#voice = null;
     h.#gone = gone;
   }
@@ -261,7 +264,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   get rate(): number {
     const voice = this.#voice;
     if (voice === null) return this.#gone?.rate ?? 0;
-    this.#host.restoreClock(voice);
+    if (voice.state !== 'done') this.#host.restoreClock(voice);
     const now = voice.state === 'done' ? voice.doneAt : this.#host.mixNow();
     if (voice.unstarted(now)) return voice.ramp?.from ?? voice.rate;
     return voice.rateAt(this.#host.nowFor(voice));
@@ -313,6 +316,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const mixNow = this.#host.mixNow();
         entered(voice, was, appliesFrom(voice, now, mixNow), mixNow);
       }
+      // A skip can already have begun the voice in this frame without any of it playing.
+      // A fit later in the frame can still lay it out as an opening.
+      if (voice.skipped && !voice.pendingSeek)
+        voice.openingElapsed = voice.openingAtRate(openingRate(voice));
       if (voice.owner?.fitting) voice.rateWritten = true;
       this.#host.changed(voice, true);
       this.#host.settled(voice);
@@ -337,7 +344,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
       let ahead = false;
       if (voice.unstarted(this.#host.mixNow())) {
         const was = standing(voice);
-        voice.anchorElapsed = elapsed;
+        voice.openingElapsed = voice.anchorElapsed = elapsed;
         voice.pendingSeek = true;
         voice.pendingKeep = options?.state === 'keep';
         if (voice.stints !== null)
@@ -376,7 +383,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   #fade(voice: Voice<I, O>, fade: Fade<I>): void {
-    const reduced = this.#host.beginCall((fade.over ?? voice.fade.out ?? 0) !== 0);
+    const reduced = this.#host.beginCall(this.#host.fadeAsks(voice, fade));
     try {
       this.#host.fade(voice, fade);
       if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.#again(fade));
@@ -491,7 +498,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
     const done = this.#voice;
     const voice =
       this.#cued ?? (at !== undefined && done?.motion !== undefined && !done.parked ? done : null);
-    return voice === null ? undefined : this.#host.read(voice, subject, at);
+    if (voice !== null) return this.#host.read(voice, subject, at);
+    return at === undefined ? undefined : this.#gone?.read?.(subject, at);
   }
 }
 

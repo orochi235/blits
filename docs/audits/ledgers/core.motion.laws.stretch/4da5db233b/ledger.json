@@ -1,0 +1,319 @@
+{
+ "area": "core.motion.laws.stretch",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "src/values/motion/laws/stretch.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.12177670000000002,
+   "minutes": 1.072,
+   "at": "2027-01-01T02:48:54.075Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.27608520000000003,
+   "minutes": 2.06985,
+   "at": "2027-01-01T02:51:07.459Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2142478,
+   "minutes": 1.5727,
+   "at": "2027-01-01T02:52:55.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Restoring a paged motion change drops its clock and release order",
+   "where": "src/values/motion/laws/stretch.ts:79 (madeOnClock, eventOrder)",
+   "severity": "medium",
+   "scenario": "Share a tween between two independent mixes, with A cueing it first and B making a set while both play it. Let the stretch made by B age into B's history store, then prepare and seek to a frame in that stretch. Restoration clones the records, so the restored change loses its WeakMap entries. The patch falls back to A's clock and B's historical read treats B's own write as foreign, so it can see a late write on the frame before it was visible. The same clone also loses the recorded write and wake order used to break ties in voice time.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/engine/voice/gone/lives.ts",
+    "src/engine/history/unpage.ts",
+    "src/engine/history/unpage-voice.ts",
+    "src/values/motion/laws/chain.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "object identity metadata does not survive page restoration",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "One wide motion leaves its scratch allocation resident for the lifetime of the module",
+   "where": "src/values/motion/laws/stretch.ts:151 (numbers)",
+   "severity": "low",
+   "scenario": "Animate a large packed vector through the public numeric-width vec overload and retarget it after a probe. Reading its current stretch grows the shared gathered array to the vector width, or twice that width for stored glide bounds. Dropping the mix and patch leaves the module holding that full backing allocation, even if every subsequent motion is scalar. The scratch should be bounded or follow the lifetime of the motion that uses it.",
+   "size": "function",
+   "cause": "module scratch retains the largest width ever copied",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.motion.laws.changes",
+  "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+  "reviewAt": "75f8b76bd04b888b8cd8f9036d5729f1cadbec19",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2048784,
+    "minutes": 1.6220666666666665,
+    "at": "2026-12-07T17:39:21.938Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 5
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2462724,
+    "minutes": 2.0178333333333334,
+    "at": "2026-12-07T17:41:24.095Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.20726,
+    "minutes": 1.6111666666666666,
+    "at": "2026-12-07T17:43:01.662Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 3
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.5254226000000001,
+    "minutes": 2.7686333333333333,
+    "at": "2026-12-09T03:29:44.336Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6469146,
+    "minutes": 3.44815,
+    "at": "2026-12-09T03:33:11.906Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.406415,
+    "minutes": 2.0080666666666667,
+    "at": "2026-12-09T03:35:13.767Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 4
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.4984198,
+    "minutes": 3.1698333333333335,
+    "at": "2026-12-09T03:38:24.798Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.5370062999999999,
+    "minutes": 3.6894,
+    "at": "2026-12-27T09:07:34.036Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3614322,
+    "minutes": 2.1538833333333334,
+    "at": "2026-12-27T09:09:45.759Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.32139660000000003,
+    "minutes": 2.2276333333333334,
+    "at": "2026-12-28T02:03:12.016Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.36942620000000004,
+    "minutes": 3.08985,
+    "at": "2026-12-29T04:43:47.511Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.45127429999999996,
+    "minutes": 4.032066666666667,
+    "at": "2026-12-29T04:48:05.251Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.44365400000000005,
+    "minutes": 3.5766166666666668,
+    "at": "2026-12-29T04:52:18.640Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3869513,
+    "minutes": 3.0767666666666664,
+    "at": "2026-12-29T04:55:45.472Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.3945405,
+    "minutes": 4.008966666666667,
+    "at": "2026-12-29T05:00:21.136Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.33916999999999997,
+    "minutes": 3.049516666666667,
+    "at": "2026-12-29T05:03:51.683Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 16,
+  "lines": 610
+ },
+ "reviewAt": "cbad6c4a99355622ba1cba6000292ba42b301afe",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "to": "cbad6c4a99355622ba1cba6000292ba42b301afe",
+   "kept": 1
+  }
+ ],
+ "lines": 296
+}

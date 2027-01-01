@@ -4,13 +4,19 @@ import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { noteControls, restedBy } from '../../../../src/engine/history/history.js';
 import { ArchivePoses } from '../../../../src/engine/history/pose-archive.js';
 import { projectAll } from '../../../../src/engine/history/tape/project.js';
+import {
+  type BranchAhead,
+  queuedOn,
+} from '../../../../src/engine/history/tape/stagger-branches.js';
 import { markOf } from '../../../../src/engine/marks/marks.js';
+import { copySample } from '../../../../src/engine/mix/debug/clone.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { moveTogether } from '../../../../src/engine/mix/move.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { input, level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { wholeRecord } from '../../../../src/engine/voice/records/record.js';
+import { Staggers } from '../../../../src/engine/voice/stagger/staggers.js';
 import type { Handle, Mix, MixOptions, OwnerHandle } from '../../../../src/types.js';
 import { spring, tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -290,6 +296,98 @@ describe('project back', () => {
       expect(restored.count).toBe(live.count);
     },
   );
+
+  it('keeps the state-reading signal’s weight when an exact sample pages out', async () => {
+    const store = memoryStore();
+    const m = mix<string, { x: number }>(kit({ x: sum() }), {
+      history: { ms: 30, every: 0, tape, store },
+    });
+    let samples = 0;
+    const owner = {};
+    m.sync(0);
+    m.cue({
+      patch: patch<string, { x: number }, { steps: number }>(
+        1000,
+        (_phase, _subject, settings) => {
+          samples++;
+          const kept = settings.keep(owner, () => ({ reads: 0 }));
+          return { x: 10 * ++kept.reads };
+        },
+        {
+          writes: ['x'],
+          state: () => ({ steps: 0 }),
+          step: (state) => {
+            state.steps++;
+          },
+          pack: (state) => state,
+          unpack: (state) => state as { steps: number },
+        },
+      ),
+      weight: (_subject, setting) => ((setting.state as { steps: number }).steps === 0 ? 1 : 0.5),
+    });
+    m.sync(20);
+    const frame = m.seq;
+    expect(m.probe('a').x).toBe(10);
+    m.sync(25);
+    expect(m.project({ frame }).probe('a').x).toBe(10);
+    m.drop('a');
+    m.sync(100);
+    await m.prepare({ frame });
+    const before = samples;
+    expect(m.project({ frame }).probe('a').x).toBe(10);
+    expect(samples).toBe(before);
+  });
+
+  const callback = () => 'retry';
+  const tag = Symbol('tag');
+  const cycle = { callback, self: undefined as unknown };
+  cycle.self = cycle;
+  class Delta {
+    count = 1;
+  }
+  it.each([
+    ['class root', new Delta(), (value: unknown) => expect(value).toBeInstanceOf(Delta)],
+    [
+      'symbol keys',
+      { nested: { [tag]: 2 }, array: Object.assign([], { [tag]: 3 }) },
+      (value: unknown) => {
+        const pose = value as { nested: { [tag]: number }; array: { [tag]: number } };
+        expect([pose.nested[tag], pose.array[tag]]).toEqual([2, 3]);
+      },
+    ],
+    [
+      'opaque native',
+      { value: new WeakMap() },
+      (value: unknown) => expect((value as { value: unknown }).value).toBeInstanceOf(WeakMap),
+    ],
+    [
+      'error cause',
+      { value: new Error('retry', { cause: callback }) },
+      (value: unknown) => expect((value as { value: Error }).value.cause).toBe(callback),
+    ],
+    ['root cycle', cycle, (value: unknown) => expect((value as typeof cycle).self).toBe(value)],
+  ] as const)('archives a sample with %s using the resident copy rules', (_kind, sample, check) => {
+    const poses = new ArchivePoses();
+    const pose = poses.pack({ sample: sample as unknown as Record<string, unknown> });
+    poses.paged({
+      mix: '',
+      stream: 'snap',
+      voice: 1,
+      subject: 'a',
+      at: 10,
+      seq: 2,
+      data: { pose },
+    });
+    const saved = structuredClone(pose);
+    const expected = copySample(sample);
+    const actual = poses.unpack(saved).sample;
+    check(expected);
+    check(actual);
+    if (_kind === 'class root') expect(actual).toBe(sample);
+    if (_kind === 'opaque native' || _kind === 'error cause')
+      expect(actual?.value).toBe(sample.value);
+    expect(new ArchivePoses().unpack(saved).sample).toBeUndefined();
+  });
 
   it('releases pose references when their row is replaced or cut', () => {
     const poses = new ArchivePoses();
@@ -1943,30 +2041,35 @@ it('requires history after a gain write moves a channel without rest across its 
 });
 
 for (const lanes of [false, true]) {
-  it(`keeps nested role reads off live subjects, lanes ${lanes}`, () => {
-    const a = { id: 'a' };
-    const b = { id: 'b' };
-    const m = mix<Part, Pose>(K, { lanes });
-    const h = m.cue({ patch: wave, subjects: [b] });
-    m.cue({
-      patch: patch<Part, Pose>(
-        1000,
-        () => {
-          m.atRest(b);
-          m.pull([b], { x: new Float64Array(1) });
-          return { x: m.probe(b).x };
-        },
-        { writes: ['x'] },
-      ),
-      role: 'side',
-      subjects: [a],
-    });
-    m.sync(0);
-    m.sync(100);
-    expect(h.weightOf(b)).toBe(0);
-    expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
-    expect(h.weightOf(b)).toBe(0);
-  });
+  it.each([false, true])(
+    `keeps nested role reads isolated, lanes ${lanes}, dropped %s`,
+    (dropped) => {
+      const a = { id: 'a' };
+      const b = { id: 'b' };
+      const t = transport();
+      const m = mix<Part, Pose>(K, { lanes, transport: t });
+      const h = m.cue({ patch: wave, subjects: [b] });
+      m.cue({
+        patch: patch<Part, Pose>(
+          1000,
+          () => {
+            m.atRest(b);
+            m.pull([b], { x: new Float64Array(1) });
+            return { x: m.probe(b).x };
+          },
+          { writes: ['x'] },
+        ),
+        role: 'side',
+        subjects: [a],
+      });
+      t.sync(0);
+      t.sync(100);
+      if (dropped) t.drop(m);
+      expect(h.weightOf(b)).toBe(0);
+      expect(m.probe(a, undefined, { role: 'side' }).x).toBeCloseTo(10);
+      expect(h.weightOf(b)).toBe(0);
+    },
+  );
 }
 
 it.each(['recorded', 'scheduled'])('places a span child after a %s announcement', (mode) => {
@@ -2488,4 +2591,115 @@ it('reads the overlapping samplers a kept value reaches the projected frame thro
   const m = made();
   expect(m.project(90).probe(a).x).toBe(live.probe(a).x);
   expect(m.project(90).probe(a).x).toBe(3);
+});
+
+it.each([false, true])(
+  'does not take a historical retarget base from a later read (pull: %s)',
+  (pull) => {
+    const m = mix<Part, { x?: number }>(kit<{ x?: number }>({ x: last() }), {
+      history: { ms: 1000, tape },
+    });
+    m.sync(0);
+    m.cue({ patch: patch(1000, (phase) => ({ x: phase * 1000 }), { writes: ['x'] }) });
+    const out = new Float64Array(1);
+    const read = () => {
+      if (!pull) return m.probe(a).x;
+      m.pull([a], { x: out });
+      return out[0];
+    };
+    expect(read()).toBe(0);
+    m.sync(10);
+    m.cue({
+      patch: keys(100, [{ at: 1, delta: { x: 100 } }]),
+      from: 'current',
+      loop: false,
+    });
+    m.sync(200);
+    expect(read()).toBeCloseTo(200);
+    expect(m.project(10).probe(a).x).toBe(0);
+  },
+);
+
+describe.each([false, true])('band snapshots with lanes %s', (lanes) => {
+  it.each([
+    [undefined, false],
+    [undefined, true],
+    ['selected', false],
+    ['selected', true],
+  ] as const)('keeps each projection’s band for role %s, history %s', (role, history) => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const m = mix<Part, { mode?: string }>(kit({ mode: last() }), {
+      lanes,
+      band: { on: 0.6, off: 0.4 },
+      history: history ? { ms: 1000, tape } : undefined,
+    });
+    const voice = m.cue({
+      patch: patch(1000, () => ({ mode: 'on' }), { writes: ['mode'] }),
+      weight: 0.2,
+      role,
+    });
+    m.sync(0);
+    expect(m.probe(a).mode).toBeUndefined();
+    voice.weight = 0.5;
+    m.sync(20);
+    const p1 = m.project(40);
+    const p2 = m.project(40);
+    expect(p1.probe(a).mode).toBeUndefined();
+    const firstMeeting = p1.probe(b).mode;
+    voice.weight = 0.8;
+    expect(m.probe(a).mode).toBe('on');
+    expect(p2.probe(a).mode).toBeUndefined();
+    expect(m.probe(b).mode).toBe('on');
+    expect(p2.probe(b).mode).toBe(firstMeeting);
+    voice.weight = 0.5;
+    const p3 = m.project(40);
+    voice.weight = 0.2;
+    expect(m.probe(a).mode).toBeUndefined();
+    expect(p3.probe(a).mode).toBe('on');
+  });
+});
+
+it('keeps a callback probe in another mix out of the host read phase', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const outer = mix<Part, Pose>(K, { transport: t });
+  const inner = mix<Part, Pose>(K, { transport: t }) as Mixer<Part, Pose>;
+  outer.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: inner.probe(a).x }), { writes: ['x'] }),
+  });
+  t.sync(0);
+  outer.probe(a);
+  expect(inner.looked).toBe(false);
+});
+
+it.each(['probe', 'pull'] as const)('keeps a failed %s out of the host read phase', (kind) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  let fails = true;
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      () => {
+        if (fails) throw new Error('failed read');
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const read = () => (kind === 'probe' ? m.probe(a) : m.pull([a], { x: new Float64Array(1) }));
+  expect(read).toThrow('failed read');
+  expect(m.looked).toBe(false);
+  fails = false;
+  read();
+  expect(m.looked).toBe(true);
+});
+
+it('reads stagger answers across a deep chain of saved branches', () => {
+  const place = { k: 0, t: 0, u: 0, seq: 0 };
+  const empty = new Map();
+  const next = { at: 0, u: 0, seq: 0, jump: false };
+  let on: BranchAhead | undefined;
+  for (let n = 0; n < 20_000; n++)
+    on = { next, up: on, parting: place, start: place, own: empty, stretch: empty };
+  expect(queuedOn(new Staggers<object>(), {}, on, 0, 0)).toEqual([]);
 });

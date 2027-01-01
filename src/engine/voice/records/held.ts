@@ -5,9 +5,9 @@ import { beforeRead, noteBegun } from '../../history/seek/cut.js';
 import { scoreTouched } from '../../marks/scored.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
-import { stepOf } from '../../time/clock.js';
+import { fixedStepOf } from '../../time/clock.js';
 import { originOf } from '../../time/map.js';
-import { metAtCue } from '../../time/span-staggers.js';
+import { metBounds } from '../../time/span-staggers.js';
 import { startedAt } from '../../time/started.js';
 
 import { refile, schedule } from '../due.js';
@@ -123,12 +123,14 @@ export function held<I, O>(
     // number the subject, a bit by its number says so, where a map entry each grew with voices
     // times subjects.
     const none = voice.unreached ?? this.unreachedOf(voice, now);
-    // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
+    // A target answer stands through seek. A departure only refuses at cuts after it.
     if (this.opts.history !== undefined) {
       const key = keys?.key(subject);
       if (keys !== null) held = standing(voice, subject, slot);
       if (held !== undefined) return held;
-      const rejected = { ...none, metSeq: this.transport.seq };
+      const left = voice.parted?.get(subject);
+      const metSeq = left !== undefined && !(now < left.at) ? -1 : this.transport.seq;
+      const rejected = { ...none, metSeq };
       voice.subjects.set(subject, rejected);
       this.cpuMeetings++;
       if (keys !== null) rememberKey(voice, subject, key);
@@ -173,11 +175,10 @@ export function held<I, O>(
   // Transfer any earlier shared sighting to the real record.
   if (this.share?.hasSample(voice, slot)) this.share.inherit(voice, held, slot);
   voice.seen++;
-  if (voice.cuedSeq === this.transport.seq && voice.owner?.fitting && !this.projecting)
-    metAtCue(voice, delay);
   // A voice already fading out at its end keeps that end, so a seek back replays it unread.
   if (delay > voice.latest && !leaving(voice, now)) {
     voice.latest = delay;
+    metBounds(this, voice);
     // A later end moves the marks an anchor on its score reads.
     scoreTouched(this, voice);
     // A later end can take a frozen voice live again.
@@ -185,6 +186,7 @@ export function held<I, O>(
   }
   if (delay < voice.soonest && !leaving(voice, now)) {
     voice.soonest = delay;
+    metBounds(this, voice);
     scoreTouched(this, voice);
     // An earlier start moves where a voice running back ends.
     schedule(this, voice);
@@ -243,6 +245,16 @@ function sweepMeetings<I, O>(mix: Mixer<I, O>, read: MetRead<I>[]): void {
   }
   read.splice(0, kept);
   nextMetSweep.set(read, Math.max(64, read.length * 2));
+}
+
+/** Sweeps meeting removals after a batch of frames was cut inside the retained range. */
+export function sweepCutMeetings<I, O>(mix: Mixer<I, O>, voices: readonly Voice<I, O>[]): void {
+  for (const voice of voices) {
+    const read = voice.metRead;
+    if (read === null) continue;
+    sweepMeetings(mix, read);
+    if (read.length === 0) voice.metRead = null;
+  }
 }
 
 /** Forgets expired meetings after their page has been accepted by the store. */
@@ -340,11 +352,11 @@ export function meet<I, O>(
     held.stepped = since;
     return false;
   }
-  const tick = stepOf(mix, voice);
+  const tick = fixedStepOf(mix, voice);
   if (tick === undefined) held.stepped = now;
   else {
     held.ticks = Math.floor((now - since) / tick + 1e-9);
-    held.stepped = since + held.ticks * tick;
+    held.stepped = mix.reducedNow ? now : since + held.ticks * tick;
   }
   return held.stepped > since;
 }
@@ -451,7 +463,7 @@ export function begin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): 
     if (!voice.pendingKeep)
       voice.rebuild(Math.min(now, Math.max(voice.cuedAt, startedAt(voice, now))));
     // Kept with its controls, so a seek back to after this puts back the count its records hold.
-    voice.note(now, mix.transport.seq, early);
+    voice.note(now, mix.transport.seq, early, mix.transport.dropOrder);
   }
   if (voice.owner !== null && voice.holding !== null) startedAt(voice, now);
   reorigin(mix, voice, now);

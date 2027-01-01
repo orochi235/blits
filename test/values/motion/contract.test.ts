@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { kit, last, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix, mixer } from '../../../src/engine/mix/mixer.js';
+import { play } from '../../../src/show.js';
 import type { Engine, Kit, Mix, MixOptions } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
 import { spring } from '../../../src/values/motion/motion.js';
@@ -119,6 +120,24 @@ describe('engine refusal', () => {
       { at: 1, delta: { crawl: 10 } },
     ]);
     expect(() => m.cue({ patch: declarative })).not.toThrow();
+  });
+
+  it('supports owners and named keys-only shows on a keys engine', () => {
+    const m = mix<Part, Pose>(PART, { engine: baked });
+    m.sync(0);
+    const owner = m.owns({});
+    const layer = keys<Part, Pose>(100, [{ at: 0, delta: { crawl: 1 } }]);
+    m.arc({ owner, enter: { patch: layer } });
+    play(
+      m,
+      { cues: [{ name: 'layers', kind: 'k' }] },
+      {
+        k: () => [{ patch: layer }, { patch: layer }],
+      },
+    );
+    expect(() => m.cue({ patch: patch<Part, Pose>(100, () => ({}), { writes: [] }) })).toThrow(
+      /baked/,
+    );
   });
 
   it('refuses a motion patch on an engine that runs keys only', () => {

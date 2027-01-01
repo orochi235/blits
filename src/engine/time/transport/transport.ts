@@ -39,6 +39,7 @@ import { standStill } from '../../mix/touch.js';
 import { timeRounding } from '../../trace/trace-time.js';
 import { expireReleased } from '../../voice/gone/lives.js';
 import { Parked } from '../../voice/phase.js';
+import { sweepCutMeetings } from '../../voice/records/held.js';
 import { pruneStaggers } from '../../voice/stagger/ledger.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
@@ -138,12 +139,16 @@ export class Transport implements TransportApi {
   /** The mixes on it, in the order they joined. */
   members: Member[] = [];
   /** Under history, mixes dropped while a seek back may still reach them, by when. */
+  /** Separates the calls on either side of a drop in the same frame. */
+  dropOrder = 0;
   dropped: {
     mix: Member;
     at: number;
     joined: number;
     seq: number;
     before: number;
+    order: number;
+    grids: ReadonlyMap<number, Member['grids']>;
     stamp: number | undefined;
     group: PlaceGroup | undefined;
   }[] = [];
@@ -163,6 +168,8 @@ export class Transport implements TransportApi {
   holders: ScoreHolders = new Map();
   /** Who `onWake` tells. */
   wakeFns: (() => void)[] = [];
+  /** Transport listeners captured by an in-progress mix wake. */
+  waking: readonly (() => void)[] | null = null;
   /** Whether it has woken since the last sync, so it wakes once. */
   woken = false;
   /** The mix clock at the last sync or seek. */
@@ -176,6 +183,7 @@ export class Transport implements TransportApi {
   seq = 0;
   /** Under history, the frames a seek or read back may reach, oldest first. */
   frames = new Frames();
+  private meetingCuts = 0;
   /** Host time at the last sync: the host's timestamp less every gap `rebase` took out. */
   u = Number.NaN;
   offset = 0;
@@ -366,6 +374,10 @@ export class Transport implements TransportApi {
 
   /** Takes `m` off, and records its drop where history can put it back. */
   private dropAt(m: Member, timestamp: number): void {
+    const grids =
+      this.history === undefined
+        ? undefined
+        : new Map(this.members.map((mix) => [mix.slot, mix.grids?.copy() ?? null]));
     takeOff(this, m, timestamp);
     if (this.history !== undefined) {
       const replayed = replayPosition(this);
@@ -376,6 +388,8 @@ export class Transport implements TransportApi {
         joined: joinedIn.get(m) ?? this.seq,
         seq: this.seq,
         before,
+        order: this.dropOrder++,
+        grids: grids as NonNullable<typeof grids>,
         stamp: replayed?.stamp,
         group: calling.get(this),
       };
@@ -435,6 +449,17 @@ export class Transport implements TransportApi {
       };
     c.dozedRamp = this.dozedRamp;
     return c;
+  }
+
+  /**
+   * Restores the transport clock at the point just before a mix drop, with the earlier clocks a
+   * history store has loaded back since, which the dropped mix's own never had.
+   */
+  restoreDropClock(stopped: Transport): void {
+    this.pace = stopped.pace?.reaching(this.pace, []) ?? null;
+    this.pacedSeq = stopped.pacedSeq;
+    this.dozedRamp = stopped.dozedRamp;
+    this.grids = stopped.grids?.copy() ?? null;
   }
 
   /** A backward seek puts back the mixes dropped at or after the moment sought. */
@@ -545,7 +570,7 @@ export class Transport implements TransportApi {
       return;
     }
     this.woken = true;
-    for (const fn of fns ?? [...this.wakeFns])
+    for (const fn of this.waking ?? fns ?? [...this.wakeFns])
       try {
         fn();
       } catch (err) {
@@ -1091,6 +1116,8 @@ export class Transport implements TransportApi {
       this.stamps.frameCall = undefined;
     }
     const seq = ++this.seq;
+    this.outstanding = null;
+    this.dropOrder = 0;
     this.traceStaggers = null;
     const history = this.history;
     if (history !== undefined)
@@ -1154,6 +1181,7 @@ export class Transport implements TransportApi {
   takeId(): number {
     const id = this.nextId;
     this.nextId = id + 1 === this.idsTo ? this.idsTop : id + 1;
+    this.outstanding = null;
     return id;
   }
 
@@ -1180,6 +1208,8 @@ export class Transport implements TransportApi {
     this.kept();
     const history = this.history;
     let asking = now;
+    const cut = this.meetingCuts !== this.frames.cuts;
+    this.meetingCuts = this.frames.cuts;
     if (history !== undefined && !this.projecting)
       for (const m of this.members) {
         const ms = m.opts.history?.ms;
@@ -1188,11 +1218,15 @@ export class Transport implements TransportApi {
           asking = Math.min(asking, m.sampled);
           m.readDepth++;
           try {
-            forget(m);
+            forget(m, shortened);
             pruneStaggers(m, now - ms);
           } finally {
             m.endRead();
           }
+        }
+        if (cut) {
+          sweepCutMeetings(m, m.cued);
+          sweepCutMeetings(m, m.gone);
         }
         const clock = clockOf(this);
         for (const motion of m.releasedMotions) {
@@ -1226,6 +1260,7 @@ export class Transport implements TransportApi {
       const from = k === undefined || (next !== undefined && next <= k) ? k : above(k);
       if (from !== undefined) {
         pruneTape(this, this.tape, from);
+        this.stamps.expireRootWakes(reach);
       }
       this.taped = reach;
       this.tapedFrame = first?.u ?? Number.NEGATIVE_INFINITY;
@@ -1328,16 +1363,23 @@ export class Transport implements TransportApi {
     return t < floor || floorCrossing(drive.clock, drive.wall, floor) <= wall ? floor : t;
   }
 
-  /** Whether the clock at the given host time is stopped, including at a drive's floor. */
-  clockStopped(timestamp: number): boolean {
-    const drive = this.drive;
-    if (drive === null || timestamp < this.last)
-      return this.pace?.stopped(this.hostAt(timestamp), timestamp < this.last) ?? false;
+  /** The next host sample of a gridless clock, including a retained resume after a pause. */
+  nextGridless(timestamp: number): number {
+    const { drive, pace } = this;
+    const past = timestamp < this.last;
+    if (drive === null || past) {
+      const u = this.hostAt(timestamp);
+      if (pace === null || !pace.stopped(u, past)) return timestamp;
+      if (!past) return Infinity;
+      const resume = this.hostTimestamp(pace.resumesAfter(u));
+      if (drive === null || resume < this.last) return resume;
+      timestamp = this.last;
+    }
     const wall = drive.wall + (timestamp - this.last);
-    return (
-      floorCrossing(drive.clock, drive.wall, driveFloor(this)) <= wall ||
+    return floorCrossing(drive.clock, drive.wall, driveFloor(this)) <= wall ||
       (rateWith(drive.clock, wall) === 0 && rampOf(drive.clock, wall) === null)
-    );
+      ? Infinity
+      : timestamp;
   }
 
   /** Whether the clock as it now runs stands still for good from before the host's `timestamp`, one ahead. */

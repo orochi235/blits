@@ -40,9 +40,11 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
   }
   const restore = saveRead(this);
   // A callback's read is not the host's: a change made after it still shows in this frame.
-  if (opts?.role === undefined && restore === undefined) this.looked = true;
-  const kept = reading.kept;
   const outer = reading.mix;
+  const hostRead = opts?.role === undefined && restore === undefined && outer === null;
+  const looked = this.looked;
+  if (hostRead) this.looked = true;
+  const kept = reading.kept;
   const resume = reading.copies !== null && !this.projecting ? readLive() : null;
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
@@ -86,11 +88,10 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
       if (outer === null && this.readDepth === 1) stampRest(this, subject, pose);
       if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     }
+  } catch (error) {
+    if (hostRead) this.looked = looked;
+    throw error;
   } finally {
-    // `endRead` called on every probe cost `tween` 10,000×1 16 B a probe on some machines, ~160 kB
-    // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
-    if (this.readDepth === 1 && this.unwoken) this.endRead();
-    else this.readDepth--;
     this.aside = aside;
     if (restore !== undefined) {
       leave(this);
@@ -101,6 +102,10 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O, opts?: Probe
     this.sending.subject = sentSubject;
     reading.mix = outer;
     if (resume !== null) resume();
+    // `endRead` called on every probe cost `tween` 10,000×1 16 B a probe on some machines, ~160 kB
+    // a frame (`bench/runs/2026-12-08-probe-endread-guarded.tsv`): call it only with a wake to give.
+    if (this.readDepth === 1 && this.unwoken) this.endRead();
+    else this.readDepth--;
   }
   if (watched) this.watching?.probed(subject, pose, opts?.role);
   return pose;
@@ -152,8 +157,8 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
-  if (this.balls.length > 0 && this.ballsAt !== this.frame) takeBalls(this);
   try {
+    if (this.balls.length > 0 && this.ballsAt !== this.frame) takeBalls(this);
     pullAll(this, subjects, into, restore === undefined && outer === null, read);
   } finally {
     restore?.();
@@ -163,5 +168,6 @@ export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Colum
     this.sending.subject = sentSubject;
     reading.mix = outer;
     if (resume !== null) resume();
+    if (this.readDepth === 0 && this.unwoken) this.wakeAfterRead();
   }
 }

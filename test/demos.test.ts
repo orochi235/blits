@@ -54,6 +54,10 @@ const reaches: Record<string, RegExp> = {
 };
 
 const reachReasons: Record<string, string[]> = {
+  'passes clock events to the harness while updating the grid controls and capped paint': [
+    'live/guides/frame-loop-grid.ts: onSeek',
+    'live/guides/frame-loop-grid.ts: onWake',
+  ],
   'written on `loop` alone, for a first page with no harness to explain': [
     'live/start-dom.ts: listener',
   ],
@@ -126,6 +130,8 @@ const keepReasons: Record<string, string[]> = {
   'a request, its replies, and the network, which go on while the mix is rewound': [
     'live/guides/status-lights.ts: before',
     'live/guides/status-lights.ts: fails',
+    'live/guides/status-lights.ts: dirty',
+    'live/guides/status-lights.ts: pending',
   ],
   'where a choice made before the GPU is ready waits for its mix': [
     'live/examples/blend-modes.ts: chosen',
@@ -174,6 +180,8 @@ const keepReasons: Record<string, string[]> = {
   "the capped lane's next frame, taken by the sync it was asked in": [
     'live/guides/frame-loop-grid.ts: queued',
     'live/guides/frame-loop-grid.ts: cappedTicked',
+    'live/guides/frame-loop-grid.ts: cappedSeek',
+    'live/guides/frame-loop-grid.ts: cappedRebase',
     'live/guides/frame-loop-grid.ts: playback',
   ],
 };

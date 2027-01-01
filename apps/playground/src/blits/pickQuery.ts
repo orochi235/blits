@@ -1,6 +1,6 @@
-import type { Query } from '@msb235/blits';
-import { announcementsFor, type Item, markQueryFor, matches, waitOn } from './anchor';
-import { cuedIn, placedBy, settledMarks } from './anchorFaults';
+import type { MarkName, Query } from '@msb235/blits';
+import { announcementsFor, type Item, markQueryFor, matches, mergePlacement } from './anchor';
+import { cuedIn, pickedSources, placedBy } from './anchorFaults';
 import { blendOf } from './blendSpec';
 import type { Announced, Composition } from './composition';
 import { writesOf } from './writes';
@@ -9,27 +9,9 @@ type Source = Item | Announced;
 const isItem = (x: Source): x is Item => 'id' in x;
 
 /** The one `asker`'s `q` picks from `heard`, then `items` in cue order, then `live`, a mark announced as it plays. */
-function picked(
-  q: Query,
-  heard: Announced[],
-  items: Item[],
-  live: boolean,
-  itemStart: (item: Item) => number | undefined,
-): Source | undefined {
-  const all: Source[] = [...heard, ...items];
-  if (q.resolver === 'first') return all[0];
-  if (live) return undefined;
-  if (q.resolver === undefined || q.resolver === 'last') return all.at(-1);
-  // Time queries select an announcement only if it beats every other candidate.
-  const sign = q.resolver === 'earliest' ? 1 : -1;
-  return heard.find(
-    (a) =>
-      heard.every((b) => b === a || sign * (b.at - a.at) > 0) &&
-      items.every((item) => {
-        const at = itemStart(item);
-        return at !== undefined && sign * (at - a.at) > 0;
-      }),
-  );
+function picked(q: Query, heard: Announced[], items: Item[], live: boolean): Source | undefined {
+  if (q.resolver === 'first') return heard[0] ?? items[0];
+  return live ? undefined : (items.at(-1) ?? heard.at(-1));
 }
 
 /** Queries that could pick `source`, the plainest first. */
@@ -63,32 +45,36 @@ export function queryPicking(
   c: Composition,
   asker: Item,
   source: Source,
-  slot: 'start' | 'end' = 'start',
+  slot: 'start' | 'in' | 'out' | 'end' = 'start',
+  mark: MarkName = 'start',
 ): string | Query | undefined {
   const askers = 'patch' in asker ? (blendOf(c, asker)?.members ?? [asker]) : [asker];
   const cued = cuedIn(c);
   const live: Announced = { name: source.name, at: 0 };
   let right: Query | undefined;
-  for (const q of queriesFor(source)) {
-    let placed: ReturnType<typeof settledMarks> | undefined;
-    const itemStart = (item: Item) => {
-      if (isItem(source)) return undefined;
-      placed ??= settledMarks(placedBy(c, asker, waitOn(asker.anchor, slot, q, 'start')));
-      return placed.get(item.id)?.start;
-    };
+  const queries = [...queriesFor(source)];
+  const timed = (q: Query) => q.resolver === 'earliest' || q.resolver === 'latest';
+  for (const q of queries) {
+    if (timed(q)) continue;
     let stays = true;
     const picks = askers.every((x) => {
       const heard = announcementsFor(c.announced ?? [], x, q);
       const items = cued.filter((y) => y.id !== x.id && matches(x, y, q));
       stays &&=
-        announcementsFor([live], x, q).length === 0 ||
-        picked(q, heard, items, true, itemStart) === source;
-      return picked(q, heard, items, false, itemStart) === source;
+        announcementsFor([live], x, q).length === 0 || picked(q, heard, items, true) === source;
+      return picked(q, heard, items, false) === source;
     });
     if (!picks) continue;
     if (stays) return plain(q);
     right ??= q;
   }
+  if (right === undefined)
+    for (const q of queries) {
+      if (!timed(q)) continue;
+      const placement = mergePlacement(asker.anchor, { [slot]: { of: q, mark } });
+      const sources = pickedSources(placedBy(c, asker, placement), askers, slot);
+      if (sources.every((picked) => picked === source)) return plain(q);
+    }
   return right && plain(right);
 }
 

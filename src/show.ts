@@ -1,5 +1,13 @@
-import { anchorOf, readAnchor, type Target } from './engine/time/anchor.js';
-import { type CueLayer, cueLayer, cueLayerMarks } from './engine/time/cue-layer.js';
+import { checkArcTiming } from './engine/marks/arc-cue.js';
+import { anchorOf, readAnchor, readTime, type Target } from './engine/time/anchor.js';
+import { rampTime } from './engine/time/clock.js';
+import {
+  type CueLayer,
+  cueLayer,
+  cueLayerMarks,
+  cueOwner,
+  cueSelectors,
+} from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
   Anchor,
@@ -24,6 +32,7 @@ import type {
   ShowHandle,
   VoiceSpec,
 } from './types.js';
+import { curve } from './values/motion/easing/easing.js';
 import { patch } from './values/motion/patch.js';
 
 export type {
@@ -172,6 +181,54 @@ function checkParams(value: Json | undefined, where: string, path = 'params'): v
   }
 }
 
+const ANCHOR_KEYS = new Set(['of', 'after', 'with', 'before', 'all', 'any', 'mark', 'by']);
+const QUERY_KEYS = new Set(['score', 'name', 'tag', 'writes', 'resolver']);
+const FADE_KEYS = new Set(['in', 'out', 'ease']);
+
+/** Refuses a key no anchor or query takes in `anchor`, whose form is as `read` found it. */
+function checkAnchorKeys(anchor: Anchor, read: Target, where: string): void {
+  known(anchor, ANCHOR_KEYS, where, 'an anchor');
+  if (read.form === 'all' || read.form === 'any') {
+    const members = anchor[read.form] as readonly Anchor[];
+    read.members.forEach((member, i) => {
+      checkAnchorKeys(members[i] as Anchor, member, where);
+    });
+    return;
+  }
+  const query = anchor[read.form] as string | Query;
+  if (typeof query === 'object') known(query, QUERY_KEYS, where, 'a query');
+}
+
+function checkTime(time: number | Anchor | undefined, where: string): void {
+  if (time === undefined) return;
+  const read = readTime(time, where);
+  if (typeof read === 'object') checkAnchorKeys(time as Anchor, read, where);
+}
+
+function checkCueFields(cue: Cue, where: string): void {
+  checkTime(cue.start, `${where}'s start`);
+  if (isKindCue(cue)) {
+    checkTime(cue.end, `${where}'s end`);
+    if (cue.ease !== undefined) curve(cue.ease);
+  } else checkArcTiming(cue);
+  const fade = cue.fade;
+  if (fade === undefined) return;
+  known(fade, FADE_KEYS, where, 'a fade');
+  if (fade.in !== undefined) rampTime(fade.in);
+  if (fade.out !== undefined) rampTime(fade.out);
+  if (fade.ease !== undefined) curve(fade.ease);
+}
+
+function atCue(where: string, check: () => void): void {
+  try {
+    check();
+  } catch (error) {
+    if (!(error instanceof Error) || error.message.includes(where)) throw error;
+    error.message = `blits: ${where}: ${error.message.replace(/^blits: /, '')}`;
+    throw error;
+  }
+}
+
 /** Refuses a cue `play` would cue part of before failing, or play as something it is not. */
 function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: string): void {
   const kind = (k: string, at: string) => {
@@ -189,6 +246,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
       );
     checkLength(lengthOf(cue, show), where);
     checkParams(cue.params, where);
+    atCue(where, () => checkCueFields(cue, where));
     return;
   }
   const arc = cue;
@@ -196,6 +254,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
   if (!PARTS.some((part) => listOf(arc[part])?.length))
     throw new Error(`blits: ${where} names no kind, and no enter, active or exit`);
   known(cue, ARC_KEYS, where, 'an arc cue', KIND_KEYS);
+  atCue(where, () => checkCueFields(cue, where));
   for (const part of PARTS)
     listOf(arc[part])?.forEach((piece, i) => {
       const location = `${where}'s ${part} ${i}`;
@@ -203,7 +262,21 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
       kind(piece.kind, location);
       checkLength(piece.length, location);
       checkParams(piece.params, location);
+      const ease = piece.ease;
+      if (ease !== undefined)
+        atCue(location, () => {
+          curve(ease);
+        });
     });
+}
+
+function holdsPastEnd(
+  cue: KindCue,
+  inherited: OwnerSpec<unknown>['freeze'],
+  form: string,
+): boolean {
+  const freeze = cue.freeze ?? inherited;
+  return form !== 'motion' && (freeze === 'after' || freeze === 'both');
 }
 
 function playKind<I, O, H>(
@@ -220,6 +293,10 @@ function playKind<I, O, H>(
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
   const voices = voicesOf(kinds, cue, length, where, cueNames);
+  if (cue.end !== undefined && voices.some((v) => holdsPastEnd(cue, inheritedFreeze, v.patch.form)))
+    throw new Error(
+      `blits: ${where} freezes after through the show or an owner above it, so it takes no end; set freeze: 'before' to give it an end`,
+    );
   let anchor: Placement = { start };
   if (cue.end !== undefined) anchor.end = cue.end;
   else if (length !== undefined) {
@@ -231,17 +308,11 @@ function playKind<I, O, H>(
   const namedLayers =
     cue.name !== undefined && (voices.length > 1 || voices[0]?.name !== undefined);
   const handles = voices.map((v) => {
-    const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
-    const placement =
-      v.patch.form !== 'motion' &&
-      cue.end === undefined &&
-      (freeze === 'after' || freeze === 'both')
-        ? { start }
-        : anchor;
+    const placement = holdsPastEnd(cue, inheritedFreeze, v.patch.form) ? { start } : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
     if (score !== undefined) spec.score = score;
     if (namedLayers) {
-      const token = Symbol();
+      const token = {};
       const query: Query & CueLayer = { [cueLayer]: token };
       layers.push({ after: query });
       Object.assign(spec, { [cueLayer]: token });
@@ -265,6 +336,10 @@ function playKind<I, O, H>(
       anchor: { start, end: { all: layers } },
       freeze: 'before',
       subjects: [],
+      [cueSelectors]: voices.map((voice) => ({
+        tags: voice.tags === undefined ? undefined : [...new Set(voice.tags)].sort(),
+        writes: voice.patch.writes,
+      })),
       [cueLayerMarks]: [...new Set(voices.flatMap((voice) => Object.keys(voice.marks ?? {})))],
     };
     mix.cue(boundary);
@@ -287,8 +362,9 @@ function playArc<I, O, H>(
     if (!pieces?.length) return undefined;
     return pieces.flatMap((piece, i) =>
       voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`, cueNames, true).map(
-        (v): ArcVoice<I, O, H> => ({
+        (v): ArcVoice<I, O, H> & CueLayer => ({
           ...v,
+          ...(v.name !== undefined && { [cueOwner]: owner.id }),
           ...(piece.length !== undefined && { duration: piece.length }),
           ...(score !== undefined && { score }),
         }),
@@ -323,12 +399,12 @@ function playArc<I, O, H>(
  *
  * @category show
  */
-export function play<I, O, H = unknown>(
+export function play<I, O, H = unknown, const S extends Show = Show>(
   mix: Mix<I, O, H>,
-  show: Show,
+  show: S,
   kinds: Kinds<I, O, H>,
   spec: OwnerSpec<I, H> = {},
-): ShowHandle<I> {
+): ShowHandle<I, S['cues']> {
   const label = (cue: Cue, i: number) =>
     `cue ${i}${cue.name === undefined ? '' : ` ("${cue.name}")`} of show${show.name === undefined ? '' : ` "${show.name}"`}`;
   show.cues.forEach((cue, i) => {
@@ -358,9 +434,10 @@ export function play<I, O, H = unknown>(
         );
       });
       if (cues.length === 0) owner.fade({ over: 0 });
-      return played;
+      return played as ShowHandle<I, S['cues']>;
     } catch (e) {
       try {
+        owner.rise({ over: 0 });
         owner.fade({ over: 0 });
       } catch {
         // What stopped the show is what its caller has to hear of, not what its cleanup met after it.

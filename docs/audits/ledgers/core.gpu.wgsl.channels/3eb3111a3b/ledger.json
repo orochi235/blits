@@ -5,9 +5,7 @@
   "src/gpu/wgsl/channels.ts",
   "src/gpu/wgsl/lab.ts",
   "src/gpu/wgsl/lch.ts",
-  "src/gpu/wgsl/literal.ts",
-  "src/gpu/wgsl/over.ts",
-  "src/gpu/wgsl/timing.ts"
+  "src/gpu/wgsl/over.ts"
  ],
  "occasions": [
   {
@@ -181,6 +179,78 @@
    "at": "2026-12-27T07:42:43.678Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4587303,
+   "minutes": 2.51525,
+   "at": "2026-12-29T08:35:21.667Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4609724,
+   "minutes": 2.14285,
+   "at": "2026-12-29T08:37:32.041Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4349399,
+   "minutes": 2.3734333333333337,
+   "at": "2026-12-29T08:39:56.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.49898879999999995,
+   "minutes": 3.03275,
+   "at": "2026-12-29T08:43:01.655Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5700678,
+   "minutes": 3.188266666666667,
+   "at": "2026-12-29T08:46:14.723Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4377941,
+   "minutes": 2.7568,
+   "at": "2026-12-29T08:49:01.360Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -1405,6 +1475,159 @@
      15
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "A radian shader value at three half-turns folds to the opposite signed angle",
+   "where": "src/gpu/wgsl/channels.ts:154 (blits_short_way)",
+   "severity": "medium",
+   "scenario": "Use the constant shader-and-JS pair from test/gpu/angle.gpu.ts with angle({ turn: 2 * Math.PI }), k = 3 * Math.PI, and weight 0.5. The CPU's shortWay takes the exact half-turn remainder to -π and contributes -π/2. The packed value 9.42477798461914 is below one and a half packed turns of 6.2831854820251465. The shader therefore keeps a positive remainder near π and contributes +π/2. These outputs differ by half a revolution. This is a single held shader value with an exactly opposite heading, so the two-member role checks do not apply.",
+   "fix": [
+    "src/gpu/shader-patch.ts"
+   ],
+   "size": "design",
+   "cause": "canonicalizing the angle after packing both operands loses which side of the half-turn cut the source occupied",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A norm fold can turn two nearly canceling voices into exact silence",
+   "where": "src/gpu/wgsl/channels.ts:304 (extremeCode)",
+   "severity": "medium",
+   "scenario": "Use the constant-key setup in test/gpu/rules.gpu.ts with norm({ power: 8 }). Cue 1 + 2^-13 at weight 1 - 2^-13 and -1 at full weight. Every supplied number is exactly representable in f32. The first weighted value is 1 - 2^-26 in the CPU fold, so the signed eighth root after cancellation is about -0.136. WGSL rounds v * w to 1 before calling blits_norm, so its power accumulator sees exact opposites and returns 0. The compensated sum cannot recover a difference discarded before it sees either term.",
+   "size": "design",
+   "cause": "rounding the weighted contribution before the signed power amplifies the lost difference",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A norm drops a weaker voice when two louder voices cancel",
+   "where": "src/gpu/wgsl/channels.ts:277 (blits_norm)",
+   "severity": "medium",
+   "scenario": "Use the constant keys setup from test/gpu/rules.gpu.ts's norm cancellation test with power 64 and three unit-weight voices cued with values 1, 0.125 and -1. The middle contribution becomes 2^-192 in the scale set by the first voice. It rounds to zero before it reaches the two-part accumulator, so the final voice cancels everything and the shader returns 0. The signed-power fold should leave 0.125.",
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "shared scale underflows the powered residual",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Gamut slack can keep a blue on the GPU that the CPU must desaturate",
+   "where": "src/gpu/wgsl/over.ts:201 (blits_put)",
+   "severity": "medium",
+   "scenario": "Lay opaque neutral gray over linear RGB (0, 0, 0.5) with luminosity. Give the gray an OKLab lightness 0.00001 above the base's. At the requested chroma the red component is about -0.00000026. The GPU accepts this within its gamut slack and clips it to zero, leaving nearly the original blue. The CPU rejects that red component. The isolated blue gamut reentry would require more chroma than the requested color has at the higher lightness, so the CPU has to back up to the earlier, visibly less saturated in-gamut segment.",
+   "size": "function",
+   "cause": "search slack also admits out-of-gamut target colors",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An opaque ordered blend can erase a positive dark component before a later divide",
+   "where": "src/gpu/wgsl/over.ts:231 (blits_lay)",
+   "severity": "medium",
+   "scenario": "In a host shader, use three opaque multiply filters of sRGB #010101 over white to make a linear gray of about 2.8e-11. Lay that gray at full opacity over white with darkerColor, then lay the same gray at full opacity with divide. The CPU keeps the positive gray and divides it back to white. The shader picks the positive layer in darkerColor, then rounds `to - base` to -1 before adding 1, which leaves zero. Divide keeps that zero black.",
+   "size": "line",
+   "cause": "full-opacity compositing reconstructs the selected endpoint by subtraction and addition",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     21
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/over.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "Fractional GPU norms can leave a visible residual after two opposing pairs cancel",
+   "where": "src/gpu/wgsl/channels.ts:274 (blits_norm)",
+   "severity": "medium",
+   "scenario": "Cue four full-weight held keys on norm({ power: 5.5 }) with values 1.25, 2, -2, and -1.25 in that order. The first term is raised at scale 1 and rescaled when 2 arrives, while the final term is raised directly at scale 2. Even rounding each power to the nearest f32, their magnitudes come out about 0.0753945708 and 0.0753945783. The two larger terms cancel, but taking the root of the remaining rounding error can produce about -0.067 instead of zero. Cueing the two larger terms first lets both smaller terms use the same power calculation and cancel exactly.",
+   "size": "design",
+   "cause": "asymmetric rounding when rescaling fractional powers",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/channels.ts"
+   ]
+  },
+  {
+   "id": "D55",
+   "claim": "A held shader angle can flip to the opposite side when only its turn rounds to f32",
+   "where": "src/gpu/wgsl/channels.ts:188 (ruleOf)",
+   "severity": "medium",
+   "scenario": "Use the held shader from test/gpu/angle.gpu.ts with k = 0.5, weight 0.5, and angle({ turn: 1.000000013 }), the custom turn already used in that file's keys test. The shader writes 0.5 exactly in both paths. The CPU sees it below half the turn and contributes +0.25. The GPU rounds the turn to 1, takes 0.5 as an exact half turn, and contributes -0.25. The two half-weight contributions differ by half a revolution on every frame. The held-key check does not apply to shader patches, and this is a single voice outside a role.",
+   "size": "function",
+   "cause": "the angle fold discards the authored turn before deciding which side of its cut the value is on",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "carried": {
@@ -1502,7 +1725,7 @@
   "after": 8
  },
  "lines": 966,
- "reviewAt": "281673b44e122138a7619434a1314d3c3258be54",
+ "reviewAt": "b38b83038dafe8191c6bacadd73f2d9b1fafc77e",
  "fixMoves": [
   {
    "run": 331,
@@ -1516,6 +1739,13 @@
    "after": 8,
    "from": "6c71b3c64ffe20d8f18e7f71daaaefa95ac4c7c5",
    "to": "477aad9fc28be529a90e718e9f98e1f54697c1af",
+   "changed": true
+  },
+  {
+   "run": 835,
+   "after": 15,
+   "from": "281673b44e122138a7619434a1314d3c3258be54",
+   "to": "d938fd69aabf3d70a7ce64510e60356f725253e4",
    "changed": true
   }
  ],
@@ -1532,6 +1762,12 @@
    "from": "477aad9fc28be529a90e718e9f98e1f54697c1af",
    "to": "281673b44e122138a7619434a1314d3c3258be54",
    "kept": 0.979
+  },
+  {
+   "after": 15,
+   "from": "d938fd69aabf3d70a7ce64510e60356f725253e4",
+   "to": "b38b83038dafe8191c6bacadd73f2d9b1fafc77e",
+   "kept": 0.95
   }
  ]
 }

@@ -120,6 +120,30 @@
    "at": "2026-12-27T14:04:23.494Z",
    "matcher": "claude-opus-5-6",
    "findings": 2
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4259693,
+   "minutes": 2.6037166666666667,
+   "at": "2026-12-29T08:36:37.252Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.3420274,
+   "minutes": 1.9928166666666667,
+   "at": "2026-12-29T08:38:38.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -506,11 +530,13 @@
    "recurs": "D11",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    11
    ],
    "sources": {
     "codex": [
-     9
+     9,
+     11
     ]
    }
   },
@@ -557,10 +583,57 @@
      10
     ]
    }
+  },
+  {
+   "id": "D20",
+   "claim": "An easing that throws during a crowd fill leaves crowd samples attached to the wrong fill",
+   "where": "src/engine/lanes/crowd/bare.ts:109 (bareRows)",
+   "severity": "medium",
+   "scenario": "Start two placed tweens in one busy crowd, then refill at a later time at which the second tween's easing throws. The first row has already folded the new sample, and the second is marked BARE and READY before its easing returns. The fill's catch discards the active fill marker for both, so unbare reconstructs them from the old fill time, even if the first row was already read during the failed fill or the second row never contributed a valid sample. A subsequent settle or stretch change should be able to recover the actual sample and its fill.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "design",
+   "cause": "bare sample stamps are published without per-row rollback",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A zero-weight color tween calls its easing during a crowd fill",
+   "where": "src/engine/lanes/crowd/bare.ts:82 (bareRows)",
+   "severity": "medium",
+   "scenario": "Play a named color tween with positive opacity and a custom easing, and probe enough subjects to establish a busy crowd and number the tween's run. Set its handle weight to 0, advance to a new interior time and probe. The coverage check calls the easing before the weight check, so an easing that throws at the new time makes the probe fail. A silent motion should skip sampling at that time, as move does and as the same fast path does for a number channel.",
+   "size": "function",
+   "cause": "coverage is sampled before testing effective weight",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   },
+   "fix": [
+    "src/engine/lanes/crowd/bare.ts"
+   ]
   }
  ],
  "lines": 847,
- "reviewAt": "d4b4312618ae59d8c22dc711d092516f072e275e",
+ "reviewAt": "b38b83038dafe8191c6bacadd73f2d9b1fafc77e",
  "fixMoves": [
   {
    "run": 178,
@@ -575,6 +648,13 @@
    "from": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
    "to": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
    "changed": true
+  },
+  {
+   "run": 787,
+   "after": 10,
+   "from": "d4b4312618ae59d8c22dc711d092516f072e275e",
+   "to": "321c137d6f41ac6bd4033ad1adb088c5e27b7e9c",
+   "changed": true
   }
  ],
  "drifts": [
@@ -583,6 +663,12 @@
    "from": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
    "to": "d4b4312618ae59d8c22dc711d092516f072e275e",
    "kept": 0.973
+  },
+  {
+   "after": 10,
+   "from": "321c137d6f41ac6bd4033ad1adb088c5e27b7e9c",
+   "to": "b38b83038dafe8191c6bacadd73f2d9b1fafc77e",
+   "kept": 1
   }
  ]
 }

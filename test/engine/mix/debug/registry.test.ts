@@ -1,3 +1,5 @@
+import { createHistory as tape } from '@weasel-js/history';
+
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
@@ -119,4 +121,137 @@ it('wakes siblings when one of the held mixes drops itself in a wake callback', 
   hold.free();
   one.close();
   two.close();
+});
+
+it.each([0, 25])('checks the host grid of %s beneath the debugger edit', (grid) => {
+  const t = transport({ grid });
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  const entry = entryOf(m);
+  const hold = entry.hold();
+  hold.grid = grid === 0 ? 25 : 0;
+  hold.free();
+  expect(entry.canSetGrid).toBe(grid === 0);
+  const write = () => {
+    m.grid = 16;
+  };
+  if (grid === 0) expect(write).not.toThrow();
+  else expect(write).toThrow(/grid/);
+  m.close();
+});
+
+it('checks a held grid ahead of the current transport time', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<object, Pose>(K, { transport: t });
+  t.sync(0);
+  t.sync(500);
+  t.rate = -1;
+  t.grid = 40;
+  t.sync(550);
+  expect(t.grid).toBe(0);
+  expect(entryOf(m).canSetGrid).toBe(false);
+  expect(() => {
+    m.grid = 25;
+  }).toThrow(/grid/);
+  m.close();
+});
+
+it('subscribes from a snapshot without receiving a queued add already in it', () => {
+  const r = watched();
+  const heard: string[] = [];
+  let inner: Mix<object, Pose> | undefined;
+  let stop = () => {};
+  const first = r.on((c) => {
+    if (c.kind !== 'add' || c.entry.name !== 'outer snapshot') return;
+    inner = mix<object, Pose>(K, { name: 'inner snapshot' });
+    expect(r.entries().some((e) => e.name === 'inner snapshot')).toBe(true);
+    stop = r.on((event) => {
+      if (event.kind === 'add') heard.push(event.entry.name ?? '');
+    });
+  });
+  const outer = mix<object, Pose>(K, { name: 'outer snapshot' });
+  try {
+    expect(heard).toEqual([]);
+  } finally {
+    first();
+    stop();
+    inner?.close();
+    outer.close();
+  }
+});
+
+it.each([false, true])(
+  'orders direct legacy dispatch with a legacy outer event: %s',
+  (legacyOuter) => {
+    const r = watched();
+    type Listener = Parameters<typeof r.on>[0];
+    const { fns } = r as typeof r & { fns: Set<Listener> };
+    const legacy = (change: Parameters<Listener>[0]) => {
+      for (const fn of [...fns]) fn(change);
+    };
+    const heard: string[] = [];
+    const first = r.on((c) => {
+      if (c.kind !== 'add') return;
+      if (legacyOuter) {
+        if (c.entry.name === 'legacy outer') c.entry.mix.close();
+      } else legacy({ kind: 'gone', id: c.entry.id });
+    });
+    const second = r.on((c) => heard.push(c.kind === 'add' ? (c.entry.name ?? '') : 'gone'));
+    let outer: Mix<object, Pose> | undefined;
+    try {
+      if (legacyOuter) {
+        outer = mix<object, Pose>(K, { name: 'legacy outer source' });
+        const entry = r.entries().find((entry) => entry.name === 'legacy outer source');
+        if (entry === undefined) throw new Error('missing legacy outer entry');
+        heard.length = 0;
+        legacy({ kind: 'add', entry: { ...entry, name: 'legacy outer' } });
+        expect(heard).toEqual(['legacy outer', 'gone']);
+      } else {
+        outer = mix<object, Pose>(K, { name: 'current outer' });
+        expect(heard).toEqual(['current outer', 'gone']);
+      }
+    } finally {
+      first();
+      second();
+      outer?.close();
+    }
+  },
+);
+
+it('adopts a legacy registry without losing the stops it already returned', () => {
+  const key = Symbol.for('@msb235/blits/watch/1');
+  const page = globalThis as unknown as Record<symbol, ReturnType<typeof watched>>;
+  const saved = watched();
+  type Listener = Parameters<typeof saved.on>[0];
+  const fns = new Set<Listener>();
+  const legacy = {
+    ...saved,
+    notify: undefined,
+    dispatch: undefined,
+    fns,
+    on(fn: Listener) {
+      fns.add(fn);
+      return () => {
+        fns.delete(fn);
+      };
+    },
+  };
+  const heard: number[] = [];
+  const stop = legacy.on((change) => {
+    if (change.kind === 'gone') heard.push(change.id);
+  });
+  page[key] = legacy;
+  try {
+    expect(watched()).toBe(legacy);
+    const tell = (id: number) => {
+      const change = { kind: 'gone', id } as const;
+      for (const fn of [...fns]) fn(change);
+    };
+    tell(1);
+    stop();
+    tell(2);
+    expect(heard).toEqual([1]);
+  } finally {
+    page[key] = saved;
+  }
 });

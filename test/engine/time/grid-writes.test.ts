@@ -1,6 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum, transport } from '../../../src/index.js';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
+import { boundariesIn } from '../../../src/engine/time/grid.js';
+import { keys, kit, mix, patch, sum, transport, watched } from '../../../src/index.js';
 import type { Mix, MixOptions, Transport } from '../../../src/types.js';
 
 type Dot = { id: number };
@@ -242,6 +244,11 @@ describe('grid writes', () => {
       expect([m.now, m.grid, x(m), m.project(m.now).probe(dot).x]).toEqual(was);
       // Read back or put back from before the drop, it is on the grids the tape recorded.
       expect(t.project(210).of(m).probe(dot).x).toBe(210);
+      const entry = watched()
+        .entries()
+        .find((entry) => entry.mix === (m as unknown));
+      expect(entry?.sampledAt?.(210)).toBe(210);
+      expect(entry?.read(dot, 210)).toEqual({ x: 210 });
       t.seek(210);
       expect(t.has(m)).toBe(true);
       expect([m.grid, x(m)]).toEqual([0, 210]);
@@ -456,4 +463,116 @@ it('projects with the recorded grid when the last call discards a conflicting ho
   t.sync(t.timestamp + 410);
   expect(x(m)).toBe(580);
   expect(projected).toBe(580);
+});
+
+it.each([false, true])(
+  'retargets from the latest read after removing the transport grid (pull: %s)',
+  (pull) => {
+    const t = transport();
+    const m = mix<Dot, Pose>(K, { transport: t, grid: 100 });
+    t.sync(0);
+    const mover = m.cue({ patch: clock });
+    const out = new Float64Array(1);
+    const read = () => {
+      if (!pull) return x(m);
+      m.pull([dot], { x: out });
+      return out[0];
+    };
+    t.sync(60);
+    t.grid = 100;
+    t.sync(60);
+    expect(read()).toBe(60);
+    t.grid = 0;
+    t.sync(60);
+    expect(read()).toBe(0);
+    mover.weight = 0;
+    m.cue({ patch: keys(100, [{ at: 1, delta: { x: 100 } }]), from: 'current' });
+    expect(x(m)).toBe(0);
+  },
+);
+
+it('schedules a shared cell boundary after a masked member sheds its baseline', () => {
+  const t = transport({ grid: 100 });
+  const m = on(t);
+  t.sync(0);
+  t.sync(150);
+  m.grid = 100;
+  t.sync(160);
+  expect(m.next(160)).toBe(200);
+});
+
+it('keeps equivalent cells across an aligned shared to member switch', () => {
+  const t = transport();
+  t.sync(0);
+  t.sync(4);
+  t.grid = 4;
+  t.sync(6);
+  t.grid = 0;
+  t.seek(5);
+  const m = on(t, { grid: 4 });
+  expect(m).toBeInstanceOf(Mixer);
+  expect(boundariesIn(m as Mixer<Dot, Pose>, 5, 13, 4)).toEqual([8, 12]);
+});
+
+it('promotes a member hold that fits the surviving shared grid', () => {
+  const t = transport({ history });
+  const [a, b] = [on(t), on(t)];
+  t.sync(0);
+  t.sync(550);
+  b.grid = 50;
+  t.grid = 50;
+  t.sync(600);
+  t.seek(500);
+  a.grid = 50;
+  t.rate = -1;
+  t.sync(t.timestamp + 100);
+  t.grid = 25;
+  t.rate = 1;
+  t.sync(t.timestamp + 210);
+  expect(t.grid).toBe(50);
+  t.grid = 0;
+  expect(a.grid).toBe(50);
+});
+
+it('checks grid writes inside recorded calls when a mix joins after rewind', () => {
+  const t = transport({ history });
+  const m = on(t);
+  t.sync(0);
+  t.sync(500);
+  m.call('grid', () => {
+    t.grid = 40;
+    t.grid = 0;
+  });
+  t.sync(600);
+  t.seek(200);
+  expect(() => on(t, { grid: 25 })).toThrow(/grid of 25 ms/);
+  expect(() => on(t, { grid: 40 })).not.toThrow();
+});
+
+it('replays shared grid writes before a conflicting member joined', () => {
+  const t = transport({ history });
+  const m = on(t);
+  t.sync(0);
+  t.sync(300);
+  t.grid = 40;
+  t.sync(500);
+  t.grid = 0;
+  on(t, { grid: 25 });
+  t.sync(600);
+  t.seek(200);
+  expect(m.project(400).probe(dot).x).toBe(380);
+  t.sync(t.timestamp + 200);
+  expect(t.grid).toBe(40);
+  expect(x(m)).toBe(380);
+});
+
+it('finds a retained resume when asking for the next gridless sample during a pause', () => {
+  const m = on(undefined, { history });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(200);
+  m.rate = 1;
+  m.sync(250);
+  expect(m.next(150)).toBe(200);
 });

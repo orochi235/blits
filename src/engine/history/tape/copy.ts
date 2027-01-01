@@ -8,8 +8,11 @@ import { standsFor } from '../../mix/signals/signals.js';
 import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin } from '../../time/place.js';
+import { trackBounds } from '../../time/span-staggers.js';
+import { trackEndFit } from '../../time/spans.js';
 import { copyStart } from '../../time/started.js';
 import { carryProjectedWakes } from '../../time/transport/doze.js';
+import { copyJoin } from '../../time/transport/joined.js';
 import type { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
@@ -23,6 +26,7 @@ import { copyHeld, unread } from '../history.js';
 import type { Cut } from '../seek/cut.js';
 import { Masked } from '../seek/masked.js';
 import { Along, type Stand, Store } from '../seek/store.js';
+import type { BandView } from './outstanding.js';
 import { placeOn, queuedOn } from './stagger-branches.js';
 
 /**
@@ -57,6 +61,7 @@ export function copyMix<I, O>(
 /** Gives a projection's copy of `mix` what it takes of the mix before anything is copied into it. */
 function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>, stopped: boolean): void {
   standsFor(copy, mix);
+  copyJoin(mix, copy);
   copy.projecting = true;
   copy.playedMotions = mix.playedMotions;
   copy.playedBy = mix.playedBy ?? mix.owner;
@@ -79,6 +84,7 @@ export function copyAhead<I, O>(
   c: Mixer<I, O>,
   pins = true,
   current = false,
+  bands?: BandView,
 ): void {
   const cued = mix.cued.filter((v) => v.state !== 'done');
   copyVoices(
@@ -90,7 +96,7 @@ export function copyAhead<I, O>(
       const store = new Along<I, Subject<unknown>>(
         link.line as Store<I, Stand<Subject<unknown>>>,
         link.at,
-        (subject, before, known) => carry(link, subject, c, copy, before, known, current),
+        (subject, before, known) => carry(link, subject, c, copy, before, known, current, bands),
       );
       const copy: Voice<I, O> = v.copy(store);
       join(link, copy);
@@ -112,7 +118,8 @@ export function copyAhead<I, O>(
   c.waking = mix.waking;
   c.stirred = mix.stirred;
   if (mix.projecting) carryProjectedWakes(mix, c);
-  c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;
+  c.rolesAhead = (subject) =>
+    bands === undefined ? mix.chains.get(subject)?.roles : bands.role(mix, subject);
   recount(c);
   if (mix.gone.length > 0 || mix.departed.all.size > 0 || cued.length !== mix.cued.length)
     takeLeft(mix, c);
@@ -125,8 +132,12 @@ function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
     for (const v of list) {
       if (v.state !== 'done') continue;
       const owner = v.owner === null ? undefined : byId.get(v.owner.id);
-      c.gone.push(owner === undefined ? v : Object.create(v, { owner: { value: owner } }));
+      const copy = v.copy(new Masked(v.subjects));
+      copy.owner = owner ?? v.owner;
+      copy.keyed = null;
+      c.gone.push(copy);
     }
+  ownBlends(c.gone);
   c.departed.copyFrom(mix.departed, (id) => byId.get(id) as Voice<unknown, unknown> | undefined);
 }
 
@@ -193,6 +204,8 @@ export function ownCopy<I, O>(
 ): void {
   if (v.bound !== null) copy.bound = copyBound(c, copy, v.bound, current);
   copyStart(v, copy);
+  trackBounds(c, copy);
+  if (copy.outSet) trackEndFit(c, copy);
 }
 
 /** Gives a projection's copy what it reads of the live mix as it is, before its voices are copied. */
@@ -202,7 +215,9 @@ export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.wantsPose = mix.wantsPose;
   c.poseHost = mix.poseHost;
   c.movedTo = mix.movedTo;
+  c.moveOwed = mix.moveOwed;
   c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
+  c.reducedFrames = mix.reducedFrames?.slice() ?? null;
 }
 
 /** A voice's record of a subject, the one it shares among those it does not reach included. */
@@ -361,6 +376,7 @@ function carry<I, O>(
   before: Subject<unknown> | undefined,
   known: boolean,
   current: boolean,
+  bands?: BandView,
 ): Subject<unknown> | undefined {
   const mix = link.mix as unknown as Mixer<I, O>;
   const voice = link.voice as unknown as Voice<I, O>;
@@ -383,7 +399,10 @@ function carry<I, O>(
   )
     return undefined;
   const probed = readTime(mix, voice, live, subject, c.sampled);
-  const h = !current && handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  const h =
+    !current && handable(mix, voice, live)
+      ? handOn(live)
+      : copyHeld(voice, live, false, bands?.voice(live));
   copyRead(mix, voice, subject, live, h);
   if (isRested(h)) {
     if (copy.restEpoch !== link.restEpoch) {
@@ -412,6 +431,8 @@ function carry<I, O>(
         : (copySample(live.delta) as typeof live.delta);
     h.deltaWeight = live.deltaWeight;
     h.steppedFrom = live.steppedFrom;
+    h.steppedFromAt = live.steppedFromAt;
+    h.steppedFromSeq = live.steppedFromSeq;
     h.phase = live.phase;
     h.seeks = live.seeks;
   }

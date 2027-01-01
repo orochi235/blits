@@ -1,0 +1,572 @@
+{
+ "run": 1019,
+ "areas": [
+  {
+   "area": "panel.picking",
+   "ledgerCommit": "6057cd90b5b3c91e3e9e17f26a2d7b88de0c1a8f",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/outline.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/circles.ts",
+        "packages/panel/src/outline.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/pose.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/pose.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/samples.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": true,
+       "files": [
+        "packages/panel/src/overlay.ts",
+        "packages/panel/src/mount.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/overlay.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/picking.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/offer.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/agent.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Circle stroke crosses a clipped span (scour) | fixed 8f222caa5. Redraws make more projection calls and build temporary path segments as projected ring size and ring count grow.",
+       "sha": "8f222caa5"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] Circle loses an arc across a wrap seam (scour) | fixed 8f222caa5.",
+       "sha": "8f222caa5"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Circle connects both sides of a projection jump (scour) | fixed 8f222caa5.",
+       "sha": "8f222caa5"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Disposal during circle opening can throw (scour) | fixed 77c6ff98c.",
+       "sha": "77c6ff98c"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] Disposal during outline opening can recreate the outline (scour) | fixed 77c6ff98c.",
+       "sha": "77c6ff98c"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Page CSS overrides circle stroke and fill (scour) | fixed fdbf44b3c.",
+       "sha": "fdbf44b3c"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] Removed live overlays stay detached (scour) | fixed 4dc684de9.",
+       "sha": "4dc684de9"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Numeric map keys hide plot values (scour) | fixed 77429095a.",
+       "sha": "77429095a"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] A temporary grid change drops earlier pull columns (scour) | fixed 0bc3b9903. Plot sampling can make a second pass over watched pulls to select the last usable read.",
+       "sha": "0bc3b9903"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A probe at another time suppresses captured channels (scour) | fixed 0bc3b9903.",
+       "sha": "0bc3b9903"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Short gridded history backfills nothing (scour) | fixed daeb2c8e9.",
+       "sha": "daeb2c8e9"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Open-shadow modals leave the panel looking interactive (scour) | fixed a8ac99dbc. Modal watching scans added subtrees and keeps one observer per reachable open shadow root while mounted.",
+       "sha": "a8ac99dbc"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] Moving a modal into a shadow root leaves the panel blocked (scour) | fixed a8ac99dbc.",
+       "sha": "a8ac99dbc"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] Entering an iframe leaves parent hover active (scour) | fixed 68d40cdb2.",
+       "sha": "68d40cdb2"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] Same-origin iframe subjects cannot be picked (scour) | fixed 68d40cdb2. Armed picking observes reachable documents and open shadow roots. Nested hit tests and outlines read geometry at each frame boundary. Coordinate conversion uses content quads where available and scaled client boxes elsewhere.",
+       "sha": "68d40cdb2"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Offer registration drops prototype callbacks (scour) | fixed 3378c6266.",
+       "sha": "3378c6266"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] A click refreshes subjects after picker disposal (scour) | fixed dc3bbb996.",
+       "sha": "dc3bbb996"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1019-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 530,
+       "total": 530
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.780058471875,
+     "minutes": 18.118405208333332
+    }
+   ]
+  },
+  {
+   "area": "panel.ui.Plan",
+   "ledgerCommit": "e21c7f6941c175b738bd764c9b394a619635f0f0",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/panel/src/ui/Plan.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] Full plan labels are available only on hover (scour) | fixed ec48b92b2.",
+       "sha": "ec48b92b2"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1019-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 530,
+       "total": 530
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.10470932187500001,
+     "minutes": 1.0657885416666666
+    }
+   ]
+  },
+  {
+   "area": "site.src.live.guides.frame-loop",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": true,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/frame-loop-grid.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/status-lights.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "site/src/live/guides/patch-library.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "site/src/snippets/guides/status-lights/queries.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] The ticker sleeps before the focus fade finishes (scour) | fixed cb6e98e71.",
+       "sha": "cb6e98e71"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] Releasing a page pause while blurred skips settling (scour) | fixed cb6e98e71.",
+       "sha": "cb6e98e71"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] A held recording still allows trip cues (scour) | fixed 343c1e107.",
+       "sha": "343c1e107"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Pausing during Catch up leaves the bar at its old pose (scour) | fixed fea87a2ca.",
+       "sha": "fea87a2ca"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Changing a paused rate moves the capped bar (scour) | fixed c0cae04e0.",
+       "sha": "c0cae04e0"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] The capped clock loses time on resume (scour) | fixed 59664177d.",
+       "sha": "59664177d"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] A held capped clock can apply a stale rate (scour) | fixed 29eaa76e1. Immediate clicks after release are covered by b8869d440.",
+       "sha": "29eaa76e1"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] A parked offline request absorbs a new Fetch press (scour) | fixed d59ea3fb8.",
+       "sha": "d59ea3fb8"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] Reconnecting during a hold cues an unrecorded reply (scour) | fixed d59ea3fb8.",
+       "sha": "d59ea3fb8"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] Status-light paint cancels queries (scour) | fixed d59ea3fb8.",
+       "sha": "d59ea3fb8"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] A held pointer leave leaves the lamp glow on (scour) | fixed 48ae65099. A pending locked action temporarily watches mix frames until recording resumes or the demo stops.",
+       "sha": "48ae65099"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] Lamp glow stays off when the row scrolls back under the pointer (scour) | fixed a875baa44. Window pointer moves can trigger a row measurement outside the demo.",
+       "sha": "a875baa44"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] A restored reply updates other queries’ lights early (scour) | fixed 006f5aab9.",
+       "sha": "006f5aab9"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1019-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 530,
+       "total": 530
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 1.3612211843750002,
+     "minutes": 13.855251041666666
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.stretch",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8817e2de41e667ee07205d68f1118b88576a128f",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/engine/voice/gone/lives.ts",
+        "src/engine/history/unpage.ts",
+        "src/engine/history/unpage-voice.ts",
+        "src/values/motion/laws/chain.ts",
+        "src/engine/time/transport/doze.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] Paged motion loses its clock and event order (scour) | fixed 33d93b0cd. Paging copies the change graph and adds metadata proportional to the number of stored changes. The live-clock registry uses weak references.",
+       "sha": "33d93b0cd"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1019-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 38,
+      "testFiles": {
+       "failed": 0,
+       "passed": 530,
+       "total": 530
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.10470932187500001,
+     "minutes": 1.0657885416666666
+    }
+   ]
+  }
+ ],
+ "commit": "8817e2de41e667ee07205d68f1118b88576a128f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T16:26:14.219Z",
+ "landing": "left out: scour1019-group-b1 is not in main; red: batch/2027-01-01-scour1019 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2027-01-01-scour1019; logs in /Users/mike/.local/state/scour/blits/scour/fix-1019",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 1,
+   "ok": true,
+   "commits": 1,
+   "verify": {
+    "ok": true,
+    "files": 39,
+    "testFiles": {
+     "failed": 0,
+     "passed": 531,
+     "total": 531
+    }
+   },
+   "costUsd": 0.17770560000000002,
+   "at": "2027-01-01T17:06:47.957Z"
+  }
+ ]
+}

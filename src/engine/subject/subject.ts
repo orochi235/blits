@@ -1,4 +1,5 @@
 import type { KeyLeaving } from '../../values/motion/key-bend.js';
+import type { StepClock } from '../fold/step-clock.js';
 import { type Cut, within } from '../history/seek/cut.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
@@ -11,6 +12,7 @@ import type { Woke } from '../time/transport/doze.js';
  * read the mix that frame.
  */
 export interface Left<I> {
+  dropOrder?: number;
   subject: I;
   at: number;
   seq: number;
@@ -91,6 +93,8 @@ export interface Ahead<S> {
   sentTicks: number;
   leftSent: number;
   leftWeight?: number | null;
+  stateClock?: StepClock;
+  leftClock?: StepClock;
 }
 
 /**
@@ -106,6 +110,7 @@ export interface BandMark {
 
 /** A copy of a record kept under `history`, by the mix time and frame it was taken at. */
 export interface Snap<S> {
+  dropOrder?: number;
   at: number;
   seq: number;
   held: Subject<S>;
@@ -155,11 +160,15 @@ export interface Subject<S> {
   lifeOrder?: number;
   /** The `now` this subject last caught up to, for this voice. */
   stepped: number;
+  /** A callback is advancing this record. Nested reads sample its state without advancing it. */
+  stepping?: boolean;
   /**
    * Where a stepped patch began catching up on its latest probe, NaN where none. Numbers, not
    * undefined, for this and `deltaWeight`: a field begun as undefined boxes every double written to it.
    */
   steppedFrom?: number;
+  steppedFromAt?: number;
+  steppedFromSeq?: number;
   /** Under `stepMs`, how many intervals have run since `since`; `stepped` is where that lands. */
   ticks: number;
   /** The `now` this subject was last probed at, so twelve probes in a frame step once. */

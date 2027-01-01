@@ -1,0 +1,580 @@
+{
+ "run": 1018,
+ "areas": [
+  {
+   "area": "core.motion.laws.changes",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46050175bffa3524d7d94bc8301ecab9b142959",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts",
+        "src/values/motion/laws/stretch.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/chain.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts",
+        "src/values/motion/laws/chain.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": true,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/changes.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/motions.ts",
+        "src/engine/voice/gone/lives.ts",
+        "src/engine/history/unpage.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/lives.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "not a defect",
+       "line": "[D41] Same-time edits across clocks (scour) | not a defect (no longer applies). The frozen tree already orders equal-time edits by a shared event stamp.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "not a defect",
+       "line": "[D44] Nested reads pass an active release (scour) | not a defect (no longer applies). The shared release cutoff stops later queued changes.",
+       "sha": null
+      },
+      {
+       "id": "D42",
+       "verdict": "not a defect",
+       "line": "[D42] Nested reads see a later committed stretch (scour) | not a defect (no longer applies). The shared release cutoff also limits committed history.",
+       "sha": null
+      },
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "[D40] Taped sleeping writes lose stagger time (scour) | not a defect (no longer applies). Tape copies already preserve `firstUnclamped`.",
+       "sha": null
+      },
+      {
+       "id": "D47",
+       "verdict": "not a defect",
+       "line": "[D47] Setting a packed color to rest drops velocity (scour) | not a defect (no longer applies). Release preparation already preserves inherited velocity in motion coordinates.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "not a defect",
+       "line": "[D48] A release retry reuses discarded callback answers (scour) | not a defect (no longer applies). Callback answers are published only after the release commits.",
+       "sha": null
+      },
+      {
+       "id": "D43",
+       "verdict": "question",
+       "line": "[D43] A live stretch retains every correction (scour) | question (may the public `PagedStream` type gain a motion-version stream?). The version chain still grows with a store. Ordinary stretches and versions can share a voice, subject and replacement frame, so they need distinct store keys to avoid overwriting history.",
+       "sha": null
+      },
+      {
+       "id": "D45",
+       "verdict": "not a defect",
+       "line": "[D45] Seeking one mix undoes another mix’s release (scour) | not a defect (no longer applies). Release records already carry their recording clock, and rewind and projection use it.",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1018-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7719521645161291,
+     "minutes": 5.698775268817204
+    }
+   ]
+  },
+  {
+   "area": "core.marks.marks",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46050175bffa3524d7d94bc8301ecab9b142959",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/check.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/marks.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/paging.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Inherited properties create placement cycles (scour) | fixed 15503936d",
+       "sha": "15503936d"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] Placement misses layered custom-mark cycles (scour) | fixed 15503936d",
+       "sha": "15503936d"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] An initial seek hides a placement cycle (scour) | fixed 15503936d",
+       "sha": "15503936d"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Seeking within a released arc erases its exit start (scour) | fixed 49564f827. Resource cost: released-exit queries can search retained clock writes.",
+       "sha": "49564f827"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] A paused cue reports a mark before crossing it (scour) | fixed 49564f827. Resource cost: mark queries after a non-forward opening can search retained clock writes.",
+       "sha": "49564f827"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Reversing a voice and its owner moves a played mark (scour) | fixed 49564f827. Resource cost: the shared crossing lookup can search retained clock writes.",
+       "sha": "49564f827"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] An owner seek past a played mark erases it (scour) | fixed 49564f827. Resource cost: mark queries after a non-forward opening can search retained clock writes.",
+       "sha": "49564f827"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] A child removed at its opening reports start and in (scour) | fixed 26f029069",
+       "sha": "26f029069"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] Beginless loops skip custom marks on negative passes (scour) | fixed 7166ee1b4",
+       "sha": "7166ee1b4"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] Reversing a frozen voice moves its coast mark (scour) | fixed 43280feb2. Resource cost: completed frozen voice queries can search retained clock segments for both edges.",
+       "sha": "43280feb2"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] Reversing during a natural fade erases coast (scour) | fixed 43280feb2. The same fix can search both edges for completed frozen voices. Natural fades use their recorded edge.",
+       "sha": "43280feb2"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] Paging moves a backdated announcement (scour) | fixed 523e91345",
+       "sha": "523e91345"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1018-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.3233465677419356,
+     "minutes": 9.769329032258064
+    }
+   ]
+  },
+  {
+   "area": "core.marks.readings",
+   "ledgerCommit": "0067d217568d68a1787d5daf059788f248d5c935",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46050175bffa3524d7d94bc8301ecab9b142959",
+     "defects": [
+      {
+       "id": "D1",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D3",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/map.ts"
+       ]
+      },
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/place.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/readings.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/readings.ts"
+       ]
+      },
+      {
+       "id": "D2",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/readings.ts"
+       ]
+      },
+      {
+       "id": "D6",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/readings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D1",
+       "verdict": "fixed",
+       "line": "[D1] An authored fade reads on the wrong side of a seek (scour) | fixed 1f10a26cd. Resource cost: lifecycle transitions resolve and retain bounded owner-reading snapshots.",
+       "sha": "1f10a26cd"
+      },
+      {
+       "id": "D3",
+       "verdict": "fixed",
+       "line": "[D3] An owner emptied by a seek loses its end reading (scour) | fixed 1f10a26cd. Resource cost: child retirements resolve the landed reading and retain one departure snapshot per owner.",
+       "sha": "1f10a26cd"
+      },
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] A running fade uses a later anchor target (scour) | fixed 1f10a26cd. Resource cost: fade creation resolves and retains its owner readings.",
+       "sha": "1f10a26cd"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] A reversal erases a natural fade’s forward reading (scour) | fixed 1f10a26cd. Resource cost: fade creation resolves and retains its owner readings.",
+       "sha": "1f10a26cd"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] An exact seek landing reads before the seek (scour) | fixed 2b40b8ac3",
+       "sha": "2b40b8ac3"
+      },
+      {
+       "id": "D2",
+       "verdict": "fixed",
+       "line": "[D2] A departed layer loses its custom-mark reading (scour) | fixed b3124bbe6. Resource cost: layered-mark queries after a seek resolve the answering layer’s reading.",
+       "sha": "b3124bbe6"
+      },
+      {
+       "id": "D6",
+       "verdict": "fixed",
+       "line": "[D6] A layered mark reads on the boundary clock (scour) | fixed b3124bbe6. Resource cost: layered-mark queries after a seek resolve the answering layer’s reading.",
+       "sha": "b3124bbe6"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1018-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.7719521645161291,
+     "minutes": 5.698775268817204
+    }
+   ]
+  },
+  {
+   "area": "core.motion.key-bend",
+   "ledgerCommit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46050175bffa3524d7d94bc8301ecab9b142959",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/key-path.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "not a defect",
+       "line": "[D36] Repeated endpoints clip paced overshoot (scour) | not a defect (no longer applies). The shared path lookup already extrapolates from the first and last moving spans.",
+       "sha": null
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1018-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.11027888064516131,
+     "minutes": 0.814110752688172
+    }
+   ]
+  },
+  {
+   "area": "core.motion.laws.closed",
+   "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46050175bffa3524d7d94bc8301ecab9b142959",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/closed.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/closed.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/laws/spaces.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] A stationary bounded glide lands at zero settle (scour) | fixed 73dc2612a",
+       "sha": "73dc2612a"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] An undamped orbit keeps the ticker awake (scour) | fixed a64576d46. Resource cost: permanent length-settle queries sum phase across undamped spring axes.",
+       "sha": "a64576d46"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] Same-release copies disagree on stock motion spaces (scour) | fixed 0fef5f1f4",
+       "sha": "0fef5f1f4"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] A vector reuses a stale member solver (scour) | fixed 7ab7d6ffb",
+       "sha": "7ab7d6ffb"
+      }
+     ],
+     "commits": 17,
+     "branch": "scour1018-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 31,
+      "testFiles": {
+       "failed": 0,
+       "passed": 521,
+       "total": 521
+      },
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.44111552258064524,
+     "minutes": 3.256443010752688
+    }
+   ]
+  }
+ ],
+ "commit": "f46050175bffa3524d7d94bc8301ecab9b142959",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T04:26:41.116Z"
+}

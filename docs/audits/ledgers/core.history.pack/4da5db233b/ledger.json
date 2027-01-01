@@ -1,0 +1,920 @@
+{
+ "area": "core.history.pack",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "src/engine/history/frames.ts",
+  "src/engine/history/leave-expiry.ts",
+  "src/engine/history/pack.ts",
+  "src/engine/history/pose-archive.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.45656810000000003,
+   "minutes": 2.8753333333333333,
+   "at": "2027-01-01T02:35:40.305Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.41942470000000004,
+   "minutes": 2.5294833333333333,
+   "at": "2027-01-01T02:38:13.689Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4959765,
+   "minutes": 2.775316666666667,
+   "at": "2027-01-01T02:41:04.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4023053,
+   "minutes": 2.5280333333333336,
+   "at": "2027-01-01T02:43:41.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3295069,
+   "minutes": 1.8445833333333332,
+   "at": "2027-01-01T02:45:38.321Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Paged frames at the memory boundary cannot be loaded by frame number",
+   "where": "src/engine/history/frames.ts:48 (Frames.shed)",
+   "severity": "medium",
+   "scenario": "With a store, hold a mix at time 100 for a few syncs and then resume. When `now - history.ms` reaches exactly 100, shedding pages every frame at 100 except the last. The floor is set to 100, so `prepare(100)` returns without loading. An earlier numbered frame at 100 cannot be sought or projected despite being in the store. Even a previously loaded copy is skipped by the coverage check at the boundary.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "shedding includes equal-time frames but preparation and coverage only look strictly below the floor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D18",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Repeated syncs at one host timestamp accumulate frames without a bound",
+   "where": "src/engine/history/frames.ts:43 (Frames.push)",
+   "severity": "medium",
+   "scenario": "A caller repeatedly syncs at a fixed simulation timestamp with positive `history.ms` → each sync starts a numbered frame, but all frames have the same host and mix times. Neither the host-time cutoff in push nor the mix-time cutoff in shed ever removes one, so the frame array grows with call count.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "duplicate timestamps create frames that never age",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.history.sorted",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Earlier frames from a completed pause stop aging by host time",
+   "where": "src/engine/history/frames.ts:37 (Frames.push)",
+   "severity": "medium",
+   "scenario": "With 100 ms of history, pause for 80 host ms, record several numbered frames, then resume at rate 0.01. Hundreds of host ms later an early numbered frame inside the pause is still seekable because mix time barely moved. As soon as time changes, push stops applying the host-age cutoff to the previous held run. The latest frame at the paused mix time can remain a mix-time anchor, while earlier frames from that run should expire by host age.",
+   "size": "design",
+   "cause": "host-age pruning only visits the newest equal-time run",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D36",
+    "sightings": [
+     4,
+     5,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Repeated syncs at an unchanged host time discard recent frame numbers",
+   "where": "src/engine/history/frames.ts:45 (Frames.push)",
+   "severity": "low",
+   "scenario": "Reuse one animation timestamp while importing or previewing edits, syncing between handle writes to capture each edit in its own frame. Save the frame number of the first preview, then make another 32 previews with that same timestamp. The saved frame is discarded, and a numbered project or seek throws even though zero host milliseconds have elapsed in the documented retention window. The test for repeated syncs exercises the same eviction with identical clocks but does not distinguish the host edits those frames can contain.",
+   "size": "design",
+   "cause": "repeated timestamp eviction ignores frame contents and host-time age",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/frames.ts",
+    "src/types/history.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D45",
+    "sightings": [
+     5,
+     7,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Paused frames removed from the middle of memory never reach the history store",
+   "where": "src/engine/history/frames.ts:48 (Frames.push)",
+   "severity": "medium",
+   "scenario": "Use a mix with a tape and a history store, hold it at rate 0, and save the frame numbers while syncing for longer than history.ms of host time. Once 32 old frames qualify, push splices them directly out. The store only receives frames that outgoing returns before shed advances the head, so preparing one of the spliced frame numbers cannot recover it. The equal-host-timestamp compaction at line 55 discards frames through the same path.",
+   "fix": [
+    "src/engine/history/paging.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "paused-run eviction bypasses frame paging",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.history.history",
+    "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+    "id": "D70",
+    "sightings": [
+     9,
+     10,
+     12,
+     14,
+     16
+    ]
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D6",
+   "claim": "A live subject's send page can overwrite a previous life in the same frame.",
+   "where": "src/engine/history/leave-expiry.ts:29 (watchLeavings)",
+   "severity": "medium",
+   "scenario": "With a fixed-step sending patch, sync to a time past the voice's start, probe a subject, drop it, and probe it again before syncing. Both records can send in that frame because a fresh record catches up from the voice's start by default. Keep probing the second life. When the first leaving expires its send count is paged, but when the second life's send log ages out that frame, logSend writes the same store key and overwrites it. That second page also omits the life order, so lives assigns it to the already-ended first life. A prepared seek to the end of the shared frame then restores a sent count of zero for the second life even though its steps already sent events.",
+   "fix": [
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/fold/step-sends.ts",
+    "src/engine/history/unpage-voice.ts",
+    "src/engine/history/paging.ts",
+    "src/engine/history/page-records.ts"
+   ],
+   "size": "design",
+   "cause": "send pages combine lives only within a single expiry write",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D1",
+    "sightings": [
+     10,
+     13
+    ],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D15",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D7",
+   "claim": "Leavings accumulate for the entire duration of a stored pause.",
+   "where": "src/engine/history/leave-expiry.ts:27 (watchLeavings)",
+   "severity": "medium",
+   "scenario": "Keep a cue active, set the mix rate to 0, and continue syncing, probing and dropping subjects as they come and go. With a store, the watcher only pages leavings strictly before the mix-time reach, and the caller supplies no paused-frame cutoff. Each dropping retains its subject and record in memory even after frames from early in the pause have left memory. The list keeps growing until the mix clock advances.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "leavings use mix-time expiry only when stored",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.history.unpage-voice",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D17",
+      "sightings": [
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A held clock can age out frames while leaving their subject leavings unexpired.",
+   "where": "src/engine/history/leave-expiry.ts:56 (expireLeavings)",
+   "severity": "medium",
+   "scenario": "Give a mix a history store, probe and drop a batch of subjects from a live voice, then keep syncing with the mix rate at zero and no pending work. Transport ticks age out the earlier frame numbers in host time. Once the mix has stopped moving, the held-sync path only checks gone voices, so the active voice's leaving records remain in the watch map and are never paged or released until the mix moves again. A host leaving the mix paused keeps the entire dropped batch in memory.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "leaving expiry is driven by mix moves while held frame expiry is driven by transport ticks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Paging can give one keep owner another owner's state when their call order changes.",
+   "where": "src/engine/history/pack.ts:57 (packHeld)",
+   "severity": "medium",
+   "scenario": "A patch initializes two independent counters with setting.keep, using two stable owner objects. It calls A before B at first, then calls B before A on later samples. Live and in-memory reads use the owner keys and find each counter. After a snapshot has paged out and been restored, the next sample that actually calls the patch gets A's saved counter for B and B's for A, because only the original insertion order survived. The public keep contract keys state by owner and does not require callers to preserve the order.",
+   "fix": [
+    "src/engine/voice/setting.ts",
+    "src/types/patch.ts"
+   ],
+   "size": "design",
+   "cause": "restored keep state is keyed by call position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D6",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Packing keeps separately breaks shared state across nested keep owners.",
+   "where": "src/engine/history/pack.ts:70 (packHeld)",
+   "severity": "medium",
+   "scenario": "In a patch, use setting.keep for a counter and a second keep whose initializer calls the counter's keep and returns a wrapper holding that same counter. Increment the counter through the first owner and read it through the wrapper. Live they share the counter. After paging and restoring the record, the two saved entries contain separate counters, and the wrapper no longer sees increments through the first owner. Restoring one record should preserve sharing between its kept values while repeated restores each get independent state.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "packing and unpacking clone each keep entry independently",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D7",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Restoring kept values can consume an in-memory store's saved copy",
+   "where": "src/engine/history/pack.ts:82 (unpackHeld)",
+   "severity": "medium",
+   "scenario": "An in-memory history store retains paged records and returns the same objects from load. Revive a voice whose subject used `setting.keep`, then probe so its owner calls keep → the restore points `unkept` at the saved array and keep shifts the saved entry out. A later restoration from the same packed record has lost the kept value.",
+   "size": "function",
+   "cause": "restored kept values and their queue alias the packed data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D33",
+       "sightings": [],
+       "from": {
+        "area": "core.history.sorted",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D9",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Packing a subject's leaving drops the band transitions needed before it left",
+   "where": "src/engine/history/pack.ts:35 (packHeld)",
+   "severity": "medium",
+   "scenario": "A discrete channel's band turns on at one weight, then the weight falls into the hysteresis interval and the subject later leaves. Let the leaving page out with no intervening band change that would page its band log. Prepare and project a frame in that interval → the store has the leaving's final bands but no history of its marks, so a stateless subject is recalled with fresh bands and can drop the channel that stayed on live.",
+   "size": "function",
+   "cause": "packed records omit the remaining band log",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D35",
+       "sightings": [],
+       "from": {
+        "area": "core.history.sorted",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D11",
+        "sightings": [
+         1,
+         2
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A state serializer that returns undefined loses its state on restore.",
+   "where": "src/engine/history/pack.ts:69 (unpackHeld)",
+   "severity": "medium",
+   "scenario": "A patch uses undefined as its packed representation of a default state, and its unpack hook turns that representation back into the default state object. When a paged snapshot is restored, unpackHeld treats the representation as absent state and bypasses the hook. The next step receives undefined in place of the restored object.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "absent state and packed undefined share a representation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.unpage-voice",
+    "commit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.history.leave-expiry",
+     "commit": "ee7d9ca732b1e641162b09cf7082ab0a576fe63b",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.history.paging",
+      "commit": "26b67aeebdb1106f06450b741daee37c28906cc4",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "core.history.unpage",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D38",
+       "sightings": [],
+       "from": {
+        "area": "core.history.sorted",
+        "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+        "id": "D18",
+        "sightings": [
+         3
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Paging a class-instance delta restores an empty sample",
+   "where": "src/engine/history/pose-archive.ts:110 (ArchivePoses.unpack)",
+   "severity": "medium",
+   "scenario": "Adapt the referenced-pose paging test in test/engine/history/tape/project.test.ts so the stateful sampler returns a class instance with its own enumerable count field as the delta itself. That return type satisfies the patch's Partial<Pose> contract. The resident checkpoint retains the instance and folds count. The archive encodes the sample root as a reference token, but unpack enumerates that empty token without resolving it. The restored delta is truthy and can be reused as the exact saved sample, so count falls back to its rest.",
+   "size": "function",
+   "cause": "channel root tokens bypass reference resolution",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Paging drops enumerable symbol keys inside plain-object pose values",
+   "where": "src/engine/history/pose-archive.ts:48 (graph)",
+   "severity": "low",
+   "scenario": "Use the plain-object info channel from the symbol-keyed pose test in test/engine/mix/debug/tap.test.ts as the return value of the stateful, archived patch in test/engine/history/tape/project.test.ts. Retain the nested object and its symbol-keyed number. A resident checkpoint preserves the field and the host can call toFixed on it. After the same checkpoint pages and reloads, the field is undefined because Object.entries discards the symbol key while encoding the pose.",
+   "size": "design",
+   "cause": "string-only enumeration of nested pose values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "src/engine/history/pack.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "A native opaque object in an emitted sample can stop paging",
+   "where": "src/engine/history/pose-archive.ts:76 (ArchivePoses.pack)",
+   "severity": "medium",
+   "scenario": "Use a last() channel typed to hold a WeakMap as the value in the stateful referenced-pose paging example in test/engine/history/tape/project.test.ts. A patch can return an existing map without mutating it. The documented sample-copy fallback and the resident checkpoint keep that map by reference. The built-in check excludes WeakMap from the archive's reference tokens, so cloneApart tries to structured-clone it and throws a DataCloneError when the checkpoint pages. Subsequent attempts to page that checkpoint fail again.",
+   "size": "function",
+   "cause": "native prototype is treated as proof of cloneability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Archived exact-frame samples lose the weight signal's pre-step reading",
+   "where": "src/engine/history/pack.ts:150 (packHeld)",
+   "severity": "medium",
+   "scenario": "Use the state-reading signal from the pre-step weight test in test/engine/lanes/pull/pose-edges.test.ts, where the signal returns 1 before the first step and 0.5 afterward. Give the patch pack and unpack, let its sampler also keep a plain counter as in the archived checkpoint test, and project the first sampled frame after it pages. The resident checkpoint has both the emitted sample and the pre-step signal reading, so the contribution remains 10. The restored checkpoint has the post-step state and the saved delta but no stepWeight or stepWeightAt. Weighing runs the signal on the post-step state, yields 0.5 and rejects the saved delta's weight match. The projected contribution becomes 5 and a sampler that advances its counter runs again.",
+   "size": "function",
+   "cause": "packed record omits the pre-step signal cache",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Paging an error whose cause is a callback throws",
+   "where": "src/engine/history/pose-archive.ts:45 (graph)",
+   "severity": "medium",
+   "scenario": "A replacement channel returns an Error with a callback as its cause, for example a retry operation attached to an error shown by the host. The resident snapshot keeps the Error when native copying refuses its cause. Archive traversal skips the cause and passes the Error to cloneApart, which tries to clone the callback and aborts paging.",
+   "size": "function",
+   "cause": "reference traversal skips Error.cause",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Catch-up can skip the landing frame after the host branches from it",
+   "where": "src/engine/history/frames.ts:45 (Frames.push)",
+   "severity": "medium",
+   "scenario": "A tape replay sync opens an intermediate frame and continues past it in the same sync. Seek to that frame by number, make a host call to branch, and continue with a separate sync. The retained landing frame still has passed set from the discarded future, even though the new successor is from a separate sync. A later subject using catchUp: 'frames' skips the landing time and steps across it in one larger gap.",
+   "size": "line",
+   "cause": "the predecessor's passed flag is only set and never cleared when its successor changes",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Grid sampling can page a leaving while its numbered frame still reads from memory",
+   "where": "src/engine/history/leave-expiry.ts:66 (watchLeavings)",
+   "severity": "medium",
+   "scenario": "Use a 100 ms grid and 100 ms of stored history. First sync at 100, probe a kept-state subject, record that frame number, and drop the subject after the probe. Next sync at 220 with no other outgoing rows. Expiry uses the exact boundary 120 to remove the leaving at 100, but pages it with the sampled boundary 100. The frame at 100 stays as the transport's seed, and the floor of 100 makes a numbered read treat it as resident. The read cannot find the old subject record or restore the page that holds it.",
+   "size": "function",
+   "cause": "eviction and the page's resident boundary use different clocks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Restoring a referenced pose breaks cycles that point to a channel root",
+   "where": "src/engine/history/pose-archive.ts:112 (ArchivePoses.unpack)",
+   "severity": "low",
+   "scenario": "A stateful patch emits a sample object that refers to itself through a field and also holds a callback, so it enters the reference-bearing archive path. After paging, the returned sample's self field refers to a second object whose self points back to itself. The resident snapshot preserves the self-reference to the sample root.",
+   "size": "function",
+   "cause": "reconstructed channel roots are absent from the graph identity map",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.history.history",
+  "commit": "eb81b040ff7edf9c70986f15e37456b7f1a49eff",
+  "reviewAt": "e21c7f6941c175b738bd764c9b394a619635f0f0",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3881348,
+    "minutes": 3.0224166666666665,
+    "at": "2026-12-07T19:36:44.113Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2895248,
+    "minutes": 2.3524499999999997,
+    "at": "2026-12-07T19:39:05.832Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4091104,
+    "minutes": 2.4244666666666665,
+    "at": "2026-12-07T19:41:31.971Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7293989999999999,
+    "minutes": 4.748433333333334,
+    "at": "2026-12-09T02:10:18.500Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6348466,
+    "minutes": 4.056433333333334,
+    "at": "2026-12-09T02:14:22.507Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4624078,
+    "minutes": 2.3115666666666668,
+    "at": "2026-12-09T02:16:41.895Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 6
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.512405,
+    "minutes": 2.80715,
+    "at": "2026-12-09T02:19:31.069Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.6009036000000001,
+    "minutes": 3.4392333333333336,
+    "at": "2026-12-27T12:06:09.667Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.34271470000000004,
+    "minutes": 2.0200833333333335,
+    "at": "2026-12-27T12:08:13.061Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.42334,
+    "minutes": 2.425683333333333,
+    "at": "2026-12-27T12:10:43.184Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3838368,
+    "minutes": 2.217316666666667,
+    "at": "2026-12-27T12:13:01.461Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.4382637,
+    "minutes": 2.7689166666666667,
+    "at": "2026-12-27T12:15:54.483Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.35889049999999995,
+    "minutes": 3.4080666666666666,
+    "at": "2026-12-29T05:23:33.976Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.6591956,
+    "minutes": 6.244266666666666,
+    "at": "2026-12-29T05:30:42.292Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.6584478000000001,
+    "minutes": 6.081049999999999,
+    "at": "2026-12-29T05:37:10.985Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.4207459,
+    "minutes": 4.385316666666667,
+    "at": "2026-12-29T05:42:26.907Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 3
+   }
+  ],
+  "after": 16,
+  "lines": 913
+ },
+ "lines": 769
+}

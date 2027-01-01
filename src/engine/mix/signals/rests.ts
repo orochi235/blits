@@ -53,26 +53,26 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
       restore();
     }
     if (resume !== null) resume();
-    // As in `probe`: `endRead` only with a wake to give.
-    if (this.readDepth === 1 && this.unwoken) this.endRead();
-    else this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.kept = kept;
     reading.mix = outer;
+    // As in `probe`: `endRead` only with a wake to give.
+    if (this.readDepth === 1 && this.unwoken) this.endRead();
+    else this.readDepth--;
   }
 }
 
 function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   mix.restStamps ??= new Store<I, number>();
-  const head = mix.linked(subject);
+  const head = mix.linked(subject, true);
   const laned = mix.linkedLaned;
   const lanes = mix.lanes as Lanes<I, O>;
   // No voice off lanes reaching it and nothing to clamp: the pose a fold would make is the lanes' values.
   if (laned) {
     const slot = (head as Subject<unknown>).slot;
     if (mix.restsLaned(slot) && !lanes.owes(slot)) {
-      lanedRead(mix, slot, null);
+      lanedRead(mix, slot);
       return lanes.rests(slot);
     }
   }

@@ -10,11 +10,12 @@ import {
   laneNumericOf,
   lerpNumber,
   type Numeric,
+  numericGeometry,
   numericOf,
   Reuse,
 } from '../fold/channels.js';
 import { roleTravelOf } from '../fold/roles/first.js';
-import { turnsOf } from '../fold/vec/axes.js';
+import { angleRoleTravel, turnsOf } from '../fold/vec/axes.js';
 import { membersOf } from '../fold/vec/members.js';
 import { byId } from '../history/sorted.js';
 import { crowdable } from '../mix/hosts.js';
@@ -80,18 +81,62 @@ export function qualify(
   return { channels, voices: laned };
 }
 
+/** The arithmetic that qualified a stock channel and its packed members. */
+export interface LaneArithmetic {
+  readonly channel: Channel<unknown>;
+  readonly merge: Channel<unknown>['merge'];
+  readonly scale: Channel<unknown>['scale'];
+  readonly lerp: Channel<unknown>['lerp'];
+  readonly fold: Channel<unknown>['fold'];
+  readonly clamp: Channel<unknown>['clamp'];
+}
+
+function rememberArithmetic(channels: readonly Channel<unknown>[]): LaneArithmetic[] {
+  const seen = new Set<Channel<unknown>>();
+  const saved: LaneArithmetic[] = [];
+  const add = (channel: Channel<unknown>) => {
+    if (seen.has(channel)) return;
+    seen.add(channel);
+    const { merge, scale, lerp, fold, clamp } = channel;
+    saved.push({ channel, merge, scale, lerp, fold, clamp });
+    const members = membersOf(channel);
+    if (members !== undefined) for (const member of members) add(member.of);
+  };
+  for (const channel of channels) if (numericGeometry(channel) !== undefined) add(channel);
+  return saved;
+}
+
+/** Checks only callbacks used in qualification, without walking the vector member tree. */
+export function sameArithmetic(saved: readonly LaneArithmetic[]): boolean {
+  for (const spec of saved) {
+    const ch = spec.channel;
+    if (
+      ch.merge !== spec.merge ||
+      ch.scale !== spec.scale ||
+      ch.lerp !== spec.lerp ||
+      ch.fold !== spec.fold ||
+      ch.clamp !== spec.clamp
+    )
+      return false;
+  }
+  return true;
+}
+
 /** Consumes qualification touches only after the pass can be retried safely. */
-export function qualifyLanes<I, O>(lanes: Lanes<I, O>, version: number): void {
+export function qualifyLanes<I, O>(lanes: Lanes<I, O>, version: number, changed = false): void {
   const touched = lanes.touched;
   lanes.touched = [];
   try {
-    const incremental = !Number.isNaN(lanes.qualifiedVersion) && touched.length > 0;
+    if (changed || lanes.arithmetic === undefined)
+      lanes.arithmetic = rememberArithmetic(lanes.host.channels);
+    const incremental = !changed && !Number.isNaN(lanes.qualifiedVersion) && touched.length > 0;
     lanes.qualifiedVersion = version;
     if (!incremental || !retouch(lanes, touched)) {
       lanes.qualifiedVersion = version;
-      requalify(lanes, touched);
+      requalify(lanes, touched, changed);
     }
   } catch (error) {
+    lanes.arithmetic = undefined;
     lanes.qualifiedVersion = Number.NaN;
     lanes.filledVersion = Number.NaN;
     for (const voice of touched) lanes.touched.push(voice);
@@ -99,7 +144,11 @@ export function qualifyLanes<I, O>(lanes: Lanes<I, O>, version: number): void {
   }
 }
 
-function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): void {
+function requalify<I, O>(
+  lanes: Lanes<I, O>,
+  touched: readonly Voice<I, O>[],
+  changed: boolean,
+): void {
   flush(lanes);
   const host = lanes.host;
   lanes.filledVersion = Number.NaN;
@@ -216,7 +265,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
   const members = present.filter((v) => voices.has(v.id) && crowdable(v));
   // The same channels laned and the same voices crowded, as when a voice over every subject comes
   // or goes among a crowd of thousands: what a rebuild would make is what is there.
-  if (sameChannels(lanes, channels) && sameCrowds(lanes, members)) {
+  if (!changed && sameChannels(lanes, channels) && sameCrowds(lanes, members)) {
     for (const lane of kept) {
       lane.chans = lane.voice.slots.map((s) => lanes.bySlot[s] as Laned);
       lane.values = lane.chans.map(() => undefined);
@@ -249,6 +298,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
     const scalar = typeof rest === 'number' && n.axes === 1 && !isVec(channel);
     const op = n.folds ?? (n.widens === undefined ? n.op : 'sum');
     const turns = n.turn === undefined ? turnsOf(channel) : null;
+    const role = roleTravelOf(channel);
     const ch: Laned = {
       name: host.names[slot] as string,
       op,
@@ -263,7 +313,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
       turns: turns === null ? null : Float64Array.from(turns),
       coverage: coverageOf(channel),
       rawStack: blends.get(channel)?.kind === 'stack',
-      role: roleTravelOf(channel),
+      role: turns === null ? role : angleRoleTravel(channel, role),
       channel,
       reuse: new Reuse(channel),
       foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
@@ -284,7 +334,7 @@ function requalify<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): v
     lane.chans = lane.voice.slots.map((s) => lanes.bySlot[s] as Laned);
     lane.values = lane.chans.map(() => undefined);
   }
-  regroup(lanes, members);
+  regroup(lanes, members, changed);
 }
 
 /** Why a voice cannot run on a lane, its channels aside; undefined where it can. */

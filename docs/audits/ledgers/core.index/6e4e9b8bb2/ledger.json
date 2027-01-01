@@ -193,6 +193,114 @@
    "at": "2026-12-27T03:59:19.554Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.44621610000000006,
+   "minutes": 2.9013166666666668,
+   "at": "2026-12-28T01:54:47.481Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5245816000000001,
+   "minutes": 2.9826833333333336,
+   "at": "2026-12-28T01:57:52.433Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.38011459999999997,
+   "minutes": 2.0999499999999998,
+   "at": "2026-12-28T02:00:12.701Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.3988102,
+   "minutes": 2.1857833333333336,
+   "at": "2026-12-28T02:02:36.672Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4706507,
+   "minutes": 2.5696999999999997,
+   "at": "2026-12-28T02:05:24.481Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.46105679999999993,
+   "minutes": 2.7898666666666667,
+   "at": "2026-12-28T02:08:35.834Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.5652394000000001,
+   "minutes": 4.034016666666667,
+   "at": "2026-12-28T02:12:48.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4178772,
+   "minutes": 2.8177666666666665,
+   "at": "2026-12-28T02:15:54.411Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.5198281,
+   "minutes": 3.5633333333333335,
+   "at": "2026-12-28T02:19:59.303Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -5088,6 +5196,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D52"
    }
   },
   {
@@ -5118,6 +5230,10 @@
       10
      ]
     }
+   },
+   "movedTo": {
+    "area": "core.deep",
+    "id": "D53"
    }
   },
   {
@@ -5878,7 +5994,8 @@
     13,
     14,
     15,
-    16
+    16,
+    17
    ],
    "sources": {
     "codex": [
@@ -5886,7 +6003,8 @@
      13,
      14,
      15,
-     16
+     16,
+     17
     ]
    }
   },
@@ -6124,6 +6242,244 @@
      15
     ]
    }
+  },
+  {
+   "id": "D202",
+   "claim": "Giving a show voice its own name breaks anchors that filter by cue name and tag",
+   "where": "src/show.ts:231 (playKind)",
+   "severity": "medium",
+   "scenario": "A show has a cue named `intro` whose factory returns one voice with `tags: ['title']`. A second cue starts at `{ after: { name: 'intro', tag: 'title' } }` and follows it. Give the first factory voice its own name, such as `title-layer`, so other cues can address it separately. Now the synthetic `intro` voice has the cue name and no tags, and the actual voice has the tag and only its own name. The existing anchor finds neither and waits indefinitely even though the cue still plays the title voice.",
+   "fix": [
+    "src/engine/time/cue-layer.ts",
+    "src/engine/time/resolve.ts",
+    "src/engine/time/check.ts",
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "cue name and layer selectors split across different voices",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D203",
+   "claim": "An explicit end cuts off a cue that inherits an after freeze",
+   "where": "src/show.ts:234 (playKind)",
+   "severity": "medium",
+   "scenario": "Play a show with owner spec `{ freeze: 'after' }` and a cue `{ kind: 'ramp', end: 300 }` whose kind returns a finite function patch. The cue inherits the after freeze, but `playKind` still gives it an anchored end at 300, so it leaves. The same cue with `length: 300` holds its last frame, and writing the same freeze directly on the cue rejects the conflicting end. An inherited freeze should resolve the explicit-end conflict as the cue's own freeze does.",
+   "fix": [
+    "src/show.ts",
+    "src/types/show.ts"
+   ],
+   "size": "function",
+   "cause": "end validation checks the local freeze only",
+   "confidence": "sure",
+   "recurs": "D185",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D204",
+   "claim": "A show cue cannot anchor by bare name to a named arc piece",
+   "where": "src/show.ts:296 (playArc)",
+   "severity": "medium",
+   "scenario": "An arc cue named `title` has an enter kind that returns a finite patch with `name: 'rise'`. A later kind cue starts at `{ after: 'rise' }`. The name remains on the piece, but the piece is owned by the arc and the later cue searches only the show's direct children. The later cue stays pending even after the piece ends. The show guide says a name left on a layer lets an anchor refer to that layer alone.",
+   "fix": [
+    "src/show.ts",
+    "src/engine/time/resolve.ts",
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "arc pieces sit outside the sibling lookup scope",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    24
+   ],
+   "sources": {
+    "codex": [
+     18,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D205",
+   "claim": "A later cue's invalid anchor is not caught in preflight, so earlier kind factories run before the show is refused",
+   "where": "src/show.ts:176 (check)",
+   "severity": "medium",
+   "scenario": "Build a later cue's `start: { all: selected.map(toAnchor) }` from a selection the user cleared, and precede it with a kind that hands out sequence numbers, as in test/values/motion/show-check.test.ts. The empty anchor list is correctly refused, but the earlier kind has already consumed a sequence number. The initial cue check should catch the malformed anchor before cueing anything or invoking a factory.",
+   "size": "function",
+   "cause": "cue preflight omits placement validation",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D206",
+   "claim": "A named layered cue requires function-patch support even when every one of its layers uses keys",
+   "where": "src/show.ts:264 (playKind)",
+   "severity": "medium",
+   "scenario": "Play a named cue whose kind returns two keys voices on an engine advertising only keys in Engine.runs. The two requested layers are supported, but adding the cue name makes play submit a synthetic function patch, so the engine refuses the cue and play drops the show. Naming the cue should work with the same patch support as playing its layers.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/mix/mixer.ts",
+    "src/show.ts"
+   ],
+   "size": "design",
+   "cause": "cue boundary encoded as an extra function patch",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D207",
+   "claim": "Replaying a named layered cue on a score grows the departure index indefinitely",
+   "where": "src/show.ts:244 (playKind)",
+   "severity": "medium",
+   "scenario": "Repeatedly play the same two-layer named cue on the same explicit score and let each show finish. Every play creates fresh layer tokens. When a show owner leaves, its scored departures move to the shared score scope, where each token creates its own bucket even though the cue name, tags and writes repeat. The buckets keep at least their first and last entries after their marks pass, retaining entries for every playback.",
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "function",
+   "cause": "per-play layer tokens survive in cross-owner departure buckets",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     20,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D208",
+   "claim": "The play return type loses which cues have a release handle",
+   "where": "src/show.ts:324 (play)",
+   "severity": "low",
+   "scenario": "Play an inline show whose sole cue is an arc with `hold: 'open'`. The runtime returns an `ArcHandle` at `cues[0][0]`, as described in docs/show.md, but the signature returns the same uncorrelated `ShowHandle<I>` for all shows. Calling `release()` on that entry fails to typecheck even with a non-null check, and the caller must test for `release` at runtime despite having supplied an arc cue at that index.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "design",
+   "cause": "return type discards input cue positions and variants",
+   "confidence": "sure",
+   "recurs": "D176",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D209",
+   "claim": "When show construction fails, its children keep playing if the owner already has a scheduled fade",
+   "where": "src/show.ts:362 (play)",
+   "severity": "low",
+   "scenario": "After syncing the mix, play a show with a long first cue and give its owner the tag show-owner in the fourth argument. In the next kind factory, get the owner with mix.voices('show-owner'), schedule its fade at a future time, then throw when loading the next cue fails. The cleanup calls fade again with over: 0, but fadeVoice ignores it because the first fade set outSet. The caller receives the factory error while the first cue still plays until the scheduled fade. A failed play should drop the partially built show immediately.",
+   "fix": [
+    "src/show.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "rollback uses a fade that can be ignored",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D210",
+   "claim": "A layered cue loses its layers' end times while the show clock is paused",
+   "where": "src/show.ts:265 (playKind)",
+   "severity": "medium",
+   "scenario": "Pause the show through its owner handle's `rate = 0` while two layers of a named cue are playing. Schedule the layers' fades to end at two different future mix times and ask `mix.marks` for the cue's end before those fades finish. Both layer end anchors resolve to the one time the owner is holding. The boundary converts that time back to the instant the clock stopped, so its end can be dated there while both layers still play. The named cue should end at the later fade's finish, as its layers' own marks report.",
+   "fix": [
+    "src/engine/marks/marks.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "mix-time layer ends converted through a stationary owner clock",
+   "confidence": "likely",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D211",
+   "claim": "A misspelled cue fade key passes the show's unknown-key check",
+   "where": "src/show.ts:176 (check)",
+   "severity": "low",
+   "scenario": "A caller shares a typed preset declared as `const fade = { in: 100, ou: 200 }` and sets `fade` on a show cue. This typechecks because `in` is a valid fade field. The cue passes the key check and plays with a fade-in and no fade-out. The show guide promises that checking a cue catches unknown keys before cueing, precisely to catch misspellings in hand-authored data.",
+   "size": "function",
+   "cause": "key validation stops at the containing cue",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "carried": {
@@ -6165,7 +6521,7 @@
   ]
  },
  "lines": 876,
- "reviewAt": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+ "reviewAt": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
  "fixMoves": [
   {
    "run": 13,
@@ -6208,6 +6564,13 @@
    "from": "358c87617107ded0a9c39ae8fe257bb3402f3cc8",
    "to": "8adbf3193573840bcf5e6c94ced2488942c19c34",
    "changed": true
+  },
+  {
+   "run": 551,
+   "after": 16,
+   "from": "8adbf3193573840bcf5e6c94ced2488942c19c34",
+   "to": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+   "changed": true
   }
  ],
  "spotFixes": [
@@ -6246,6 +6609,14 @@
    "from": "8adbf3193573840bcf5e6c94ced2488942c19c34",
    "to": "8adbf3193573840bcf5e6c94ced2488942c19c34",
    "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 16,
+   "from": "ef67913e91f8778f55ce8ae2b3cc1d112fa12f66",
+   "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "kept": 0.994
   }
  ]
 }

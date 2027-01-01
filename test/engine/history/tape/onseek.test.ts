@@ -2,6 +2,14 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { cuedEarly } from '../../../../src/engine/history/seek/cut.js';
+import {
+  pruneTape,
+  type ReplayReads,
+  replay,
+  replayPosition,
+  stampEntry,
+} from '../../../../src/engine/history/tape/tape.js';
+import { WakeHistory } from '../../../../src/engine/history/tape/wakes.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { type Transport, transport } from '../../../../src/engine/time/transport/transport.js';
@@ -1151,4 +1159,147 @@ it('retargets a reverse drive started in the same call', () => {
   });
   t.sync(110);
   expect(t.now).toBe(110);
+});
+
+it('finds the enclosing tape position while another transport is replaying', () => {
+  const outer = transport({ history }) as Transport;
+  const inner = transport({ history }) as Transport;
+  const a = mix(K, { transport: outer });
+  const b = mix(K, { transport: inner });
+  let enclosing: ReturnType<typeof replayPosition>;
+  let nested: ReturnType<typeof replayPosition>;
+  outer.sync(0);
+  inner.sync(0);
+  inner.sync(50);
+  b.call('inner', () => {
+    if (inner.replaying) nested = replayPosition(outer);
+  });
+  inner.sync(100);
+  inner.seek(0);
+  outer.sync(100);
+  a.call('outer', () => {
+    if (outer.replaying) {
+      enclosing = replayPosition(outer);
+      inner.sync(inner.timestamp + 100);
+    }
+  });
+  outer.sync(200);
+  outer.seek(0);
+  outer.sync(outer.timestamp + 200);
+  expect(enclosing).toBeDefined();
+  expect(nested).toBe(enclosing);
+});
+
+it.each([false, true])('tracks a later paused frame’s read independently, reading %s', (read) => {
+  const t = transport({ history }) as Transport;
+  const m = mix<object, { x: number }>(K, { transport: t });
+  const subject = {};
+  t.sync(0);
+  t.sync(100);
+  t.rate = 0;
+  t.sync(200);
+  m.probe(subject);
+  m.call('late', () => {});
+  t.sync(300);
+  m.call('early', () => {});
+  if (read) m.probe(subject);
+  t.sync(400);
+
+  t.seek(0);
+  const reads: ReplayReads = { frame: new Set(), late: new Map() };
+  replay(t, () => true, t, undefined, false, undefined, reads);
+  expect(reads.frame.size).toBe(1);
+  reads.frame.clear();
+  replay(t, () => true, t, undefined, false, undefined, reads);
+  expect(reads.frame.size).toBe(read ? 1 : 0);
+});
+
+it('replaces wakes replayed at different times in the same stretch', () => {
+  const t = transport({ history }) as Transport;
+  const m = mix<object, { x: number }>(K, { transport: t });
+  t.sync(0);
+  t.sync(100);
+  m.call('sleep starts', () => {});
+  const tape = t.tape;
+  if (tape === undefined) throw new Error('missing tape');
+  const entry = stampEntry(t, tape, tape.undoDepth() - 1);
+  const wakes = new WakeHistory<number>();
+  t.sync(125);
+  for (let n = 0; n < 20; n++) {
+    t.sync(t.timestamp + 100 + n);
+    wakes.keep(t, n);
+    t.seek(125);
+  }
+  expect(entry?.wakes?.size).toBe(1);
+  expect(wakes.on(t)?.value).toBe(19);
+});
+
+it.each(['empty', 'next', 'limited'] as const)(
+  'keeps a wake after pruning the preceding call, tape %s',
+  (mode) => {
+    const t = transport({
+      history: {
+        ...history,
+        tape: (adapter, opts) =>
+          tape(adapter, {
+            ...opts,
+            historyLimit: mode === 'limited' ? 1 : undefined,
+          }),
+      },
+    }) as Transport;
+    const m = mix<object, { x: number }>(K, { transport: t });
+    t.sync(0);
+    t.sync(100);
+    m.call('sleep starts', () => {});
+    t.sync(150);
+    const wakes = new WakeHistory<string>();
+    wakes.keep(t, 'wake');
+    if (mode !== 'empty') {
+      t.sync(200);
+      m.call('after wake', () => {});
+    }
+    const journal = t.tape;
+    if (journal === undefined) throw new Error('missing tape');
+    if (mode !== 'limited') pruneTape(t, journal, 125);
+    expect(journal.undoDepth()).toBe(mode === 'empty' ? 0 : 1);
+    expect(wakes.on(t)?.value).toBe('wake');
+  },
+);
+
+it('refuses a promise returned only when a recorded call is replayed', () => {
+  const { m } = played(100);
+  let first = true;
+  // As with a callback supplied by JavaScript, the return type is not known to the caller.
+  const run = (): unknown => {
+    if (!first) return Promise.reject(new Error('rejected'));
+    first = false;
+  };
+  m.call('changes result', run);
+  m.sync(300);
+  const errors = thrownLater(() => {
+    m.seek(50);
+    m.seek(300);
+  });
+  expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
+  expect(m.now).toBe(300);
+});
+
+it('refuses a promise-returning call when a debugger hold releases it', () => {
+  const { m } = played(100);
+  const hold = watched()
+    .entries()
+    .find(({ mix }) => mix === m)
+    ?.hold();
+  if (hold === undefined) throw new Error('missing watched mix');
+  let ran = false;
+  const run = (): unknown => {
+    ran = true;
+    return Promise.resolve();
+  };
+  m.call('async from a hold', run);
+  expect(ran).toBe(false);
+  const errors = thrownLater(() => hold.free());
+  expect(ran).toBe(true);
+  expect(messages(errors)).toEqual([expect.stringContaining('synchronous')]);
+  m.close();
 });

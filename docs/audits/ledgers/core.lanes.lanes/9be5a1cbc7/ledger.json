@@ -2,7 +2,6 @@
  "area": "core.lanes.lanes",
  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
  "files": [
-  "src/engine/lanes/lanehost.ts",
   "src/engine/lanes/lanes.ts",
   "src/engine/lanes/lanevoices.ts",
   "src/engine/lanes/meet.ts"
@@ -72,6 +71,66 @@
    "at": "2026-12-09T01:17:37.905Z",
    "matcher": "claude-opus-5-5",
    "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.503916,
+   "minutes": 4.17865,
+   "at": "2026-12-28T01:55:39.825Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6496133000000001,
+   "minutes": 4.076116666666667,
+   "at": "2026-12-28T01:59:57.647Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4988539,
+   "minutes": 3.226633333333333,
+   "at": "2026-12-28T02:03:22.875Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5447676,
+   "minutes": 3.9144,
+   "at": "2026-12-28T02:07:39.448Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5510611000000001,
+   "minutes": 3.62965,
+   "at": "2026-12-28T02:11:27.810Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -119,16 +178,21 @@
    "sightings": [
     1,
     2,
-    3,
-    4
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     4
+     3
     ]
+   },
+   "late": [
+    4
+   ],
+   "movedTo": {
+    "area": "core.lanes.lane",
+    "id": "D13"
    }
   },
   {
@@ -155,6 +219,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.lanes.lane",
+    "id": "D14"
    }
   },
   {
@@ -292,6 +360,10 @@
      5,
      6
     ]
+   },
+   "movedTo": {
+    "area": "core.lanes.lane",
+    "id": "D15"
    }
   },
   {
@@ -414,10 +486,159 @@
      6
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "A probe inside a first lane fold can copy the same subject's unfinished pose",
+   "where": "src/engine/lanes/lanes.ts:367 (Lanes.filled)",
+   "severity": "medium",
+   "scenario": "Use the staggered additive patch from the first-fold test in test/engine/lanes/fill-edges.test.ts, with an existing keys voice adding 1 and the new patch adding 2. In the new patch, guard a call to probe the same subject so any reentered patch can return its normal delta. The nested probe can return 1 while the outer probe returns 3. The first fold has already marked the subject as having met the new voice, but the new delta has yet to reach the columns. The nested read takes the filled fast path and skips the laned voice. It should use the general read path provided for callbacks during a meeting.",
+   "size": "function",
+   "cause": "filled fast path bypasses the reentrant-read guard",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A nested patch that keeps state can receive another subject's cached delta",
+   "where": "src/engine/lanes/meet.ts:203 (foldNow)",
+   "severity": "medium",
+   "scenario": "With lanes enabled and history off, number several subjects and keep probing a subset large enough for the lanes to stay active. Cue a trailing stateless patch eligible for record sharing so it meets those subjects individually. On its first lane fold for A, have the patch probe a fresh B. For B, call setting.keep and return x: 20. For A, return x: 10. B’s general read borrows the shared record because foldNow opened it without registering a borrow. B’s keep makes that record B’s permanent record. After the nested probe returns, the outer lane call still has that record and caches A’s delta on it. Another probe of B at the same sampled time and weight can then return A’s contribution.",
+   "size": "function",
+   "cause": "first lane fold bypasses shared record borrowing",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   },
+   "movedTo": {
+    "area": "core.lanes.lane",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nested first fold writes the outer subject's band to the inner subject",
+   "where": "src/engine/lanes/meet.ts:200 (foldNow)",
+   "severity": "medium",
+   "scenario": "Warm up a wide zero-weight voice writing a `color(last())` channel across several subjects. Add a wide patch writing that channel with `stagger: () => 0`, weight 0.8, and a mix band of `{ on: 0.6, off: 0.4 }`. Have its first call for A probe B, with both subjects eligible for the first-fold path. The nested fold leaves B in the shared folding context, so A returns the correct color at 0.8 but its record never enters the band. Lower the new voice's weight to 0.5 and read A again. It loses the color even though it should keep it until the weight crosses 0.4.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/meet.ts"
+   ],
+   "size": "function",
+   "cause": "nested first folds overwrite the band record used after the callback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   },
+   "movedTo": {
+    "area": "core.lanes.lane",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Touch compaction can retain retired named event voices indefinitely",
+   "where": "src/engine/lanes/lanes.ts:321 (compactTouches)",
+   "severity": "medium",
+   "scenario": "Keep a scalar lane playing. Cue a batch of 128 short named event patches with `writes: []`, probe while they play so qualification marks them off-lane, and let the whole batch expire without probing. Retirement and pruning queue touches. Cue the next batch before reading so the touch queue crosses the compaction threshold, then probe again. Compaction discards the ended voices' touches because their reason is `none`, but `markReach` had added those voices to `offNamed`. With no remaining retirement touch to rebuild that list, repeating the cycle retains expired voices and their named subjects without a bound.",
+   "size": "line",
+   "cause": "compaction treats a recorded off-lane reason as though the voice had no reach entry",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested atRest can displace a subject's last probed lane weight",
+   "where": "src/engine/lanes/lanes.ts:426 (general)",
+   "severity": "medium",
+   "scenario": "Probe B from a targeted stateless numeric function lane after its weight changed from its first general-path probe, so the lane holds B's latest weight and its record still holds its earlier weight. Change gain at the same sampled time and probe A. During the refill A's patch calls `atRest(B)` before B's row has run, with no rest stamp for B. The nested read takes the general path and the dry fold can reuse B's current-time record without publishing a weight, but `general` has already moved B's general-probe stamp ahead of its lane-probe stamp. B's handle now returns the earlier record weight even though no new pose was probed for B.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/mix/signals/rests.ts"
+   ],
+   "size": "design",
+   "cause": "dry fallback publishes the same path stamp as a completed probe",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Lane fold scratch retains a retired voice and all its lane positions",
+   "where": "src/engine/lanes/lanes.ts:101 (Lanes.folding)",
+   "severity": "low",
+   "scenario": "Probe many subjects on a stateless numeric function lane, drop its voice, then probe again so qualification removes the last lane. The long-lived mix still holds the retired lane via `folding` and its last record via `rec`. Neither the empty qualification nor a completed or failed fold clears those scratch references, so the retired lane's position arrays, records and voice remain live indefinitely on the otherwise empty mix.",
+   "fix": [
+    "src/engine/lanes/keys/fill.ts",
+    "src/engine/lanes/meet.ts"
+   ],
+   "size": "function",
+   "cause": "fold scratch outlives the operation that owns it",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 937,
- "reviewAt": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+ "reviewAt": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
  "fixMoves": [
   {
    "run": 179,
@@ -425,6 +646,34 @@
    "from": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
    "to": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
    "changed": true
+  },
+  {
+   "run": 272,
+   "after": 6,
+   "from": "eacf5eb9c6c3634c64129b2dd53ae9aa793e0e60",
+   "to": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 6,
+   "from": "42a0b0c8e5f3738ec5d86fd82cc862c11729f2bd",
+   "to": "ac41f45c7e729649d16e44ac2dafdf62dd78efa3",
+   "kept": 0.909,
+   "lost": 1
+  },
+  {
+   "after": 6,
+   "from": "ac41f45c7e729649d16e44ac2dafdf62dd78efa3",
+   "to": "2ad479edef6a3555782494b2914b3c25f8509269",
+   "kept": 1
+  },
+  {
+   "after": 6,
+   "from": "2ad479edef6a3555782494b2914b3c25f8509269",
+   "to": "664726bbb1fb559de0ccc0afa0dad94348ac52dc",
+   "kept": 1
   }
  ]
 }

@@ -120,8 +120,14 @@ const kept: Record<string, string[]> = {
     'engine/mix/signals/signals.ts: projectionWake',
     'engine/time/grid.ts: revision',
     'engine/time/stints.ts: written',
+    'engine/time/stops.ts: stopRevision',
     'gpu/shader-patch.ts: made',
+    'values/motion/laws/stretch.ts: nextClock',
     'values/motion/laws/stretch.ts: nextEvent',
+    'values/motion/laws/stretch.ts: versionOrder',
+  ],
+  'made once, by the first call to need it, and the same from then on': [
+    'values/motion/laws/stretch.ts: pageSession',
   ],
   'a switch a bench, a test or the platform sets': [
     'engine/lanes/pull/written.ts: refused',
@@ -189,6 +195,7 @@ const tables: Record<string, string[]> = {
   ],
   'the next move, sync or read': [
     'engine/mix/mixer.ts: balls',
+    'engine/mix/mixer.ts: endFits',
     'engine/mix/mixer.ts: leapt',
     'engine/mix/mixer.ts: pins',
     'engine/mix/mixer.ts: retired',
@@ -197,6 +204,7 @@ const tables: Record<string, string[]> = {
     'engine/mix/mixer.ts: pulled',
     'engine/mix/mixer.ts: pulling',
     'engine/mix/mixer.ts: pulledHeads',
+    'engine/mix/mixer.ts: staggerFits',
     'engine/lanes/lanes.ts: offBounds',
     'engine/lanes/lanes.ts: offIndex',
     'engine/lanes/lanes.ts: offNamed',
@@ -235,8 +243,6 @@ const tables: Record<string, string[]> = {
     'engine/fold/roles/role.ts: voices',
     'engine/history/seek/seek.ts: bookers',
     'engine/history/seek/seek.ts: remade',
-    'engine/lanes/pull/early.ts: helds',
-    'engine/lanes/pull/early.ts: runs',
     'engine/lanes/pull/pull.ts: heads',
     'engine/lanes/pull/pull.ts: was',
     'engine/marks/course.ts: stages',
@@ -262,7 +268,6 @@ const tables: Record<string, string[]> = {
     'engine/history/seek/leavings.ts: by',
     'engine/history/seek/leavings.ts: list',
     'engine/history/seek/places.ts: bySubject',
-    'engine/history/seek/places.ts: drops',
     'engine/history/seek/places.ts: parked',
     'engine/history/seek/places.ts: placed',
     'engine/history/seek/places.ts: placements',
@@ -346,9 +351,12 @@ const shared: Record<string, string[]> = {
     'gpu/wgsl/source.ts: address',
     'gpu/wgsl/source.ts: control',
     'gpu/wgsl/source.ts: variable',
+    'show.ts: ANCHOR_KEYS',
     'show.ts: ARC_KEYS',
+    'show.ts: FADE_KEYS',
     'show.ts: KIND_KEYS',
     'show.ts: PIECE_KEYS',
+    'show.ts: QUERY_KEYS',
     'testing/deep.ts: brands',
   ],
   'always empty, read where there is none': [
@@ -371,12 +379,16 @@ const shared: Record<string, string[]> = {
   'nothing: it holds keys of what was collected': [
     'engine/mix/debug/tap.ts: collected',
     'engine/mix/debug/watch.ts: collected',
+    'values/motion/laws/stretch.ts: expiredClocks',
+  ],
+  'the collector: it holds each clock weakly, and drops its entry once the clock is collected': [
+    'values/motion/laws/stretch.ts: liveClocks',
   ],
 };
 
 test('a table that holds what a mix lets go of says what takes it off', () => {
   const held =
-    /\b(?:Voice<|Mixer<|Member\b|Motions<|I\b|Subject<|Arc<|Entry<|Parked<|Placement|Left<|Seat<|Lane<|Crowd<|Any\b)/;
+    /\b(?:Voice<|Mixer<|Member\b|Motions<|I\b|Subject<|Arc<|Entry<|Parked<|Placement|Left<|Seat<|Lane<|Crowd<|WaitingRef\b|Any\b)/;
   const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .filter((path) => path.endsWith('.ts') && path.startsWith('engine/'))
     .flatMap((path) => {

@@ -2,6 +2,7 @@ import { sameSpace } from '../../engine/fold/vec/memberspace.js';
 import { Masked } from '../../engine/history/seek/masked.js';
 import { Filled, Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
+import { stretchAhead, stretchThen } from '../../engine/history/then.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';
 import {
@@ -10,7 +11,6 @@ import {
   pack,
   pausedStretch,
   prune,
-  pruneVersions,
   type Released,
   reclaim,
   release,
@@ -472,20 +472,27 @@ export class Motions<I> {
    * met it, on any mix; NaN where none has.
    */
   frame(subject: I): number {
-    if (this.owner === null) return Number.NaN;
-    const at = this.owner.frame(this.ownerId, subject);
+    const at = this.owner?.frame(this.ownerId, subject) ?? Number.NaN;
+    if (!Number.isNaN(at)) return at;
     const others = this.others;
-    if (others === null || !Number.isNaN(at)) return at;
-    for (let i = others.length - 1; i >= 0; i--) {
-      const { owner, id } = others[i] as Player;
-      const t = owner.frame(id, subject);
-      if (!Number.isNaN(t)) return t;
+    if (others !== null)
+      for (let i = others.length - 1; i >= 0; i--) {
+        const { owner, id } = others[i] as Player;
+        const t = owner.frame(id, subject);
+        if (!Number.isNaN(t)) return t;
+      }
+    if (reading.copies !== null && this.past !== null) {
+      for (let i = this.past.length - 1; i >= 0; i--) {
+        const { owner, id } = this.past[i] as Player;
+        const t = owner.frame(id, subject);
+        if (!Number.isNaN(t)) return t;
+      }
     }
     return Number.NaN;
   }
 
   /** Whether a voice other than the one parting still plays this subject. */
-  playedElsewhere(subject: I, owner: MotionOwner, id: number): boolean {
+  playedElsewhere(subject: I, owner: MotionOwner | null, id: number): boolean {
     const latest = this.owner;
     if (
       latest !== null &&
@@ -500,6 +507,22 @@ export class Motions<I> {
           (player.owner !== owner || player.id !== id) &&
           player.owner.reaches(player.id, subject)
         )
+          return true;
+    return false;
+  }
+
+  /** Whether another mix still holds a meeting for this subject, including a waiting one. */
+  heldOutside(subject: I, owner: MotionOwner | null): boolean {
+    const latest = this.owner;
+    if (
+      latest !== null &&
+      latest !== owner &&
+      !Number.isNaN(latest.frame(this.ownerId, subject, true))
+    )
+      return true;
+    if (this.others !== null)
+      for (const player of this.others)
+        if (player.owner !== owner && !Number.isNaN(player.owner.frame(player.id, subject, true)))
           return true;
     return false;
   }
@@ -1003,10 +1026,7 @@ export class Motions<I> {
   advance(s: number, t: number): void {
     const i = this.base(s) + RunField.FLAGS;
     if ((this.runs[i] as number) & PENDING) this.commit(s, t);
-    if ((this.runs[i] as number) & OLDER) this.prune(s);
-    const versions = this.prior?.[s];
-    if (versions !== undefined)
-      (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(this, versions);
+    if ((this.runs[i] as number) & OLDER || this.prior?.[s] !== undefined) this.prune(s);
   }
 
   /**
@@ -1084,21 +1104,6 @@ export class Motions<I> {
   }
 
   /**
-   * Whether a live `sample` of the subject changes nothing but its due changes, each of them
-   * already timed and released without a call to the host, so neither the stretches it leaves nor
-   * what the host sees depends on when it runs within a frame.
-   */
-  settles(s: number): boolean {
-    const flags = this.runs[this.base(s) + RunField.FLAGS] as number;
-    if ((flags & OLDER) !== 0 && (!this.alone || reading.horizon !== Number.POSITIVE_INFINITY))
-      return false;
-    if ((flags & PENDING) === 0) return true;
-    if (this.shape.calls) return false;
-    const list = (this.pending as Change[][])[s] as Change[];
-    return (list[list.length - 1] as Change).at !== undefined;
-  }
-
-  /**
    * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
    * A subject playing its latest stretch with nothing waiting is read from its run. Every mix playing
    * the patch counts as being read meanwhile, so an easing it asks may not change one. `back` is
@@ -1110,11 +1115,13 @@ export class Motions<I> {
     at?: number,
     back = this.runsBack(subject),
   ): { value: number | number[]; velocity: number | number[] } | undefined {
+    const cut = reading.back;
+    const ahead = reading.aheadRuns?.get(this)?.get(subject);
     const s = this.known(subject);
-    if (s === undefined) return undefined;
+    if (s === undefined && cut === null && ahead === undefined) return undefined;
     const when = at ?? this.frame(subject);
     if (Number.isNaN(when)) return undefined;
-    const b = this.base(s);
+    const b = s === undefined ? 0 : this.base(s);
     const flags = this.runs[b + RunField.FLAGS] as number;
     const at0 = this.runs[b + RunField.AT] as number;
     const { x, v } = readScratch.take(this.n);
@@ -1125,6 +1132,23 @@ export class Motions<I> {
     const held = mixed?.beginRead(this) === true;
     const also = this.beginOthers();
     try {
+      if (cut !== null || ahead !== undefined) {
+        const run =
+          ahead !== undefined
+            ? ahead.make()
+            : cut === null
+              ? undefined
+              : this.runThen(subject, cut);
+        if (run === undefined) return undefined;
+        const segment =
+          ahead !== undefined
+            ? stretchAhead(this, subject, when, run, ahead.changes)
+            : stretchThen(this, subject, when, cut as NonNullable<typeof cut>, run, true, true);
+        this.evaluateSegment(segment, when, x, v);
+        if (when < segment.at && segment.change === undefined) v.fill(0);
+        return { value: this.valueOf(run.flags, x), velocity: this.valueOf(run.flags, v) };
+      }
+      if (s === undefined) return undefined;
       if (
         (flags & PENDING) === 0 &&
         this.dueTo(s) === undefined &&
@@ -1175,30 +1199,6 @@ export class Motions<I> {
     const i = this.base(s) + RunField.FLAGS;
     const flags = this.runs[i] as number;
     this.runs[i] = on ? flags | bit : flags & ~bit;
-  }
-
-  /**
-   * Puts subject `s`'s run back as it stood: its numbers from `from` in `nums`, and what was kept
-   * beside them. The lanes sample it again at their next fill.
-   */
-  restore(
-    s: number,
-    nums: Float64Array,
-    from: number,
-    older: Segment[] | undefined,
-    cause: Change | undefined,
-    prior: Segment['prior'],
-    pending: Change[] | undefined,
-  ): void {
-    this.notifyLanes(s);
-    const b = this.base(s);
-    for (let i = 0; i < this.stride; i++) this.runs[b + i] = nums[from + i] as number;
-    if (this.older !== null) this.older[s] = older;
-    if (this.causes !== null) this.causes[s] = cause;
-    if (this.prior !== null) this.prior[s] = prior;
-    if (this.pending !== null) this.pending[s] = pending;
-    this.listener?.(s);
-    reading.moved++;
   }
 
   forget(s: number): void {

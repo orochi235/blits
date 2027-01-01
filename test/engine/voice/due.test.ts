@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
-import { DueQueue } from '../../../src/engine/voice/due.js';
+import { DueQueue, popDue } from '../../../src/engine/voice/due.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -310,16 +310,52 @@ it('returns a drained timed heap to its small-workload budget', () => {
   m.close();
 });
 
-it.each(['clear', 'drain'])('releases peak heap buffers after a %s', (kind) => {
-  const { m, queue } = populatedQueue();
-  const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array };
-  for (const voice of m.cued) queue.push(1000, voice, ++voice.dueToken);
+it.each(['clear', 'drain', 'retire'])('releases peak heap buffers after a %s', (kind) => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  for (let i = 0; i < 200; i++) m.cue({ patch: p, start: i + 1000 });
+  const queue = m.due;
+  const buffers = queue as unknown as { at: Float64Array; tokens: Float64Array; refs: unknown[] };
   expect(buffers.at.length).toBeGreaterThan(64);
   if (kind === 'clear') queue.clear();
-  else {
-    while (queue.size > 0) queue.pop();
+  else if (kind === 'retire') {
+    m.mute({ over: 0 });
+    queue.pruneRetired();
+  } else {
+    popDue(m, 2000);
     queue.finishEvery();
   }
+  expect(queue.size).toBe(0);
   expect([buffers.at.length, buffers.tokens.length]).toEqual([64, 64]);
+  expect(buffers.refs.length).toBeLessThanOrEqual(64);
+  m.close();
+});
+
+it.each([1, -1])('settles played while a timed fade continues at rate %i', async (rate) => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }), rate });
+  m.sync(20);
+  h.fade({ over: 500 });
+  m.sync(100);
+  expect(h.state).toBe('fading');
+  expect(await Promise.race([h.played, Promise.resolve('pending')])).toBe(true);
+  m.close();
+});
+
+it('visits the edge just ahead of a ramp from rest', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const duration = (0.1 + 0.2) * 1000;
+  const h = m.cue({
+    patch: patch<Row, Pose>(duration, () => ({ x: 1 }), { writes: ['x'] }),
+    rate: 0,
+    seek: 300,
+  });
+  m.sync(10);
+  h.ramp(1, 100);
+  m.sync(30);
+  expect(h.state).toBe('done');
   m.close();
 });

@@ -55,6 +55,21 @@ describe('when a clock reads a time', () => {
     expect(markOf(m, h.id, 'coast')).toBe(200);
   });
 
+  it('keeps the coast of a child its owner moved on from its end once the child turns back', () => {
+    const m = mix<number, Pose>({ x: sum() }, history);
+    m.sync(0);
+    const owner = m.owns({});
+    const h = m.cue({ patch: stepped(100), owner, loop: false, freeze: 'both' });
+    play(m, 100);
+    owner.rate = 0;
+    play(m, 200);
+    owner.rate = 1;
+    play(m, 250);
+    h.rate = -1;
+    play(m, 320);
+    expect(markOf(m, h.id, 'coast')).toBe(200);
+  });
+
   it('meets the far edge of an owner’s plateau first, running back', () => {
     const m = mix<number, Pose>({ x: sum() }, history);
     m.sync(0);

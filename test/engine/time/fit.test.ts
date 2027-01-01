@@ -295,3 +295,85 @@ describe('children free to play faster without end, in a span nothing fits', () 
     expect(plan.rate[0]).toBeLessThan(1000);
   });
 });
+
+it('waits for a paused stagger predecessor only until it has reached the share', () => {
+  const s = span(Infinity, { order: 'stagger' });
+  for (const [played, start] of [
+    [0, Infinity],
+    [25, Infinity],
+    [50, 0],
+    [60, 0],
+  ] as const) {
+    const kids = [kid(100 - played, { played, state: 'playing' }), kid(100)];
+    expect(layout(s, kids, { ...plain(s, kids), rate: [0, 1] }).at).toEqual([0, start]);
+  }
+  const kids = [kid(100), kid(100)];
+  expect(layout(s, kids, { ...plain(s, kids), rate: [0, 1] }).at).toEqual([0, Infinity]);
+});
+
+it('uses enough finite speed for condensation to avoid a spill', () => {
+  for (const order of ['queue', 'stagger'] as const) {
+    const s = span(200, { order });
+    const kids = [
+      kid(200, { faster: Infinity }),
+      kid(100, { floor: 100 }),
+      kid(100, { overlap: true }),
+    ];
+    const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+    expect(fell).toBe(false);
+    expect(plan.skip).toEqual([false, false, false]);
+    expect(Number.isFinite(plan.rate[0])).toBe(true);
+  }
+});
+
+it('sheds eligible ballast in latest start order with later claims breaking ties', () => {
+  const s = span(100, { order: 'together' });
+  for (const [floors, expected] of [
+    [
+      [80, 20],
+      [true, false, false],
+    ],
+    [
+      [80, 80],
+      [true, true, false],
+    ],
+  ] as const) {
+    const kids = [
+      ...floors.map((floor) => kid(40, { ballast: true, floor })),
+      kid(110, { ballast: true, canSkip: false }),
+    ];
+    expect(shed()(s, kids.slice(0, 2), plain(s, kids.slice(0, 2))).skip).toEqual(
+      expected.slice(0, 2),
+    );
+    expect(shed()(s, kids, plain(s, kids)).skip[2]).toBe(false);
+  }
+  const tied = [
+    kid(40, { floor: 80 }),
+    kid(40, { floor: 80, ballast: true }),
+    kid(40, { floor: 80, ballast: true }),
+  ];
+  const roomy = span(120, { order: 'together' });
+  // The later of two equal starts sheds first when that is enough to fit.
+  tied[0] = kid(20, { floor: 80 });
+  tied[1] = kid(40, { floor: 80, ballast: true });
+  tied[2] = kid(50, { floor: 80, ballast: true });
+  expect(shed()(roomy, tied, plain(roomy, tied)).skip).toEqual([false, false, true]);
+});
+
+it('sheds a dense batch without redoing the layout for every child', () => {
+  const s = span(50, { order: 'together' });
+  const kids = Array.from({ length: 150_000 }, () => kid(100, { ballast: true }));
+  expect(shed()(s, kids, plain(s, kids)).skip.every(Boolean)).toBe(true);
+});
+
+it('keeps an immediate jump when instant spill also skips the child', () => {
+  const s = span(100, { order: 'together' });
+  const kids = [kid(40, { floor: 80 }), kid(200, { priority: 'required' })];
+  const { plan } = settle(
+    s,
+    kids,
+    (_s, _kids, plan) => ({ ...plan, skip: [true, false], jump: ['now'] }),
+    'instant',
+  );
+  expect(layout(s, kids, plan).at[0]).toBe(0);
+});

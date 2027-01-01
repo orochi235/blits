@@ -48,7 +48,7 @@ export function takesJoinBranch(t: Transport): boolean {
   return true;
 }
 
-const joins = new WeakMap<Member, Joined>();
+const joins = new WeakMap<object, Joined>();
 const runs = new WeakMap<PlacedIn, Run>();
 /** Mixes a seek went back to before the call that made them, which makes others when made again. */
 const remade = new WeakMap<Member, Joined>();
@@ -145,7 +145,15 @@ function isAhead(t: Transport, made: Made | undefined): boolean {
  * seek goes back before the join, and on a branch a call made before the join began.
  */
 export function joinedHere(t: Transport, mix: Member): boolean {
-  return isJoined(t, joins.get(mix));
+  const join = joins.get(mix);
+  if (mix.projecting && join !== undefined) return t.u >= join.u && t.projectedCall >= join.k;
+  return isJoined(t, join);
+}
+
+/** A projection retains the join position of the mix it represents. */
+export function copyJoin(from: object, to: object): void {
+  const join = joins.get(from);
+  if (join !== undefined) joins.set(to, join);
 }
 
 function isJoined(t: Transport, j: Joined | undefined): boolean {

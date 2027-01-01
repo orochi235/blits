@@ -262,6 +262,74 @@ export interface Positions<I, O> {
   motionAt(p: number): Motions<I> | undefined;
 }
 
+/** Subject numbers may be dense across the mix or sparse within a single lane. */
+class PositionIndex {
+  private dense = new Int32Array(0);
+  private sparse: Map<number, number> | null = null;
+  private extent = 0;
+  private extentDirty = false;
+
+  get capacity(): number {
+    return this.sparse?.size ?? this.dense.length;
+  }
+
+  get(slot: number): number {
+    if (slot < this.dense.length) return (this.dense[slot] ?? 0) - 1;
+    return this.sparse?.get(slot) ?? -1;
+  }
+
+  reserve(cap: number): void {
+    if (cap <= this.dense.length) return;
+    const sparse = this.sparse;
+    if (sparse === null) this.dense = grownInts(this.dense, cap);
+    else {
+      const dense = new Int32Array(cap);
+      for (const [slot, position] of sparse) dense[slot] = position + 1;
+      this.dense = dense;
+      this.sparse = null;
+      this.extent = 0;
+      this.extentDirty = false;
+    }
+  }
+
+  set(slot: number, position: number, count: number): void {
+    const dense = this.dense;
+    if (slot < dense.length) {
+      dense[slot] = position + 1;
+      return;
+    }
+    const budget = 2 * Row.STRIDE * count;
+    if (this.extentDirty && slot + 1 <= budget && this.extent > budget) {
+      this.extent = 0;
+      for (const key of this.sparse?.keys() ?? []) this.extent = Math.max(this.extent, key + 1);
+      this.extentDirty = false;
+    }
+    const size = Math.max(slot + 1, this.extent);
+    if (size <= budget) {
+      this.reserve(Math.max(size, Math.min(budget, Math.max(dense.length * 2, 64))));
+      this.dense[slot] = position + 1;
+    } else {
+      let sparse = this.sparse;
+      if (sparse === null) {
+        sparse = new Map();
+        for (let i = 0; i < dense.length; i++) {
+          const p = dense[i] as number;
+          if (p !== 0) sparse.set(i, p - 1);
+        }
+        this.sparse = sparse;
+        this.dense = new Int32Array(0);
+      }
+      this.extent = size;
+      sparse.set(slot, position);
+    }
+  }
+
+  delete(slot: number): void {
+    if (slot < this.dense.length) this.dense[slot] = 0;
+    else if (this.sparse?.delete(slot) && slot + 1 === this.extent) this.extentDirty = true;
+  }
+}
+
 /**
  * What one laned voice keeps per subject it reaches, by position in `list`. A subject gets a
  * position when a probe of it first finds the voice playing, which is when the general path first
@@ -271,7 +339,7 @@ export class Lane<I, O> implements Positions<I, O> {
   /** The subject number at each position. */
   readonly list: number[] = [];
   /** By subject number, its position plus one, 0 where it has none. */
-  private at = new Int32Array(0);
+  private readonly at = new PositionIndex();
   /** Whether too few of its subjects were probed lately to fill it: theirs take the general path. */
   idle = false;
   /** The lines it goes idle and busy at, by its patch form. */
@@ -305,7 +373,7 @@ export class Lane<I, O> implements Positions<I, O> {
   axes = 0;
   /** What a keys read writes into, reused across subjects. */
   readonly delta: Record<string, unknown> = {};
-  /** The arrays keyed reads interpolate into: the lane's own, so a probe mid-fill cannot move them. */
+  /** The arrays keyed reads interpolate into. Reads reentering a lane fold use general scratch. */
   readonly scratch: Scratch = [];
   /** The laned channel of each channel the voice writes, in `writes` order. */
   chans: Laned[] = [];
@@ -343,7 +411,7 @@ export class Lane<I, O> implements Positions<I, O> {
   /** A motion patch's state, which the lane samples in place of calling the patch. */
   readonly motion: Motions<I> | undefined;
   /** By the motion patch's number for a subject, its position plus one, 0 where it has none. */
-  private byMotion = new Int32Array(0);
+  private readonly byMotion = new PositionIndex();
   /** The last fill `runMotion` ran, and its voice time and seeks, which a `Sampled.BARE` position was sampled at. */
   bareFill = -1;
   bareElapsed = Number.NaN;
@@ -369,20 +437,17 @@ export class Lane<I, O> implements Positions<I, O> {
   }
 
   numbered(p: number, ms: number): void {
-    if (ms >= this.byMotion.length) {
-      this.byMotion = grownInts(this.byMotion, Math.max(ms + 1, this.byMotion.length * 2, 64));
-    }
-    this.byMotion[ms] = p + 1;
+    this.byMotion.set(ms, p, this.expected);
   }
 
   /** Position `p`'s number in its motion patch, if it has one, no longer leads to it. */
   unnumber(p: number): void {
     const ms = this.data[p * Row.STRIDE + Row.MSLOT] as number;
-    if (ms >= 0 && this.byMotion[ms] === p + 1) this.byMotion[ms] = 0;
+    if (ms >= 0 && this.byMotion.get(ms) === p) this.byMotion.delete(ms);
   }
 
   positionOfMotion(ms: number): number {
-    return ms < this.byMotion.length ? (this.byMotion[ms] as number) - 1 : -1;
+    return this.byMotion.get(ms);
   }
 
   /** Room in `samples` for `count` positions of `n` numbers each, kept from before where `n` is. */
@@ -421,7 +486,11 @@ export class Lane<I, O> implements Positions<I, O> {
   }
 
   positionOf(slot: number): number {
-    return slot < this.at.length ? (this.at[slot] as number) - 1 : -1;
+    return this.at.get(slot);
+  }
+
+  private get expected(): number {
+    return Math.max(this.voice.named?.size ?? 0, this.list.length);
   }
 
   /**
@@ -433,16 +502,14 @@ export class Lane<I, O> implements Positions<I, O> {
       this.data = grown(this.data, n * Row.STRIDE);
       this.landed = grown(this.landed, n);
     }
-    if (cap > this.at.length) this.at = grownInts(this.at, cap);
+    this.at.reserve(cap);
   }
 
   /** Gives a subject the voice reaches a position, from what its record fixed on first sight. */
   add(slot: number, held: Subject<unknown>): void {
     const p = this.list.length;
     this.list.push(slot);
-    if (slot >= this.at.length)
-      this.at = grownInts(this.at, Math.max(slot + 1, this.at.length * 2, 64));
-    this.at[slot] = p + 1;
+    this.at.set(slot, p, this.expected);
     if ((p + 1) * Row.STRIDE > this.data.length) {
       const rows = Math.max(p + 1, (this.data.length / Row.STRIDE) * 2, 4);
       this.data = grown(this.data, rows * Row.STRIDE);
@@ -466,11 +533,9 @@ export class Lane<I, O> implements Positions<I, O> {
   renumber(from: number, to: number): void {
     const p = this.positionOf(from);
     if (p < 0) return;
-    if (to >= this.at.length)
-      this.at = grownInts(this.at, Math.max(to + 1, this.at.length * 2, 64));
     this.list[p] = to;
-    this.at[to] = p + 1;
-    this.at[from] = 0;
+    this.at.delete(from);
+    this.at.set(to, p, this.expected);
   }
 
   /**
@@ -492,10 +557,11 @@ export class Lane<I, O> implements Positions<I, O> {
     this.unnumber(p);
     if (p !== last) {
       const number = this.data[last * Row.STRIDE + Row.MSLOT] as number;
-      if (number >= 0 && this.byMotion[number] === last + 1) this.byMotion[number] = p + 1;
+      if (number >= 0 && this.byMotion.get(number) === last)
+        this.byMotion.set(number, p, this.expected);
       const moved = this.list[last] as number;
       this.list[p] = moved;
-      this.at[moved] = p + 1;
+      this.at.set(moved, p, this.expected);
       this.data.copyWithin(p * Row.STRIDE, last * Row.STRIDE, (last + 1) * Row.STRIDE);
       this.landed[p] = this.landed[last] as number;
       this.records[p] = this.records[last];
@@ -504,7 +570,7 @@ export class Lane<I, O> implements Positions<I, O> {
       if (n > 0) this.samples.copyWithin(p * n, last * n, (last + 1) * n);
     }
     this.list.pop();
-    this.at[slot] = 0;
+    this.at.delete(slot);
     this.records[last] = undefined;
     this.deltas[last] = null;
   }

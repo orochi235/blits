@@ -1,3 +1,4 @@
+import { Ambient } from '../../../nest.js';
 import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
@@ -9,7 +10,7 @@ import { laneRestNeedsPose, stampRest, stampRested } from '../../mix/signals/res
 import { outdate } from '../../mix/touch.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
-import { type Column, columnsOf, overlaps } from './layout.js';
+import { type Column, columnsOf, overlaps, overlapsRows } from './layout.js';
 import { Probes, Trail } from './trail.js';
 
 /** What `pull` remembers at a position it has read no subject at. */
@@ -64,20 +65,25 @@ export function keep<I, O>(
       pose: kept,
       at: this.sampled,
       order: ++this.sampleOrder,
+      seq: this.seq,
       prev: same ? rec.prev : rec?.pose,
       prevAt: (same ? rec.prevAt : rec?.at) ?? Number.NaN,
       prevOrder: same ? rec.prevOrder : rec?.order,
+      prevSeq: same ? rec.prevSeq : rec?.seq,
     });
   } else if (rec.at === this.sampled) {
     rec.pose = kept;
     rec.order = ++this.sampleOrder;
+    rec.seq = this.seq;
   } else {
     rec.prev = rec.pose;
     rec.prevAt = rec.at;
     rec.prevOrder = rec.order ?? 0;
+    rec.prevSeq = rec.seq;
     rec.order = ++this.sampleOrder;
     rec.pose = kept;
     rec.at = this.sampled;
+    rec.seq = this.seq;
   }
 }
 
@@ -123,7 +129,42 @@ function taken<I, O>(mix: Mixer<I, O>, subjects: readonly I[], nested: boolean):
   return list;
 }
 
-interface Batch<I, O> {
+/** The completed output rows a nested pull can overwrite before the enclosing pull records them. */
+interface ActiveOutput {
+  readonly outer: ActiveOutput | null;
+  readonly columns: readonly Column[];
+  readonly lanes: Lanes<unknown, unknown> | null;
+  readonly size: number;
+  read: number;
+  savedThrough: number;
+  saved?: Float64Array[];
+}
+
+const activeOutput = new Ambient<ActiveOutput | null>(null);
+
+function saveOutput(output: ActiveOutput, through: number): void {
+  output.saved ??= output.columns.map((c) => new Float64Array(output.size * c.axes));
+  for (let i = 0; i < output.columns.length; i++) {
+    const col = output.columns[i] as Column;
+    const from = output.savedThrough * col.axes;
+    output.saved[i]?.set(col.out.subarray(from, through * col.axes), from);
+  }
+  output.savedThrough = through;
+}
+
+function protectOutput(columns: readonly Column[], size: number): void {
+  for (let output = activeOutput.now; output !== null; output = output.outer) {
+    if (
+      output.read <= output.savedThrough ||
+      !overlapsRows(output.columns, output.savedThrough, output.read, columns, size)
+    )
+      continue;
+    if (output.lanes !== null && output.lanes.queued > 0) output.lanes.pulls.flush(output.lanes);
+    saveOutput(output, output.read);
+  }
+}
+
+interface Batch<I, O> extends ActiveOutput {
   was: I[];
   heads: (Subject<unknown> | undefined)[];
   slots: Int32Array;
@@ -160,6 +201,7 @@ function pullBatch<I, O>(
   if (Array.isArray(subjects) && iterate === arrayValues)
     list = subjects.length > room ? subjects : taken(mix, subjects, nested);
   else {
+    if (!nested) mix.pulling.length = 0;
     // Read custom iterators no further than one past the room there is.
     const read: I[] = [];
     const iterable = { [Symbol.iterator]: () => iterate.call(subjects) };
@@ -171,7 +213,6 @@ function pullBatch<I, O>(
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
-  if (hostRead && size > 0) mix.looked = true;
   // The columns are kept as one, so one subject read aside keeps none of them.
   const aside = mix.aside;
   let inside = false;
@@ -200,7 +241,6 @@ function pullBatch<I, O>(
   heads.length = size;
   if (!nested) mix.scratch ??= mix.pose();
   const scratch = nested ? mix.pose() : (mix.scratch as O);
-  const batch = { was, heads, slots, scratch, size, read: 0, nested, inside, hostRead };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
@@ -213,11 +253,11 @@ function pullBatch<I, O>(
     : !nested && live && mix.pulledVersion === version
       ? mix.pulledRelinks
       : -1;
-  if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
   const keepsTrail = live && !mix.wantsPose && !mix.projecting && !inside;
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
+  protectOutput(columns, size);
   trail?.begin();
   // Aliased columns keep only the last write: the trail and `read` take each row as it is written.
   let staged: readonly Float64Array[] | undefined;
@@ -225,12 +265,31 @@ function pullBatch<I, O>(
     staged = trail?.stage(columns, size);
     if (read !== undefined) staged ??= columns.map((c) => new Float64Array(size * c.axes));
   }
+  const outer = activeOutput.now;
+  const batch: Batch<I, O> = {
+    was,
+    heads,
+    slots,
+    scratch,
+    size,
+    read: 0,
+    nested,
+    inside,
+    hostRead,
+    outer,
+    columns,
+    lanes: lanes as Lanes<unknown, unknown> | null,
+    savedThrough: 0,
+  };
   const nestedRead = mix.readDepth > 0;
   if (nestedRead) mix.asking.push(mix.sending.subject);
   mix.aside = inside;
   // Raised past the iterator, which is the host's own, read before the pull begins.
   mix.readDepth++;
+  const looked = mix.looked;
+  if (hostRead && size > 0) mix.looked = true;
   let done = false;
+  if (!overlapping && (trail !== null || readSubjects !== undefined)) activeOutput.now = batch;
   try {
     try {
       readAll(
@@ -249,33 +308,31 @@ function pullBatch<I, O>(
       );
       done = true;
     } finally {
+      if (!done && hostRead && batch.read === 0) mix.looked = looked;
       if (lanes !== null) {
-        const pull = lanes.pulling;
-        lanes.pulling = 0;
-        const early = lanes.early;
-        if (early.count > 0) {
-          if (!done) {
-            for (let n = 0; n < batch.read; n++) lanes.readBy[slots[n] as number] = 0;
-            early.undo(lanes, pull, now);
-          }
-          early.clear();
-        }
         lanes.pulls.flush(lanes);
+        if (mix.owners !== null)
+          for (let i = 0; i < batch.read; i++)
+            laneOwnerWeights(mix, was[i] as I, slots[i] as number);
       }
       if (live && !inside && !mix.projecting && (done || batch.read > 0) && mix.pullAt !== now) {
         mix.prevPullAt = mix.pullAt;
         mix.pullAt = now;
       }
+      if (batch.saved !== undefined) {
+        if (batch.savedThrough < batch.read) saveOutput(batch, batch.read);
+        staged = batch.saved;
+      }
       // Every row the host's arrays now hold: all of them, or those before the one that threw.
       if (trail !== null && !mix.wantsPose)
-        trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged);
+        trail.record(now, was, columns, trail.through, ++mix.sampleOrder, staged, mix.seq);
     }
-    if (mix.owners !== null && lanes !== null)
-      for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
   } finally {
+    activeOutput.now = outer;
     mix.aside = aside;
     if (nestedRead) leave(mix);
-    mix.endRead();
+    // The wrapper ends the read once it has restored the shared context.
+    mix.readDepth--;
     trail?.end();
   }
   if (!nested) {
@@ -284,32 +341,6 @@ function pullBatch<I, O>(
     mix.pulledRelinks = relinks;
   }
   if (readSubjects !== undefined) read?.(readSubjects, columns, staged);
-}
-
-/**
- * Marks each subject `list` holds where the last pull read the same one, at the slot it read it
- * at, which `current` says still holds, as one this pull reads for certain.
- */
-function markRead<I, O>(
-  mix: Mixer<I, O>,
-  lanes: Lanes<I, O>,
-  list: readonly I[],
-  size: number,
-): void {
-  if (lanes.readBy.length < lanes.cap) {
-    const grown = new Int32Array(Math.max(64, lanes.cap * 2));
-    grown.set(lanes.readBy);
-    lanes.readBy = grown;
-  }
-  const marks = lanes.readBy;
-  const was = mix.pulled;
-  const slots = mix.pulledSlots;
-  const at = ++lanes.pullCount;
-  for (let n = 0; n < size; n++) {
-    const slot = slots[n] as number;
-    if (slot >= 0 && slot < marks.length && was[n] === list[n]) marks[slot] = at;
-  }
-  lanes.pulling = at;
 }
 
 /**
@@ -342,6 +373,8 @@ function readAll<I, O>(
   // trail has them until one asks for poses. A column of no width holds no number to leave from.
   const keeps = mix.wantsPose && live && !mix.projecting && columns.some((c) => c.axes > 0);
   let lanePose: Values | undefined;
+  const staging =
+    staged ?? (overlapping ? columns.map((c) => new Float64Array(c.axes)) : undefined);
   for (let n = 0; n < size; n++) {
     const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
     if (ready) {
@@ -406,6 +439,7 @@ function readAll<I, O>(
       }
     }
     const stable = mix.version === version && mix.relinks === relinks;
+    if (!stable) lanes?.checkRow(subject);
     const prepared =
       live && stable && lanes?.prepare(slot, subject, version, heads[n] ?? null) === true;
     const changed = mix.version !== version || mix.relinks !== relinks;
@@ -432,15 +466,26 @@ function readAll<I, O>(
     // A general-path patch can change the lanes while it runs.
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
-    batch.read = n + 1;
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     // Before the pose is kept: a column that cannot hold its value throws, and the host never has it.
-    for (const c of columns) writeValue(c, pose[c.key], n);
-    if (staged !== undefined)
+    if (staging === undefined) {
+      for (const c of columns) writeValue(c, pose[c.key], n);
+    } else {
+      // A failing row must leave the completed prefix intact when the host's columns alias.
+      const row = staged === undefined ? 0 : n;
       for (let c = 0; c < columns.length; c++) {
         const col = columns[c] as Column;
-        writeValue(col, pose[col.key], n, staged[c]);
+        writeValue(col, pose[col.key], row, staging[c]);
       }
+      for (let c = 0; c < columns.length; c++) {
+        const col = columns[c] as Column;
+        const saved = staging[c] as Float64Array;
+        const from = row * col.axes;
+        const into = n * col.axes;
+        for (let a = 0; a < col.axes; a++) col.out[into + a] = saved[from + a] as number;
+      }
+    }
+    batch.read = n + 1;
     trail?.readThrough(n + 1);
     if (!inside) {
       if (keeps) {

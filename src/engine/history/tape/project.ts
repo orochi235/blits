@@ -42,7 +42,7 @@ import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
 import { copyAhead, copyMix, copyVoices, recordOf } from './copy.js';
 import { assessHostChanges, doubts, noteSavedSample } from './doubt.js';
-import { outstand, type Settling } from './outstanding.js';
+import { bandView, outstand, type Settling } from './outstanding.js';
 import { placeOn, projectionBranch } from './stagger-branches.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAt } from './tape.js';
@@ -51,7 +51,14 @@ import { copyWakeClock } from './wakes.js';
 /** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
 export function projectStopped<I, O>(mix: Mixer<I, O>, options?: ProbeOptions): Projection<I, O> {
   const dropped = mix as unknown as Mixer<unknown, unknown>;
-  return projectAll(mix.clock, mix.now, dropped, undefined, options).of<I, O, unknown>(mix);
+  return projectAll(
+    mix.clock,
+    mix.now,
+    dropped,
+    undefined,
+    options,
+    options?.role === undefined ? undefined : 'engine',
+  ).of<I, O, unknown>(mix);
 }
 
 /** Leaves out of a read ahead at `t` the motion changes its tape made in a sleep that ends later. */
@@ -89,15 +96,6 @@ export function standingAt<I, O>(mix: Mixer<I, O>, t: number): Mixer<I, O> | und
     on = copies.get(mix as unknown as Mixer<unknown, unknown>);
   });
   return on as Mixer<I, O> | undefined;
-}
-
-/** The sample time a projected read uses after replaying any recorded calls ahead. */
-export function projectedSample<I, O>(mix: Mixer<I, O>, at: number): number {
-  if (Number.isFinite(at) && at > mix.now && !mix.dropped && mix.transport.callsAhead) {
-    const copy = standingAt(mix, at);
-    if (copy !== undefined) return sampleOf(copy, at);
-  }
-  return sampleOf(mix, at);
 }
 
 /**
@@ -185,6 +183,9 @@ export function projectAll(
       ...members,
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
+  const outlasting =
+    live !== 'engine' && options === undefined && originals === undefined && stand === undefined;
+  const bands = ahead && outlasting ? bandView(transport) : undefined;
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c, undefined, stopped !== undefined);
     if (!ahead && kept) {
@@ -197,7 +198,7 @@ export function projectAll(
     if (ahead) {
       // A grid can keep sampling this frame even while the transport moves to another time.
       const current = t === transport.now || copy.grids !== null || c.grids !== null;
-      copyAhead(mix, copy, stopped === undefined, current);
+      copyAhead(mix, copy, stopped === undefined, current, bands);
       copy.asleep = t !== transport.now && mix.asleep;
     } else if (kept) copyBack(mix, copy, sampled, cut);
     else copyStanding(mix, copy, sampled, cut);
@@ -397,8 +398,7 @@ export function projectAll(
     },
   };
   // Not the engine's own reads, each over before anything can be dropped.
-  if (live !== 'engine' && options === undefined && originals === undefined && stand === undefined)
-    outstand(transport, settling);
+  if (outlasting) outstand(transport, settling);
   return projection;
 }
 
@@ -564,6 +564,12 @@ export function recall<I, O>(
       const weighed = snap.held.deltaWeight;
       h.deltaWeight = weighed !== undefined && !Number.isNaN(weighed) ? weighed : snap.held.weight;
       h.steppedFrom = snap.held.steppedFrom ?? Number.NaN;
+      if (!Number.isNaN(h.steppedFrom)) {
+        // Older packs kept the sample origin without its frame. The snapshot dates it.
+        const fromSeq = snap.held.steppedFromSeq ?? -1;
+        h.steppedFromAt = fromSeq < 0 ? snap.at : snap.held.steppedFromAt;
+        h.steppedFromSeq = fromSeq < 0 ? snap.seq : fromSeq;
+      }
       h.probed = t;
       h.seeks = copy.seeks;
     }

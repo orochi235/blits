@@ -374,3 +374,30 @@ describe('a loop through an owner, closed by a voice outside it', () => {
     expect([startOf(m, 'child'), startOf(m, 'mine')]).toEqual([150, 170]);
   });
 });
+
+it.each([false, true])(
+  'checks a custom mark cut off after an initial seek (swapped=%s)',
+  (swapped) => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const a = {
+      patch: hold(100),
+      name: 'A',
+      seek: 20,
+      marks: { hit: 50 },
+      anchor: { out: { with: 'B' } },
+    };
+    const b = { patch: hold(100), name: 'B', anchor: { start: { of: 'A', mark: 'hit' } } };
+    m.cue(swapped ? b : a);
+    expect(() => m.cue(swapped ? a : b)).toThrow(/itself/);
+  },
+);
+
+it('ignores inherited properties when checking custom mark dependencies', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.cue({ patch: hold(100), name: 'A', anchor: { start: { of: 'B', mark: 'constructor' } } });
+  expect(() =>
+    m.cue({ patch: hold(100), name: 'B', marks: { hit: 50 }, anchor: { start: { with: 'A' } } }),
+  ).not.toThrow();
+});

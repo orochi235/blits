@@ -203,6 +203,7 @@ export class DueQueue<I, O> {
     while (next > 64 && 4 * size <= next) next /= 2;
     this.at = this.at.slice(0, next);
     this.tokens = this.tokens.slice(0, next);
+    if (this.refs.length > next) this.refs.length = next;
   }
 
   /** Drops the entries due every frame made stale by a later one. */
@@ -287,7 +288,8 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   if (voice.state === 'fading') {
     const out = voice.out;
     if (out === null || out.rest) return Number.NEGATIVE_INFINITY;
-    return Math.min(due, out.at + out.over);
+    const pass = voice.settled.played === undefined ? passDue(mix, voice) : Infinity;
+    return Math.min(due, out.at + out.over, pass);
   }
   due = Math.min(due, voice.outAt);
   if (voice.state === 'frozen') {
@@ -303,25 +305,28 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     if (voice.backs || !ended(voice, mix.sampled)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
-  if (voice.state === 'live') {
-    // `endsAt` says when its clock next reads its edge, which one put past it may never do: a handle
-    // can seek it there and ramp it on from rest.
-    const now = mix.sampled;
-    const back = voice.directionAt(now) < 0;
-    if (voice.spent(voice.elapsedAt(now), back)) return Number.NEGATIVE_INFINITY;
-    const edge = voice.edge(back);
-    if (Number.isFinite(edge)) {
-      // Budget for rounding in elapsed time before inverting the clock, so slow rates and ramps
-      // near a stop get the corresponding larger margin in mix time.
-      const r = voice.ramp;
-      const travel = r === null ? 0 : Math.max(Math.abs(r.from), Math.abs(r.to)) * r.over;
-      const slack =
-        8 * Number.EPSILON * Math.max(Math.abs(edge), Math.abs(voice.anchorElapsed), travel);
-      const at = voice.reaches(back ? edge + slack : edge - slack);
-      if (Number.isFinite(at)) due = Math.min(due, at - timeRounding(voice.anchorNow, at));
-    }
-  }
-  return due;
+  return voice.state === 'live' ? Math.min(due, passDue(mix, voice)) : due;
+}
+
+/** The next visit needed to settle the voice's passes. */
+function passDue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
+  const now = mix.sampled;
+  const back = voice.directionAt(now) < 0;
+  if (voice.spent(voice.elapsedAt(now), back)) return Number.NEGATIVE_INFINITY;
+  const edge = voice.edge(back);
+  if (!Number.isFinite(edge)) return Infinity;
+  // Round in elapsed time before inverting, so slow rates and ramps near a stop get the
+  // corresponding margin in mix time. Keep the query on the reachable side of the anchor.
+  const r = voice.ramp;
+  const travel = r === null ? 0 : Math.max(Math.abs(r.from), Math.abs(r.to)) * r.over;
+  const anchor = voice.anchorElapsed;
+  const slack = 8 * Number.EPSILON * Math.max(Math.abs(edge), Math.abs(anchor), travel);
+  const query = back
+    ? Math.min(edge + slack, Math.max(edge, anchor))
+    : Math.max(edge - slack, Math.min(edge, anchor));
+  let at = voice.reaches(query);
+  if (!Number.isFinite(at) && query !== edge) at = voice.reaches(edge);
+  return Number.isFinite(at) ? at - timeRounding(voice.anchorNow, at) : Infinity;
 }
 
 /** Files a voice in the due queue at its current due, replacing any entry it had. */

@@ -1,0 +1,481 @@
+{
+ "area": "core.history.tape.inspect-page",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "src/engine/history/tape/inspect-page.ts",
+  "src/engine/history/tape/onseek.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5709960000000001,
+   "minutes": 2.6959,
+   "at": "2027-01-01T02:35:33.835Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5349134,
+   "minutes": 2.9308666666666667,
+   "at": "2027-01-01T02:38:31.605Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3810757,
+   "minutes": 2.3304666666666667,
+   "at": "2027-01-01T02:40:55.642Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.39384650000000004,
+   "minutes": 2.331566666666667,
+   "at": "2027-01-01T02:43:19.306Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Repeated unsubscription removes another registration of the same seek listener",
+   "where": "src/engine/history/tape/onseek.ts:11 (listen)",
+   "severity": "low",
+   "scenario": "Subscribe the same function twice, then invoke the first unsubscribe function twice. The next seek calls neither registration, though the second subscription is still active. The same happens if a component unsubscribes, remounts with the same callback, and its old cleanup runs again.",
+   "size": "function",
+   "cause": "unsubscribe matches callback identity instead of registration identity",
+   "confidence": "sure",
+   "late": [
+    3
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D78",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D2",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.history.tape",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "core.history.tape.tape",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A rate write inside Mix.call bypasses the normal reverse-playback path.",
+   "where": "src/engine/history/tape/onseek.ts:58 (call)",
+   "severity": "medium",
+   "scenario": "After syncing a mix without history, run mix.call(\"reverse\", () => { mix.rate = -1 }). A direct write throws because reverse playback requires a tape, and Mix.call without a tape is documented to only invoke the callback. The wrapper sets replaying even for that live, untaped invocation, so ramp bypasses steer and installs a negative pace. On a taped mix it likewise bypasses the drive that restores prior voice state.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "one flag suppresses recording and changes live rate semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D79",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D5",
+     "sightings": [],
+     "from": {
+      "area": "core.history.tape",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.history.tape.tape",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D8",
+       "sightings": [
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A mix created by a transport seek listener receives a seek it never took.",
+   "where": "src/engine/history/tape/onseek.ts:29 (told)",
+   "severity": "low",
+   "scenario": "In a transport onSeek callback, join a new mix to that transport and attach its own onSeek callback. The new mix is included when told snapshots membership after invoking the transport listeners, so the mix callback runs for a seek that landed before the mix joined.",
+   "size": "function",
+   "cause": "recipient membership is sampled after running host callbacks",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+    "id": "D80",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+     "id": "D8",
+     "sightings": [
+      2
+     ],
+     "from": {
+      "area": "core.history.tape",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "core.history.tape.tape",
+       "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+       "id": "D17",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Inspecting a paged motion voice adds the temporary patch to the live mix",
+   "where": "src/engine/history/tape/inspect-page.ts:122 (historySource)",
+   "severity": "medium",
+   "scenario": "Cue a finite, described motion voice with a history store and a revive callback, let the voice leave and page out, prepare a frame while it was playing, then read that frame in the debugger. The temporary mix inherits the live mix's playedMotions from copyMix. Reviving the voice adds the detached motion to that shared registry. A subsequent live iteration can visit the debugger's motion while it is still alive. Inspection should leave the live registry untouched.",
+   "size": "function",
+   "cause": "shared played-motion registry during archive restore",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Archive inspection lets a restore callback install the page on the live transport",
+   "where": "src/engine/history/tape/inspect-page.ts:109 (inspectPage)",
+   "severity": "medium",
+   "scenario": "A history.revive callback reads another mix on the same transport with project(t), where t is in the prepared page. During a normal restore, the live pager's restoring guard rejects the nested archived read and keeps the preparation available. During debugger inspection only the temporary pager is marked as restoring. The callback enters live restore and invokes revive again. If the callback catches the restoring error, that second restore can finish and consume the live preparation, extending live history during a debugger read.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "restore guard only covers the detached pager",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reviving a voice can replace the run of a later voice using the same patch",
+   "where": "src/engine/history/tape/inspect-page.ts:45 (inspectPage)",
+   "severity": "medium",
+   "scenario": "Play a described motion voice, fade it out, then reuse its patch for the same subject in a later voice. Retarget the later voice enough to page out a stretch and prepare an earlier frame of that later voice with the older voice's descriptor also in the page. Inspection selects a run-bearing copy for the later voice's stretch, then hands the same copy to the older voice's revive path. copyForHistory omits pagedBy, so reviveVoice sees no claim for the later voice and installs the older voice's packed run into the copy the later voice samples. The archived and resident voices need their respective runs.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "detached revival loses the motion's archive owner",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Mix.call accepts async callbacks whose changes run outside the recorded call",
+   "where": "src/engine/history/tape/onseek.ts:94 (call)",
+   "severity": "medium",
+   "scenario": "Pass an async callback that awaits a resource and then cues a voice. It typechecks as () => void. Mix.call writes the tape entry and clears the call context when the promise is returned. The cue after the await becomes a separate tape operation. On replay that operation cues a voice and the replayed callback schedules another cue after the await. The API should require a synchronous callback so the callback and its changes have one tape entry.",
+   "fix": [
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "void callback type accepts promises",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Watched revival drops inherited voice options from motion specs",
+   "where": "src/engine/history/tape/inspect-page.ts:50 (inspectPage)",
+   "severity": "medium",
+   "scenario": "A history.revive callback returns a class instance implementing VoiceSpec, with its motion patch on the instance and a prototype getter for weight or subjects. Ordinary restoration passes the instance to readSpec, which explicitly reads inherited voice fields. Watched restoration spreads the instance before readSpec sees it, so the archived voice can play at the default weight or reach subjects it originally excluded.",
+   "size": "line",
+   "cause": "copying a voice spec before normalizing its fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.history.tape.project",
+  "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+  "reviewAt": "52b3c48a318187de905dcb4fdcd103389b4c9e95",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.47713000000000005,
+    "minutes": 3.6261666666666668,
+    "at": "2026-12-07T16:59:19.985Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.5740944,
+    "minutes": 6.924633333333333,
+    "at": "2026-12-07T17:06:17.076Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.5007231999999999,
+    "minutes": 3.2670833333333333,
+    "at": "2026-12-07T17:09:34.013Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.6784890000000001,
+    "minutes": 5.1,
+    "at": "2026-12-08T19:04:34.554Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 10
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.8445934,
+    "minutes": 4.89285,
+    "at": "2026-12-08T19:09:29.099Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 12
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.7324914,
+    "minutes": 4.0173499999999995,
+    "at": "2026-12-11T18:36:12.115Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 1.0123410000000002,
+    "minutes": 5.947333333333333,
+    "at": "2026-12-11T18:42:11.502Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 8
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.43407830000000003,
+    "minutes": 2.5242666666666667,
+    "at": "2026-12-27T06:21:11.995Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.39571490000000004,
+    "minutes": 2.3804,
+    "at": "2026-12-27T06:23:42.386Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.49496779999999996,
+    "minutes": 3.3722,
+    "at": "2026-12-27T06:27:10.288Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.3853355,
+    "minutes": 2.178116666666667,
+    "at": "2026-12-27T06:29:25.946Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.3768505,
+    "minutes": 2.1506166666666666,
+    "at": "2026-12-27T06:31:41.196Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 12,
+  "lines": 859
+ },
+ "lines": 328
+}

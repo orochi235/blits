@@ -21,6 +21,7 @@ export class Frames {
   cuts = 0;
   /** Highest numbered frame trimmed from inside the retained range. */
   cutThrough = -Infinity;
+  private shedThrough = -Infinity;
 
   get length(): number {
     return this.list.length - this.head;
@@ -42,7 +43,7 @@ export class Frames {
     const last = list[list.length - 1];
     if (last !== undefined) {
       last.end = frame.k;
-      if (passes) last.passed = true;
+      if (passes || last.passed === true) last.passed = passes;
     }
     list.push(frame);
     if (last === undefined || last.at !== frame.at) {
@@ -83,6 +84,7 @@ export class Frames {
     const list = this.list;
     let head = this.firstKept(reach);
     if (each !== undefined) for (let i = this.head; i < head; i++) each(list[i] as Frame);
+    if (head > this.head) this.shedThrough = (list[head - 1] as Frame).seq;
     if (head >= SLACK && head * 2 >= list.length) {
       list.splice(0, head);
       this.run = Math.max(0, this.run - head);
@@ -161,6 +163,16 @@ export class Frames {
     return lo < list.length && (list[lo] as Frame).seq < to;
   }
 
+  /** Whether an interval contains a retained frame or one released to a store. */
+  reaches(from: number, to: number, paged: boolean): boolean {
+    if (from >= to) return false;
+    if (paged && from <= this.shedThrough) return true;
+    const first = this.first;
+    return (
+      first !== undefined && first.seq < to && this.landsBetween(Math.max(from, first.seq), to)
+    );
+  }
+
   /** A time seek can still land on the frame just before reach, after that entire frame. */
   landingAt(reach: number): Frame | undefined {
     return this.at(reach) ?? this.first;
@@ -197,6 +209,7 @@ export class Frames {
     this.cuts++;
     const last = frames[frames.length - 1];
     this.cutThrough = last?.seq ?? -Infinity;
+    this.shedThrough = Math.min(this.shedThrough, this.cutThrough);
     const at = last?.at;
     let run = frames.length - 1;
     while (run > 0 && (frames[run - 1] as Frame).at === at) run--;

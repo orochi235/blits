@@ -93,6 +93,19 @@ for (const stored of [false, true])
       }
     });
 
+    it('prunes expired sends when paused reads stop rebuilding', () => {
+      const { m, log, frame } = playing({ ms: 500 });
+      m.rate = 0;
+      for (let t = 10; t <= 400; t += 10) frame(t, (t % 70) / 10 + 1);
+      const before = log().length;
+      expect(before).toBeGreaterThan(100);
+      for (let t = 1000; t <= 1100; t += 10) {
+        m.sync(t);
+        m.probe('a');
+      }
+      expect(log().length).toBeLessThan(30);
+    });
+
     it('keeps the counts of frames held in a grid cell longer than memory', () => {
       const { frame, accounted, finds, log } = playing({ ms: 50, grid: 200 });
       for (let t = 205; t <= 395; t += 10) frame(t, (Math.floor(t / 10) % 7) + 1);
@@ -136,3 +149,107 @@ for (const grid of [0, 50])
       expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
     }
   });
+
+it('pages grid-rounded sends at their transport frame time', () => {
+  const store = memoryStore();
+  const m = mix<string, X>(kit({ x: sum() }), {
+    history: { ms: 40, every: 200, tape: createHistory, store },
+    stepMs: 10,
+    grid: 25,
+    lanes: false,
+  });
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.probe('a');
+  m.sync(60);
+  m.probe('a');
+  const seq = m.seq;
+  m.sync(76);
+  m.sync(90);
+  m.probe('a');
+  for (const at of [120, 150, 180, 210, 240]) {
+    m.sync(at);
+    m.probe('a');
+  }
+  expect([...store.held.values()].find((row) => row.stream === 'sent' && row.seq === seq)?.at).toBe(
+    60,
+  );
+});
+
+it('records a restored rebuild count before paging can throw', () => {
+  const store = memoryStore();
+  const page = store.page;
+  let fail = false;
+  store.page = (rows) => {
+    if (fail && rows.some((r) => r.stream === 'sent')) {
+      fail = false;
+      throw new Error('send page unavailable');
+    }
+    page(rows);
+  };
+  const m = mix<string, X>(kit({ x: sum() }), {
+    history: { ms: 35, every: 200, tape: createHistory, store },
+    stepMs: 10,
+    lanes: false,
+  }) as Mixer<string, X>;
+  m.sync(0);
+  const h = m.cue({ patch: sender() });
+  for (const t of [10, 20, 30]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  m.sync(90);
+  h.seek(50);
+  const voice = m.cued[0];
+  const held = voice?.subjects.get('a');
+  if (voice === undefined || held === undefined) throw new Error('missing send record');
+  // The replayed rebuild is due on this probe. Its previous send count is restored by seek.
+  m.redone = new WeakMap([[held, voice.jumps]]);
+  m.resent = new WeakMap([[held, 5]]);
+  fail = true;
+  expect(() => m.probe('a')).toThrow('send page unavailable');
+  expect(m.sends?.get(held)?.slice(-3)).toEqual([m.seq, m.now, 5]);
+  m.drain();
+  expect(m.probe('a').x).toBe(5);
+  expect(m.drain()).toHaveLength(0);
+});
+
+it('does not page a metadata-only rebuild over the original send count', async () => {
+  const store = memoryStore();
+  const load = store.load;
+  let from = -Infinity;
+  store.load = async (at) => (await load(at)).filter((r) => r.stream !== 'sent' || r.at >= from);
+  const m = mix<string, X>(kit({ x: sum() }), {
+    name: 'send pages',
+    history: { ms: 45, every: 0, tape: createHistory, store },
+    stepMs: 10,
+    lanes: false,
+  });
+  m.sync(0);
+  const h = m.cue({ patch: sender() });
+  m.probe('a');
+  m.sync(20);
+  h.seek(50);
+  m.probe('a');
+  const rebuilt = m.seq;
+  const read = (t: number) => {
+    m.sync(t);
+    m.probe('a');
+    m.drain();
+  };
+  for (let t = 30; t <= 200; t += 10) read(t);
+  const count = () =>
+    [...store.held.values()].find((r) => r.stream === 'sent' && r.seq === rebuilt)?.data;
+  const original = count();
+  expect(original).toMatchObject({ value: { n: 5 } });
+  from = 30;
+  await m.prepare(30);
+  m.seek(30);
+  for (let t = 210; t <= 400; t += 10) read(t);
+  expect(count()).toEqual(original);
+  from = -Infinity;
+  await m.prepare(20);
+  m.seek(20);
+  expect(m.probe('a').x).toBe(5);
+  expect(m.drain()).toHaveLength(0);
+});

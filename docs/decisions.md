@@ -4,6 +4,30 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## A dry read preserves the weight of the current delivered pose
+
+When a nested `atRest` uses the general fold, a subject already read from the lanes in
+this frame still reports the lane weights from its delivered sample. The first read
+of a subject can still establish its weight.
+
+## Mixed role vectors take a circular mean for angle members
+
+Angle members contribute to the role's circular mean. Other members use their own
+interpolation, including the members of a nested vector.
+
+## Lane qualification follows live channel arithmetic
+
+A read compares the callbacks used to qualify stock channels and their packed members
+with the current callbacks. Changed arithmetic rebuilds lane descriptors and crowd key rows.
+Restoring stock arithmetic makes those channels eligible for lanes again.
+
+## Pull treats intersecting shared buffer views as aliases
+
+Distinct SharedArrayBuffer wrappers can refer to the same memory. For intersecting byte
+ranges, pull writes rows in order and keeps each column's own values for later reads.
+When a callback's pull reuses an enclosing pull's output, the enclosing pull saves its
+completed values before the nested write. Retargets and watchers see what each pull read.
+
 ## Playback measures time spent running
 
 A sync credits each mix only for the time it runs on its transport after joining. A recorded jump
@@ -145,13 +169,14 @@ runs at the precision of its runtime.
   scour `core.history.tape.tape` D36): `onSeek` and `onWake` return a function that takes the listener off, and a host
   calls it to tear something down, so one more call reaches what is gone. A listener added during a dispatch still
   waits for the next.
-- **A `pull`'s fill may commit a motion subject's due changes when the mix has no `history`**
-  (2026-11-21), reopening `6510b1b8`'s rule that a fill changes no motion state for that case
-  alone: only for a subject the pull is certain to read, and only changes already timed. Results
-  stay the same to the bit, lanes on or off, with seeks and replays (`bench/same.sh`).
-  Nor does it start a motion ahead of its row, or commit a change whose release calls the host, by a function
-  `ms`, `bounds` or easing (2026-12-25, scour `core.lanes.pull.pull` D45, D47, D48): an earlier row could read
-  that start, and what a host's function did or threw could not be taken back.
+- **A pull commits motion changes when it reads the owning row**. A fill can sample a quiet
+  motion. Starts and due changes wait for the same read that would reach them with lanes off.
+  A callback reading another subject's motion can still see its original stretch until then,
+  including when it asks for an earlier time. This supersedes the 2026-11-21 decision to
+  commit timed changes during the fill.
+- **A speculative lane fill that throws leaves that frame to the general path.** Only the host read
+  of the row that threw receives the error. Where no one row raised it, the general path can call
+  the same function when it needs the answer.
 - **The two seek-back changes in `3fd3eac` stand** (2026-10-18): `weightOf` reads 0 after a seek
   back until the subject is probed again, and a write to the handle of a voice waiting for its cue
   after a seek back is ignored.
@@ -260,7 +285,7 @@ runs at the precision of its runtime.
     target, a spring sent back from a mirrored one would spin half a turn. The turn is measured from the last
     target, not from the rotation shown. A target scaled to 0 on one axis is of either hand, and one scaled to
     0 on both has no rotation: a motion or `lerp` to or from it holds the other end's. In a `vec`, only the first
-    24 affines carry a form; any past those start from what their matrix shows. With length
+    24 affines carry a form; any past those start from what their matrix shows. With length or per-axis
     settling the joint pose decides when a retarget stops inheriting a member’s overshot form. A tween
     therefore matches `lerp`, which always takes the first form, except where the second is nearer,
     as from a mirrored transform; a rotation with unit scales always keeps the first.
@@ -307,6 +332,8 @@ runs at the precision of its runtime.
   clock; a change from another is placed by voice time alone, in a projection and a seek back too. A patch two mixes play keeps
   what the slower of them has yet to reach, however long the other runs ahead. At the same voice
   time, the last write or wake wins across clocks. Replay keeps the order of recorded events.
+  Paged runs and stretches retain plain clock tokens and session-scoped event orders. A clock that
+  cannot be resolved is foreign to every live clock.
 - **Two voices that replace cannot share an unread motion patch on one subject where either took a velocity** (2026-12-25, scour
   `core.voice.cue` D43). The patch keeps one run a subject, which starts at one velocity, so the later cue wrote over what the
   earlier took. Summing them was the other choice, and counts the sum twice where both voices fold the run. The later cue is refused
@@ -386,6 +413,7 @@ runs at the precision of its runtime.
 - **Debugger grid edits sit over host grid writes.** A debugger edit takes effect immediately.
   Host writes and tape replay validate against host settings. A live host write clears debugger
   edits on the mixes it reaches, while replay and promotion leave those edits in place.
+  A host write starts its own cells even when its interval equals the debugger’s.
 - **A grid held on a mix stands over one recorded later on its transport** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D12), over the transport's always winning: `Mix.grid` says a grid written after a seek back stands
   over the recorded ones. A transport's grid the host holds too wins as it does live, as does one already on when the mix's
@@ -397,7 +425,7 @@ runs at the precision of its runtime.
   placing within the window takes a new index each time. With no tape nothing is made again, so it is freed at once.
 - **A member grid must agree with preserved transport settings ahead of a rewind.** Joining and
   writing a member grid check the transport’s retained future grid marks. A join also checks
-  future taped grid writes because its initial setting exists during replay. A later member write
+  future taped grid writes, including writes inside recorded calls, because its initial setting exists during replay. A later member write
   held over the tape follows the usual promotion rule.
 - **A shared transport with no history keeps every grid it was set** (2026-12-23, the agent's call, scour
   `core.time.grid~b1` D16), over trimming them to the clock as a mix's are: once its last mix is gone it runs and seeks back
@@ -450,11 +478,8 @@ runs at the precision of its runtime.
 - **Triage's questions, ruled by the correctness rule** (2026-12-21, the agent's calls under `CLAUDE.md`'s "Correctness
   comes first", each a scour defect sent to a person):
   - **A pull that throws partway commits nothing for the rows it never read** (`core.lanes.pull.trail` D41). The
-    2026-11-21 rule above lets a fill commit a subject's due changes only where the pull is certain to read it, and a
-    pull that throws was never certain past the throw, so what it started for those rows is rolled back.
-    In the row that threw, a motion the read reached before the throw keeps what it committed, and one after
-    it is put back, as with lanes off (2026-12-24, `core.lanes.pull.copyout` D9 and D10). A read inside the pull
-    counts the same way, up to where it threw. A nested pull that threw used to count as reading its whole list.
+    A motion commits where the read reaches its voice, even in a row whose later voice
+    throws. Later rows leave their changes waiting. A nested read follows the same rule.
     The rows before the one that threw are in the host's arrays, so a retarget leaves from them (2026-12-25, scour
     `core.lanes.pull.pull` D42).
   - **A child sought back after its end reports the `coast` it has yet to reach** (`core.time.map` D38), as a voice with
@@ -485,13 +510,18 @@ runs at the precision of its runtime.
   before applying the OKLab lightness weights. Equal colors keep the base. RGB packing can still
   change the ordering before the comparison sees it.
 - **GPU norms keep a scaled two-part sum of signed powers until the last contribution.** Each norm
-  axis takes its root once before bounds. Integer powers can rescale by an exact binary shift at
-  ordinary powers. Fractional powers still use WGSL's rounded `pow`, and very high powers use
+  axis takes its root once before bounds. Powers through 64 retain the weighted product error
+  and scale the powered sum by a binary exponent. Rescaling uses a binary shift, so equal and
+  opposite fractional powers cancel regardless of when the scale changes. Higher powers use
   the largest magnitude as their scale so normalization cannot overflow the power.
 - **A hard mix on the GPU takes a sum up to 2^-25 short of 1 as 1** (2026-12-22, the agent's call, scour
   `core.gpu.wgsl.channels` D36). That is as far as packing alone can bring two numbers that add up to 1, such as 0.1 and
   0.9, which came out black. It replaces D11's exact comparison, which kept 0.5 with the f32 just under it black: 0.5
   plus and minus 2^-26 pack to that pair too, and do add up to 1.
+- **A GPU angle contribution within half an f32 step of an odd half-turn reads on the cut.**
+  The fold uses both parts of the authored turn to measure the gap. A value on the cut
+  contributes the negative half-turn, including a shader value whose precision cannot distinguish it
+  from that edge. Packed keys keep an authored positive-side value outside this band.
 - **Two role members that face each other across the wheel run on the CPU where f32 would turn them the other way round**
   (2026-12-22, the agent's call, scour `core.gpu.wgsl.channels` D32 and D34). Held there, they would stay half a turn wrong
   for as long as the voices last, and the kernel cannot get back the side that packing lost. It is asked of each pair of
@@ -501,6 +531,8 @@ runs at the precision of its runtime.
   A stepped or flat linear angle key also stays on the CPU where f32 moves a held level across the half-turn cut.
   Smooth angle keys interpolate a signed offset from the cut, so the partial-weight fold sees
   the same side even when the angle itself would round across the cut. Each vector axis carries its own offset.
+  Angle tweens use the same reconstruction with split offsets from a cut, retaining whole turns
+  through interpolation and separate canonical values for both endpoints.
   Two angles exactly opposite turn by which weighs more, so their weights are asked too (2026-12-28, scour
   `core.gpu.timings` D36): each fold compares the pair's weights now, and the channel stays on the CPU while f32 orders them
   otherwise than `meanTurn`, which calls two within 1e-9 of their sum equal. A weight read per subject has no one order,
@@ -527,14 +559,17 @@ runs at the precision of its runtime.
   including an edge snap. The mix's time said nothing of
   it: a voice sought while the mix is paused has moved, and one held at rate 0 while the mix runs has not. If nothing
   moves, the check stays open and says nothing, since what looks like a wrong shader may be one rounding across a jump.
-- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge**
-  (2026-12-22, the agent's call, scour `core.gpu.wgsl.authored` D52 and D58), both worked out in f64: one more number an
-  axis for a spring or glide, two for a bounded glide. The shader had them from the release and goal rounded apart, which can
-  be off by more than `settle`, or by the whole way left to an edge. A distance or speed an axis settles by is also kept on
-  its side of `settle` when it is packed. An exact answer is worth the wider row. For a length settle, the CPU solver decides at release and the packed row carries that decision.
+- **A motion's GPU row carries how far each axis is released from its goal, and when a bounded glide crosses its edge.**
+  Both are worked out in f64, since packing the release and goal first can change the distance by
+  more than `settle` or the distance left to an edge. Separate f64 release margins preserve
+  which side of the distance and speed thresholds the run starts on, without changing the
+  solver's distance or velocity. Axis margins are absolute differences and length margins are
+  scaled squared differences. Near the release threshold the shader adds the changes since
+  release, including zero speed change for a drift. An exact answer is worth the wider row.
 - **Each GPU law gives how far an axis has come as well as how far it has left** (2026-12-22, same scour, D49, D51 and D55),
   and the place is taken from the nearer end. `y - y0` has a form of its own in each law, with no subtraction of near
-  numbers, rather than a wider float for all of it.
+  numbers, rather than a wider float for all of it. The speed change uses the same approach
+  for the settle comparison.
 - **Bounds that change under a fling's drag leave the subject where it is held** (2026-12-21, the agent's call, scour
   `core.fling` D40, D41, D49). The drag starts over from there, at the pointer's last place. An edge that moves in past
   the subject brings it to the farthest a drag could hold it, not to where a drag of the same length would have put it,
@@ -570,10 +605,12 @@ runs at the precision of its runtime.
     reaching it has yet to play it.
   - A mark an owner's seek passes over is dated where the clock it landed on would have read it, but no sooner than the voice opened. A
     sibling placed by it reads it on that same clock (`src/engine/marks/readings.ts`).
+  - A fade keeps the reading that placed it. A fade called at the current time after an owner's seek uses the landed reading.
+    One called before that seek keeps the reading from before it.
   - A voice cued past its start on a clock running forward has its start where that clock would have read it, whatever the owner does next.
   - A voice that has left has only played marks, so a departure keeps mix times and no longer follows its owner's clock. One no query
     could pick is let go under a live owner too.
-- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** The plot stays off the tape. A placement or drop already undone by a seek remains available to replay. A reservation beyond the new list keeps its index and starts without a position. The new list claims any indices it covers.
+- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** This includes grouped placement lookups and puts. Plots stay off the tape even inside a grouped call. An operation already undone by a seek remains available to replay. A reservation beyond the new list keeps its index and starts without a position. The new list claims any indices it covers.
 - **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
   the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
@@ -617,7 +654,9 @@ runs at the precision of its runtime.
 - **A cue's name wins over a layer's of the same name** (2026-12-23, the agent's call, scour `core.types.place` D94):
   `play` takes a cue's name off any voice a kind made, whichever is cued first, since a bare name in a cue's anchor
   means another cue of the show. A layer name no cue has still answers, for one voice as for several (2026-12-26, scour
-  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without.
+  `core.index` D196): the cue's name then goes on a boundary around the lone voice, which an unnamed one goes without. A query that gives the cue name and layer
+  selectors matches when a single layer satisfies all of them. A named arc piece answers within
+  its show and contributes its marks in mix time.
 - **History options are fixed when the mix or transport is made** (2026-12-22, the agent's call, scour `core.types.mix`
   D64). The transport takes one frozen copy, builds its tape and pager from it, and every mix on it reads that copy.
   Replacing a live store was not built: what the old one holds would have to move, and nothing asks for it. The copy
@@ -768,17 +807,25 @@ runs at the precision of its runtime.
 - **`Patch.writes` is typed with the string form of a numbered channel** (2026-12-23, the agent's call, scour
   `core.motion.easing.wave` D1), rather than turning the names back to numbers. An object's keys are strings, and so are the
   channels a placement asks for. `keyof O` stays in the type, since `patch({ writes: [0] })` keeps the number.
+- **A step’s nested probe reads its state so far.** Like a motion’s nested read, it sees the changes already made.
+  The step in progress advances the record and publishes its sample only when the outer read resumes.
 - **A cue is refused whole where placing it has another span's `fit` throw** (2026-12-24, the agent's call, scour
   core.voice.due D33): keeping the cue and letting the other span throw at the next sync was the other choice, and gives up
   all or nothing. Where the mix holds a host's `fit` and a child waiting on an anchor, a cue that places by anchors or
   goes into a span is played out first on copies of the mixes, by the code that then plays it live. A cue also rehearses
-  when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children.
+  when replacing a donor under a span with a host fit, since retiring the donor can change the layout of surviving children. A span with a host fit rehearses its first fit after
+  its parent places it, so a start in the past is priced with the budget that remains there.
 - **A drop or immediate subject fade leaves the projections already made answering as they would have** (2026-12-24, the agent's call, scour
   core.history.tape.copy D24): ending a projection at a drop was the other choice, and hands a host that keeps one a wrong answer
   with no sign of it. Each projection made since the last sync or cue answers for the subject before the drop, not after, so a
   drop costs a read for each one still held, and nothing where there is none. The batch is set when
   the drop begins. Projections made by callbacks during settlement do not join that batch.
   A drop also settles mixes on the same transport whose projected weights read the dropping mix’s positions.
+  Live reads preserve the prior hysteresis bands for projections still in that batch. Each projection
+  starts from the band state at its creation, even if a later live read meets the subject or switches a band.
+- **A nested span waiting on an anchor holds its following siblings.** A queue or stagger cannot place its next child by the
+  nested span’s nominal budget while that span is waiting. The budget remains the nested span’s claim until it can lay its
+  children out. A together layout keeps placing siblings independently.
 - **A fit reads an `earliest` as if its own span had not ended** (2026-12-24, the agent's call, scenes 1343 and 3764 of
   `test/hardening/back.test.ts`). `marks` ends a frozen child where its span takes it out, and that end comes from the fit, so
   a sibling placed after it was placed by its own answer. The spans over it are left out too, since their ends follow from the
@@ -810,7 +857,9 @@ runs at the precision of its runtime.
 
 - **A recorded wake belongs to the branch where it happened**. Its place between tape calls decides
   whether the selected path contains it. A new future can wake the same sleeping cue, fade or motion
-  change at a different time. The sibling future still plays with its original wake.
+  change at a different time. The sibling future still plays with its original wake. When the
+  preceding call ages out, the retained part of its stretch keeps its wakes before the first
+  remaining call. A wake is released once it falls outside the seek window.
 - **A `wave`'s options are read by name, and its `depth` and `kit` by their own names** (2026-12-27, the agent's call, scour
   `core.motion.easing.wave` D10 and D11). Options are settings, so a class's getter for `shape` counts, as `patch()` reads
   its own. `depth` and `kit` are maps whose keys name channels, so an inherited name is refused there. `wave` and a copy
@@ -868,6 +917,10 @@ runs at the precision of its runtime.
   factor each half-period, so the solver searches for the first half-period with a window by index
   and then finds the first still time between its turns.
 
+- **A solved spring checks each call's output capacity**. A caller can reuse a run with different
+  buffers between samples. Both buffers must hold every axis, and a short buffer is refused before
+  either is written. Larger buffers keep their remaining entries.
+
 - **A voice with a fade in keeps every stretch its fade in stood still through** (2026-12-27): three numbers for each fade out turned
   around, for the voice's life. A fade out can be backdated to any time since the voice started, and it holds the fade in at what it had
   climbed to by then, which counts the stretches before it. They were let go of once the climb was over, and such a fade read too high.
@@ -888,7 +941,10 @@ runs at the precision of its runtime.
   wherever no ball is under it, and for the largest such signal under a weight that has one: a `slew` over a `level` is replayed, not
   stepped again. A follower over the ball itself is recorded whole too: its state came of where the ball was, and stepping it
   again from a copy read 0.7 where 0.3 was shown. An input the weight left unread, as one that stops at 0 outside the ball does,
-  is read aside if it is a `level` or blits' own signals over one. A host's own input is not, as asking it may probe or
+  is read aside if asking it runs only blits' code. A custom easing is evaluated only when the weight
+  asks for it, using its recorded underlying inputs on playback. Differing samples of the same input
+  in a single weight read require recording the whole weight. An input recorded separately owns its
+  nested reads. A host's own input is not read aside, as asking it may probe or
   move the mix, so a read back that comes to need it reads it live. `assess` calls every such weight `'held'` on a read back, as it
   does the ball by itself: the inputs are known, but the ball can still move (2026-12-30).
 - **A frame passed inside one sync is not one `catchUp: 'frames'` steps in** (2026-12-28, the agent's call; weasel's clock met it). The tape
@@ -1005,8 +1061,10 @@ runs at the precision of its runtime.
   with the main mix: it shows a mix that does not call `rebase()` beside one that does, and a
   shared transport would rebase both.
 - **A restored status-light reply settles at its recorded reply time.** If a new branch
-  cuts off the recorded status change, the reply refreshes the lights and status text from the
-  live query cache when it lands.
+  cuts off the recorded status change, the reply refreshes its own light and status text from the
+  live query cache when it lands. A fetch owns a recorded press as soon as it is requested,
+  including offline requests. A reconnect waits to cue the reply and publish cache changes while
+  the debugger holds the recording lock.
 - **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix
@@ -1034,14 +1092,15 @@ runs at the precision of its runtime.
   D37). The engine lists such a voice's end and no start, which in a window of marks looks the same as a start before
   the window, so the page side asks the mix for the earlier marks and sends `unplayed` with each of the voice's own.
   The page asks `Watched.marks` for those starts too, so a paged-out announcement cannot hide them.
+- **The plan exposes full labels in a native marks disclosure** (scour `panel.ui.Plan` D28).
+  The closed disclosure keeps the chart compact and gives keyboard and touch users the same mark text and
+  span ends as the SVG tooltips, including lanes beyond the chart's display limit.
 - **The panel draws a voice's circle point by point through the app's `screen`** (2026-12-23, scour `panel.agent~b1`
   D42), not as an ellipse fitted to three points: `screen` can be any mapping, and a perspective camera's is not affine.
-  An arc is halved until its middle is within half the stroke's width of its chord and neither half is much the longer,
-  eight times at most so a mapping that jumps still ends. Affine mappings take the same path. The path breaks where
-  `screen` gives no finite point, and an arc hidden at its ends and middle is halved as far as any other (2026-12-27,
-  scour `panel.agent~b1` D72): three hidden points say nothing of what lies between, and a ring all hidden costs 8192
-  calls of `screen` a draw. At the last halving, an arc whose ends are still apart is followed into its longer half (D76):
-  ends that come together are a long arc, which is drawn, and ends that never do are a jump, where the path breaks.
+  Each arc samples down to the stroke width on screen, with at most eight halvings before local edge refinement begins.
+  Flat pieces merge only after sampling. The path breaks at nonfinite points and at jumps. Beyond the last halving,
+  both halves use bounded refinement so a jump in one half cannot put a stroke across another. Gaps and visible
+  excursions narrower than the sample spacing may escape detection. A hidden ring takes 8192 calls of `screen`.
 - **The panel keeps a hold only while its clock has the selected mix** (2026-12-27, scour `panel.agent~b2` D70, D74, D78,
   D79, D89). A mix switch installs the new selection before it lets the old clock go, so what the app does from `onWake`
   acts on the new mix. Nothing tells of a drop, so the agent checks at each command, frame, and timer tick, and not at the
@@ -1056,6 +1115,9 @@ runs at the precision of its runtime.
 - **Picking asks the page what is under the pointer's coordinates, for a move, a frame, and a click alike**
   (2026-12-23, scour `panel.protocol~b1` ids D27, D31). An event's own path is the capturing element while a pointer is
   captured. It still decides that a click belongs to the panel, and what a click with no pointer behind it picks.
+- **Page picking follows same-origin frames** (scour `panel.picking` D73, D76).
+  Frame documents take part in the page hit path while picking is armed. Events and subject boxes
+  are mapped into the top-level viewport. A cross-origin frame ends the page hover.
 - **A click with no pointer behind it picks only from its own path** (2026-12-23, scour `panel.agent~b2` D52). One from the
   keyboard has `detail` 0 and reports 0,0, so the app's `pick` is not asked about it. With no subject on the path the
   button keeps its activation and picking stays armed, rather than cancel both: the user has not pointed at anything.
@@ -1070,6 +1132,9 @@ runs at the precision of its runtime.
   event or its `open` attribute, not by searching the page each frame. One that opens inside a shadow root gives no
   sign outside it and covers them until they are next drawn afresh. Without popovers they stay fixed elements.
 - **The host’s bar content owns its pointer presses.** The rest of the panel bar remains draggable.
+- **The mounted panel observes modal dialogs in open shadow roots** (scour `panel.picking` D63, D74).
+  It follows DOM mutations and discovers newly attached roots on focus. Outline and circle restacking
+  continues to use its own top-layer events.
 - **The floating panel is a popover in the top layer too** (2026-12-26, scour `panel.ui.Panel~b1` ids D2, D3), rather
   than worked back to the viewport from what its host does to it. Measuring undid a translation alone, and only when the
   page resized or scrolled; undoing any matrix, and polling for one that moves, would cost more and still trail. The
@@ -1230,7 +1295,7 @@ reports bookings and jumps in the configured clock’s units.
   name means the last of it and a mark announced live would take it over. One that no lasting query picks gets the
   plainest that is right for the authored marks. The score and the Timing tab still draw such a `first` as one link. Anchor presets use the same
   query picker for the voice they suggest and for authored beats. Moving a voice can change a
-  time-based pick that compares its placed start with an authored announcement.
+  time-based pick. The engine compares the requested marks of voices, groups and authored announcements.
 - **The playground's tag preset says what its query hears** (2026-12-27, the agent's call, scour
   `apps.playground.blits.blend` D90): "start after the first voice, group or mark tagged "lead"". A query by tag has no
   voices-only form, and naming today's first voice instead would stop showing a tag query.
@@ -1284,9 +1349,15 @@ Motion rows also carry a release residual, plus a duration residual for tweens o
 crossing residual per axis for bounded glides. Both anchor clocks and held-clock offsets
 retain their residuals. The shader subtracts the release as a pair and uses both parts
 to classify a tween jump or glide crossing. Tween ramps interpolate relative to split point times,
-and a Bézier tween carries the quotient residual into its solve.
+and a Bézier tween carries the quotient residual into its solve. Staggered fade-in origins, held
+end times and durations also retain residuals. Fade envelopes and tweens share the step and
+point comparisons on the split clock.
 
 ## Capped fixed steps on seek
+
+Fixed-step batches and generations have a read order within each subject’s history. A snapshot
+keeps its position in that order so a later read or rebuild in the same frame still replays.
+Older pages use frame order and put the snapshot’s generation first among same-frame rebuilds.
 
 A seek reconstructs each subject from the fixed-step batches taken when that subject was read,
 including each capped batch of a catch-up read. A batch records the frame, cursor range, weight,
@@ -1395,7 +1466,8 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
   room in the playback direction. A clock stopped with no ramp uses the forward interval.
 - **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
   loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
-  the voice. History keeps that opening direction when it restores the controls.
+  the voice. A ramp from rest uses the first direction it moves. History keeps that opening
+  direction when it restores the controls.
 
 - **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
   end position holds as it would with an explicit seek, while a child skipped by its fit retains
@@ -1434,8 +1506,8 @@ height. Error tolerance alone allowed the fitted bounce to miss the surface.
 ### Motion runs after retirement
 
 Retirement leaves motion runs available to explicit-time reads. A mix remembers the patches it
-played by weak reference so a later subject drop can release those runs, subject to the patch's
-current mix ownership.
+played by weak reference so a later subject drop can release those runs. A drop keeps the run
+while another mix playing the patch still holds the subject.
 
 ### Shared runs during subject fades
 
@@ -1508,16 +1580,27 @@ and each probe and pull carries its own. The panel combines reads for a subject 
 ### Archived poses keep session references
 
 A pose's emitted sample, base and slope follow the same copying rules in an archive as in a
-resident snapshot. The store receives plain placeholders for callable values and class instances.
+resident snapshot. The engine copier decides which values it keeps by reference, and the store
+receives plain placeholders for them. Enumerable symbol keys are stored as entries that name
+their copied container and carry the key as a session reference.
 The transport retains the exact references strongly until the archived rows are replaced or cut, or the
 transport goes away. A row from another session can restore its plain data, but drops a sample
 or individual base or slope channel that needs a reference that session no longer holds.
+
+### Recorded mix calls are synchronous
+
+A `Mix.call` callback finishes before its recorded context closes, both live and on replay.
+Callers finish asynchronous work first and make a call for the changes that work produces.
+A returned thenable is refused. The usual thrown-callback rule still applies to changes
+the callback made before returning.
 
 ### Archive callbacks read resident history
 
 While a transport is restoring an archive, its callbacks can read frames already in memory.
 A read that needs the archive throws until the restore finishes. If a callback throws during
-staging, the preparation remains available for retry.
+staging, the preparation remains available for retry. Staging decodes only the rows missing for
+each subject life. Installing the archive runs no callbacks and merges records into lazy subjects
+without materializing them.
 
 ### Numbered archive loads follow frame order
 
@@ -1534,6 +1617,9 @@ rank order a span uses. A cycle of prerequisites cannot place. A bound, such as 
 out or the out cutting off a coast, can participate in a consistent cycle. Refuse a bound cycle only
 when its known offsets make it contradictory. Offsets through a variable owner clock or a query that
 chooses by time can be unknown, so those bounds alone do not justify refusing a cue.
+
+A layered boundary's custom mark depends on the first layer that defines it. A fixed initial
+seek on a plain clock keeps the offset to the first pass that can reach the mark known.
 
 ### A cue's `seek` skips the hits behind it
 
@@ -1595,6 +1681,7 @@ A handle reports whether the latest sample landed. Mix stillness requires the
 remaining motion to stay inside tolerance, because a sample that snaps to its
 target can be followed by one that moves again. The spring's remaining energy
 bounds both its distance from the target and its speed without changing samples.
+For an undamped length settle, use the exact orbit peak across the solver coordinates.
 - **A seek finishes its landing before notifying bookers.** The debugger counts the visit and the
   reverse drive takes its anchor before a cancellation or listener can seek again. A nested seek
   supersedes the earlier seek's remaining notifications.
@@ -1654,6 +1741,9 @@ Stagger replays and projections use the tape place to decide which subject depar
 Store-backed mixes page stagger answers and departures on the `stagger` stream as they leave memory. Preparing an older frame restores those entries before replay, so an ongoing voice keeps the answers it gave on the recorded run. A paged voice also keeps the answers it took at cue for its named subjects. Older records, and subjects absent from the saved list, take their answers from the revived spec.
 
 ### A blend selector owns separate kept state
+
+When a selector’s ball implies a bound for some members, the frame’s ball limits same-frame
+refreshes for all members. Outside that cutoff the shared selector reads zero.
 
 A blend selector keeps state per blend and subject. A patch keeps state per voice and subject.
 The same owner object can identify a helper in both callbacks, so the blend gives selector entries
@@ -1836,7 +1926,7 @@ The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.
 - It closes no channel to lanes, since it adds nothing to one. On the GPU it does keep the channels it writes on the CPU: a patch there is
   called by the CPU's fold, which a channel folded on the GPU never runs.
 - It is fixed at `cue`. A host that turns a voice up and down writes its `weight`, as `show`'s `muted` cue does.
-- A history store keeps it with the voice, so one `revive` builds without `muted` comes back muted.
+- A history store keeps the cue’s mute setting with the voice, so revival preserves audible and muted cues even when the template differs.
 
 ## A bound changes what is read, not what a read is given
 
@@ -1848,3 +1938,113 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
   on lanes, to its poses and to every `timestamp` and `dt` it hands the signal.
 - **A ball is taken at the first probe or pull of a frame, of any subject.** `around` already promised that a ball moved between two
   probes reaches subjects outside it only in the next frame; lanes kept that and the general path did not.
+
+### A show cue honors an inherited after freeze
+
+A patch layer that holds its last frame cannot also honor an explicit end. Show construction
+refuses that combination once the factory gives its layers. A cue can opt into ending with
+`freeze: 'before'`. Motions continue to use their scheduled limit.
+
+### Recursive velocity reads
+
+A voice's velocity read may ask for an earlier sample. Asking again for the same voice,
+subject and requested time throws: a read that depends on itself cannot contribute a
+speed to the tagged total. Handle reads and replacement handoffs follow the same rule.
+
+
+### Shader callback effects
+
+A shader callback computes the same channels as its WGSL runner. Its setting exposes
+sample inputs. A separate plain patch owns any events or retained state, so compiling
+the shader cannot change whether those effects happen.
+
+
+### Reduction before a fade
+
+A host fade resolves reduction before it changes any voice or records the call. This
+includes a zero-length owner fade whose retirement needs a natural end mark from its
+children. If reduction throws, the fade can be retried from the same state. A rest
+mute uses its duration override only for owners.
+
+
+### Clock and reduction during frame catch-up
+
+Each missed frame uses the clock and reduced-motion setting sampled for that frame.
+A frozen voice steps to its edge once. Fixed ticks and reduced steps can share a
+catch-up. Signal and host values still follow the reading frame unless history
+captured them, since skipped reads did not necessarily sample those inputs.
+
+### Stock motion spaces agree across copies
+
+A stock motion solver has an identity shared by copies of the same release. A vector
+compares its member solvers by that same identity, along with their widths and layout.
+Empty members occupy no solver stretch, and a single full-width solver moves as it does alone.
+
+### Registry notifications follow the order of changes across releases
+
+A registry change takes its recipients when it is raised. A subscriber added during delivery can
+initialize from the current entries without receiving those queued changes. A stop takes effect
+before the next delivery to that subscriber, even within the same change. Protocol 1 shares its
+queue and routes direct notifications from older copies into that queue through the subscriptions,
+using each change object's identity to deliver it only once.
+
+### End anchors can start in the frame that retires their target
+
+A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
+Playback and projection place dependent anchors again after the ended voice enters history or the
+departed index, then visit placements that became due before finishing the frame.
+
+### Finite speed before span condensation
+
+When uncondensed children cannot fit at any finite rate, retiming still leaves room for
+condensation if full overlap can fit at a finite rate. This prevents a feasible span from
+spilling. A custom fit that does not condense may receive a higher rate than it needs.
+
+### Seek certainty with external inputs
+
+A handle seek reports held when the output depends on host fields or an input weight the
+rebuild cannot recover. A stateless patch can still read a newer external value.
+
+### Stagger bounds and span placement
+
+A span fits with the stagger bounds known at that tape position. A rehearsal sees the same
+bounds as its live cue. When a subject reveals a longer stagger, the next placement refits
+the span so a queued child can follow the predecessor’s new end. Children that have already
+started keep their place.
+
+### Authored exits inside spans
+
+A span budgets a child through its authored end, including a fade where one was scheduled.
+The cap belongs to the span’s clock and applies at the start the layout selects. A queue
+successor follows the end of an authored fade even if the span refits while it is underway.
+
+### In-memory Rapier snapshots keep body user data by reference
+
+Seeking from a world copy restores each body’s `userData` as it stood when captured, including an
+explicit assignment to `undefined`. Copies loaded from a history store use the body description’s
+value, so stored snapshots remain plain data.
+
+### Recorded replacement velocities
+
+A replacement's borrowed velocity is a host answer the tape keeps. Both live replay and read ahead
+reuse the original cue's loan, including when there was no velocity to borrow. A cue made inside a
+replayed `Mix.call` is a new cue and reads the donor then.
+
+A replacement within an arc can borrow from an earlier part of the same cue. It reads that part's
+starting velocity with any loan already calculated for it, as if the parts had been cued in order.
+
+### Binding closure on replay
+
+A binding remains closed to new host cues after a drop. When a taped call replays before the drop,
+its bound cue can play again. The drop's recorded position also determines whether a repeated
+drop must remove a subject restored by a seek.
+
+### Target answers before first sight
+
+A target's first answer is kept through a seek to before that subject was met. This applies to
+acceptances and refusals. A stateful patch starts fresh at such a cut, with its saved reach and
+delay. A departure only takes effect at its own cut, and dropping a subject lets it be asked again.
+
+- **A turning clock forecasts both pass edges.** The coast is the first edge met through the owner
+  chain. Out and end use the first edge that starts a fade, so a held edge can mark coast without
+  ending playback.

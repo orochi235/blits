@@ -1,8 +1,19 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { clockOf } from '../../../../src/engine/history/seek/cut.js';
+import { madeBy } from '../../../../src/engine/history/then.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { unpageRun } from '../../../../src/engine/voice/gone/lives.js';
 import type { Handle, Mix } from '../../../../src/types.js';
+import { releaseOrder } from '../../../../src/values/motion/laws/chain.js';
+import {
+  type Change,
+  eventOrder,
+  madeOnClock,
+  stampEvent,
+} from '../../../../src/values/motion/laws/stretch.js';
 import { motionOf, spring } from '../../../../src/values/motion/motion.js';
 import { memoryStore } from '../../../store.js';
 
@@ -140,3 +151,55 @@ it.each([false, true])('expires motion releases on sync while paused=%s', (pause
   }
   expect(motionOf(patch)?.released).toHaveLength(0);
 });
+
+it.each([false, true])(
+  'preserves clock and wake order in a stored release, wake first=%s',
+  (wakeFirst) => {
+    const patch = spring<string, P>('x', { from: 1, to: 2 });
+    const motion = motionOf(patch);
+    if (motion === undefined) throw new Error('missing motion');
+    const own = clockOf(transport());
+    const foreign = clockOf(transport());
+    const wake = { id: 1, elapsed: 20, at: 20, woke: 50, lands: 20 };
+    const by: Change = { at: 20, seq: 500, made: 50 };
+    const seq = wakeFirst ? 2 : 1000;
+    const taped: Change = { at: 20, seq, made: 50 };
+    const change: Change = { ...taped, taped, wokeSeq: seq + 1, slept: wake };
+    for (const event of [taped, change, ...(wakeFirst ? [wake, by] : [by, wake])])
+      stampEvent(event);
+    madeOnClock.set(by, own);
+    madeOnClock.set(taped, foreign);
+    madeOnClock.set(change, foreign);
+    const base = { at: 0, ms: 1, x0: [0], v0: [0], to: [1] };
+    motion.unpack('live', {
+      flags: 0,
+      stretches: [{ ...base, change, prior: { by, segment: { ...base, change: taped } } }],
+      pending: [change],
+    });
+    const run = motion.pack('live');
+    if (run === undefined) throw new Error('missing run');
+    motion.reclaim('stored', 60, 501, structuredClone(run));
+    motion.unpack('revived', unpageRun(structuredClone(run)));
+    motion.unpack('stretched', { flags: 0, stretches: [{ ...base, at: 40 }], pending: undefined });
+    motion.restretch('stretched', [{ at: 60, seq: 501, data: structuredClone(run.stretches) }]);
+    const restored = motion.released[0];
+    expect(eventOrder(restored?.pending?.[0] as Change)).toBe(eventOrder(change));
+    for (const latest of [
+      restored?.stretches[0],
+      motion.runAt(motion.known('revived') as number).stretches[0],
+      motion.runAt(motion.known('stretched') as number).stretches[0],
+    ]) {
+      const written = latest?.change;
+      const previous = latest?.prior;
+      if (written === undefined || previous === undefined)
+        throw new Error('missing stored changes');
+      expect(motion.clockFor(written)).toBe(foreign);
+      expect(motion.clockFor(previous.by)).toBe(own);
+      expect(motion.clockFor(previous.segment.change as Change)).toBe(foreign);
+      expect(motion.clockFor(written.taped as Change)).toBe(foreign);
+      expect(madeBy(motion, written, { seq, strict: true, clock: own })).toBe(true);
+      expect(madeBy(motion, written, { seq, strict: true, clock: foreign })).toBe(false);
+      expect(Math.sign(releaseOrder(20, written, 20, previous.by))).toBe(wakeFirst ? -1 : 1);
+    }
+  },
+);

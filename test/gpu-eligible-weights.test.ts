@@ -8,7 +8,7 @@ import { mixerOf } from '../src/gpu/engine.js';
 import { Reads } from '../src/gpu/reads.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { SENDS, setReads } from '../src/gpu/weight.js';
-import { level, type Mix, mix, slew } from '../src/index.js';
+import { level, type Mix, mix, type Setting, slew } from '../src/index.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 /** Asserts `e` keeps `y` on the CPU for this one reason. */
@@ -125,7 +125,7 @@ describe('gpu eligibility of owners and weight signals', () => {
     const keeper = shaderPatch<C, P>(1000, {
       wgsl: 'out.y = phase;',
       at: (phase, _c, setting) => {
-        setting.keep(keeper, () => ({}));
+        (setting as Setting<void, unknown>).keep(keeper, () => ({}));
         return { y: phase };
       },
       writes: ['y'],

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { input, level } from '../../../src/engine/mix/signals/signals.js';
 import { crossingWith } from '../../../src/engine/time/clock.js';
-import { endReached } from '../../../src/engine/time/map.js';
+import { endReached, passReturn } from '../../../src/engine/time/map.js';
 import { clockAt } from '../../../src/engine/time/origin.js';
 import { clockOf } from '../../../src/engine/time/span-clock.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
@@ -1616,4 +1616,90 @@ it('dates a child from the seek that opened it, under an owner that stands still
   expect(m.probe(a).y).toBeCloseTo(4);
   expect(m.project(280).probe(a).y).toBeCloseTo(4);
   m.close();
+});
+
+it('places a sought child’s fade on the restored paused clock', () => {
+  const m = mix<Part, Pose>(K);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: clock, loop: true, name: 'child', anchor: { out: 500 } });
+  m.sync(0);
+  m.sync(50);
+  owner.rate = 0;
+  owner.seek(100);
+  m.sync(50);
+  const out = () => m.marks(0, 1000).find((mark) => mark.voice === child.id && mark.mark === 'out');
+  expect(out()).toBeUndefined();
+  owner.rate = 1;
+  m.sync(50);
+  expect(out()?.timestamp).toBeCloseTo(450);
+});
+
+it('predicts a child’s opening-leg exit beyond a reversing owner’s dip', () => {
+  const m = mix<Part, Pose>(K);
+  const owner = m.owns({});
+  const child = m.cue({
+    owner,
+    name: 'child',
+    patch: patch<Part, Pose>(130, () => ({ x: 1 }), { writes: ['x'] }),
+  });
+  m.sync(0);
+  m.sync(100);
+  owner.rate = -1;
+  owner.ramp(1, 40);
+  child.ramp(-1, 400);
+  const predicted = m
+    .marks(100, 250)
+    .find((mark) => mark.voice === child.id && mark.mark === 'out');
+  expect(predicted?.timestamp).toBeCloseTo(140 + 200 - Math.sqrt(28_000));
+  m.sync(180);
+  expect(child.state).toBe('done');
+});
+
+it.each(['fade', 'backward'] as const)(
+  'refits spans in crossing order through a %s exit',
+  (kind) => {
+    const run = (split: boolean) => {
+      const m = mix<Part, Pose>(K);
+      const order: string[] = [];
+      let tell = () => {};
+      const span = m.span({
+        order: 'together',
+        fit: (_span, _kids, plan) => {
+          tell();
+          return plan;
+        },
+      });
+      const first = m.cue({ owner: span, patch: counted(kind === 'fade' ? 40 : 300) });
+      const second = m.cue({ owner: span, patch: counted(300) });
+      m.cue({ owner: span, patch: counted(500) });
+      m.sync(0);
+      m.sync(20);
+      if (kind === 'fade') second.fade({ over: 60 });
+      else {
+        first.rate = -0.25;
+        second.rate = -1;
+      }
+      tell = () => order.push(`${first.state}/${second.state}`);
+      if (split) m.sync(60);
+      m.sync(120);
+      expect(order.length).toBeGreaterThan(1);
+      return order;
+    };
+    expect(run(false)).toEqual(run(true));
+  },
+);
+
+it('forecasts a quiet child returning to a previous clock inside its pass', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(100) });
+  m.cue({ owner, patch: counted(1000) });
+  m.sync(50);
+  child.seek(200);
+  m.sync(80);
+  owner.rate = -1;
+  const voice = m.cued.find((v) => v.id === child.id);
+  if (voice === undefined) throw new Error('missing child');
+  expect(passReturn(voice, 80)).toBeCloseTo(110);
 });

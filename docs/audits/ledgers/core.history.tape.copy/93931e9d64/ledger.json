@@ -4,7 +4,6 @@
  "files": [
   "src/engine/history/tape/ahead.ts",
   "src/engine/history/tape/copy.ts",
-  "src/engine/history/tape/inspect-page.ts",
   "src/engine/history/tape/placed.ts"
  ],
  "occasions": [
@@ -1440,7 +1439,7 @@
   "lines": 859
  },
  "lines": 751,
- "reviewAt": "c7ff121a3263e92847702706560ae330bdac91ad",
+ "reviewAt": "036a455ab5cb5ef597f1a39207b98bd10a2c8b48",
  "fixMoves": [
   {
    "run": 506,
@@ -1461,6 +1460,20 @@
    "after": 8,
    "from": "6cb3efc06591f9b2c5e3582273e2723d5e0835d0",
    "to": "0941577299afa2c806ce57d2fb1e269bd2a56ff0",
+   "changed": true
+  },
+  {
+   "run": 969,
+   "after": 13,
+   "from": "c7ff121a3263e92847702706560ae330bdac91ad",
+   "to": "52b3c48a318187de905dcb4fdcd103389b4c9e95",
+   "changed": true
+  },
+  {
+   "run": 993,
+   "after": 13,
+   "from": "52b3c48a318187de905dcb4fdcd103389b4c9e95",
+   "to": "036a455ab5cb5ef597f1a39207b98bd10a2c8b48",
    "changed": true
   }
  ],

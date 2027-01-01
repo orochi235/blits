@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import { sameOutput } from '../../../../src/engine/history/host-equal.js';
 import { run } from '../../../../src/engine/mix/debug/driver-run.js';
-import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
+import { apart, Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import type { Transport } from '../../../../src/engine/time/transport/transport.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
@@ -1354,4 +1354,84 @@ it('checks outputs containing an application serializer and detached storage', (
   });
   expect(problems).toEqual([]);
   expect(toJSON).not.toHaveBeenCalled();
+});
+
+it('points past reordered fields to the changed event', () => {
+  const common = Array<number>(90).fill(1);
+  const left = { mode: 'on', ready: true, events: [...common, 'sent'] };
+  const right = { ready: true, mode: 'on', events: [...common, 'skipped'] };
+  expect(apart(left, right)).toEqual(['"sent" at .events[90]', '"skipped" at .events[90]']);
+});
+
+it('locates detached storage beyond the preview', () => {
+  const detached = new ArrayBuffer(0);
+  structuredClone(detached, { transfer: [detached] });
+  const common = Array<number>(90).fill(1);
+  expect(apart([...common, detached], [...common, new ArrayBuffer(0)])).toEqual([
+    'detached storage at [90]',
+    'attached storage at [90]',
+  ]);
+});
+
+it('snapshots symbol-keyed data even without a callable field', () => {
+  const key = Symbol('energy');
+  const output = { nested: new Map([['pose', { [key]: { x: 1 } }]]) };
+  const saved = snapshot(output);
+  expect(sameOutput(saved, output)).toBe(true);
+  const pose = output.nested.get('pose');
+  if (pose !== undefined) pose[key].x = 2;
+  expect(sameOutput(saved, output)).toBe(false);
+});
+
+it('shares log entries that contain two views of the same buffer', () => {
+  const baseline = new Baseline();
+  const entry = () => {
+    const buffer = new ArrayBuffer(8);
+    return { a: new Uint8Array(buffer), b: new Uint16Array(buffer) };
+  };
+  baseline.push([entry()]);
+  baseline.push([entry(), entry()]);
+  const [first] = baseline.at(0) as ReturnType<typeof entry>[];
+  const [reused] = baseline.at(1) as ReturnType<typeof entry>[];
+  expect(reused).toBe(first);
+  expect(reused?.a.buffer).toBe(reused?.b.buffer);
+});
+
+it('keeps fresh opaque containers linked to the fresh part of the log', () => {
+  const baseline = new Baseline();
+  const first = new ArrayBuffer(8);
+  const fresh = new ArrayBuffer(8);
+  baseline.push([new Uint8Array(first)]);
+  baseline.push([new Uint8Array(fresh), new Uint8Array(fresh)]);
+  const [a, b] = baseline.at(1) as Uint8Array[];
+  expect(a?.buffer).toBe(b?.buffer);
+});
+
+it('keeps a Map linked to an object also reached through a plain field', () => {
+  const baseline = new Baseline();
+  const entry = () => {
+    const value = { n: 1 };
+    return { value, map: new Map([['key', value]]) };
+  };
+  baseline.push([entry(), entry()]);
+  baseline.push([entry(), entry(), entry()]);
+  const first = baseline.at(0) as ReturnType<typeof entry>[];
+  const next = baseline.at(1) as ReturnType<typeof entry>[];
+  expect(next[0]).toBe(first[0]);
+  for (const item of next) expect(item.map.get('key')).toBe(item.value);
+});
+
+it('shares a prefix whose entries refer to the same buffer', () => {
+  const baseline = new Baseline();
+  const entries = () => {
+    const buffer = new ArrayBuffer(8);
+    return [new Uint8Array(buffer), new Uint16Array(buffer)];
+  };
+  baseline.push(entries());
+  baseline.push([...entries(), new Uint8Array(2)]);
+  const prior = baseline.at(0) as ArrayBufferView[];
+  const next = baseline.at(1) as ArrayBufferView[];
+  expect(next[0]).toBe(prior[0]);
+  expect(next[1]).toBe(prior[1]);
+  expect(next[0]?.buffer).toBe(next[1]?.buffer);
 });

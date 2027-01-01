@@ -2,18 +2,11 @@ import { Store } from '../../history/seek/store.js';
 import { byId, insertById } from '../../history/sorted.js';
 import { EMPTIED, emptied } from '../../subject/named.js';
 
-/** What a `Filed` index keeps of a voice: what it names, and the group it joined. */
+/** What a `Filed` index reads of a voice. */
 export interface Filer<I> {
   readonly id: number;
   readonly named: { readonly list: readonly I[]; has(subject: I): boolean } | null;
-  /** The group the mix's named index files it in, or null where it is filed under each subject itself. */
-  group: Group<unknown> | null;
-  /** The same, for the index of gone voices. */
-  goneGroup?: Group<unknown> | null;
 }
-
-/** Which of a voice's fields an index keeps its group in: a voice can be in two at once. */
-export type GroupSlot = 'group' | 'goneGroup';
 
 /**
  * The voices naming one list of many subjects, in id order: listed under each subject once for all
@@ -81,7 +74,8 @@ export class Filed<I, V extends Filer<I>> {
   /** Per subject, how many long groups had been made when `get` last asked them about it. */
   private seen = new Store<I, number>();
 
-  constructor(private readonly slot: GroupSlot = 'group') {}
+  /** The group this index filed a wide voice in. */
+  private readonly membership = new WeakMap<V, Group<V>>();
 
   /** The voices naming `subject`, in voice order; undefined where none do. Not to be changed. */
   get(subject: I): V[] | undefined {
@@ -105,10 +99,16 @@ export class Filed<I, V extends Filer<I>> {
     return out.length > 0 ? byId(out) : undefined;
   }
 
+  /** A group's common list, or the voice's own list where it was filed individually. */
+  listOf(voice: V, named: readonly I[]): readonly I[] {
+    return named.length < WIDE
+      ? named
+      : ((this.membership.get(voice)?.list as readonly I[]) ?? named);
+  }
+
   file(voice: V): void {
     const list = (voice.named as { list: readonly I[] }).list;
     if (list.length < WIDE) {
-      voice[this.slot] = null;
       this.under(list, voice);
       return;
     }
@@ -134,16 +134,17 @@ export class Filed<I, V extends Filer<I>> {
       this.pending -= g.filed;
     }
     insertById(g.voices, voice);
-    voice[this.slot] = g as Group<unknown>;
+    this.membership.set(voice, g);
   }
 
   unfile(voice: V): void {
-    const g = (voice[this.slot] ?? null) as Group<V> | null;
-    if (g === null) {
-      this.off((voice.named as { list: readonly I[] }).list, voice);
+    const list = (voice.named as { list: readonly I[] }).list;
+    const g = list.length < WIDE ? undefined : this.membership.get(voice);
+    if (g === undefined) {
+      this.off(list, voice);
       return;
     }
-    voice[this.slot] = null;
+    this.membership.delete(voice);
     const i = g.voices.indexOf(voice);
     if (i >= 0) g.voices.splice(i, 1);
     if (g.voices.length > 0) return;
@@ -217,12 +218,6 @@ export class Filed<I, V extends Filer<I>> {
       if (typeof subject !== 'object' || subject === null) this.seen.delete(subject);
     }
     return size;
-  }
-
-  /** Lets every voice in a group go of it, as the index is set aside for a new one. */
-  release(): void {
-    for (const same of this.groups.values())
-      for (const g of same) for (const v of g.voices) v[this.slot] = null;
   }
 
   /**

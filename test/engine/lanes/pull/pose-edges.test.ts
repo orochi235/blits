@@ -448,3 +448,36 @@ for (const order of ['probe then probe', 'probe then pull', 'pull then probe'] a
     });
   }
 }
+
+it.each([false, true])(
+  'does not interpolate an angle member of a mixed role, lanes %s',
+  (lanes) => {
+    type Pose = { bearing: [number, number] };
+    const heading = angle({ turn: 360 });
+    const bearing = vec([mul(), heading]);
+    const m = mix<object, Pose>(kit({ bearing }), { lanes });
+    m.sync(0);
+    for (const [gain, direction] of [
+      [2, 350],
+      [6, 10],
+    ] as const)
+      m.cue({
+        patch: keys<object, Pose>(1000, [{ at: 0, delta: { bearing: [gain, direction] } }]),
+        subjects,
+        role: 'bearing',
+      });
+    for (const t of [10, 20, 30]) {
+      m.sync(t);
+      m.probe(subject);
+      m.probe(other);
+    }
+    heading.lerp = () => {
+      throw new Error('interpolated a heading');
+    };
+    m.sync(40);
+    const result = m.probe(subject).bearing;
+    expect(result[0]).toBeCloseTo(4);
+    expect(result[1]).toBeCloseTo(0);
+    if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('bearing');
+  },
+);

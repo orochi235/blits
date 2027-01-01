@@ -1,8 +1,9 @@
 // The index and position a placement has where the tape makes it again: on a seek forward, in a read
 // ahead, and once another branch has been cut.
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { Mixer } from '../src/engine/mix/mixer.js';
+import { goneIndex } from '../src/engine/voice/gone/gone.js';
 import { kit, type Mix, mix, mul, patch, transport } from '../src/index.js';
 import type { TapeMaker } from '../src/types.js';
 
@@ -442,3 +443,119 @@ it('rolls a replayed placement back without losing an expired drop it reused', (
   m.seek(120);
   expect(replayedIndex).toBeDefined();
 });
+
+it('replays a grouped plot and lookup without replacing or extending the host plot', () => {
+  const m = taped() as Mixer<string, Pose>;
+  const indices: number[] = [];
+  m.sync(0);
+  m.sync(10);
+  m.call('plot and look up a', () => {
+    m.plot(['a'], new Float64Array(4));
+    indices.push(m.place('a'));
+  });
+  m.plot(['b'], new Float64Array(4));
+  m.sync(20);
+  for (let i = 0; i < 2; i++) {
+    m.seek(0);
+    m.seek(20);
+    expect(m.places?.at.get('b')).toBe(0);
+    expect(m.places?.at.has('a')).toBe(false);
+  }
+  expect(indices).toEqual([0, 0, 0]);
+});
+
+it('does not recreate a subject that a grouped place only looked up', () => {
+  const m = taped() as Mixer<string, Pose>;
+  const indices: number[] = [];
+  m.plot(['a'], new Float64Array(4));
+  m.sync(0);
+  m.sync(10);
+  m.call('look up a', () => indices.push(m.place('a')));
+  m.plot(['b'], new Float64Array(4));
+  m.sync(20);
+  m.seek(0);
+  m.seek(20);
+  expect(m.places?.at.has('a')).toBe(false);
+  expect(indices).toEqual([0, 0]);
+});
+
+it('answers a superseded place with its original index and leaves replacement coordinates alone', () => {
+  const m = taped() as Mixer<string, Pose>;
+  const indices: number[] = [];
+  m.plot(['b'], new Float64Array(4));
+  m.sync(0);
+  m.sync(10);
+  m.call('place and put a', () => {
+    indices.push(m.place('a'));
+    m.put('a', 0, 0);
+  });
+  const xy = Float64Array.of(9, 9, 8, 8);
+  m.plot(['a', 'b'], xy);
+  m.sync(20);
+  m.seek(0);
+  m.seek(20);
+  expect({ indices, xy: [...xy] }).toEqual({ indices: [1, 1], xy: [9, 9, 8, 8] });
+  expect(m.places?.at.get('a')).toBe(0);
+});
+
+it('uses the recorded grouped index when multiple plots remove its reservation', () => {
+  const m = taped();
+  const indices: number[] = [];
+  m.plot(['x', 'y', 'z'], new Float64Array(8));
+  m.sync(0);
+  m.sync(10);
+  m.call('place a', () => indices.push(m.place('a')));
+  m.sync(20);
+  m.seek(0);
+  m.plot(['x'], new Float64Array(8));
+  m.seek(20);
+  expect(indices).toEqual([3, 3]);
+  m.seek(0);
+  m.plot(['x', 'y', 'z', 'w'], new Float64Array(8));
+  m.plot(['x'], new Float64Array(8));
+  m.seek(20);
+  expect(indices).toEqual([3, 3, 3]);
+});
+
+it.each([2048, 4097])(
+  'keeps a live gone voice with %i subjects intact through a projected drop',
+  (size) => {
+    const m = taped(200) as Mixer<string, Pose>;
+    const subjects = Array.from({ length: size }, (_, i) => String(i));
+    const subject = '0';
+    const short = patch<string, Pose, { n: number }>(
+      20,
+      (_phase, _subject, setting) => ({ gain: setting.state.n }),
+      {
+        writes: ['gain'],
+        state: () => ({ n: 1 }),
+        step: (s) => {
+          s.n++;
+        },
+      },
+    );
+    m.place(subject);
+    m.sync(0);
+    m.cue({ patch: short, subjects });
+    m.sync(10);
+    m.probe(subject);
+    m.sync(30);
+    const kept = m.seq;
+    m.sync(60);
+    m.drop(subject);
+    m.sync(70);
+    m.seek({ frame: kept });
+    m.sync(80);
+    const [left] = m.gone;
+    if (left === undefined) throw new Error('missing gone voice');
+    const deleteRecord = vi.spyOn(left.subjects, 'delete');
+    const index = goneIndex(m).named;
+    expect(index.get(subject)).toEqual([left]);
+    m.project(70).probe(subject);
+    expect.soft(deleteRecord).not.toHaveBeenCalled();
+    deleteRecord.mockRestore();
+    m.historyMs = 1;
+    expect(m.gone).toHaveLength(0);
+    expect(index.get(subject)).toBeUndefined();
+  },
+);

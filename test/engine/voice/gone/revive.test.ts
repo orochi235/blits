@@ -83,7 +83,7 @@ const cue = (m: Mix<Part, Pose>, d: Described) => {
   return { spec, h: m.cue({ ...spec, as: d }) };
 };
 
-const opts = (store = memoryStore()): MixOptions => ({
+const opts = (store = memoryStore()): MixOptions & { history: HistoryOptions } => ({
   history: { ms: 100, every: 50, tape, store, revive: build },
   stepMs: 4,
   keyOf: (p: Part) => p.id,
@@ -137,6 +137,27 @@ describe('voices paged out with a descriptor', () => {
         expect(probes(run.m)).toEqual(run.poses.get(f));
       }
     }
+  });
+
+  it.each([false, true])('preserves cue muting %s over the revival default', async (muted) => {
+    const store = memoryStore();
+    const options = opts(store);
+    const m = mix<Part, Pose>(K, {
+      ...options,
+      history: { ...options.history, revive: (d) => ({ ...build(d), muted: !muted }) },
+    });
+    const as = { kind: 'wave', data: { w: 1 } };
+    m.sync(0);
+    m.cue({ ...build(as), as, muted });
+    for (const t of every(16, 1200, 16)) {
+      m.sync(t);
+      if (t === 80) expect(m.probe(a).x === 0).toBe(muted);
+    }
+    expect(gone(m)).toBe(0);
+    expect([...store.held.values()].some((page) => page.stream === 'voice')).toBe(true);
+    await m.prepare(80);
+    m.seek(80);
+    expect(m.probe(a).x === 0).toBe(muted);
   });
 
   it('come back behind the handles the host holds', async () => {

@@ -19,7 +19,8 @@ import {
   plannedLength,
   type SpanClaim,
 } from './fit.js';
-import { descendants, type Holding, ownerReading, plays, starts } from './owner.js';
+import { endReached } from './map.js';
+import { descendants, type Holding, keeps, ownerReading, starts } from './owner.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
 import {
@@ -28,11 +29,12 @@ import {
   endOf,
   goingBack,
   inFitFrame,
-  initialElapsed,
   planFit,
   ranBackOver,
+  sameLimit,
+  spanLimit,
 } from './span-plan.js';
-import { placedBy, staggersOf } from './span-staggers.js';
+import { sameBounds, staggersOf } from './span-staggers.js';
 import { entered, type Standing, standing, unlisted } from './stints.js';
 
 interface OwedFit {
@@ -53,6 +55,8 @@ export class Fitting {
   /** Where its children end or its budget does, whichever is later, ms on its own clock. */
   end: number;
   report: FitResult;
+  /** A child or a nested span still waits on an unanswered start. */
+  waiting = false;
   /** The latest a child that played has left by, ms on its own clock; -Infinity for none. */
   left = Number.NEGATIVE_INFINITY;
 
@@ -72,7 +76,7 @@ export class Fitting {
     this.fit = spec.fit ?? defaultFit;
     this.spill = spec.spill ?? 'instant';
     this.end = Number.isFinite(budget) ? budget : 0;
-    this.report = { budget, length: 0, over: 0, skipped: 0, fell: false };
+    this.report = Object.freeze({ budget, length: 0, over: 0, skipped: 0, fell: false });
   }
 }
 
@@ -166,7 +170,7 @@ function fit<I, O>(
     throw error;
   }
   fitting.owed = undefined;
-  const { kids, waiting, seen, claim, claims, plan, fell } = result;
+  const { kids, waiting, seen, claim, claims, limits, plan, fell } = result;
   // Only once the fit has answered: after one that throws, the next sync still finds the floor moved.
   for (const [c, floor, at] of seen) {
     c.floorSeen = floor;
@@ -176,17 +180,24 @@ function fit<I, O>(
   const { at } = laidOut(claim, claims, plan, afters);
   const relaid = new Set<Voice<I, O>>();
   let length = 0;
+  let unresolved = waiting.length !== 0;
   kids.forEach((c, i) => {
+    unresolved ||= c.fitting?.waiting === true;
     const playing = begun(c, by);
     const skipped = plan.skip[i] === true;
     const k = claims[i] as Claim;
     const time = at[i] as number;
-    const duration = plannedLength(k, plan, i);
+    const duration = plannedLength(k, plan, i, time);
+    const limit = limits?.[i];
+    if (!sameLimit(c.fitLimit, limit)) {
+      c.fitLimit = limit;
+      noteControls(mix, c);
+    }
     length = Math.max(length, time + duration);
     if (playing && goingBack(c)) return;
-    const rate = c.rateWritten ? c.rate : (c.spec.rate ?? 1) * (plan.rate[i] as number);
-    const ramp = c.rateWritten ? c.ramp : null;
-    const initial = initialElapsed(c);
+    const rate = k.pinned ? c.rate : (c.spec.rate ?? 1) * (plan.rate[i] as number);
+    const ramp = k.pinned ? c.ramp : null;
+    const initial = c.openingElapsed;
     const was = playing ? standing(c) : null;
     c.skipped = skipped;
     let moved = false;
@@ -206,8 +217,10 @@ function fit<I, O>(
         relaid.add(c);
       const start = local + time;
       const elapsed = skipped ? c.span + staggersOf(mix, c).latest : initial;
-      placedBy(mix, c);
-      const startFloor = c.floorSeenAt;
+      const startFloor =
+        after !== undefined && !after.jumped && at[after.i] === time
+          ? Math.max(c.floorSeenAt, (kids[after.i] as Voice<I, O>).startFloor)
+          : c.floorSeenAt;
       if (
         c.startFloor !== startFloor ||
         c.start !== start ||
@@ -231,7 +244,7 @@ function fit<I, O>(
       if (skipped || c.rate !== rate || c.ramp !== ramp) c.clockSince = local;
       if (skipped) {
         c.rebase(local);
-        c.anchorElapsed = c.span + c.latest;
+        c.anchorElapsed = c.span + staggersOf(mix, c).latest;
         c.seeks++;
         moved = true;
       }
@@ -263,32 +276,35 @@ function fit<I, O>(
     c.startFloor = -Infinity;
     c.start = Number.POSITIVE_INFINITY;
     c.anchorNow = Number.POSITIVE_INFINITY;
-    c.anchorElapsed = initialElapsed(c);
+    c.anchorElapsed = c.openingElapsed;
     c.skipped = false;
     unlisted(c);
     outdate(c);
     replaced(mix, c);
   }
   for (const c of relaid) noteControls(mix, c);
-  for (const c of kids) noteFloor(mix, c);
-  for (const c of waiting) noteFloor(mix, c);
+  for (const c of kids) noteFit(mix, c);
+  for (const c of waiting) noteFit(mix, c);
   if (kids.length > 0) mix.lanes?.refill();
   const reach = kids.length > 0 ? local + length : reached(span, local, mix.sampled);
   const over = Number.isFinite(fitting.budget) ? Math.max(0, reach - fitting.budget) : 0;
   const within = over < 1e-6;
   const end = endOf(fitting.budget, reach);
   const was = fitting.report;
-  const report = {
+  const report = Object.freeze({
     budget: fitting.budget,
     length: reach,
     over: within ? 0 : over,
     skipped: plan.skip.filter((s, i) => s && kids[i]?.holding === null).length,
     fell,
-  };
+  });
   fitting.report = report;
-  if (end !== fitting.end) {
-    fitting.end = end;
-    cutMoved(mix, span);
+  if (end !== fitting.end || unresolved !== fitting.waiting) {
+    if (end !== fitting.end) {
+      fitting.end = end;
+      cutMoved(mix, span);
+    }
+    fitting.waiting = unresolved;
     noted(mix, span);
     if (span.owner?.fitting) refit(mix, span.owner, from, historical, retirement, sample, seq);
   } else if (
@@ -381,7 +397,15 @@ function replaced<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
  * Records what a child's `earliest` answered at a fit that did not move it, so a seek back puts back
  * the answer `refloor` compares the next with.
  */
-function noteFloor<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+function noteFit<I, O>(mix: Mixer<I, O>, c: Voice<I, O>): void {
+  if (c.boundsHistory !== null) {
+    const bounds = staggersOf(mix, c);
+    if (!sameBounds(c.fitBounds, bounds)) {
+      c.fitBounds = { latest: bounds.latest, soonest: bounds.soonest };
+      noteControls(mix, c);
+      return;
+    }
+  }
   const last = anchoredEarliest(c.spec) ? c.log?.at(-1) : undefined;
   if (
     last !== undefined &&
@@ -418,24 +442,95 @@ function floorMoved<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, keep: boolean): b
 }
 
 /**
- * Whether a cue that places by anchors could have a host's fit asked by a child's `earliest` moving:
- * the mix holds a span with a fit of the host's, and a child, there or in `cued`, that waits on an
+ * Whether a cue that places by anchors could have a host's fit asked by a child's bounds moving:
+ * the mix holds a span with a fit of the host's, and a child, there or in `cued`, that follows an
  * anchor. A span is fitted again by any it holds, so the two need not be the same.
  */
-export function floorsMayMove<I, O>(mix: Mixer<I, O>, cued: readonly Voice<I, O>[]): boolean {
+export function spanAnchorsMayMove<I, O>(mix: Mixer<I, O>, cued: readonly Voice<I, O>[]): boolean {
+  const follows = (child: Voice<I, O>): boolean => {
+    const end = child.spec.anchor?.out ?? child.spec.anchor?.end;
+    return (
+      (child.state === 'pending' && anchoredEarliest(child.spec)) ||
+      (end !== undefined && typeof end !== 'number')
+    );
+  };
   const spans = (mix.owners ?? []).filter((s) => s.fitting !== null && s.state !== 'done');
   return (
     spans.some((s) => (s.fitting as Fitting).fit !== defaultFit) &&
-    (cued.some((c) => anchoredEarliest(c.spec)) ||
-      spans.some((s) =>
-        s.holding?.children.some((c) => c.state === 'pending' && anchoredEarliest(c.spec)),
-      ))
+    (cued.some(follows) || spans.some((s) => s.holding?.children.some(follows)))
   );
 }
 
 /** Whether the next sync would fit a span again for a child's `earliest`. Asking changes nothing. */
 export function misfitted<I, O>(mix: Mixer<I, O>): boolean {
-  return (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
+  if (mix.endFits !== null) for (const child of mix.endFits) if (endMoved(mix, child)) return true;
+  if (mix.staggerFits !== null)
+    for (const child of mix.staggerFits) if (staggerMoved(mix, child)) return true;
+  return mix.anchored > 0 && (mix.owners ?? []).some((span) => floorMoved(mix, span, false));
+}
+
+/** A handle moved an authored exit, so the span's next placement must account for it. */
+export function trackEndFit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
+  if (child.owner?.fitting == null) return;
+  mix.endFits ??= new Set();
+  mix.endFits.add(child);
+}
+
+function endMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
+  return (
+    child.state !== 'done' &&
+    child.owner?.state !== 'done' &&
+    !sameLimit(child.fitLimit, spanLimit(mix, child))
+  );
+}
+
+export function refitEnds<I, O>(mix: Mixer<I, O>): boolean {
+  const pending = mix.endFits;
+  if (pending === null) return false;
+  let any = false;
+  for (const child of pending) {
+    if (endMoved(mix, child) && child.owner !== null) {
+      refit(mix, child.owner);
+      any = true;
+    }
+    pending.delete(child);
+  }
+  if (pending.size === 0) mix.endFits = null;
+  return any;
+}
+
+function staggerMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
+  return (
+    child.state !== 'done' &&
+    child.owner?.state !== 'done' &&
+    !sameBounds(child.fitBounds, staggersOf(mix, child))
+  );
+}
+
+/** Apply newly known stagger bounds before any successor starts this frame. */
+export function restagger<I, O>(mix: Mixer<I, O>): void {
+  const pending = mix.staggerFits;
+  if (pending === null) return;
+  for (const child of pending) {
+    if (staggerMoved(mix, child) && child.owner !== null)
+      refit(
+        mix,
+        child.owner,
+        mix.sampled,
+        false,
+        false,
+        mix.sampled,
+        mix.projecting ? Number.NaN : mix.transport.seq,
+      );
+    const latest = child.boundsHistory?.at(-1);
+    if (
+      child.state === 'done' ||
+      child.owner?.state === 'done' ||
+      (latest !== undefined && sameBounds(child.fitBounds, latest))
+    )
+      pending.delete(child);
+  }
+  if (pending.size === 0) mix.staggerFits = null;
 }
 
 /** Fits again each span `floorMoved` finds. Whether it fit any. */
@@ -464,14 +559,24 @@ export function lapse<I, O>(mix: Mixer<I, O>, now: number): void {
   // Those held first, cued after what holds them, so a span whose last span lapses goes with it.
   for (let i = owners.length - 1; i >= 0; i--) {
     const span = owners[i] as Voice<I, O>;
-    if (span.out?.stays !== true && lapses(span, now))
-      release(mix, span, span.timeAt((span.fitting as Fitting).budget));
+    if (lapses(span, now)) release(mix, span, lapseAt(span, now));
   }
 }
 
 /** Whether a span's budget is out by `now` with no child of it still playing. */
 export function lapses<I, O>(span: Voice<I, O>, now: number): boolean {
   const f = span.fitting;
-  if (f === null || span.state === 'done' || !Number.isFinite(f.budget)) return false;
-  return !plays(span, now) && ownerReading(span, now) >= f.budget;
+  return (
+    f !== null &&
+    span.state === 'live' &&
+    span.out === null &&
+    Number.isFinite(f.budget) &&
+    ownerReading(span, now) >= f.budget &&
+    !keeps(span, now)
+  );
+}
+
+/** When an expiring span reached its budget, after `lapses` has found it eligible. */
+export function lapseAt<I, O>(span: Voice<I, O>, now: number): number {
+  return endReached(span, (span.fitting as Fitting).budget, now);
 }

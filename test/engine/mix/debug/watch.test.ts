@@ -953,6 +953,7 @@ it('inspects a prepared page repeatedly without extending live reach or changing
   const m = mix<Part, Pose>(K, {
     history: { ms: 100, tape, store: memoryStore() },
     name: 'watched page',
+    grid: 10,
     keyOf: (subject: Part) => subject.id,
   });
   const e = entryOf(m);
@@ -965,6 +966,7 @@ it('inspects a prepared page repeatedly without extending live reach or changing
   const reach = e.reach;
   await m.prepare(20);
   expect(e.read(a, 20).x).toBe(expected);
+  expect(e.sampledAt?.(23)).toBe(20);
   expect(e.reach).toBe(reach);
   expect(e.read(a, 20).x).toBe(expected);
   const h = e.hold();
@@ -1146,4 +1148,60 @@ it('records each read’s sample time when a grid changes within a visit', () =>
     probed: [{ sampled: 100 }],
     pulled: [{ sampled: 130 }],
   });
+});
+
+it('lists the subjects the voice retained when the caller reuses its array', () => {
+  const m = mix<Part, Pose>(K);
+  const subjects = [a];
+  m.cue({ patch: clock, subjects });
+  subjects[0] = { id: 'b' };
+  expect(entryOf(m).subjects()).toEqual([a]);
+  expect(entryOf(m).knows?.(a)).toBe(true);
+});
+
+it('forgets a subject dropped before the first sync', () => {
+  const m = mix<Part, Pose>(K);
+  m.probe(a);
+  expect(entryOf(m).knows?.(a)).toBe(true);
+  m.drop(a);
+  expect(entryOf(m).knows?.(a)).toBe(false);
+});
+
+it('leaves no retained projection after a resident historical read', () => {
+  const m = mix<Part, Pose>(K, taped);
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  m.sync(100);
+  expect(entryOf(m).read(a, 50).x).toBeCloseTo(50);
+  expect((m as Mixer<Part, Pose>).transport.outstanding).toBeNull();
+});
+
+it.each([0, 25])('uses the stopped sample when replay drops a mix with grid %s', (grid) => {
+  const t = transport(taped);
+  const m = mix<Part, Pose>(K, { transport: t, grid });
+  mix<Part, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(16);
+  t.sync(48);
+  t.drop(m);
+  t.sync(100);
+  t.seek(16);
+  const entry = entryOf(m);
+  expect(entry.sampledAt?.(96)).toBeCloseTo(entry.read(a, 96).x);
+});
+
+it.each([0, 25])('uses the stopped sample when replay drops a mix with grid %s', (grid) => {
+  const t = transport(taped);
+  const m = mix<Part, Pose>(K, { transport: t, grid });
+  mix<Part, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(16);
+  t.sync(48);
+  t.drop(m);
+  t.sync(100);
+  t.seek(16);
+  const entry = entryOf(m);
+  expect(entry.sampledAt?.(96)).toBeCloseTo(entry.read(a, 96).x);
 });

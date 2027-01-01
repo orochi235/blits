@@ -3,6 +3,7 @@ import type { Voice } from '../voice/voice.js';
 import { type Clock, elapsedWith, rampTurn, turnsAround } from './clock.js';
 import { LIMIT, MOST } from './limits.js';
 import {
+  arrivesFrom,
   type Change,
   changesOf,
   clockVisible,
@@ -45,6 +46,8 @@ interface Leg {
   readonly landed: boolean;
   /** Whether that seek rebuilt its state. */
   readonly rebuilt: boolean;
+  /** A seek landed while an owner was closed. True if it rebuilt the state. */
+  readonly hiddenSeek?: boolean | undefined;
 }
 
 /** The elapsed times a stint dates: past `base`, up to `peak`. */
@@ -113,10 +116,10 @@ export function trimmed<I, O>(
   const rebuiltAt = (voice.log?.[0] ?? voice).rebuiltAt ?? Number.NEGATIVE_INFINITY;
   const ending = new Set<number>();
   const legs = legsOf(voice, stints, opened, ending);
-  const { answers, reached } = dating(legs, rebuiltAt);
   // What it reads now, and what it read when the last of these was in force, where a seek back can go.
   const later = legs.findIndex((leg) => leg.in >= count);
   const played = later < 0 ? legs.length : later;
+  const { answers, reached } = dating(legs, rebuiltAt, played);
   const marks = marksOf(voice);
   const asked = asksOf(voice, marks.at).map((ask): Asked => {
     const cut = passes(legs, played, stints, ask, rebuiltAt, ending);
@@ -154,14 +157,19 @@ export function trimmed<I, O>(
   const dates = new Set([...ending, ...held]);
   for (const { on, base, peak } of answers) if (within(zones, base, peak)) dates.add(on);
   let out = joined(items, MOST, dates, count, misread);
-  if (out.length > LIMIT) out = joined(out, LIMIT, held, count, misread);
   if (out.length > LIMIT) {
-    // What an owner took back and forth can't be joined; the oldest of it goes.
-    let spare = LIMIT - 1 - held.size;
-    const keeps = out.map(() => false);
-    for (let i = out.length - 1; i >= 0; i--)
-      keeps[i] = i === 0 || held.has((out[i] as Item).first) || spare-- > 0;
-    out = out.filter((_, i) => keeps[i]);
+    let essential = boundaries(out, dates, misread);
+    if (essential.size > LIMIT) {
+      // The dates and the clocks that bound them exceed the hard limit by themselves.
+      out = joined(out, LIMIT, held, count, misread);
+      essential = boundaries(out, dates, misread);
+    }
+    const keeps = new Set<number>([0]);
+    for (let i = 1; i < out.length; i++) if (held.has((out[i] as Item).first)) keeps.add(i);
+    for (let i = out.length - 1; i > 0 && keeps.size < LIMIT; i--)
+      if (essential.has(i)) keeps.add(i);
+    for (let i = out.length - 1; i > 0 && keeps.size < LIMIT; i--) keeps.add(i);
+    out = out.filter((_, i) => keeps.has(i));
   }
   return out.map(({ stint }) => stint);
 }
@@ -221,11 +229,24 @@ function legsOf<I, O>(
   const legs: Leg[] = [];
   const breaks = breaksOf(voice, opened, (stints[stints.length - 1] as Stint).since);
   let next = 0;
+  let hiddenSeek: boolean | undefined;
+  const remember = (at: number, landed: boolean, rebuilt: boolean) => {
+    if (at === Number.NEGATIVE_INFINITY && landed) hiddenSeek = (hiddenSeek ?? false) || rebuilt;
+  };
+  const reopen = (first: number) => {
+    if (hiddenSeek === undefined || first >= legs.length) return;
+    legs[first] = { ...(legs[first] as Leg), hiddenSeek };
+    hiddenSeek = undefined;
+  };
   // Where the write of `order` left it, which another made at the same mix time took it on from.
   const moment = (i: number, at: number, order: number, landed: boolean, rebuilt: boolean) => {
     const t = localAt(voice, at, order);
-    if (Number.isFinite(t))
+    remember(t, landed, rebuilt);
+    if (Number.isFinite(t)) {
+      const first = legs.length;
       legs.push(legOn(stints, covering(stints, i, t), i, at, at, t, t, landed, rebuilt));
+      reopen(first);
+    }
   };
   for (let i = 0; i < stints.length; i++) {
     const { since, from } = stints[i] as Stint;
@@ -248,8 +269,12 @@ function legsOf<I, O>(
     if (!(to > since)) {
       // One of several writes at one time, read for that moment where it applied there.
       const t = localAt(voice, since, order);
-      if (Number.isFinite(t) && from <= t)
+      remember(t, sought, rebuilt);
+      if (Number.isFinite(t) && from <= t) {
+        const first = legs.length;
         legs.push(legOn(stints, i, i, since, since, t, t, sought, rebuilt));
+        reopen(first);
+      }
       continue;
     }
     // An owner's seek made as it begins puts it there as well as its own does.
@@ -264,6 +289,8 @@ function legsOf<I, O>(
       for (const seek of seeks.slice(0, -1)) moment(i, at, seek.order, true, seek.rebuilt);
       const a = beside(voice, breaks, next, at, true);
       const then = localAt(voice, at, false);
+      remember(then, landed, fresh);
+      const first = legs.length;
       if (landed && Number.isFinite(then) && then !== a) {
         // It landed there for that moment, and was taken on from it at once.
         legs.push(legOn(stints, covering(stints, i, then), i, at, at, then, then, true, fresh));
@@ -281,6 +308,7 @@ function legsOf<I, O>(
         if (voice.holding !== null && a > b && b <= past(voice.start))
           closing.add((legs[legs.length - 1] as Leg).on);
       }
+      reopen(first);
       if (until === to) break;
       at = until;
       seeks = seeksAt(breaks, next, at);
@@ -412,15 +440,27 @@ interface Reached {
 }
 
 /** Which stints date which elapsed times: the first to read each, of all or since a seek back to before it. */
-function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; reached: Reached } {
+function dating(
+  legs: readonly Leg[],
+  rebuiltAt: number,
+  played: number,
+): { answers: Answer[]; reached: Reached } {
   const reached: Reached = { most: [], since: [] };
   const first: Answer[] = [];
   let since: Answer[] = [];
+  // Any retained control can still read the answers in force at its time.
+  let retained: Answer[] | undefined;
+  const date = (answer: Answer) => {
+    since.push(answer);
+    retained?.push(answer);
+  };
   let most = Number.NEGATIVE_INFINITY;
   let reach = Number.NEGATIVE_INFINITY;
   // Of several seeks made as it was rebuilt, those from the one that did it on count.
   const known = legs.some((leg) => leg.at === rebuiltAt && leg.rebuilt);
-  for (const leg of legs) {
+  for (let i = 0; i < legs.length; i++) {
+    if (i === played) retained = boundedResets(since);
+    const leg = legs[i] as Leg;
     const { on, peak } = leg;
     reached.most.push(most);
     if (peak > most) {
@@ -431,26 +471,36 @@ function dating(legs: readonly Leg[], rebuiltAt: number): { answers: Answer[]; r
       since = [];
       reach = Number.NEGATIVE_INFINITY;
     }
+    if (leg.hiddenSeek !== undefined) {
+      reach = Number.NEGATIVE_INFINITY;
+      since = [];
+      if (!leg.hiddenSeek) date({ on, base: reach, peak: Infinity, reset: true });
+    }
     if (leg.landed && leg.first < reach) {
       // It reads what lies past here again, so nothing before this dates that.
       while (since.length > 0 && (since[since.length - 1] as Answer).base >= leg.first) since.pop();
       reach = leg.first;
-      since.push({ on, base: reach, peak: Infinity, reset: true });
+      date({ on, base: reach, peak: Infinity, reset: true });
     }
     reached.since.push(reach);
     if (!counts(leg, rebuiltAt) || !(peak > reach)) continue;
-    since.push({ on, base: reach, peak });
+    date({ on, base: reach, peak });
     reach = peak;
   }
-  // A time past a later one's landing starts over from that one instead.
+  return { answers: first.concat(retained ?? boundedResets(since)), reached };
+}
+
+/** The times each reset still dates after the later resets that already stood. */
+function boundedResets(since: readonly Answer[]): Answer[] {
   let next = Infinity;
+  const answers = since.slice();
   for (let i = since.length - 1; i >= 0; i--) {
     const answer = since[i] as Answer;
     if (answer.reset !== true) continue;
-    answer.peak = next;
+    answers[i] = { ...answer, peak: next };
     next = answer.base;
   }
-  return { answers: [...first, ...since], reached };
+  return answers;
 }
 
 /** Whether a leg was played since the records were rebuilt. */
@@ -575,7 +625,10 @@ function passes(
     const over = prior === undefined ? 0 : (leg.first - prior.last) * way;
     if (ran !== null) {
       // Sought back to just there, it was already past it.
-      if (jumps && sought && over < 0 && way > 0 && ran[0] === leg.first) ran[0] = past(ran[0]);
+      if (jumps && sought && prior !== undefined && !arrivesFrom(prior.last, leg.first, way)) {
+        if (way > 0 && ran[0] === leg.first) ran[0] = past(ran[0]);
+        if (way < 0 && ran[1] === leg.first) ran[1] = shortOf(ran[1]);
+      }
       if (ran[0] <= ran[1]) take(ran[0], ran[1], slack, i, [leg.on]);
     }
     if (sinceSeek && sought) {
@@ -636,7 +689,14 @@ function misreads(
 ): boolean {
   const next = legs[to + 1];
   const { last } = runs[runs.length - 1] as Run;
-  const lands = next !== undefined && (next.landed || (stints[next.on] as Stint).sought);
+  const nextStint = next === undefined ? undefined : stints[next.on];
+  const lands = next !== undefined && (next.landed || nextStint?.sought === true);
+  const below =
+    nextStint?.sought === true && next !== undefined && next.a === nextStint.from
+      ? stints[nextBelow(stints, next.on)]
+      : undefined;
+  const left =
+    below === undefined || nextStint === undefined ? undefined : elapsedWith(below, nextStint.from);
   for (const { ask, now, cut } of asked) {
     const { way, jumps } = ask;
     for (const run of runs) {
@@ -647,6 +707,19 @@ function misreads(
         return true;
     }
     if (!jumps || !lands) continue;
+    if (left !== undefined) {
+      const ran = wayOf(next, way);
+      const edge = next.first;
+      const zone = ask.zones[firstPast(ask.zones, shortOf(edge))];
+      if (
+        ran !== null &&
+        ran[way > 0 ? 0 : 1] === edge &&
+        zone !== undefined &&
+        zone[0] <= past(edge) &&
+        arrivesFrom(left, edge, way) !== arrivesFrom(last, edge, way)
+      )
+        return true;
+    }
     const range = jumpRange(last, next.first, way);
     const passed = to + 1 < played ? cut : now;
     if (range !== null && misdated(passed, range[0], range[1], to + 1)) return true;
@@ -773,6 +846,37 @@ function thinned(
     kept.push(stint);
   }
   return out;
+}
+
+/** Keeps dates and any clock needed to stop a retained clock from reading across the gap. */
+function boundaries(
+  items: readonly Item[],
+  dates: ReadonlySet<number>,
+  misread: Misread,
+): Set<number> {
+  const fixed = new Set<number>([0]);
+  let from = 0;
+  for (let to = 1; to < items.length; to++) {
+    const right = items[to] as Item;
+    if (to !== items.length - 1 && !dates.has(right.first)) continue;
+    fixed.add(to);
+    while (from + 1 < to) {
+      const left = items[from] as Item;
+      if (
+        left.leg !== null &&
+        right.stint.from >= left.leg.b &&
+        !misread(
+          [rangeOf(left.stint, left.leg.b, right.stint.from)],
+          left.legs[1] + 1,
+          right.legs[0] - 1,
+        )
+      )
+        break;
+      fixed.add(++from);
+    }
+    from = to;
+  }
+  return fixed;
 }
 
 /** What a clock run straight from `first` to `last` reads. */

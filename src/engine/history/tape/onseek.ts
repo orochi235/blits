@@ -65,8 +65,23 @@ export function seekListeners(transport: Transport, s: Sought): () => void {
   };
 }
 
+/** Checks the result while the call still owns its recorded context. */
+function runCall(fn: () => unknown): void {
+  const result = fn();
+  if (
+    result !== null &&
+    (typeof result === 'object' || typeof result === 'function') &&
+    typeof (result as Partial<PromiseLike<unknown>>).then === 'function'
+  ) {
+    void Promise.resolve(result).catch(() => {});
+    throw new TypeError(
+      'blits: Mix.call takes a synchronous function; finish async work before calling it',
+    );
+  }
+}
+
 /** As `Mix.call`. */
-export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): void {
+export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => unknown): void {
   refuseInRead(this, 'call');
   this.attached();
   const transport = this.transport;
@@ -91,7 +106,7 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   try {
     calling.set(transport, by);
     try {
-      fn();
+      runCall(fn);
     } finally {
       if (!was) calling.delete(transport);
       // One can fall asleep in `fn` too, where it reads the mix as inert, and only before it changes it.
@@ -118,7 +133,7 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
 function recordCall<I, O>(
   mix: Mixer<I, O>,
   label: string,
-  fn: () => void,
+  fn: () => unknown,
   from: number,
   to: number,
   sleeping: ReadonlySet<Mixer<unknown, unknown>>,
@@ -138,16 +153,17 @@ function recordCall<I, O>(
       transport.nextId = to > from ? from : top;
       transport.idsTo = to;
       transport.idsTop = top;
+      by.sharedGrids = undefined;
       by.placeCursor = 0;
-      by.dropCursor = 0;
       calling.set(transport, by);
       try {
-        fn();
+        runCall(fn);
       } catch (err) {
         // Made again, it throws to no host call: the seek or sync playing it goes on.
         throwLater(err);
       } finally {
         calling.delete(transport);
+        if (by.made !== undefined) by.made.sharedGrids = by.sharedGrids;
         transport.nextId = Math.max(top, transport.nextId);
         transport.idsTo = Number.NaN;
         transport.idsTop = Number.NaN;
@@ -158,5 +174,8 @@ function recordCall<I, O>(
     phase,
   );
   // One made inside another is the outer call's, which is recorded after it.
-  if (made !== undefined) by.made = made;
+  if (made !== undefined) {
+    made.sharedGrids = by.sharedGrids;
+    by.made = made;
+  }
 }

@@ -2,10 +2,12 @@ import { Ambient } from '../../nest.js';
 import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Voice } from '../voice/voice.js';
-import { elapsedWith, rateWith } from './clock.js';
+import { elapsedWith, fadeMsFor, rateWith } from './clock.js';
 import { type Claim, type FitPlan, layout, type SpanClaim, settle } from './fit.js';
-import { untilOut } from './map.js';
+import { mixTime, untilOut } from './map.js';
+import { ownerAnchor } from './origin.js';
 import type { Holding } from './owner.js';
+import { endLengthOf, outTarget } from './place.js';
 import { resolve } from './resolve.js';
 import { clockOf } from './span-clock.js';
 import { staggersOf } from './span-staggers.js';
@@ -45,6 +47,59 @@ function soughtBefore<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice<I,
   return child.start > clockOf(span, mix.movedTo);
 }
 
+type EndLimit = NonNullable<Claim['limit']>;
+
+/** Fades placed by the host or an anchor occupy the layout until their authored end. */
+export function inAuthoredFade<I, O>(child: Voice<I, O>): boolean {
+  return (
+    child.out !== null &&
+    !child.out.ran &&
+    !child.out.rest &&
+    (child.out.authored === true || Number.isFinite(child.outAt))
+  );
+}
+
+/** The unscaled authored end on the span clock. */
+export function spanLimit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): EndLimit | undefined {
+  const owner = child.owner;
+  if (owner === null) return undefined;
+  if (child.out !== null && inAuthoredFade(child))
+    return { kind: 'end', at: ownerAnchor(owner, child.out.at + child.out.over) };
+  if (child.outSet && Number.isFinite(child.outAt)) {
+    const at = ownerAnchor(owner, child.outAt);
+    const fade = fadeMsFor(
+      mix,
+      Number.isNaN(child.outOver) ? (child.fade.out ?? 0) : child.outOver,
+    );
+    const end = ownerAnchor(owner, child.outAt + fade);
+    if (Number.isFinite(at) && Number.isFinite(end))
+      return { kind: 'out', at, over: Math.max(0, end - at) };
+    return undefined;
+  }
+  const anchor = child.spec.anchor;
+  if (anchor === undefined) return undefined;
+  const length = endLengthOf(anchor);
+  if (length !== undefined) return { kind: 'length', over: length };
+  const { time, at } = outTarget(mix, child, anchor, false);
+  if (time === null && Number.isFinite(child.outAt)) return child.fitLimit;
+  if (time == null || !Number.isFinite(time)) return undefined;
+  if (anchor.out === undefined) return { kind: 'end', at: time };
+  const date = at ?? mixTime(owner, time);
+  const fade = fadeMsFor(mix, child.fade.out ?? 0);
+  const end = ownerAnchor(owner, date + fade);
+  return Number.isFinite(end)
+    ? { kind: 'out', at: time, over: Math.max(0, end - time) }
+    : undefined;
+}
+
+export function sameLimit(a: EndLimit | undefined, b: EndLimit | undefined): boolean {
+  return a === b || (a !== undefined && b !== undefined && sameClaim(a, b));
+}
+
+function limitFrom(limit: EndLimit, local: number): EndLimit {
+  return limit.kind === 'length' ? limit : { ...limit, at: limit.at - local };
+}
+
 /**
  * Whether a child is done with its passes as its clock stands, fading, frozen or kept quiet past them.
  * A handle's seek or rate can have put its clock back in them since the last frame, though it is not
@@ -52,6 +107,7 @@ function soughtBefore<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, child: Voice<I,
  */
 function spent<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
   if (child.state === 'done') return true;
+  if (child.out !== null && inAuthoredFade(child)) return false;
   if (child.state === 'frozen') return child.stateAt(mix.sampled) === 'frozen';
   return child.out !== null && (child.out.stays !== true || child.quietAt(mix.sampled));
 }
@@ -84,16 +140,6 @@ function cuedNow<I, O>(child: Voice<I, O>): boolean {
   return child.cuedSeq === fitFrame.now && child.begunSeq === fitFrame.now;
 }
 
-/**
- * Where a child starts, apart from the end a prior fit may have skipped it to: its end where its
- * handle turned it back while it waited, as `ramp` puts one no fit skipped.
- */
-export function initialElapsed<I, O>(child: Voice<I, O>): number {
-  if (!child.skipped) return child.anchorElapsed;
-  const back = (child.ramp?.from ?? child.rate) < 0 && Number.isFinite(child.span);
-  return child.spec.seek ?? (back ? child.span : 0);
-}
-
 export function goingBack<I, O>(child: Voice<I, O>): boolean {
   return child.rate < 0 || (child.ramp !== null && child.ramp.to < 0);
 }
@@ -109,16 +155,17 @@ function runsBack<I, O>(child: Voice<I, O>, local: number, playing: boolean): bo
  */
 function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by: number): number {
   const playing = begun(child, by);
-  const { latest, soonest } = playing ? child : staggersOf(mix, child);
+  if (child.out !== null && inAuthoredFade(child)) return Infinity;
+  const { latest, soonest } = staggersOf(mix, child);
   const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
   const top = length + latest;
   if (!child.rateWritten && !goingBack(child)) {
-    const left = top - (playing ? elapsedWith(child, local) : initialElapsed(child));
+    const left = top - (playing ? elapsedWith(child, local) : child.openingElapsed);
     return left > 0 ? left / (child.spec.rate ?? 1) : 0;
   }
   if (playing) return untilOut(child, top, soonest, local);
   const { rate, ramp, lastWay } = child;
-  const clock = { anchorNow: 0, anchorElapsed: initialElapsed(child), rate, ramp, lastWay };
+  const clock = { anchorNow: 0, anchorElapsed: child.openingElapsed, rate, ramp, lastWay };
   return untilOut(clock, top, soonest, 0);
 }
 
@@ -126,7 +173,7 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
 function playedBy<I, O>(child: Voice<I, O>, local: number): number {
   const ownRate = child.spec.rate ?? 1;
   if (child.rateWritten || ownRate <= 0) return Math.max(0, local - child.start);
-  const opening = child.spec.seek ?? 0;
+  const opening = child.openingElapsed;
   return Math.max(0, (elapsedWith(child, local) - opening) / ownRate);
 }
 
@@ -151,27 +198,35 @@ export function lineUp<I, O>(
   const live = (span.holding?.children ?? []).filter(
     (c) =>
       !spent(mix, c) &&
-      (remaining(mix, c, local, by) > 0 || (c.state === 'pending' && !begun(c, by))),
+      (c.fitting?.waiting === true ||
+        remaining(mix, c, local, by) > 0 ||
+        (c.state === 'pending' && !begun(c, by))),
   );
   const ranked = (a: Voice<I, O>, b: Voice<I, O>) => rankBy(a.spec, b.spec);
   // In the order they started, which their ranks or floors can have set apart from their cues'.
   const kids = live.filter((c) => begun(c, by)).sort((a, b) => a.start - b.start || ranked(a, b));
-  const floors: (number | undefined)[] = kids.map(() => undefined);
+  const chained = (span.fitting as Fitting).claim.order !== 'together';
+  let blocked = false;
+  const floors: (number | undefined)[] = kids.map((c) => {
+    blocked ||= chained && c.fitting?.waiting === true;
+    return undefined;
+  });
   const waiting: Voice<I, O>[] = [];
   const seen: [Voice<I, O>, number, number][] = [];
   const pending = live.filter((c) => !begun(c, by)).sort(ranked);
-  const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
     const answer =
       e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
     const t = answer?.time;
     seen.push([c, t ?? Number.NaN, answer?.floor ?? -Infinity]);
-    if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
+    if ((e !== undefined && t == null) || blocked) {
       waiting.push(c);
+      blocked = chained;
       continue;
     }
     kids.push(c);
+    blocked ||= chained && c.fitting?.waiting === true;
     // An anchor that answered before the span began has no time on its clock: no bound.
     const floor = t == null || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
     // A past floor places a child only as it is cued: one waiting since waits on those before it.
@@ -190,6 +245,7 @@ export interface Planned<I, O> {
   seen: [Voice<I, O>, number, number][];
   claim: SpanClaim;
   claims: Claim[];
+  limits: (EndLimit | undefined)[] | undefined;
   plan: FitPlan;
   fell: boolean;
 }
@@ -231,12 +287,21 @@ export function planFit<I, O>(
 ): Planned<I, O> {
   const fitting = span.fitting as Fitting;
   const { kids, floors, waiting, seen } = lineUp(mix, span, local, by);
+  let limits: (EndLimit | undefined)[] | undefined;
   const claims: Claim[] = kids.map((c, i) => {
     const s = c.spec;
+    const limit =
+      c.spec.anchor !== undefined || c.outSet || c.out?.authored ? spanLimit(mix, c) : undefined;
+    if (limit !== undefined) {
+      limits ??= [];
+      limits[i] = limit;
+    }
+    const fading = c.out !== null && inAuthoredFade(c);
     const playing = begun(c, by);
-    const canSkip = c.holding === null && !runsBack(c, local, playing);
+    const canSkip = c.holding === null && !fading && !runsBack(c, local, playing);
     return {
       floor: floors[i],
+      ...(limit === undefined ? {} : { limit: limitFrom(limit, local) }),
       natural: remaining(mix, c, local, by),
       ...(playing && { played: playedBy(c, local) }),
       state: playing ? 'playing' : 'pending',
@@ -245,7 +310,7 @@ export function planFit<I, O>(
       overlap: s.overlap === true,
       ballast: s.ballast === true && canSkip,
       ...(canSkip ? {} : { canSkip: false as const }),
-      ...(c.rateWritten ? { pinned: true as const } : {}),
+      ...(c.rateWritten || fading ? { pinned: true as const } : {}),
       priority:
         c.fitting === null
           ? (s.priority ?? 'weak')
@@ -265,7 +330,7 @@ export function planFit<I, O>(
     at < 0
       ? settle(claim, claims, fitting.fit, fitting.spill)
       : (tried.splice(at, 1)[0] as Trial).planned;
-  const planned = { kids, waiting, seen, claim, claims, plan, fell };
+  const planned = { kids, waiting, seen, claim, claims, limits, plan, fell };
   asked.now?.push({ span: span.id, planned: planned as Planned<unknown, unknown> });
   return planned;
 }
@@ -327,18 +392,6 @@ export function trialFit<I, O>(
   }
 }
 
-/** Asks a span its own cue is making, not yet in the mix and holding nothing, for its first fit. */
-export function trialOwn<I, O>(mix: Mixer<I, O>, span: Voice<I, O>): Trial {
-  const local = clockOf(span, mix.sampled);
-  const planned = planFit(mix, span, local, Number.NEGATIVE_INFINITY);
-  return { span: span.id, planned: planned as Planned<unknown, unknown> };
-}
-
-/** Has the next fit take `trial` where it asks the same. */
-export function takeTrial(trial: Trial): void {
-  tried.push(trial);
-}
-
 /** Lets go of a trial no fit took. */
 export function dropTrial(): void {
   tried = [];
@@ -351,7 +404,11 @@ function sameKids(a: readonly { id: number }[], b: readonly { id: number }[]): b
 function sameClaim(a: object, b: object): boolean {
   const ka = Object.keys(a);
   if (ka.length !== Object.keys(b).length) return false;
-  return ka.every((k) =>
-    Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]),
-  );
+  return ka.every((k) => {
+    const x = (a as Record<string, unknown>)[k];
+    const y = (b as Record<string, unknown>)[k];
+    return k === 'limit'
+      ? sameLimit(x as EndLimit | undefined, y as EndLimit | undefined)
+      : Object.is(x, y);
+  });
 }

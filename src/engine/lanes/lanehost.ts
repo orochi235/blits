@@ -35,6 +35,8 @@ export interface LaneHost<I, O> {
   naming(subject: I): readonly Voice<I, O>[] | undefined;
   /** The subject's number, -1 where it has none yet. */
   slotOf(subject: I): number;
+  /** Preserves the band for projections made before this change. */
+  beforeBand(held: Subject<unknown>): void;
   /** Keeps a record's band state under `history`, which a fill at `slot` just changed. */
   banded(held: Subject<unknown>, slot: number): void;
   /** The voice's own fade for a subject whose delay ran out at `since`, times the mix's gain. */

@@ -1,11 +1,17 @@
 import type { MarkName, Query } from '../../types.js';
-import { markNeeds, markOf, type PlacementRelation, voiceMarks } from '../marks/marks.js';
+import {
+  customMarkNames,
+  markNeeds,
+  markOf,
+  ownMark,
+  type PlacementRelation,
+  voiceMarks,
+} from '../marks/marks.js';
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
-import { writesChannel } from '../voice/writes.js';
 import type { Cued, Target } from './anchor.js';
-import { matchesCueLayer } from './cue-layer.js';
+import { type CueLayer, cueLayer, matchesQuery } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { meetsNext } from './pick.js';
@@ -179,12 +185,16 @@ export function checkPlacement<I, O>(
   // Whether an asker's query can name a voice, before any resolver picks by time among those it names.
   const names = (asker: Waiting<I, O>, q: Query, v: Waiting<I, O>): boolean =>
     v !== asker &&
-    matchesCueLayer(q, v.spec) &&
-    v.spec.score === (q.score ?? asker.spec.score) &&
-    (q.score !== undefined || (v.owner === asker.owner && v.mix === asker.mix)) &&
-    (q.name === undefined || v.spec.name === q.name) &&
-    (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-    (q.writes === undefined || writesChannel(v.writes, q.writes));
+    (q.score !== undefined || v.mix === asker.mix) &&
+    matchesQuery(
+      q,
+      v.spec,
+      v.writes,
+      q.score ?? asker.spec.score,
+      q.score !== undefined,
+      v.owner?.id ?? -1,
+      asker.owner?.id ?? -1,
+    );
   const byVoice = new Map(voices.filter((p) => p.voice !== null).map((p) => [p.voice, p]));
   // Marks of the owners holding the cue are read from it, so what follows one of those follows it too.
   const read = [self];
@@ -272,6 +282,21 @@ export function checkPlacement<I, O>(
       } else if (need.from === 'owner') {
         const owner = byVoice.get(p.owner);
         if (owner !== undefined && waits(owner, need.mark, path)) return true;
+      } else if (need.from === 'layer') {
+        for (const token of need.layers) {
+          const layer = voices.find((v) => (v.spec as CueLayer)[cueLayer] === token);
+          if (layer !== undefined) {
+            if (ownMark(layer.spec.marks, need.mark) === undefined) continue;
+            if (waits(layer, need.mark, path)) return true;
+            break;
+          }
+          if (
+            Array.from(p.mix.departed.all).some(
+              (d) => d[cueLayer] === token && ownMark(d.marks, need.mark) !== undefined,
+            )
+          )
+            break;
+        }
       } else if (need.from === 'children') {
         if (voices.some((child) => child.owner === p.voice && waits(child, need.mark, path)))
           return true;
@@ -337,10 +362,7 @@ export function checkPlacement<I, O>(
       asker === self &&
       met.length === 0 &&
       q.name !== undefined &&
-      q.name === spec.name &&
-      (q.tag === undefined || (spec.tags ?? none).includes(q.tag)) &&
-      (q.writes === undefined || writesChannel(self.writes, q.writes)) &&
-      score === spec.score &&
+      matchesQuery(q, spec, self.writes, score, anywhere, owner?.id ?? -1, owner?.id ?? -1) &&
       !kept &&
       !gone &&
       !forgotten(q, score, anywhere, mark, cutoff) &&
@@ -360,7 +382,7 @@ export function checkPlacement<I, O>(
     return met.every((v) => waits(v, mark, followed(route, {})));
   };
   const initial: Path = { delta: 0, unknown: false, upper: false, lower: false, strict: false };
-  for (const mark of [...voiceMarks, ...Object.keys(spec.marks ?? {})]) {
+  for (const mark of [...voiceMarks, ...customMarkNames(spec)]) {
     root = mark;
     answered.clear();
     if (markWaits(self, mark, initial)) refuse();

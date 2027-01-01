@@ -2,6 +2,7 @@ import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { SETTLE } from '../../explainers/kit/settle-ms';
 import { demo } from '../demo';
 import { frameTime, isHeld, watchHeld } from '../loop';
+import { unrecorded } from '../play';
 import { fadeToRest, type Settling } from '../settle';
 
 interface Bar {
@@ -71,10 +72,10 @@ export default demo((d) => {
   const m = mix<Bar, BarPose>(BAR, d.options('frame-loop', { reduce: () => reduced.matches }));
   d.closes(m);
   const frames = ticker();
-  // The settle turning the mix's gain down or back up, whether it is turning down, and whether
-  // this frame ended its ramp.
+  // The settle retains its gain while paused or fully settled.
   let rest: Settling | undefined;
-  let resting = false;
+  let ramping = false;
+  let mode: 'live' | 'away' | 'held' | 'hidden' | 'away-hidden' | undefined;
   let ended = false;
   let count = 0;
   let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
@@ -86,7 +87,7 @@ export default demo((d) => {
   let catchingUp = false;
 
   const playing = () => !away && !held && hiding === 0;
-  const running = () => resting || playing();
+  const running = () => ramping || playing();
   const idle = () => m.inert;
 
   let syncing = false;
@@ -94,7 +95,7 @@ export default demo((d) => {
     sync(t) {
       syncing = true;
       try {
-        ended = rest?.at(t) === true;
+        ended = ramping && rest?.at(t) === true;
         m.sync(t);
         catchingUp = false;
       } finally {
@@ -102,7 +103,7 @@ export default demo((d) => {
       }
     },
     get inert() {
-      return idle();
+      return !ramping && idle();
     },
     onWake: (fn) =>
       m.onWake(() => {
@@ -110,7 +111,8 @@ export default demo((d) => {
       }),
   });
 
-  const canCue = () => playing() && hiding === 0 && m.voices('trip').length === 0;
+  const locked = unrecorded(m);
+  const canCue = () => playing() && !locked() && m.voices('trip').length === 0;
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
     cue.disabled = !canCue();
@@ -135,18 +137,21 @@ export default demo((d) => {
   frames.after(() => {
     count++;
     paint();
-    state = away || held ? 'paused' : idle() ? 'asleep' : 'awake';
+    if (ended) {
+      ended = ramping = false;
+      if (mode === 'away') frames.stop();
+      else rest = undefined;
+    }
+    state = away || held ? 'paused' : !ramping && idle() ? 'asleep' : 'awake';
     show();
-    if (!ended) return;
-    ended = false;
-    if (resting) {
-      resting = false;
-      frames.stop();
-    } else rest = undefined;
   });
   const unwake = m.onWake(() => {
     if (syncing) return;
-    if (!playing()) return paint();
+    if (!playing()) {
+      paint();
+      show();
+      return;
+    }
     state = 'awake';
     show();
   });
@@ -156,21 +161,12 @@ export default demo((d) => {
     if (canCue()) cueTrip();
   });
   d.on(hide, 'click', () => {
-    frames.stop();
     state = 'hidden';
-    catchingUp = !rebase && !away && !held;
     hiding = window.setTimeout(() => {
       hiding = 0;
-      if (!away && !held) {
-        if (rebase) m.rebase();
-        frames.wake();
-      } else {
-        state = 'paused';
-        if (away && !held) settleNow();
-      }
-      show();
+      schedule();
     }, AWAY);
-    show();
+    schedule();
   });
   d.on(catchUp, 'click', () => {
     rebase = false;
@@ -187,6 +183,7 @@ export default demo((d) => {
     if (catchingUp) {
       catchingUp = false;
       m.sync(frameTime());
+      paint();
     }
     show();
   };
@@ -196,22 +193,6 @@ export default demo((d) => {
     started = true;
     m.sync(frameTime());
     cueTrip();
-  };
-  const going = () => {
-    if (away || held) return;
-    rest?.rise(frameTime());
-    if (rest !== undefined && (idle() || reduced.matches)) {
-      rest.clear();
-      rest = undefined;
-      paint();
-    }
-    if (!started) start();
-    m.rebase();
-    if (hiding === 0) frames.wake();
-    else if (!rebase) {
-      m.sync(frameTime());
-      catchingUp = true;
-    }
   };
   const fall = (now: number) => {
     if (rest === undefined) rest = fadeToRest(() => [m], now);
@@ -228,49 +209,80 @@ export default demo((d) => {
     }
     paint();
   };
-  const blur = () => {
-    if (away) return;
-    away = true;
-    if (held) return;
-    if (hiding !== 0 || idle() || reduced.matches) {
-      if (hiding === 0) settleNow();
+  const schedule = () => {
+    const next = held
+      ? 'held'
+      : hiding !== 0
+        ? away
+          ? 'away-hidden'
+          : 'hidden'
+        : away
+          ? 'away'
+          : 'live';
+    const previous = mode;
+    if (next === previous) {
+      if (next === 'held' && hiding === 0) state = 'paused';
+      show();
+      return;
+    }
+    mode = next;
+    ramping = false;
+    if (next === 'held' || next === 'away-hidden') {
       stopped();
-    } else {
-      resting = true;
+      return;
+    }
+    if (next === 'hidden') {
+      frames.stop();
+      state = 'hidden';
+      catchingUp = !rebase;
+      if (previous !== 'live') {
+        start();
+        m.rebase();
+        if (catchingUp) m.sync(frameTime());
+      }
+    } else if (next === 'away') {
+      if (previous === 'held') m.rebase();
+      if (previous === 'away-hidden' || idle() || reduced.matches || !started) {
+        settleNow();
+        stopped();
+        return;
+      }
+      ramping = true;
       fall(frameTime());
       frames.wake();
-    }
-  };
-  const focus = () => {
-    if (!away) return;
-    away = false;
-    if (resting && !held) {
-      // The browser may have suspended the pending settle frame during blur.
-      resting = false;
-      m.rebase();
-      rest?.rise(frameTime());
+    } else {
+      if (rest !== undefined) {
+        if (idle() || reduced.matches) {
+          rest.clear();
+          rest = undefined;
+          paint();
+        } else {
+          rest.rise(frameTime());
+          ramping = true;
+        }
+      }
+      start();
+      if (previous !== undefined && (previous !== 'hidden' || rebase)) m.rebase();
       frames.wake();
-    } else going();
+    }
+    show();
   };
-  const hold = (now: boolean) => {
-    const was = held;
-    held = now;
-    if (held && resting) {
-      resting = false;
-      stopped();
-    } else if (held && !was && !away) stopped();
-    else if (!held && was) going();
-  };
-  d.on(window, 'blur', blur);
-  d.on(window, 'focus', focus);
-  d.stops(watchHeld(root, hold));
+  d.on(window, 'blur', () => {
+    away = true;
+    schedule();
+  });
+  d.on(window, 'focus', () => {
+    away = false;
+    schedule();
+  });
+  d.stops(
+    watchHeld(root, (now) => {
+      held = now;
+      schedule();
+    }),
+  );
 
-  if (away || held) {
-    // Adding the mix asked for a frame; paused, it waits for none.
-    frames.stop();
-    state = 'paused';
-  } else start();
-  show();
+  schedule();
 
   d.stops(() => {
     window.clearTimeout(hiding);

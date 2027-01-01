@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { track } from '../src/fling.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import {
@@ -1028,4 +1029,117 @@ it('refuses to tick a mix whose clock belongs to a shared transport', () => {
   expect(requests).toBe(1);
   off();
   loop.close();
+});
+
+it('refuses a nested span whose first placed fit throws', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const parent = m.span({ name: 'parent' });
+  m.sync(200);
+  const before = m.marks(0, 1000);
+  const lefts: number[] = [];
+  expect(() =>
+    m.span({
+      name: 'nested',
+      owner: parent,
+      duration: 500,
+      earliest: 100,
+      fit: ({ left }, _kids, plan) => {
+        lefts.push(left);
+        if (left < 500) throw new Error('past fit');
+        return plan;
+      },
+    }),
+  ).toThrow('past fit');
+  expect(m.marks(0, 1000)).toEqual(before);
+  expect(lefts).toEqual([400]);
+});
+
+it.each([{ start: { all: [] } }, { fade: { in: 100, ou: 200 } }])(
+  'checks nested cue data before calling any kind (%o)',
+  (fields) => {
+    for (const cue of [
+      { kind: 'k', ...fields },
+      { active: { kind: 'k' }, ...fields },
+    ]) {
+      const m = mix<Part, Pose>(K);
+      m.sync(0);
+      let calls = 0;
+      const kind = () => {
+        calls++;
+        return one;
+      };
+      expect(() => play(m, { cues: [{ kind: 'k' }, cue] }, { k: kind })).toThrow(/cue 1/);
+      expect(calls).toBe(0);
+      expect(m.voices()).toHaveLength(0);
+    }
+  },
+);
+
+it.each([0, 1, 2])('refuses a patch end with after freeze %i owners up', (depth) => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const kind = () => one;
+  let owner = depth > 0 ? m.owns({ freeze: 'both' }) : undefined;
+  if (depth > 1) owner = m.owns({ owner });
+  if (owner !== undefined) m.cue({ owner, patch: one });
+  const spec = owner === undefined ? { freeze: 'after' as const } : { owner };
+  expect(() => play(m, { cues: [{ kind: 'k', end: 50 }] }, { k: kind }, spec)).toThrow(
+    /cue 0.*takes no end/,
+  );
+  expect(() =>
+    play(m, { cues: [{ kind: 'k', end: 50, freeze: 'before' }] }, { k: kind }, spec),
+  ).not.toThrow();
+});
+
+it('places motion ends under inherited freeze and refuses an end on a held patch layer', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+  m.sync(0);
+  const spec = { freeze: 'after' } as const;
+  const show = { cues: [{ kind: 'k', end: 50 }] };
+  expect(() => play(m, show, { k: () => motion }, spec)).not.toThrow();
+  expect(() => play(m, show, { k: () => [{ patch: motion }, { patch: one }] }, spec)).toThrow(
+    /cue 0.*takes no end/,
+  );
+});
+
+it.each([false, true])('refuses a promise-returning recorded call (tape %s)', (taped) => {
+  const m = mix(kit<{ x: number }>({ x: sum() }), {
+    history: taped ? { ms: 1000, tape: createHistory } : undefined,
+  });
+  m.sync(0);
+  expect(() => {
+    // @ts-expect-error A recorded call must finish synchronously.
+    m.call('async', async () => {
+      throw new Error('rejected');
+    });
+  }).toThrow(/synchronous/);
+  expect(() => m.call('sync', () => 1)).not.toThrow();
+  expect(() =>
+    m.call('outer', () => {
+      // @ts-expect-error A nested recorded call must finish synchronously too.
+      m.call('async nested', async () => {});
+    }),
+  ).toThrow(/synchronous/);
+});
+
+it('refuses a cue whole when a rehearsed span fit sees a newly discovered stagger', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  const s = m.span({
+    duration: 2000,
+    order: 'together',
+    fit: (_span, claims, plan) => {
+      if (claims.length === 2 && claims.some((c) => c.natural === 450))
+        throw new Error('cannot fit stagger');
+      return plan;
+    },
+  });
+  m.sync(0);
+  m.cue({ owner: s, patch: one, earliest: { with: 'later' } });
+  m.cue({ owner: s, patch: patch(300, fn, writes), stagger: () => 150 });
+  m.probe({ id: 'a' });
+  const before = m.cued.length;
+  expect(() => m.cue({ owner: s, patch: one })).toThrow('cannot fit stagger');
+  expect(m.cued).toHaveLength(before);
 });

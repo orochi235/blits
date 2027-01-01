@@ -39,6 +39,8 @@ export interface GpuChannel {
   readonly axes: number;
 }
 
+const superseded = Symbol('GPU registration replaced during a callback');
+
 /**
  * The GPU half of a mix the `gpu` engine made: folds the channels its voices write into a buffer,
  * once a frame, for the subjects the host registered.
@@ -60,7 +62,7 @@ export class GpuSide<I> {
   /** Whether the mix stood still in the frame the last fold was for. */
   private rested = false;
   private readonly kernels: Kernels;
-  private readonly hosted = new Hosted<I>();
+  private readonly hosted: Hosted<I>;
   private unhostable = new WeakSet<Voice<I, unknown>>();
   private readonly twins = new Twins();
   private readonly stackWarnings = new StackWarnings();
@@ -84,7 +86,11 @@ export class GpuSide<I> {
     private readonly mix: Mixer<I, unknown>,
     private readonly device: GpuDevice,
   ) {
-    this.answers = new Answers(mix);
+    const checkRegistration = (list: readonly I[]) => {
+      if (this.folding && (this.off || list !== this.list)) throw superseded;
+    };
+    this.answers = new Answers(mix, checkRegistration);
+    this.hosted = new Hosted(checkRegistration);
     // A fold made while a kernel compiled may have shown less; the next read folds again.
     this.kernels = new Kernels(device, () => {
       this.frame = Number.NaN;
@@ -115,6 +121,9 @@ export class GpuSide<I> {
         this.timings.stage(device, voice);
     };
     mix.delayed = delayed;
+    const retired = (voice?: Voice<I, unknown>) =>
+      this.timings.retire(voice as Voice<unknown, unknown> | undefined);
+    mix.gpuRetired = retired;
     // For a motion the GPU alone folds, the CPU has met no subject, so it cannot tell a staggered or
     // owned one has yet to move.
     const unseen = (v: Voice<I, unknown>) =>
@@ -130,6 +139,7 @@ export class GpuSide<I> {
       if (mix.gpuBack === back) mix.gpuBack = null;
       if (mix.gpuAnswered === answered) mix.gpuAnswered = null;
       if (mix.delayed === delayed) mix.delayed = null;
+      if (mix.gpuRetired === retired) mix.gpuRetired = null;
       if (mix.unseen === unseen) mix.unseen = null;
       if (mix.folds === folds) mix.folds = null;
       if (mix.foldDelay === this.met.delay) mix.foldDelay = null;

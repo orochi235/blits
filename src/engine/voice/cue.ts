@@ -36,6 +36,7 @@ import { Named } from '../subject/named.js';
 import { type Cued, readSpec } from '../time/anchor.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
+import { boundsCue } from '../time/cue-layer.js';
 import { defaultFit } from '../time/fit.js';
 import { hasStarted } from '../time/origin.js';
 import {
@@ -49,8 +50,15 @@ import {
 } from '../time/owner.js';
 import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
-import { dropTrial, rehearsing, takeTrial, trialFit, trialOwn } from '../time/span-plan.js';
-import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
+import { dropTrial, rehearsing, trialFit } from '../time/span-plan.js';
+import { trackBounds } from '../time/span-staggers.js';
+import {
+  checkChild,
+  checkPatchChild,
+  type Fitting,
+  refit,
+  spanAnchorsMayMove,
+} from '../time/spans.js';
 import { forgetStart, startedAt } from '../time/started.js';
 import { lastOrder } from '../time/stints.js';
 import { checkHits } from '../time/transport/book-items.js';
@@ -246,31 +254,27 @@ function take<I, O>(
   // not its first voices.
   const reduced = mix.beginCall();
   try {
-    // A span is cued alone.
-    const span = voices.length === 1 && voices[0]?.fitting ? voices[0] : null;
-    const own = span === null ? null : trialOwn(mix, span);
     const all = parts.length === 0 ? voices : [...voices, ...parts];
     const places = owner?.fitting != null || all.some((v) => v.spec.anchor !== undefined);
     const taking = replacing(mix, all);
     const rehearsed =
-      !mix.projecting && ((places && floorsMayMove(mix, voices)) || replacementFits(taking));
+      !mix.projecting &&
+      (voices.some((voice) => voice.fitting !== null && voice.fitting.fit !== defaultFit) ||
+        (places && spanAnchorsMayMove(mix, voices)) ||
+        replacementFits(taking));
     if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
     if (taking !== undefined && !mix.projecting && !transport.replaying)
       checkLoans(mix, all, taking);
-    if (rehearsed) rehearse(mix, voices, parts, taking, own);
+    if (rehearsed) rehearse(mix, voices, parts, taking);
     enter(mix, owner, voices, taking);
-    const handles = voices.map((voice) => taken(mix, voice, own));
+    const handles = voices.map((voice) => taken(mix, voice));
     const partHandles = parts.map((part) => {
       enterPart(mix, part, taking);
-      return taken(mix, part, null);
+      return taken(mix, part);
     });
     if (taping(mix)) {
-      // A host velocity callback may explicitly probe its live mix. A read ahead of an arc uses
-      // the answers the original batch took before changing either of its donors.
-      const loans =
-        parts.length === 0 || taking === undefined
-          ? undefined
-          : all.map((voice) => taking.get(voice)?.lent);
+      // A velocity callback can read live host state. Keep the answers the original cue took.
+      const loans = taking === undefined ? undefined : all.map((voice) => taking.get(voice)?.lent);
       recordCue(mix, handles, partHandles, loans);
     }
     return handles;
@@ -302,7 +306,6 @@ function rehearse<I, O>(
   voices: readonly Voice<I, O>[],
   parts: readonly Voice<I, O>[],
   taking: ReadonlyMap<Voice<I, O>, Replacing<I, O>> | undefined,
-  own: ReturnType<typeof trialOwn> | null,
 ): void {
   const { copies } = standingCopies(mix.transport);
   const to = copies.get(mix as unknown as Mixer<unknown, unknown>) as unknown as Mixer<I, O>;
@@ -332,10 +335,7 @@ function rehearse<I, O>(
     rehearsing(() => {
       const there = voices.map(copied);
       enter(to, there[0]?.owner ?? null, there, takingThere());
-      if (own !== null) {
-        takeTrial(own);
-        refit(to, there[0] as Voice<I, O>);
-      }
+      for (const voice of there) if (voice.fitting !== null) refit(to, voice);
       for (const part of parts) enterPart(to, copied(part), takingThere());
     });
   } finally {
@@ -343,20 +343,13 @@ function rehearse<I, O>(
   }
 }
 
-/** Finishes the cue of a voice the mix has just taken, a span's by its trial fit `own`, giving its handle. */
-function taken<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  own: ReturnType<typeof trialOwn> | null,
-): VoiceHandle<I, O> {
+/** Finishes the cue of a voice the mix has just taken, including a span's first fit, giving its handle. */
+function taken<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): VoiceHandle<I, O> {
   // What the voice sets outside itself, on a motion other mixes may play and on the GPU side, it
   // sets only once the mix has taken it.
   motionChannel(mix.kit, voice.patch, true);
   if (voice.named?.ordered != null) mix.delayed?.(voice);
-  if (own !== null) {
-    takeTrial(own);
-    refit(mix, voice);
-  }
+  if (voice.fitting !== null) refit(mix, voice);
   // An arc's owner has its handle already, which its parts' specs name.
   const h = (voice.handle ?? handle(mix, voice)) as VoiceHandle<I, O>;
   voice.handle = h;
@@ -378,7 +371,7 @@ export function cueStart<I, O>(
   return anchored || owner?.fitting
     ? Number.POSITIVE_INFINITY
     : owner !== null
-      ? (spec.start ?? (local > 0 ? local : 0))
+      ? (spec.start ?? (Number.isFinite(local) ? local : 0))
       : spec.start !== undefined
         ? mixAt(mix, hostTime(mix.clock, spec.start))
         : Number.isNaN(mix.sampled)
@@ -398,8 +391,8 @@ export function checkCue<I, O>(
   given: VoiceSpec<I, O>,
   blend = false,
 ): Cued<I, O> {
-  mix.checkEngine(given.patch);
   const read = readSpec(given);
+  if (read.patch !== ownerPatch && !boundsCue({ spec: read })) mix.checkEngine(read.patch);
   const spec = blend ? read : roleOf(mix, read);
   checkPatch(mix, spec);
   checkWithin(mix, spec);
@@ -428,7 +421,7 @@ function recordCue<I, O>(
       if (to === undefined) return;
       const first = handles.map(parked);
       const rest = parts.map(parked);
-      if (to === mix) recue(to, first, rest);
+      if (to === mix) recue(to, first, rest, loans);
       else {
         const copies = first.map((voice) => aheadOf(mix, to, voice));
         const arc = copies[0];
@@ -760,6 +753,7 @@ function join<I, O>(
   listBall(mix, voice);
   regain(voice);
   if (owner !== null) adopt(owner, voice);
+  trackBounds(mix, voice);
   if (taking !== undefined) replace(mix, voice, taking);
   if (voice.blend !== null && !voice.blend.of.members.includes(voice))
     voice.blend.of.members.push(voice);
@@ -783,6 +777,7 @@ function join<I, O>(
         : undefined;
     voice.cuedAfter = lastOrder();
     voice.cuedSeq = mix.transport.seq;
+    voice.cuedDrop = mix.transport.dropOrder;
     voice.cueSeeks = voice.seeks;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.sampled;

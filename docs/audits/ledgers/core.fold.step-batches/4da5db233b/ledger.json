@@ -1,0 +1,876 @@
+{
+ "area": "core.fold.step-batches",
+ "commit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+ "files": [
+  "src/engine/fold/step-batches.ts",
+  "src/engine/fold/step-sends.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3411706,
+   "minutes": 2.497516666666667,
+   "at": "2027-01-01T02:35:08.250Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.44743620000000006,
+   "minutes": 3.82165,
+   "at": "2027-01-01T02:39:00.472Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.321362,
+   "minutes": 2.424666666666667,
+   "at": "2027-01-01T02:41:29.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3445315,
+   "minutes": 2.69295,
+   "at": "2027-01-01T02:44:15.451Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.41942339999999995,
+   "minutes": 2.9513000000000003,
+   "at": "2027-01-01T02:47:18.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Paused send history retains frames the transport removes from the middle of a run",
+   "where": "src/engine/fold/step-sends.ts:122 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled mix after probing a stateful sender, then repeatedly seek its voice, sync at the same later host timestamp, and probe again while the mix time stays fixed. Use alternating voice seeks that rebuild and send, as in the paused sender test in test/engine/history/unpage-voice.test.ts. The transport's Frames.push keeps the earlier host timestamp and the newest 32 frames at the repeated timestamp, cutting older frames of that timestamp from the middle. The earliest retained frame never changes, so the send log skips trimming and grows one entry or more per iteration. With a store, those counts also stay in memory instead of paging when their frames expire.",
+   "fix": [
+    "src/engine/history/frames.ts"
+   ],
+   "size": "design",
+   "cause": "earliest retained sequence used as the only indicator of paused frame eviction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+     "id": "D81",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D1",
+      "sightings": [
+       1,
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A pause off the sampling grid never trims its expired send frames",
+   "where": "src/engine/fold/step-sends.ts:121 (trimHeldFrames)",
+   "severity": "medium",
+   "scenario": "Pause a history-enabled gridded mix at an exact transport time between grid points. On successive host frames, seek a fixed-step voice between positions that rebuild it and probe a sender. The frame list ages out the earlier frames at the exact pause time, but firstAt looks for the rounded sampling time. If no retained transport frame has that time, the send triples accumulate indefinitely because the normal time cutoff also stands still.",
+   "size": "function",
+   "cause": "using a rounded sample timestamp to locate exact transport frames",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/frames.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+     "id": "D82",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D2",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A coarse sampling grid can evict send counts for frames still in history",
+   "where": "src/engine/fold/step-sends.ts:94 (trimSendLog)",
+   "severity": "medium",
+   "scenario": "Use a sampling interval longer than history.ms, with a fixed-step sender whose voice is sought and probed on successive transport frames within one grid interval. Once the exact transport clock has advanced by history.ms past the grid point, every count stamped with that grid point compares older than reach. Trimming keeps only the last send frame even when several of the preceding transport frames still lie within history. A seek to one of those frames reads the trimmed-log marker in place of its recorded count and falls back to event timestamps when deciding which sends to suppress.",
+   "size": "function",
+   "cause": "comparing sampled timestamps with an exact transport-time cutoff",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/unpage-voice.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+     "id": "D83",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D3",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A failed history write can leave a replayed rebuild logged with zero sends",
+   "where": "src/engine/fold/step-sends.ts:79 (logSend)",
+   "severity": "medium",
+   "scenario": "Use a fixed-step sender with a history store and snapshots spaced far enough apart that a mix seek restores a snapshot from before a handle seek. The handle seek's rebuild and sends have already been read once. Seek the mix back to that frame after earlier send rows have become eligible for paging. On the first probe after the mix seek, let the store throw while logSend trims those earlier rows. The rebuild marker has already replaced the frame's original count, and the exception interrupts rebuild before it can put the restored positive count back. Retrying the probe skips rebuild because held.rebuilt was already updated. The restored count suppresses the replayed sends in that probe, so those steps do not repair the log. A subsequent seek to that frame reads zero and can emit the same events again.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "paging can interrupt recording the rebuild marker and its restored count",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+     "id": "D84",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D4",
+      "sightings": [
+       4,
+       5
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A grid-rounded send row can hide the count needed by an earlier archived frame",
+   "where": "src/engine/fold/step-sends.ts:78 (logSend)",
+   "severity": "medium",
+   "scenario": "Use a 25 ms grid, a fixed-step sender, and a HistoryStore that returns the documented timestamp predecessor and later rows. Probe at transport time 60 (sample 50), sync to 76 without probing, then probe at 90 (sample 75). Keep probing as playback advances until both send rows and the frame at 76 page out. On prepare and seek to 76 the store returns the frame-90 send row as the predecessor because its timestamp is 75, omitting the frame-60 count at timestamp 50. The seek excludes the frame-90 count by sequence and falls back to the seek timestamp for suppression. A probe can then suppress steps through sample 75 that had not yet sent by frame 76. The frame-60 count should be the predecessor.",
+   "size": "function",
+   "cause": "archive lookup compares sampled send times with exact transport times",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/paging.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+     "id": "D85",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D5",
+      "sightings": [
+       6,
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An active send log stops shedding expired frames when the paused pose is cached",
+   "where": "src/engine/fold/step-sends.ts:86 (trimSendLog)",
+   "severity": "low",
+   "scenario": "Use the paused fixed-step sender from test/engine/history/step-sends.test.ts. Make a burst of handle seeks and probes within the host-time history window, so many numbered frames at the paused mix time log rebuilds and counts. Stop seeking the handle but keep syncing and probing the subject while paused. Once the burst ages out, Frames.push cuts its frames, but the cached contribution returns before the fixed-step path that calls trimSendLog, and no new send calls it either. The live subject retains the burst's send history for the rest of the pause. Expired entries should be released or paged as they are when stepping continues, while preserving the count and rebuild needed by held frames.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "send log trimming depends on the contribution stepping or rebuilding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.fold",
+     "commit": "ffc958eccb45283482f6884be1c4892a3c6bc2ca",
+     "id": "D86",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D6",
+      "sightings": [
+       6
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Paging can interrupt a fixed-step batch after its step has already run",
+   "where": "src/engine/fold/step-sends.ts:79 (logSend)",
+   "severity": "medium",
+   "scenario": "Use a sending fixed-step patch with history and a store that throws once while accepting an old send page. On the first step of a multi-tick catch-up that triggers trimming, the callback has run and held.ticks has advanced before logSend throws. The caller exits before noteBatch. On retry it starts after the consumed tick and records only the remaining ticks. The live state has taken a tick that its history batch omits, so reconstruction from before the gap can skip it.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "fallible paging runs before batch bookkeeping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.rest-equality",
+    "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+    "id": "D26",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Seeking before a subject has taken any fixed steps invents reads at intervening syncs",
+   "where": "src/engine/fold/step-batches.ts:60 (batchEnds)",
+   "severity": "medium",
+   "scenario": "Use the off-lane counter patch from test/engine/history/seek/seek.test.ts with stepMs 10, maxDt 20 and snapshots every 200 ms. Probe once at 0, sync every 10 ms through 120 without reading the subject, then seek to 100 and probe. The initial probe creates a snapshot but no batch log. Reconstruction falls back to the transport frames and runs ten steps. With no intervening reads the probe should run one new capped batch of two steps.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/step-batches.ts"
+   ],
+   "size": "design",
+   "cause": "missing batch log conflates zero reads with unavailable history",
+   "confidence": "sure",
+   "recurs": "D42",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.weigh",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D7",
+     "sightings": [
+      1,
+      3
+     ],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D55",
+       "sightings": [
+        13,
+        17
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Capped history replays steps skipped before a callback threw",
+   "where": "src/engine/fold/step-batches.ts:22 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With stepMs 10, maxDt 20 and a snapshot at 0, first probe again at 100. Let the step at 90 increment a counter and the step at 100 throw before changing state. Catch the exception and next probe at 120. Live play has run steps 90, 110 and 120. Seek back to 120 after advancing further. The partial batch ending at tick 9 is replayed as a full two-tick batch, inserting a step at 80 that the original cap skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "a batch stores its last completed tick but loses its starting tick",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.weigh",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D8",
+     "sightings": [
+      2,
+      3,
+      4
+     ],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D57",
+       "sightings": [
+        13,
+        14,
+        15,
+        16,
+        17
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Capped batch history grows indefinitely when a sampler keeps throwing",
+   "where": "src/engine/fold/step-batches.ts:26 (noteBatch)",
+   "severity": "low",
+   "scenario": "Run a looping patch with history, stepMs and maxDt, and keep probing it each frame while catching a persistent error from its at callback. Its step succeeds each frame and appends a batch, but the failed at prevents contribution from reaching remember, so there is no new oldest snapshot to advance the log head. The live subject retains all batch rows even as the history window advances.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "batch pruning relies on snapshots created only after successful sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.weigh",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D62",
+       "sightings": [
+        16
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Paged seeks lose the capped batch boundaries needed to restore sparse probes",
+   "where": "src/engine/fold/step-batches.ts:27 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With a history store, stepMs 10 and maxDt 20, sync every 10 ms but probe a counting patch only every 50 ms. After the memory window and its oldest snapshot advance, prepare a paged time between two of the earlier snapshots and seek there. Paging restores the snapshot but the batch boundaries after that snapshot have been pruned from the in-memory log. The fallback uses transport frames or uncapped catch-up, which can run steps the original sparse probes skipped.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/history.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "capped batch history is pruned without paging",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.weigh",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D10",
+     "sightings": [],
+     "from": {
+      "area": "core.fold.step-sends",
+      "commit": "93931e9d648b436b5814ad88f623fb719bea478e",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "core.fold.contribution",
+       "commit": "d35ab013ad3b99a621881aa28b44dc660972b16f",
+       "id": "D63",
+       "sightings": [
+        16,
+        17
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A catch-up read loses its capped substeps once the underlying frame times expire",
+   "where": "src/engine/fold/step-batches.ts:23 (noteBatch)",
+   "severity": "medium",
+   "scenario": "Use catchUp: 'frames', stepMs 10, maxDt 20 and tape history with ms 150 and every 200. Probe a counter patch at 0, then at 100 after syncing every 10 ms. The second probe runs ten steps, one per frame, but the batch log records only the final tick at 100. Keep syncing to 250 and seek to 100, still inside history. The snapshot at 0 is the only copy, and there are no retained transport frames strictly between 0 and 100. Reconstruction runs just the two steps allowed by a single batch instead of restoring all ten.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "a log row stores the whole probe's ending tick and loses its internal cap boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.weigh",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A handle rebuild erases capped reads needed by earlier mix seeks",
+   "where": "src/engine/fold/step-batches.ts:16 (noteBatch)",
+   "severity": "medium",
+   "scenario": "With tape history, snapshots every 200 ms, stepMs 10 and maxDt 20, sync every 10 ms and probe a counter patch at 0, 50 and 100. Its state at 100 has four steps. Seek its handle back to 0 at mix time 120 and probe to perform the rebuild, then seek the mix back to 100 and probe. The old snapshot survives but its batch history is gone. The remaining log cannot answer for that rebuild generation, so reconstruction falls back to the transport frames and runs ten steps instead of four.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "a subject's batch log retains only its latest rebuild generation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.fold.channels",
+    "commit": "4b1416ad0557689ca5e6384f8c7fffb564cfdd74",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.fold.weigh",
+     "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Rebuild histories (batch generations) grow without bound during an off-grid pause",
+   "where": "src/engine/fold/step-batches.ts:55 (trimGenerations)",
+   "severity": "medium",
+   "scenario": "On a 20 ms grid, sync to 55 ms, set historyMs to 0 to shed the earlier frames, then restore a positive history length and pause at 55. Repeat the sync, handle seek, and probe loop from test/engine/history/step-pages.test.ts. Once Frames.push starts cutting pause frames from the front, frames.first.at is 55 but probes sample at 40. The sweep passes expired generations' original sequence numbers to landsBetween, which treats all numbers before the oldest frame as potentially archived. The cut pause frames are gone, yet their rebuild batches accumulate as long as the loop runs.",
+   "size": "function",
+   "cause": "compares transport time with grid-rounded sample time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Pause trimming discards batches still needed by frames already in the store",
+   "where": "src/engine/fold/step-batches.ts:61 (trimGenerations)",
+   "severity": "medium",
+   "scenario": "With a store, history.every of 200, stepMs of 10, and maxDt of 20, keep an initial copy at 0, seek the handle and probe at 20, then probe only at 60 while syncing every 10 ms. At 100, shorten historyMs to 0 so the earlier transport frames are paged, restore a positive length, and run the repeated handle-seek and probe loop at rate 0. Once the pause cuts frames, the sweep excludes every generation before the oldest live frame, including the rebuild at 20. The only snapshot still belongs to the initial generation, so it cannot protect the rebuild's batches. Preparing and seeking the archived frame at 60 then falls back to transport frame boundaries and can run ticks from the intervening unread frames that the original capped read skipped.",
+   "fix": [
+    "src/engine/history/frames.ts"
+   ],
+   "size": "function",
+   "cause": "oldest live frame conflates archived frames with discarded pause frames",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Re-paging a rebuild recovered from a later send can erase its original send count",
+   "where": "src/engine/fold/step-sends.ts:109 (trimSendLog)",
+   "severity": "medium",
+   "scenario": "With the scoped HistoryStore.load behavior documented in src/types/history.ts, let a handle seek rebuild a patch and send several ticks in frame R, then send again in frame S. Let both frames page out. Prepare and seek frame S with a snapshot at S, so the store returns S's send row and can omit R's. The rebuilt metadata on S makes unlog insert a rebuild-only entry for R. Play forward until trimming pages that entry. sentRows gives it n: 0, so the store's replacement write overwrites the real count for R. A later numbered seek to R can restore a zero send count and emit those events again when replaying from a checkpoint before R.",
+   "fix": [
+    "src/engine/history/unpage-voice.ts"
+   ],
+   "size": "function",
+   "cause": "reconstructed rebuild marker is paged as a complete frame",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Batch pruning and paging skip steps taken after a snapshot in the same frame",
+   "where": "src/engine/fold/step-batches.ts:95 (beginBatches)",
+   "severity": "medium",
+   "scenario": "With a 10 ms grid and 5 ms fixed steps, first probe a subject at raw time 25 ms, making a snapshot at sampled time 20 ms. Set the voice weight to 0.5, turn off the grid, and probe again in that frame. The 25 ms step ran after the snapshot and has its own weight. On a later read at weight 1, pruning advances coverage past that step because its frame equals the snapshot's frame. Seeking back from a later frame to that interval can then rebuild the 25 ms step at weight 1. Paging also excludes that batch with its exclusive lower frame bound in `packBatchesAfter`.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "design",
+   "cause": "frame number alone cannot locate a snapshot among reads in that frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Archived same-frame rebuilds can be restored in reverse generation order",
+   "where": "src/engine/fold/step-batches.ts:217 (unpackBatches)",
+   "severity": "medium",
+   "scenario": "First probe a fixed-step subject, taking its initial snapshot, then seek its handle and probe again before the next sync. The post-rebuild generation starts in the snapshot's frame and pages in `other`. When neither generation is resident, unpacking places the rebuilt generation before the snapshot's own generation because both have the same starting frame and the own generation is appended before sorting. After restoring and replaying the rebuilt generation, the next batch opens a duplicate generation because the tail still holds the pre-rebuild one. The duplicate starts at the already advanced tick, so a subsequent restore from an older baseline rejects it and loses access to the original recorded batches.",
+   "size": "function",
+   "cause": "sorting by starting frame loses same-frame rebuild order",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Scrubbing a voice between syncs keeps every superseded step generation",
+   "where": "src/engine/fold/step-batches.ts:50 (trimGenerations)",
+   "severity": "medium",
+   "scenario": "Stop syncing a mix with history while a scrubber repeatedly calls a fixed-step voice handle's seek and probes the subject after each input. Each probe rebuilds and appends a generation at the same frame number. The subject's checkpoint does not advance at the held sample time with a positive snapshot interval. The sweep runs only when the transport cuts frames, so the batch log grows with each scrub input even though the superseded generations have no frame interval of their own.",
+   "size": "function",
+   "cause": "sweep invalidation only tracks transport cuts",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "With a zero-length history window, trimGenerations never drops superseded generations during a pause, so every fixed-step generation is retained",
+   "where": "src/engine/fold/step-batches.ts:50 (trimGenerations)",
+   "severity": "medium",
+   "scenario": "Configure fixed steps, a tape, and history with `ms: 0` and `every: 20`. Take a checkpoint, pause the mix, then repeatedly sync and scrub a live handle with `seek` and probe the same subject, as in the paused-scrub test. The mix time never advances enough for a new checkpoint, and each rebuild appends a generation. Ordinary front shedding removes previous frames on each sync without incrementing `Frames.cuts`. The generation sweep skips those removals and the old checkpoint prevents the prefix cleanup in `beginBatches`, so the generation array grows for the entire pause. It should retain only generations needed by the checkpoint and reachable frames.",
+   "size": "function",
+   "cause": "generation sweep tracks interior cuts but misses front shedding",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.fold.rest-equality",
+  "commit": "ea8ecdf6b0443daea7ce564a47ca7521be5c1bcd",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.5010336,
+    "minutes": 3.6068499999999997,
+    "at": "2026-12-29T01:50:30.233Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.44543879999999997,
+    "minutes": 3.0056000000000003,
+    "at": "2026-12-29T01:53:40.673Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4134204,
+    "minutes": 2.9726833333333333,
+    "at": "2026-12-29T01:56:52.454Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.7184593000000001,
+    "minutes": 4.880116666666667,
+    "at": "2026-12-29T02:02:01.724Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.43545120000000004,
+    "minutes": 3.0134166666666666,
+    "at": "2026-12-29T02:05:33.794Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4787949,
+    "minutes": 3.049916666666667,
+    "at": "2026-12-29T02:08:53.894Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   }
+  ],
+  "after": 0,
+  "lines": 894,
+  "earlier": [
+   {
+    "area": "core.fold.weigh",
+    "commit": "26a5da3a20c30b3cec72f0e6ec0089c42f443a6d",
+    "occasions": [
+     {
+      "n": 1,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/01-codex.md",
+      "costUsd": 0.4777222,
+      "minutes": 2.9023999999999996,
+      "at": "2026-12-28T15:14:52.219Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 4
+     },
+     {
+      "n": 2,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/02-codex.md",
+      "costUsd": 0.42824910000000005,
+      "minutes": 2.91855,
+      "at": "2026-12-28T15:17:50.637Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 5
+     },
+     {
+      "n": 3,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/03-codex.md",
+      "costUsd": 0.378654,
+      "minutes": 2.379383333333333,
+      "at": "2026-12-28T15:20:15.313Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 4
+     },
+     {
+      "n": 4,
+      "source": "codex",
+      "model": "gpt-6.2-sol",
+      "kind": "review",
+      "file": "reviews/04-codex.md",
+      "costUsd": 0.360943,
+      "minutes": 2.42335,
+      "at": "2026-12-28T15:22:42.146Z",
+      "matcher": "claude-opus-5-6",
+      "findings": 3
+     }
+    ],
+    "after": 4,
+    "lines": 640
+   }
+  ],
+  "kept": 0.93
+ },
+ "lines": 469
+}

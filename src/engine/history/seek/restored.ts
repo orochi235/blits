@@ -1,3 +1,4 @@
+import type { StepClock } from '../../fold/step-clock.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Cut } from './cut.js';
 import { type Leavings, type Paused, passedPaused } from './leavings.js';
@@ -13,18 +14,22 @@ import { Store } from './store.js';
 export interface Moment {
   readonly t: number;
   readonly seq: number;
+  readonly dropOrder?: number;
 }
 
 export interface Stamp extends Moment {
   /** On a root: the earliest moment sought since, and the frame that ended. */
   t: number;
   seq: number;
+  dropOrder?: number;
   /** The stamp this one was joined to, null on a root. */
   up: Stamp | null;
   /** A bound on how deep the stamps joined beneath it go, so joining the lower keeps paths short. */
   rank: number;
   /** The store that made it; null on `gone`. */
   readonly of: object | null;
+  /** The clock the records stamped here played on before this stamp was rewound. */
+  clock?: StepClock;
 }
 
 const stamp = (of: object | null): Stamp => ({
@@ -131,6 +136,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
       at: Moment,
       mine: boolean,
       key: I,
+      clock?: StepClock,
     ) => Subject<unknown> | undefined,
     private readonly outlasts: (held: Subject<unknown>) => boolean,
   ) {
@@ -141,8 +147,9 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
    * A seek back to `t`: `left` has the records subjects left with after `cut`, null for none.
    * Answers whether it keeps any for `expire` to let go of.
    */
-  back(t: number, cut: Cut, left: Leavings<I> | null): boolean {
+  back(t: number, cut: Cut, left: Leavings<I> | null, clock?: StepClock): boolean {
     const s = this.stamp;
+    s.clock = clock;
     const standing = this.standing;
     this.standing = [];
     for (const ref of standing) {
@@ -168,7 +175,14 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let ref: WeakRef<Stamp> | null = null;
     while (roots.length > 0) {
       const r = (roots[roots.length - 1] as WeakRef<Stamp>).deref();
-      if (r !== undefined && (r.t < t || (r.t === t && r.seq < cut.seq))) break;
+      if (
+        r !== undefined &&
+        (r.t < t ||
+          (r.t === t &&
+            (r.seq < cut.seq ||
+              (r.seq === cut.seq && (r.dropOrder ?? Infinity) < (cut.dropOrder ?? Infinity)))))
+      )
+        break;
       const w = roots.pop() as WeakRef<Stamp>;
       if (r === undefined) continue;
       if (r.rank > root.rank) {
@@ -182,6 +196,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     }
     root.t = t;
     root.seq = cut.seq;
+    root.dropOrder = cut.dropOrder;
     roots.push(ref ?? new WeakRef(root));
     if (roots.length > 2 * this.kept + 16) {
       this.roots = roots.filter((w) => w.deref() !== undefined);
@@ -196,7 +211,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   private sort(went: Went<I>, cut: Cut, ref?: WeakRef<Went<I>>): void {
     const { subject, held } = went;
     if (!(held.metSeq > cut.seq)) this.standing.push(ref ?? new WeakRef(went));
-    else if (held.reaches && this.outlasts(held)) this.later.push(ref ?? new WeakRef(went));
+    else if (this.outlasts(held)) this.later.push(ref ?? new WeakRef(went));
     else this.went.delete(subject);
   }
 
@@ -241,6 +256,11 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     return this.from(key, this.own.get(key));
   }
 
+  override peek(key: I): Subject<unknown> | undefined {
+    const own = this.own.peek(key);
+    return own ?? this.went.get(key)?.held;
+  }
+
   /** A chain's record for a subject, found again without a lookup where this store stamped it. */
   override find(key: I, guess: Subject<unknown>): Subject<unknown> | undefined {
     const s = guess.restored;
@@ -264,7 +284,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let made: Subject<unknown> | undefined;
     try {
       const live = left ?? this.now(key, own, root);
-      made = live && this.make(live, root, left === undefined, key);
+      made = live && this.make(live, root, left === undefined, key, (went?.from ?? at).clock);
     } catch (error) {
       // A nested read may have set or removed the record while the callback ran.
       if (mark) {

@@ -1,11 +1,14 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
-import { kit, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import { Per, Row } from '../../../src/engine/lanes/lane.js';
+import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
+import { Lane, Per, Row } from '../../../src/engine/lanes/lane.js';
 import { Owed } from '../../../src/engine/lanes/subjects/owed.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { wholeRecord } from '../../../src/engine/voice/records/record.js';
+import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Mix } from '../../../src/types.js';
+import { color, oklab } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -337,6 +340,40 @@ it('keeps the outer first-fold voices when a patch probes another subject', () =
   m.cue({ patch: write(4), subjects: [a, c] });
   expect(m.probe(a).x).toBe(7);
   expect(nested).toBe(true);
+});
+
+it('reads the full pose when a first lane fold probes its own subject', () => {
+  const { m, parts } = scene(true);
+  const [a, , c] = parts as [Part, Part, Part];
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(a);
+    m.probe(c);
+  }
+  expect(m.lanes?.folding).toBeNull();
+  expect(m.lanes?.rec).toBeNull();
+  let inside = false;
+  let nested: number | undefined;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, part) => {
+        if (part === a && !inside) {
+          inside = true;
+          nested = m.probe(a).x;
+          inside = false;
+        }
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(3);
+  expect(nested).toBe(3);
+  expect(m.lanes?.folding).toBeNull();
+  expect(m.lanes?.rec).toBeNull();
 });
 
 it('keeps a bounded touch queue when voices expire without any probes', () => {
@@ -1303,4 +1340,363 @@ it('keeps a skipped signal clock through projection and seek', () => {
   });
   expect(runs[1]).toEqual(runs[0]);
   expect(runs[0]?.[0]).toBe(20);
+});
+
+it.each(['crowd', 'wide'] as const)('discards unread samples when muting a %s tween', (kind) => {
+  const { m, parts, read } = scene(true);
+  const calls: number[] = [];
+  const motion = tween('x', {
+    from: 0,
+    to: 100,
+    ms: 100,
+    ease: (u) => {
+      calls.push(u);
+      return u;
+    },
+  });
+  const handles =
+    kind === 'crowd'
+      ? parts.map((part) => m.cue({ patch: motion, subjects: [part] }))
+      : [m.cue({ patch: motion })];
+  for (const t of [0, 10, 20, 30]) read(t);
+  for (const h of handles) h.weight = 0;
+  calls.length = 0;
+  expect(read(40)).toEqual([0, 0, 0]);
+  expect(read(50)).toEqual([0, 0, 0]);
+  expect(calls).toEqual([]);
+  for (const h of handles) h.weight = 1;
+  expect(read(60)).toEqual([60, 60, 60]);
+});
+
+it('skips a muted color tween’s easing in a busy crowd', () => {
+  const parts = Array.from({ length: 16 }, (_, id) => ({ id }));
+  const m = mix<Part, { x: number[] }>(kit({ x: color() }), { lanes: true }) as Mixer<
+    Part,
+    { x: number[] }
+  >;
+  const calls: number[] = [];
+  const motion = tween<Part, { x: number[] }, number[]>('x', {
+    from: [0, 0, 0, 1],
+    to: [1, 1, 1, 1],
+    ms: 100,
+    ease: (u) => {
+      calls.push(u);
+      return u;
+    },
+  });
+  const hs = parts.map((part) => m.cue({ patch: motion, subjects: [part] }));
+  for (const t of [0, 10, 20, 30]) {
+    m.sync(t);
+    for (const part of parts) m.probe(part);
+  }
+  expect(m.lanes?.crowds.some((c) => !c.idle)).toBe(true);
+  for (const h of hs) h.weight = 0;
+  calls.length = 0;
+  for (const t of [40, 50]) {
+    m.sync(t);
+    for (const part of parts) m.probe(part);
+  }
+  expect(calls).toEqual([]);
+});
+
+it.each(['crowd', 'wide'] as const)('drops unread bare samples from a failed %s fill', (kind) => {
+  const parts = Array.from({ length: 64 }, (_, id) => ({ id }));
+  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+  const x = new Float64Array(parts.length);
+  const read = (time: number) => {
+    m.sync(time);
+    m.pull(parts, { x });
+    return [...x];
+  };
+  let remaining = Infinity;
+  const calls: number[] = [];
+  const motion = tween<Part, Pose>('x', {
+    from: 0,
+    to: 100,
+    ms: (p) => 100 + p.id,
+    ease: (u) => {
+      calls.push(u);
+      if (--remaining === 0) throw new Error('failed bare fill');
+      return u;
+    },
+  });
+  if (kind === 'crowd') for (const part of parts) m.cue({ patch: motion, subjects: [part] });
+  else m.cue({ patch: motion });
+  for (const t of [0, 10, 20, 30]) read(t);
+  remaining = 2;
+  expect(() => read(40)).toThrow('failed bare fill');
+  calls.length = 0;
+  motion.to(parts[0] as Part, 80);
+  expect(calls).not.toContain(30 / 100);
+  expect(calls).not.toContain(NaN);
+  expect(read(50).every(Number.isFinite)).toBe(true);
+});
+
+it.each(['wide tween', 'crowd', 'keys role'] as const)(
+  'leaves a failed %s fill to the requested subjects',
+  (kind) => {
+    const observed = [false, true].map((lanes) => {
+      const { m, parts, read } = scene(lanes);
+      const [a, b] = parts as [Part, Part, Part];
+      const ease = (p: number) => {
+        if (m.now === 50 && Math.abs(p - 0.25) < 0.01) throw new Error('second subject');
+        return p;
+      };
+      const motion = () => tween<Part, Pose>('x', { from: 0, to: 100, ms: 100, ease });
+      const stagger = (part: Part) => (part === b ? 25 : 0);
+      if (kind === 'wide tween') m.cue({ patch: motion(), stagger });
+      else if (kind === 'crowd') {
+        for (const part of parts) m.cue({ patch: motion(), subjects: [part], stagger });
+      } else
+        m.cue({
+          patch: keys<Part, Pose>(100, [
+            { at: 0, delta: { x: 0 } },
+            { at: 1, delta: { x: 100 }, ease },
+          ]),
+          role: 'position',
+          stagger,
+        });
+      for (const t of [0, 15, 30, 40]) read(t);
+      m.sync(50);
+      const first = m.probe(a).x;
+      expect(() => m.probe(b)).toThrow('second subject');
+      const again = m.probe(a).x;
+      return { first, again, next: read(60) };
+    });
+    expect(observed[1]).toEqual(observed[0]);
+  },
+);
+
+it('marks a subject first numbered by a later bound finder', () => {
+  type XY = Pose & { y: number };
+  const first = { id: 0 };
+  const second = { id: 1 };
+  const fresh = { id: 2 };
+  const m = mix<Part, XY>(kit({ x: sum(), y: sum() }), { lanes: true }) as Mixer<Part, XY>;
+  const weight = level(1);
+  m.plot([first, second, fresh], Float64Array.of(0, 0, 1, 0, 2, 0));
+  m.sync(0);
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: 1 } }]), weight });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.probe(first);
+    m.probe(second);
+  }
+  const edit = patch<Part, XY>(100, () => ({ y: 8 }), { writes: ['y'], state: () => 0 });
+  m.cue({
+    patch: edit,
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = fresh.id;
+        return 1;
+      },
+    },
+  });
+  let nested: number | undefined;
+  let armed = true;
+  m.cue({
+    patch: edit,
+    weight: () => 1,
+    within: {
+      find() {
+        if (armed) {
+          armed = false;
+          nested = m.probe(fresh).y;
+        }
+        return 0;
+      },
+    },
+  });
+  m.probe(first);
+  expect(nested).toBe(8);
+  expect((m.lanes?.off[m.lanes.host.slotOf(fresh)] ?? 0) & 2).toBe(2);
+  weight.set(0.5);
+  expect(m.probe(fresh)).toMatchObject({ x: 0.5, y: 8 });
+});
+
+it.each([false, true])('keeps a delivered weight through a nested dry read, lanes %s', (lanes) => {
+  const { m, parts } = scene(lanes);
+  const [a, b] = parts as [Part, Part];
+  let weight = 0.5;
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 2 }), { writes: ['x'] }),
+    weight: () => weight,
+  });
+  const base = keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]);
+  m.cue({ patch: base });
+  for (const t of [0, 10, 20]) {
+    if (t === 20) weight = 0.75;
+    m.sync(t);
+    m.probe(a);
+    m.probe(b);
+  }
+  if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
+  expect(h.weightOf(a)).toBe(0.75);
+  let called = false;
+  m.cue({
+    stagger: () => 0,
+    patch: patch<Part, Pose>(
+      100,
+      (_, subject) => {
+        if (subject === b && !called) {
+          called = true;
+          m.atRest(a);
+        }
+        return { x: 3 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.probe(b);
+  expect(called).toBe(true);
+  if (lanes) expect(m.lanes?.servedLast(m.lanes.host.slotOf(a))).toBe(true);
+  expect(h.weightOf(a)).toBe(0.75);
+});
+
+it('keeps the outer keyed delta through a nested subject read', () => {
+  type Two = { x: number; y: number; position: [number, number] };
+  const poses = [false, true].map((lanes) => {
+    const a = { id: 0 };
+    const b = { id: 1 };
+    const c = { id: 2 };
+    let nested = false;
+    let armed = false;
+    const y = Object.assign(sum(), {
+      lerp(from: number, to: number, u: number) {
+        if (armed && !nested) {
+          nested = true;
+          m.probe(b);
+        }
+        return from + (to - from) * u;
+      },
+    });
+    const m = mix<Part, Two>(kit({ x: sum(), y, position: vec([sum(), sum()]) }), { lanes });
+    m.cue({ patch: keys<Part, Two>(100, [{ at: 0, delta: { x: 1 } }]) });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const p of [a, b, c]) m.probe(p);
+    }
+    m.cue({
+      subjects: [a, b, c],
+      stagger: (part) => (part === b ? 10 : 0),
+      seek: 50,
+      patch: keys<Part, Two>(100, [
+        { at: 0, delta: { x: 0, position: [0, 0], y: 0 } },
+        { at: 1, delta: { x: 100, position: [100, -100], y: 100 } },
+      ]),
+    });
+    armed = true;
+    const first = m.probe(a);
+    expect(nested).toBe(true);
+    return [first, m.probe(b), m.probe(c)];
+  });
+  expect(poses[1]).toEqual(poses[0]);
+});
+
+it('keeps the outer subject in its band after a nested first fold', () => {
+  const tint = oklab(0x40e020);
+  type Tint = { x?: number[] };
+  for (const lanes of [false, true]) {
+    const m = mix<Part, Tint>(kit({ x: color(last()) }), {
+      lanes,
+      band: { on: 0.6, off: 0.4 },
+    }) as Mixer<Part, Tint>;
+    const [a, b, c] = [{ id: 0 }, { id: 1 }, { id: 2 }] as const;
+    m.cue({
+      weight: 0,
+      patch: keys<Part, Tint>(100, [{ at: 0, delta: { x: tint } }]),
+    });
+    for (const t of [0, 10, 20]) {
+      m.sync(t);
+      for (const part of [a, b, c]) m.probe(part);
+    }
+    let nested = false;
+    const h = m.cue({
+      weight: 0.8,
+      stagger: () => 0,
+      patch: patch<Part, Tint>(
+        100,
+        (_phase, part) => {
+          if (part === a && !nested) {
+            if (lanes) expect(m.lanes?.meeting).toBe(true);
+            nested = true;
+            expect(m.probe(b).x).toEqual(tint);
+          }
+          return { x: tint };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    expect(m.probe(a).x).toEqual(tint);
+    expect(nested).toBe(true);
+    h.weight = 0.5;
+    expect(m.probe(a).x).toEqual(tint);
+    h.weight = 0.3;
+    expect(m.probe(a).x).toBeUndefined();
+  }
+});
+
+it('bounds both lane indexes when named subjects have high numbers', () => {
+  const { m, parts } = scene(true);
+  m.sync(0);
+  m.cue({
+    subjects: parts.slice(0, 2),
+    patch: tween<Part, Pose>('x', { from: 0, to: 1, ms: 100 }),
+  });
+  const lane = new Lane(m.cued[0] as Voice<Part, Pose>);
+  const held = wholeRecord(null, true, undefined);
+  lane.add(99_999, held);
+  lane.add(50_000, held);
+  lane.numbered(0, 70_000);
+  lane.data[Row.MSLOT] = 70_000;
+  lane.numbered(1, 90_000);
+  lane.data[Row.STRIDE + Row.MSLOT] = 90_000;
+  const indexes = lane as unknown as { at: { capacity: number }; byMotion: { capacity: number } };
+  expect(indexes.at.capacity).toBe(2);
+  expect(indexes.byMotion.capacity).toBe(2);
+  lane.renumber(99_999, 3);
+  expect(lane.positionOf(99_999)).toBe(-1);
+  expect(lane.positionOf(3)).toBe(0);
+  lane.remove(3);
+  expect(lane.positionOf(50_000)).toBe(0);
+  expect(lane.positionOfMotion(70_000)).toBe(-1);
+  expect(lane.positionOfMotion(90_000)).toBe(0);
+  lane.reserve(50_001, 50_001);
+  expect(lane.positionOf(50_000)).toBe(0);
+  expect(indexes.at.capacity).toBe(50_001);
+});
+
+it('keeps a nested subject’s record apart from the outer first fold', () => {
+  const { m, parts } = scene(true);
+  const [a, c, d] = parts as [Part, Part, Part];
+  const b = { id: 3 };
+  const idle = { id: 4 };
+  const owner = {};
+  m.cue({ patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]) });
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    for (const part of [a, c, d]) m.probe(part);
+    if (t === 0) m.probe(idle);
+  }
+  let nested = false;
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      (_phase, subject, setting) => {
+        if (subject === a && !nested) {
+          expect(m.lanes?.meeting).toBe(true);
+          expect(m.cued.at(-1)?.sharing).toBe(true);
+          nested = true;
+          expect(m.probe(b).x).toBe(21);
+        }
+        if (subject === b) return { x: setting.keep(owner, () => ({ x: 20 })).x };
+        return { x: 10 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  expect(m.probe(a).x).toBe(11);
+  expect(nested).toBe(true);
+  expect(m.probe(b).x).toBe(21);
 });

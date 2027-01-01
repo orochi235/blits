@@ -167,7 +167,7 @@ it('refuses a patch that drops an earlier row mid-pull', () => {
   );
 });
 
-it('writes overlapping ordinary views in row order after warming the lane copy path', () => {
+it.each([false, true])('writes overlapping views in row order, shared %s', (shared) => {
   type Pose = { x: number; y: number };
   const m = mix<number, Pose>(kit({ x: sum(), y: sum() }), { lanes: true });
   const subjects = Array.from({ length: 150 }, (_, i) => i);
@@ -178,9 +178,10 @@ it('writes overlapping ordinary views in row order after warming the lane copy p
     m.sync(t);
     m.pull(subjects, separate);
   }
-  const shared = new Float64Array(n + 1);
-  m.pull(subjects, { x: shared.subarray(0, n), y: shared.subarray(1) });
-  expect([...shared]).toEqual([...new Array(n).fill(1), 10]);
+  const output = shared ? new SharedArrayBuffer(8 * (n + 1)) : new ArrayBuffer(8 * (n + 1));
+  const other = shared ? structuredClone(output) : output;
+  m.pull(subjects, { x: new Float64Array(output, 0, n), y: new Float64Array(other, 8, n) });
+  expect([...new Float64Array(output)]).toEqual([...new Array(n).fill(1), 10]);
 });
 
 it('sees directly owned hidden columns and checks their capacity', () => {
@@ -282,6 +283,23 @@ describe('a pull calls the host for a motion only as it reads its row', () => {
     expect(log.filter((x) => x === undefined)).toHaveLength(4);
   });
 
+  it('for a timed change an earlier row reads at a past time', () => {
+    const log = both((m, tell) => {
+      let read = false;
+      const s = spring<Part, Pose>('x', { from: 0, to: 100 });
+      m.cue({ patch: s });
+      watch(m, p0, () => {
+        if (read) tell(s.read(p1, 100)?.value);
+        return 0;
+      });
+      for (const t of [0, 100, 500, 516]) pull(m, tell, t);
+      s.to(p1, 400, 550);
+      read = true;
+      pull(m, tell, 600);
+    });
+    expect(log.at(-2)).toEqual(expect.any(Number));
+  });
+
   it.each(['ms', 'bounds'] as const)('for a due change whose release calls `%s`', (what) => {
     const log = both((m, tell) => {
       let broken = false;
@@ -311,3 +329,83 @@ describe('a pull calls the host for a motion only as it reads its row', () => {
     expect(log).toContain('asked');
   });
 });
+
+it('releases the array snapshot when the next pull uses an iterator', () => {
+  const m = mix<object, { x: number }>(counter);
+  const x = new Float64Array(1);
+  m.pull([a], { x });
+  expect((m as Mixer<object, { x: number }>).pulling).toEqual([a]);
+  m.pull(new Set([b]).values(), { x });
+  expect((m as Mixer<object, { x: number }>).pulling).toEqual([]);
+});
+
+it('publishes owner weights for rows delivered before a later row throws', () => {
+  const m = mix<object, { x: number }>(counter, { lanes: true }) as Mixer<object, { x: number }>;
+  const owner = m.owns({ weight: 0.5 });
+  const parts = [a, ...Array.from({ length: 150 }, () => ({})), b];
+  m.cue({ owner, patch: keys(100, [{ at: 0, delta: { x: 10 } }]) });
+  let fails = false;
+  m.cue({
+    subjects: [b],
+    patch: patch(
+      100,
+      () => {
+        if (fails) throw new Error('second row');
+        return {};
+      },
+      { writes: [], state: () => 0 },
+    ),
+  });
+  const x = new Float64Array(parts.length);
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.pull(parts, { x });
+  }
+  expect(owner.weightOf(a)).toBe(0.5);
+  owner.weight = 0.25;
+  fails = true;
+  m.sync(30);
+  expect(() => m.pull(parts, { x })).toThrow('second row');
+  expect(x[0]).toBe(2.5);
+  const lanes = m.lanes;
+  expect(lanes?.servedLast(lanes.host.slotOf(a))).toBe(true);
+  expect(owner.weightOf(a)).toBe(0.25);
+});
+
+it.each([false, true])(
+  'keeps the outer pull’s samples when another pull reuses its output, cross-mix %s',
+  (cross) => {
+    for (const fails of [false, true]) {
+      const m = mix<object, { x: number }>(counter, { lanes: false }) as Mixer<
+        object,
+        { x: number }
+      >;
+      const nested: Mix<object, { x: number }> = cross
+        ? mix<object, { x: number }>(counter, { lanes: false })
+        : m;
+      const extra = {};
+      const x = new Float64Array(2);
+      m.cue({
+        patch: patch(
+          100,
+          (_phase, subject) => {
+            if (subject === b) {
+              nested.pull([extra], { x: x.subarray(0, 1) });
+              if (fails) throw new Error('after nested pull');
+            }
+            return { x: subject === extra ? 99 : 8 };
+          },
+          { writes: ['x'] },
+        ),
+      });
+      if (cross) nested.cue({ patch: keys(100, [{ at: 0, delta: { x: 99 } }]) });
+      m.sync(0);
+      if (cross) nested.sync(0);
+      const read = () => m.pull([a, b], { x });
+      if (fails) expect(read).toThrow('after nested pull');
+      else read();
+      expect(x[0]).toBe(99);
+      expect(m.pullTrail?.frames(a)[0]?.pose.x).toBe(8);
+    }
+  },
+);

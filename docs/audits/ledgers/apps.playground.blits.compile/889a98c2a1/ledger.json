@@ -90,6 +90,18 @@
    "at": "2026-12-27T15:41:43.197Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "gemini",
+   "model": "gemini-4-neon",
+   "kind": "review",
+   "file": "reviews/08-gemini.md",
+   "costUsd": 4.298988100000001,
+   "minutes": 15.132633333333333,
+   "at": "2027-01-01T00:44:10.858Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -1467,6 +1479,44 @@
      6
     ]
    }
+  },
+  {
+   "id": "D48",
+   "claim": "Empty `state` or `step` strings on an `fn` patch are silently ignored instead of failing like other invalid expressions",
+   "where": "apps/playground/src/blits/spec.ts:255-261 (patchOf)",
+   "severity": "low",
+   "scenario": "A `Composition` with an `fn` patch carrying `state: ''` or `step: ''` (accepted by `load()` in `apps/playground/src/blits/load.ts:85-86` and valid under `PatchSource`) is compiled → `patchOf` checks `p.state` and `p.step` by truthiness, so `''` is silently skipped with no compile error and omitted from `patch(...)` and `compiled`, whereas whitespace like `' '` fails with `must be a function`. Meanwhile `composition.ts:227-231` (`patchExprs`), `composition.ts:237` (`isStepped`), and `params.ts:53-54` all test `!== undefined`, so `isStepped(p)` still returns `true` for the non-stepped voice (leaving `stepMs`/`catchUp` active in the UI) and `flowOf` renders a `step`/`state` feed node marked `unchecked` on a voice that compiled and cued; checking `p.state !== undefined` and `p.step !== undefined` would report `must be a function` consistently with `p.at` and whitespace strings.",
+   "size": "line",
+   "cause": "truthiness check instead of `!== undefined`",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "gemini": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An `fn` patch `at` callback that returns an array silently yields an empty delta with zero faults",
+   "where": "apps/playground/src/blits/spec.ts:268 (patchOf)",
+   "severity": "low",
+   "scenario": "An author writes an `fn` patch (e.g. `writes: ['offset']`, `at: '(p) => [p * 40, 0]'`) that returns an array instead of a channel delta object → `typeof out !== 'object' || out === null` treats the array as a valid object, reads `out['offset']` as `undefined`, returns `{}`, and records zero faults (`faults.count === 0`), giving no diagnostic; rejecting arrays (`Array.isArray(out)`) would record `at takes an object` as intended.",
+   "size": "line",
+   "cause": "missing `Array.isArray` check on `at` return value",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "gemini": [
+     8
+    ]
+   }
   }
  ],
  "carried": {
@@ -1572,13 +1622,20 @@
   ]
  },
  "lines": 461,
- "reviewAt": "177673b25bacc291445bbd920e2aef091b51cb0d",
+ "reviewAt": "8481a23a7742f1c27743aecdd8532a3a574f59a1",
  "fixMoves": [
   {
    "run": 168,
    "after": 3,
    "from": "889a98c2a189b231418760642a5d20381c0d3bec",
    "to": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+   "changed": true
+  },
+  {
+   "run": 784,
+   "after": 7,
+   "from": "177673b25bacc291445bbd920e2aef091b51cb0d",
+   "to": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
    "changed": true
   }
  ],
@@ -1590,6 +1647,12 @@
    "kept": 0.808,
    "gained": 2,
    "lost": 2
+  },
+  {
+   "after": 7,
+   "from": "a8e66c08646ff380c9207fe8b29a4c220dc623f7",
+   "to": "8481a23a7742f1c27743aecdd8532a3a574f59a1",
+   "kept": 0.941
   }
  ]
 }

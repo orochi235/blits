@@ -6,10 +6,9 @@ import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scor
 import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches, departedReading } from '../voice/gone/departed.js';
 import type { Ref } from '../voice/ref.js';
-import { none, type Voice } from '../voice/voice.js';
-import { writesChannel } from '../voice/writes.js';
+import type { Voice } from '../voice/voice.js';
 import type { Target } from './anchor.js';
-import { matchesCueLayer } from './cue-layer.js';
+import { matchesCueLayer, matchesQuery } from './cue-layer.js';
 import { mixTime } from './map.js';
 import { nowSoFar } from './now.js';
 import { localAt, selectedReading } from './origin.js';
@@ -426,14 +425,10 @@ function pickMark<I, O>(
   const resolver = q.resolver ?? 'last';
   const clockOwner = resolver === 'next' ? self.owner : null;
   const picked = new Pick(resolver, cutoff, clockOwner, mark, now, before);
+  const owner = self.owner?.id ?? -1;
   const matches = (v: Voice<I, O>) =>
     v !== self &&
-    matchesCueLayer(q, v.spec) &&
-    v.spec.score === score &&
-    (anywhere || v.owner === self.owner) &&
-    (q.name === undefined || v.spec.name === q.name) &&
-    (q.tag === undefined || (v.spec.tags ?? none).includes(q.tag)) &&
-    (q.writes === undefined || writesChannel(v.patch.writes, q.writes));
+    matchesQuery(q, v.spec, v.patch.writes, score, anywhere, v.owner?.id ?? -1, owner);
   // A query naming a score looks in every mix on the transport that holds a voice on it; one
   // naming none, in its own.
   const listed = anywhere && score !== undefined && !mix.projecting;
@@ -443,7 +438,6 @@ function pickMark<I, O>(
       ? holders(mix, score)
       : (mix.transport.members as unknown as Mixer<I, O>[]);
   // Voices forgotten on leaving answer only where no voice the mix still knows does.
-  const owner = self.owner?.id ?? -1;
   const forgotten = new Pick(resolver, cutoff, clockOwner, mark, now, before);
   let present = false;
   const take = (v: Voice<I, O>, m: Mixer<I, O>) => {

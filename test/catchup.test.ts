@@ -279,6 +279,27 @@ it('resumes fixed steps after the time reached under reduced motion', () => {
   ]);
 });
 
+it.each([false, true])(
+  'keeps the fresh fixed grid through a reduced first read (voice grid: %s)',
+  (voiceGrid) => {
+    let reduce = true;
+    const m = mix<Part, Pose>(K, {
+      stepMs: voiceGrid ? 20 : 10,
+      lanes: false,
+      reduce: () => reduce,
+    });
+    const log: { dt: number; at: number; id: string }[] = [];
+    m.sync(0);
+    m.cue({ patch: counting('x', log), catchUp: 'fresh', ...(voiceGrid ? { stepMs: 10 } : {}) });
+    m.sync(100);
+    expect(m.probe(late).x).toBe(0);
+    reduce = false;
+    m.sync(110);
+    expect(m.probe(late).x).toBe(1);
+    expect(log.map(({ at }) => at)).toEqual([110]);
+  },
+);
+
 it('keeps only reachable rebuild markers while scrubbing a paused fixed-step voice', () => {
   const m = mix<Part, Pose>(K, {
     history: { ms: 20, tape },
@@ -482,35 +503,56 @@ describe("catchUp: 'frames'", () => {
     expect(run(false)).toEqual(run(true));
   });
 
-  it('sends in each frame it steps, stamped by it, and again after a seek back only what was sent since', () => {
-    const run = (read: (t: number) => boolean) => {
-      const m = mix<Part, Pose>(K, keeps());
-      m.cue({
-        patch: patch<Part, Pose, object>(0, () => ({}), {
-          writes: [],
-          state: () => ({}),
-          step: (_s, _dt, _subject, setting) => setting.send('step'),
-        }),
-      });
-      for (const t of FRAMES) {
-        m.sync(t);
-        if (read(t)) m.probe(late);
-      }
-      const at = () => {
-        m.probe(late);
-        return m.drain().map((e) => e.timestamp);
+  it.each([true, false])(
+    'sends in each frame it steps and repeats only undelivered frames after seeking, stateful %s',
+    (stateful) => {
+      const run = (read: (t: number) => boolean) => {
+        const m = mix<Part, Pose>(K, keeps());
+        const step = (
+          _s: unknown,
+          _dt: number,
+          _subject: Part,
+          setting: { send(event: string): void },
+        ) => setting.send('step');
+        m.cue({
+          patch: stateful
+            ? patch<Part, Pose, object>(0, () => ({}), { writes: [], state: () => ({}), step })
+            : patch<Part, Pose>(0, () => ({}), { writes: [], step }),
+        });
+        for (const t of FRAMES) {
+          m.sync(t);
+          if (read(t)) m.probe(late);
+        }
+        const at = () => {
+          m.probe(late);
+          return m.drain().map((e) => e.timestamp);
+        };
+        const first = m.drain().map((e) => e.timestamp);
+        m.seek(81);
+        const sought = at();
+        m.sync(last + 10);
+        return { first, sought, on: at() };
       };
-      const first = m.drain().map((e) => e.timestamp);
-      m.seek(81);
-      const sought = at();
-      m.sync(last + 10);
-      return { first, sought, on: at() };
-    };
-    const sent = FRAMES.slice(1);
-    expect(run(() => true)).toEqual({ first: sent, sought: [], on: [91] });
-    // First read after the moment sought, so by then it had sent none of them.
-    expect(run((t) => t === last)).toEqual({ first: sent, sought: [16, 33, 48, 70, 81], on: [91] });
-  });
+      const sent = FRAMES.slice(1);
+      expect(run(() => true)).toEqual({ first: sent, sought: [], on: [91] });
+      // First read after the moment sought, so by then it had sent none of them.
+      expect(run((t) => t === last)).toEqual({
+        first: sent,
+        sought: [16, 33, 48, 70, 81],
+        on: [91],
+      });
+      expect(run((t) => t === 0 || t === last)).toEqual({
+        first: sent,
+        sought: [16, 33, 48, 70, 81],
+        on: [91],
+      });
+      expect(run((t) => t === 0 || t === 48 || t === last)).toEqual({
+        first: sent,
+        sought: [70, 81],
+        on: [91],
+      });
+    },
+  );
 
   it('takes mix time older than its history as one step, and says so', () => {
     const m = mix<Part, Pose>(K, keeps({ history: { ms: 50, tape } }));
@@ -530,3 +572,130 @@ describe("catchUp: 'frames'", () => {
     expect(() => m.cue({ patch: drift('x'), catchUp: 'frames' })).toThrow(/history/);
   });
 });
+
+it.each(['frame', 'fixed', 'frames'] as const)(
+  'reads in-progress step state without stepping it again (%s)',
+  (kind) => {
+    const m = mix<Part, Pose>(K, {
+      lanes: false,
+      stepMs: kind === 'fixed' ? 10 : undefined,
+      history: { ms: 1000, tape },
+    });
+    let entered = false;
+    let fail = true;
+    const nested: number[] = [];
+    m.sync(0);
+    m.cue({
+      catchUp: kind === 'frames' ? 'frames' : 'exact',
+      patch: patch<Part, Pose, { n: number }>(0, (_p, _subject, s) => ({ x: s.state.n }), {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (state, _dt, subject) => {
+          if (entered) throw new Error('reentered step');
+          entered = true;
+          try {
+            const value = m.probe(subject).x;
+            if (fail) {
+              fail = false;
+              throw new Error('failed step');
+            }
+            state.n++;
+            nested.push(m.probe(subject).x);
+            expect(value).toBe(state.n - 1);
+          } finally {
+            entered = false;
+          }
+        },
+      }),
+    });
+    expect(m.probe(watched).x).toBe(0);
+    m.sync(10);
+    m.sync(20);
+    expect(() => m.probe(watched)).toThrow('failed step');
+    const count = kind === 'frame' ? 1 : 2;
+    expect(m.probe(watched).x).toBe(count);
+    expect(nested).toEqual(kind === 'frame' ? [1] : [1, 2]);
+  },
+);
+
+it.each([
+  [undefined, true],
+  [undefined, false],
+  [10, true],
+  [10, false],
+] as const)(
+  'uses each missed frame’s reduction, stepMs %s, ends reduced %s',
+  (stepMs, endReduced) => {
+    const run = (every: boolean) => {
+      let reduced = false;
+      const log: [number, number][] = [];
+      const m = mix<Part, Pose>(K, {
+        lanes: false,
+        stepMs,
+        catchUp: 'frames',
+        history: { ms: 5000, tape },
+        reduce: () => reduced,
+      });
+      m.cue({
+        patch: patch<Part, Pose>(1000, () => ({}), {
+          writes: [],
+          step: (_state, dt, _subject, setting) => {
+            log.push([setting.timestamp, dt]);
+          },
+        }),
+      });
+      for (const [at, reduce] of [
+        [0, false],
+        [10, false],
+        [20, false],
+        [30, true],
+        [40, true],
+        [50, endReduced],
+      ] as const) {
+        reduced = reduce;
+        m.sync(at);
+        if (every || at === 0 || at === 50) m.probe(late);
+      }
+      return log;
+    };
+    expect(run(false)).toEqual(run(true));
+  },
+);
+
+it.each([
+  [undefined, false],
+  [undefined, true],
+  [10, false],
+  [10, true],
+] as const)(
+  'steps once to a missed frozen edge before playing back, stepMs %s, owned %s',
+  (stepMs, owned) => {
+    const run = (every: boolean) => {
+      const log: [number, number][] = [];
+      const m = mix<Part, Pose>(K, {
+        lanes: false,
+        stepMs,
+        catchUp: 'frames',
+        history: { ms: 5000, tape },
+      });
+      const owner = owned ? m.owns({}) : undefined;
+      const hold = m.cue({
+        owner,
+        freeze: 'after',
+        patch: patch<Part, Pose>(35, () => ({}), {
+          writes: [],
+          step: (_state, dt, _subject, setting) => {
+            log.push([setting.timestamp, dt]);
+          },
+        }),
+      });
+      for (const at of [0, 20, 40, 50, 60, 90]) {
+        m.sync(at);
+        if (every || at === 0 || at === 20 || at === 90) m.probe(late);
+        if (at === 60) (owner ?? hold).rate = -1;
+      }
+      return log;
+    };
+    expect(run(false)).toEqual(run(true));
+  },
+);

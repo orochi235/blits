@@ -23,8 +23,9 @@ The panel lives in a shadow root, so the app's styles and the panel's stay apart
 whatever the app is built with. `mount()` returns a function that takes it off the page again and
 gives back any clock it holds.
 
-While a native modal dialog in the document makes the mounted debugger inert, its floating window
-or pill shows a message that the dialog is blocking it. The controls return when the modal closes.
+While a native modal dialog in the document or an open shadow root makes the mounted debugger
+inert, its floating window or pill shows a blocking message. The controls return when the modal
+closes. Dialogs in closed shadow roots cannot be detected.
 
 ## What it shows
 
@@ -37,13 +38,15 @@ or pill shows a message that the dialog is blocking it. The controls return when
   - **Right side:** the picked subject's channels, then each voice's weight. A color channel,
     blend modes included, is a strip of the color it shows, with a thin strip per layer under an
     ordered mode; an `affine` channel is its parts (`x`, `y`, `rotate`, `skew`, `scaleX`,
-    `scaleY`); any other channel is one plot per number.
+    `scaleY`); any other channel is one plot per number. Maps use primitive keys as plot names
+    (symbols by description) and omit entries keyed by objects or functions.
     A channel's plot is marked "read, not shown" when the app did not read that channel of the
     subject that frame, so the panel read it.
   - **The plan**, above the plots: what the mix has scheduled around now, a lane per voice
     `track` with each of its voices a bar on it, and a lane of its own for a voice with none. A
     tick marks each of a voice's marks, and a dashed line each mark the host announced. A cue
-    canceled before it began has its ticks and no bar.
+    canceled before it began has its ticks and no bar. Open **marks** to read the full labels,
+    spans and times for every lane in range.
   - **◯ circles**, beside the voices: draws each bounded voice's circle (its `within`, or its
     `around` weight's) on the page, in the voice's hue. A voice whose circle the panel can draw is marked
     ◯ in the list; one bounded by a finder, or over positions of one or three axes, is not.
@@ -57,7 +60,8 @@ A custom picker returns `undefined` for a miss. Select a subject whose value is 
 the panel's subject list.
 
 Pick from the list, or press **◎ pick** and click the subject on the page; Escape cancels. A
-subject that is a DOM element, or contains the element you click, is found on its own. For
+subject that is a DOM element, or contains the element you click, is found on its own, including
+inside same-origin frames. Entering a cross-origin frame ends the page hover. For
 anything the DOM cannot see, such as a three.js object, pass the app's own lookup:
 
 ```ts

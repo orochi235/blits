@@ -1,7 +1,10 @@
+import { Loans } from '../../../nest.js';
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry, stableLerpResult } from '../channels.js';
+import type { RoleTravel } from '../roles/first.js';
 import type { RoleScratch } from '../roles/role.js';
+import { merged } from '../take.js';
 import { checkWidth, copyMemberValue, foldMemberValue, memberValue } from './member-value.js';
 import {
   customVecFold,
@@ -36,7 +39,7 @@ export function axisWeights(
   channels: readonly Channel<unknown>[],
 ): AxisWeights | null {
   if (given === undefined) return null;
-  const out: AxisWeights = new Array(channels.length).fill(undefined);
+  let out: AxisWeights | null = null;
   for (const name of Object.keys(given)) {
     const ws = given[name];
     if (ws === undefined) continue;
@@ -63,6 +66,7 @@ export function axisWeights(
           );
     const copy: AxisWeight = ws.slice();
     copy.uniform = uniform(ws);
+    out ??= new Array(channels.length).fill(undefined);
     out[slotOf.get(name) as number] = copy;
   }
   return out;
@@ -98,30 +102,31 @@ export function foldAxesApart(
   v: ArrayLike<number>,
   w: number,
   ws: AxisWeight,
+  key: string,
 ): number[] {
   if (ws.uniform === 0) return into;
   if (ws.uniform !== undefined && customVecFold(channel))
-    return foldWhole(channel, into, v, w * ws.uniform);
+    return foldWhole(channel, key, into, v, w * ws.uniform);
   if (isWide(channel)) return foldMembersApart(channel, into, v, w, ws);
   for (let a = 0; a < into.length; a++) {
     const wa = ws === undefined ? w : w * (ws[a] as number);
     if (!(wa > 0)) continue;
     const of = axisAt(channel, a) as Channel<number>;
-    const scale = of.scale as (v: number, w: number) => number;
-    into[a] = of.merge(into[a] as number, scale.call(of, v[a] ?? (of.rest as number), wa));
+    into[a] = foldMemberValue(of, into[a] as number, v[a] ?? (of.rest as number), wa);
   }
   return into;
 }
 
 function foldWhole(
   channel: Channel<unknown>,
+  key: string,
   into: number[],
   value: ArrayLike<number>,
   weight: number,
 ): number[] {
   return (
     channel.fold === undefined
-      ? channel.merge(into, channel.scale?.(value, weight))
+      ? merged(channel, key, into, channel.scale?.(value, weight))
       : channel.fold(into, value, weight)
   ) as number[];
 }
@@ -148,8 +153,7 @@ function foldMembersApart(
 function foldMember(m: Member, into: number[], v: ArrayLike<number>, w: number): void {
   if (!m.array) {
     const of = m.of as Channel<number>;
-    const scale = of.scale as (v: number, w: number) => number;
-    into[m.at] = of.merge(into[m.at] as number, scale.call(of, v[m.at] ?? (of.rest as number), w));
+    into[m.at] = foldMemberValue(of, into[m.at] as number, v[m.at] ?? (of.rest as number), w);
     return;
   }
   const of = m.of as Channel<number[]>;
@@ -233,6 +237,56 @@ export function resolve<I, O>(
   return out;
 }
 
+/** The packed members a role resolves separately, in place of their parent interpolation. */
+function roleChildren(m: Member): readonly Member[] | undefined {
+  return !customVecLerp(m.of) && (m.nestedLast || memberTurns(m.of) !== undefined)
+    ? membersOf(m.of)
+    : undefined;
+}
+
+function travelMember(m: Member, a: unknown, b: unknown, u: number): unknown {
+  return m.role?.travel ? m.role.travel(a as number[], b as number[], u) : m.of.lerp(a, b, u);
+}
+
+const roleParts = new Loans(() => ({ from: [] as number[], to: [] as number[] }));
+
+/** The straight members interpolate in their own spaces. Circular means fill the angles later. */
+export function angleRoleTravel(channel: Channel<unknown>, role?: RoleTravel): RoleTravel {
+  const parts: Member[] = [];
+  const add = (members: readonly Member[], base: number) => {
+    for (const m of members) {
+      const at = base + m.at;
+      const children = roleChildren(m);
+      if (children !== undefined) add(children, at);
+      else if (m.turn === 0) parts.push({ ...m, at });
+    }
+  };
+  add(membersOf(channel) ?? [], 0);
+  return {
+    first: role?.first ?? ((value) => value),
+    travel(a, b, u) {
+      const values = roleParts.take();
+      try {
+        for (const m of parts) {
+          if (!m.array) {
+            const rest = (m.of.rest as number | undefined) ?? 0;
+            a[m.at] = travelMember(m, a[m.at] ?? rest, b[m.at] ?? rest, u) as number;
+            continue;
+          }
+          values.from.length = values.to.length = m.axes;
+          copyMemberValue(m, a, values.from);
+          copyMemberValue(m, b, values.to);
+          const value = travelMember(m, values.from, values.to, u) as ArrayLike<number>;
+          for (let i = 0; i < m.axes; i++) a[m.at + i] = value[i] ?? 0;
+        }
+        return a;
+      } finally {
+        roleParts.give();
+      }
+    },
+  };
+}
+
 /** Resolves members in their own spaces, including circular means on nested heading axes. */
 function resolveMembers<I, O>(
   k: RoleScratch<I, O>,
@@ -249,12 +303,8 @@ function resolveMembers<I, O>(
   const picks = k.picks[slot] as number[];
   for (const m of members) {
     const at = offset + m.at;
-    const children = membersOf(m.of);
-    if (
-      children !== undefined &&
-      !customVecLerp(m.of) &&
-      (m.nestedLast || memberTurns(m.of) !== undefined)
-    ) {
+    const children = roleChildren(m);
+    if (children !== undefined) {
       const weight = resolveMembers(k, slot, name, children, at, out, taken, compareWeights);
       if (compareWeights && m.axes > 0) {
         common ??= weight;
@@ -291,9 +341,7 @@ function resolveMembers<I, O>(
         acc =
           sum === 0
             ? (m.role?.first(part as number[]) ?? part)
-            : m.role?.travel
-              ? m.role.travel(acc as number[], part as number[], w / total)
-              : m.of.lerp(acc, part, w / total);
+            : travelMember(m, acc, part, w / total);
       if (borrows && acc !== part) {
         for (let i = 0; i < m.axes; i++) (part as number[])[i] = (acc as number[])[i] ?? 0;
         acc = part;
@@ -332,8 +380,7 @@ export function foldTaken(
     const t = taken[a] as number;
     if (!(t > 0)) continue;
     const of = axisAt(channel, a) as Channel<number>;
-    const scale = of.scale as (v: number, w: number) => number;
-    into[a] = of.merge(into[a] as number, scale.call(of, value[a] as number, Math.min(t, gain)));
+    into[a] = foldMemberValue(of, into[a] as number, value[a] as number, Math.min(t, gain));
   }
   return into;
 }

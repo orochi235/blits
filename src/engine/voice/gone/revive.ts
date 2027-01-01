@@ -1,5 +1,5 @@
 import type { Described, OffLane, VoiceSpec } from '../../../types.js';
-import type { BorrowedVelocity, Run } from '../../../values/motion/laws/stretch.js';
+import type { BorrowedVelocity, MotionOwner, Run } from '../../../values/motion/laws/stretch.js';
 import { historyPatch, motionOf } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { pageSends, watchLeavings } from '../../history/leave-expiry.js';
@@ -22,18 +22,22 @@ import {
   within,
 } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
+import { Store } from '../../history/seek/store.js';
 import { SentPages } from '../../history/sent-pages.js';
-import { handle } from '../../mix/hosts.js';
+import { handle, readHandle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { askIn } from '../../mix/refuse.js';
 import { checkWithin, confine } from '../../mix/signals/bound.js';
 import { Named } from '../../subject/named.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
+import type { Claim } from '../../time/fit.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time/reduced.js';
-import type { Bounds } from '../../time/span-staggers.js';
+import type { Bounds, BoundsChange } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
+import type { StopChange } from '../../time/stops.js';
 import type { DrivePoint } from '../../time/transport/drive.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
@@ -45,7 +49,7 @@ import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { motionOwner } from '../stagger/strays.js';
 import { type Ramp, type Release, type Rise, Voice } from '../voice.js';
 import { type PackedControls, packControls, unpackControls } from './controls.js';
-import { pageVoiceReleases, subjectsOf } from './lives.js';
+import { pageVoiceReleases, subjectsOf, unpageRun } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
 interface PackedVoice {
@@ -57,6 +61,7 @@ interface PackedVoice {
   rateWritten?: boolean;
   skipped?: boolean;
   pendingSeek?: boolean;
+  openingElapsed?: number;
   pendingKeep?: boolean;
   clockSince?: number;
   lastWay?: number;
@@ -65,8 +70,8 @@ interface PackedVoice {
   laneDecision?: true | OffLane;
   ramp: Stint['ramp'];
   weight: number;
-  /** Absent for one aloud, and from a store written before a voice kept it. */
-  muted?: true;
+  /** The cue’s mute setting. Older stores omitted this for audible voices. */
+  muted?: boolean;
   out: Ramp | null;
   back: Rise | null;
   /** Absent from a store written before a voice kept them. */
@@ -81,6 +86,7 @@ interface PackedVoice {
   hold: number;
   /** Absent for one its arc never holds, and from a store written before a voice kept it. */
   stopsAt?: number;
+  stopChanges?: readonly StopChange[];
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
@@ -98,12 +104,15 @@ interface PackedVoice {
   cuedAfter?: number;
   joinedPlaying?: boolean;
   cuedSeq: number;
+  cuedDrop?: number;
   /** Absent from a store written before a voice kept it. */
   cuedEarly?: boolean;
   /** Absent from a store written before a voice kept it. */
   begunSeq?: number;
   doneAt: number;
+  doneReading?: number | undefined;
   doneSeq: number;
+  doneDrop?: number;
   /** Absent from a store written before a voice kept it. */
   doneEarly?: boolean;
   /** Absent from a store written before a voice kept it. */
@@ -120,6 +129,9 @@ interface PackedVoice {
   /** Absent from a store written before a voice kept it. */
   soonest?: number;
   /** Absent for none, and from a store written before a voice kept them. */
+  boundsHistory?: readonly BoundsChange[];
+  fitBounds?: Bounds;
+  fitLimit?: Claim['limit'];
   cueStaggers?: Bounds;
   fitStaggers?: Bounds;
   keeping: boolean;
@@ -144,6 +156,7 @@ interface PackedVoice {
     boolean,
     (Parting | null)?,
     (Parted | null)?,
+    number?,
     number?,
   ][];
   parts: [Key, number, number, number, boolean?][];
@@ -284,9 +297,41 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     rate: h.rate,
     played: voice.settled.played === true,
     takes: takesOf(voice),
+    read: pagedRead(mix, voice, data, keys),
   });
   (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, doneEarly(voice), h);
   return true;
+}
+
+/** Keeps only what a surviving shared motion needs to answer for a paged handle. */
+function pagedRead<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, data: PackedVoice, keys: Keys) {
+  const motion = voice.motion;
+  if (motion === undefined) return undefined;
+  const ref = new WeakRef(motion);
+  const target = voice.spec.target;
+  const named = voice.named !== null;
+  const parted = voice.parted;
+  const back = voice.directionAt(voice.doneAt) < 0;
+  const reach = new Store<I, boolean>();
+  for (const subject of voice.named?.list ?? []) reach.set(subject, true);
+  for (const [key] of data.records) {
+    const subject = keys.subject(key);
+    if (subject !== GONE) reach.set(subject as I, true);
+  }
+  for (const [key] of data.rejected ?? []) {
+    const subject = keys.subject(key);
+    if (subject !== GONE) reach.set(subject as I, false);
+  }
+  return (subject: I, at: number) => {
+    const shared = ref.deref();
+    if (shared === undefined || parted?.has(subject) || !shared.playedElsewhere(subject, null, -1))
+      return undefined;
+    return readHandle(mix, () => {
+      const reaches =
+        reach.get(subject) ?? (!named && (target === undefined || askIn(mix, target, subject)));
+      return reaches ? shared.read(subject, at, back) : undefined;
+    });
+  };
 }
 
 function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): PackedVoice {
@@ -331,6 +376,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     rateWritten: voice.rateWritten,
     skipped: voice.skipped,
     pendingSeek: voice.pendingSeek,
+    openingElapsed: voice.openingElapsed,
     pendingKeep: voice.pendingKeep,
     clockSince: voice.clockSince,
     lastWay: voice.lastWay,
@@ -339,7 +385,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     laneDecision: voice.laneDecision,
     ramp: voice.ramp,
     weight: voice.weight,
-    ...(voice.muted ? { muted: true as const } : {}),
+    muted: voice.muted,
     out: voice.out,
     back: voice.back,
     stalls: pairsOf(voice.stalls),
@@ -351,6 +397,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
     ...(voice.stopsAt < Infinity ? { stopsAt: voice.stopsAt } : {}),
+    ...(voice.stopChanges === null ? {} : { stopChanges: voice.stopChanges }),
     ...(voice.released === null ? {} : { released: voice.released }),
     ...(voice.stilled === null ? {} : { stilled: packedSwitches(voice.stilled) }),
     stints: voice.stints,
@@ -362,10 +409,13 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     cuedAfter: voice.cuedAfter,
     joinedPlaying: voice.joinedPlaying,
     cuedSeq: voice.cuedSeq,
+    cuedDrop: voice.cuedDrop,
     cuedEarly: cuedEarly(voice),
     begunSeq: voice.begunSeq,
     doneAt: voice.doneAt,
+    doneReading: voice.doneReading,
     doneSeq: voice.doneSeq,
+    doneDrop: voice.doneDrop,
     doneEarly: doneEarly(voice),
     decidedAt: voice.decidedAt,
     opened: voice.opened,
@@ -376,8 +426,9 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     offset: voice.offset,
     latest: voice.latest,
     soonest: voice.soonest,
-    ...(voice.cueStaggers !== null && { cueStaggers: { ...voice.cueStaggers } }),
-    ...(voice.fitStaggers !== null && { fitStaggers: voice.fitStaggers }),
+    ...(voice.boundsHistory !== null && { boundsHistory: voice.boundsHistory }),
+    ...(voice.fitBounds !== null && { fitBounds: voice.fitBounds }),
+    ...(voice.fitLimit !== undefined && { fitLimit: voice.fitLimit }),
     keeping: voice.keeping,
     first: voice.first && packControls(voice.first, voice),
     log: voice.log?.map((c) => packControls(c, voice)) ?? null,
@@ -397,6 +448,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
       e.ramp,
       e.parted,
       e.order,
+      e.dropOrder,
     ]),
     parts: [...(voice.parts ?? [])].map(([s, r]) => [keyOf(s), r.at, r.over, r.seq, r.early]),
     parted: [...(voice.parted ?? [])].map(([s, p]) => [
@@ -414,12 +466,18 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
   };
 }
 
+export interface RevivalMotions<I> {
+  owner(owner: MotionOwner): MotionOwner;
+  copy(motion: Motions<I>): Motions<I>;
+}
+
 /** A voice a history store paged out, rebuilt from its descriptor and put back as it left. */
 export function reviveVoice<I, O>(
   mix: Mixer<I, O>,
   id: number,
   d: PackedVoice,
   claimed: Set<Motions<unknown>>,
+  detached?: RevivalMotions<I>,
 ): {
   voice: Voice<I, O>;
   install: () => void;
@@ -431,10 +489,15 @@ export function reviveVoice<I, O>(
   const shared =
     supplied !== undefined &&
     (claimed.has(supplied as Motions<unknown>) ||
-      (supplied.pagedBy !== null && (supplied.pagedBy !== mix.owner || supplied.ownerId !== id)));
-  if (d.muted === true) spec = { ...spec, muted: true };
-  if (supplied !== undefined && !shared) claimed.add(supplied as Motions<unknown>);
-  if (shared) spec = { ...spec, patch: historyPatch(spec.patch, supplied.copyForHistory(false)) };
+      (supplied.pagedBy !== null &&
+        ((detached?.owner(supplied.pagedBy) ?? supplied.pagedBy) !== mix.owner ||
+          supplied.ownerId !== id)));
+  if (d.muted !== undefined) spec = { ...spec, muted: d.muted };
+  if (supplied !== undefined) {
+    if (!shared) claimed.add(supplied as Motions<unknown>);
+    const copy = shared ? supplied.copyForHistory(false) : detached?.copy(supplied);
+    if (copy !== undefined) spec = { ...spec, patch: historyPatch(spec.patch, copy) };
+  }
   playable(mix, spec);
   motionChannel(mix.kit, spec.patch, false);
   checkWithin(mix, spec);
@@ -478,11 +541,14 @@ export function reviveVoice<I, O>(
   voice.cueOwnerTime = d.cueOwnerTime;
   voice.cuedAfter = d.cuedAfter;
   voice.cuedSeq = d.cuedSeq;
+  voice.cuedDrop = d.cuedDrop ?? 0;
   noteCue(voice, d.cuedEarly ?? true);
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
   voice.joinedPlaying = d.joinedPlaying ?? voice.begunSeq === voice.cuedSeq;
   voice.doneAt = d.doneAt;
+  voice.doneReading = d.doneReading;
   voice.doneSeq = d.doneSeq;
+  voice.doneDrop = d.doneDrop ?? 0;
   noteDone(voice, d.doneEarly ?? true);
   voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
@@ -495,8 +561,13 @@ export function reviveVoice<I, O>(
   voice.offset = d.offset ?? 0;
   voice.latest = d.latest;
   voice.soonest = d.soonest ?? 0;
-  voice.cueStaggers = d.cueStaggers === undefined ? null : { ...d.cueStaggers };
-  voice.fitStaggers = d.fitStaggers ?? null;
+  const legacy = d.cueStaggers ?? d.fitStaggers;
+  voice.boundsHistory =
+    d.boundsHistory ??
+    (legacy === undefined
+      ? null
+      : [{ ...legacy, place: { k: -Number.MAX_VALUE, t: d.cuedAt, u: d.cuedAt, seq: d.cuedSeq } }]);
+  voice.fitBounds = d.fitBounds ?? d.fitStaggers ?? null;
   voice.keeping = d.keeping;
   voice.first = d.first && unpackControls(d.first, own);
   voice.log = log;
@@ -529,16 +600,19 @@ export function reviveVoice<I, O>(
   const loans = entries(d.loans ?? []);
   for (const [key] of runs) rememberKey(voice, subjectOf(key), key);
   voice.left = Leavings.from(
-    entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null, order]) => ({
-      subject: subjectOf(key),
-      at,
-      seq,
-      order,
-      sync,
-      held: p === null ? null : unpackHeld(voice, p, mix),
-      ramp,
-      parted,
-    })),
+    entries(d.left).map(
+      ([key, at, seq, p, sync, ramp = null, parted = null, order, dropOrder]) => ({
+        subject: subjectOf(key),
+        at,
+        seq,
+        order,
+        dropOrder,
+        sync,
+        held: p === null ? null : unpackHeld(voice, p, mix),
+        ramp,
+        parted,
+      }),
+    ),
   );
   if (d.parts.length > 0)
     voice.parts = new Map(
@@ -573,7 +647,7 @@ export function reviveVoice<I, O>(
       }
       if (motion !== undefined) {
         mix.playedMotions.add(motion);
-        for (const [key, run] of runs) motion.unpack(subjectOf(key), run);
+        for (const [key, run] of runs) motion.unpack(subjectOf(key), unpageRun(run));
         for (const [key, loan] of loans)
           motion.lend(new Map([[subjectOf(key), loan.velocity]]), loan.rotations);
       }

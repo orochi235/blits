@@ -7,6 +7,8 @@ export interface Cut {
   seq: number;
   /** For a read of what a frame showed: of that frame's own changes, only those made before it was read. */
   strict: boolean;
+  /** For a seek to a mix drop, the last mutation epoch before that drop. */
+  dropOrder?: number;
   /** The clock `seq` is a frame of, by `clockOf`, for a motion change, which another mix may have made. */
   clock?: object | undefined;
 }
@@ -29,8 +31,13 @@ export function shareClock(copy: object, transport: object): void {
 }
 
 /** Whether a change made in frame `seq` falls inside `cut`; `early` for one made before the frame was read. */
-export function within(cut: Cut, seq: number, early = false): boolean {
-  return seq < cut.seq || (seq === cut.seq && (!cut.strict || early));
+export function within(cut: Cut, seq: number, early = false, dropOrder = 0): boolean {
+  return (
+    seq < cut.seq ||
+    (seq === cut.seq &&
+      (!cut.strict || early) &&
+      (cut.dropOrder === undefined || dropOrder <= cut.dropOrder))
+  );
 }
 
 interface CallCircumstances {

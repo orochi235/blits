@@ -3,9 +3,10 @@ import { shortWay } from '../values/geometry/turns.js';
 import {
   BOUND,
   backsAtRest,
-  closed,
   crossingAt,
   EASED,
+  lengthOf,
+  STOP,
   speedLeft,
 } from '../values/motion/laws/closed.js';
 import type { Form } from '../values/motion/laws/forms.js';
@@ -13,8 +14,8 @@ import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { putTime, SECOND } from './anchors.js';
 import { join } from './region.js';
-import { angleStop } from './turns.js';
-import { BRANCH_SHIFT, Branch, LENGTH_SETTLED, releaseLowAt } from './wgsl/closed.js';
+import { angleStop, cutOffset } from './turns.js';
+import { BRANCH_SHIFT, Branch, marginsAt, releaseLowAt } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
 /** The most axes a bounded glide's row carries branches for, all of them below `SECOND`. */
@@ -26,26 +27,27 @@ export const BOUND_AXES = (Math.log2(SECOND) - BRANCH_SHIFT) / 2;
  * and for a bounded glide when it crosses an edge. Time residuals follow the axis data.
  * The width is 0 where no subject has said how many axes.
  */
-export const runWidth = (form: Form, axes: number): number =>
-  axes < 0 ? 0 : releaseLowAt(form, axes) + 1 + (form === EASED ? 1 : form === BOUND ? axes : 0);
+export const runWidth = (form: Form, axes: number, turned = false): number =>
+  axes < 0
+    ? 0
+    : releaseLowAt(form, axes, turned) + 1 + (form === EASED ? 1 : form === BOUND ? axes : 0);
 
-/** `x` in f32, kept past `settle` where rounding both would have it within: one f32 step at most. */
-function clearOf(x: number, settle: number): number {
-  const at = Math.fround(settle);
-  if (!(Math.abs(x) > settle && Math.abs(Math.fround(x)) <= at)) return x;
-  return Math.sign(x) * Math.fround(at * (1 + 2 ** -24 + 2 ** -40));
-}
-
-// The release test uses the CPU solver; only its settle decision is kept.
 const releases = new Loans((n) => new Float64Array(n));
-function releaseSettled(law: ArrayLike<number>, n: number, seg: Segment): boolean {
-  const out = releases.take(n);
-  try {
-    const { at, ms, x0, v0, to, edges } = seg;
-    return closed(law, undefined, n, at, ms, x0, 0, v0, 0, to, 0, at, out, out, edges, 0, false);
-  } finally {
-    releases.give();
-  }
+
+/** Scales squared length margins without squaring the authored units. */
+function lengthMargin(
+  rows: Float32Array,
+  margin: number,
+  scaleAt: number,
+  settle: number,
+  values: Float64Array,
+  from: number,
+  n: number,
+): void {
+  const length = lengthOf(values, from, n);
+  const scale = Math.fround(Math.min(MAX_F32, Math.max(2 ** -126, settle, length)));
+  rows[margin] = ((length - settle) / scale) * (length / scale + settle / scale);
+  rows[scaleAt] = scale;
 }
 
 /**
@@ -65,10 +67,9 @@ export function putRun<I>(
   const n = motions.n;
   const law = motions.shape.law;
   let word = flags;
-  if (law[0] !== EASED && (law[1] as number) < 0 && releaseSettled(law, n, seg))
-    word |= LENGTH_SETTLED;
   const apart = o + 3 + 3 * n;
-  const releaseLow = o + releaseLowAt(law[0] as Form, n);
+  const releaseLow = o + releaseLowAt(law[0] as Form, n, motions.turns != null);
+  let stopped = 0;
   if (law[0] === BOUND) {
     const tau = law[2] as number;
     for (let i = 0; i < n; i++) {
@@ -85,6 +86,7 @@ export function putRun<I>(
           ? crossingAt(speedLeft(y0, seg.v0[i] as number, tau), tau)
           : MAX_F32;
       putTime(rows, apart + n + i, releaseLow + 1 + i, Math.min(cross * 1000, MAX_F32));
+      if (cross === 0 && law[4] === STOP) stopped |= 1 << i;
     }
   }
   putTime(rows, o, releaseLow, seg.at - anchor);
@@ -95,6 +97,15 @@ export function putRun<I>(
     const release = seg.x0[i] as number;
     const goal = seg.to[i] as number;
     const turn = motions.turns?.[i] ?? 0;
+    if (turn > 0 && law[0] === EASED) {
+      const travel = goal - release;
+      const offset = cutOffset(release, travel, turn);
+      putTime(rows, o + 3 + i, o + 3 + n + i, offset);
+      putTime(rows, o + 3 + 2 * n + i, apart + i, offset + travel);
+      rows[apart + n + i] = angleStop(release, turn);
+      rows[apart + 2 * n + i] = angleStop(goal, turn);
+      continue;
+    }
     if (turn > 0) {
       const shifted = shortWay(goal, turn) + (release - goal);
       const turns = Math.round((shifted - shortWay(release, turn)) / turn);
@@ -109,11 +120,33 @@ export function putRun<I>(
       rows[o + 3 + n + i] = v;
       continue;
     }
-    // Above 0 where each axis settles on its own.
-    const settle = law[1] as number;
-    const y0 = release - goal;
-    rows[o + 3 + n + i] = settle > 0 ? clearOf(v, settle) : v;
-    rows[apart + i] = settle > 0 ? clearOf(y0, settle) : y0;
+    rows[o + 3 + n + i] = v;
+    rows[apart + i] = release - goal;
+  }
+  if (law[0] === EASED) return;
+  const settle = law[1] as number;
+  const margins = o + marginsAt(law[0] as Form, n);
+  if (settle < 0) {
+    const initial = releases.take(2 * n);
+    try {
+      for (let i = 0; i < n; i++) {
+        const free = (stopped & (1 << i)) === 0;
+        initial[i] = free ? (seg.x0[i] as number) - (seg.to[i] as number) : 0;
+        initial[n + i] = free ? (seg.v0[i] as number) : 0;
+      }
+      lengthMargin(rows, margins, margins + 2, -settle, initial, 0, n);
+      lengthMargin(rows, margins + 1, margins + 3, -settle, initial, n, n);
+    } finally {
+      releases.give();
+    }
+  } else {
+    for (let i = 0; i < n; i++) {
+      const free = (stopped & (1 << i)) === 0;
+      const distance = free ? Math.abs((seg.x0[i] as number) - (seg.to[i] as number)) : 0;
+      const speed = free ? Math.abs(seg.v0[i] as number) : 0;
+      rows[margins + i] = distance - settle;
+      rows[margins + n + i] = speed - settle;
+    }
   }
 }
 

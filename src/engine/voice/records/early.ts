@@ -3,6 +3,15 @@ import type { Subject } from '../../subject/subject.js';
 /** The fewest records listed before those collected or passed are looked for as one joins. */
 const FEW = 64;
 
+class WaitingRef extends WeakRef<Subject<unknown>> {
+  constructor(
+    held: Subject<unknown>,
+    public since: number,
+  ) {
+    super(held);
+  }
+}
+
 /**
  * A voice's records whose `since` was still ahead when last worked out, which a later start, rate
  * change or seek moves. An object subject's is held weakly, so it goes with its subject as the
@@ -17,9 +26,9 @@ export class Early {
   until = Number.POSITIVE_INFINITY;
   /** How many records listed count from `until`. */
   private last = 0;
-  private readonly strong = new Set<Subject<unknown>>();
-  private readonly weak = new Set<WeakRef<Subject<unknown>>>();
-  private refs: WeakMap<Subject<unknown>, WeakRef<Subject<unknown>>> | null = null;
+  private readonly strong = new Map<Subject<unknown>, number>();
+  private readonly weak = new Set<WaitingRef>();
+  private refs: WeakMap<Subject<unknown>, WaitingRef> | null = null;
   private room = FEW;
 
   /** How many are listed, those collected since the last `prune` among them. */
@@ -34,13 +43,26 @@ export class Early {
 
   /** Lists `held`, `weakly` for an object subject's; true where the voice is due sooner by it. */
   add(held: Subject<unknown>, weakly: boolean): boolean {
-    if (!weakly) this.strong.add(held);
-    else if (this.refs?.has(held) !== true) {
-      const ref = new WeakRef(held);
-      this.weak.add(ref);
-      this.refs ??= new WeakMap();
-      this.refs.set(held, ref);
+    const since = held.since;
+    let before: number | undefined;
+    if (!weakly) {
+      before = this.strong.get(held);
+      if (Object.is(before, since)) return false;
+      this.strong.set(held, since);
+    } else {
+      const ref = this.refs?.get(held);
+      if (ref === undefined) {
+        const entry = new WaitingRef(held, since);
+        this.weak.add(entry);
+        this.refs ??= new WeakMap();
+        this.refs.set(held, entry);
+      } else {
+        before = ref.since;
+        if (Object.is(before, since)) return false;
+        ref.since = since;
+      }
     }
+    if (before !== undefined && this.uncount(before)) return true;
     const none = this.until === Number.POSITIVE_INFINITY;
     if (this.until !== Number.NEGATIVE_INFINITY) this.count(held.since);
     return none && this.until !== Number.POSITIVE_INFINITY;
@@ -48,13 +70,20 @@ export class Early {
 
   /** Takes `held` off; true where the voice is due to work `until` out again. */
   delete(held: Subject<unknown>): boolean {
-    if (!this.strong.delete(held)) {
-      const ref = this.refs?.get(held);
-      if (ref === undefined) return false;
-      this.refs?.delete(held);
-      this.weak.delete(ref);
+    const since = this.strong.get(held);
+    if (since !== undefined) {
+      this.strong.delete(held);
+      return this.uncount(since);
     }
-    if (held.since !== this.until || --this.last > 0) return false;
+    const ref = this.refs?.get(held);
+    if (ref === undefined) return false;
+    this.refs?.delete(held);
+    this.weak.delete(ref);
+    return this.uncount(ref.since);
+  }
+
+  private uncount(since: number): boolean {
+    if (!Number.isFinite(since) || since !== this.until || --this.last > 0) return false;
     this.until = Number.NEGATIVE_INFINITY;
     return true;
   }
@@ -66,17 +95,21 @@ export class Early {
   prune(now: number, move?: (held: Subject<unknown>) => void): void {
     this.until = Number.POSITIVE_INFINITY;
     this.last = 0;
-    for (const held of this.strong) {
+    for (const held of this.strong.keys()) {
       move?.(held);
       if (held.since <= now) this.strong.delete(held);
-      else this.count(held.since);
+      else {
+        if (move !== undefined) this.strong.set(held, held.since);
+        this.count(held.since);
+      }
     }
     for (const ref of this.weak) {
       const held = ref.deref();
       if (held !== undefined) {
         move?.(held);
         if (!(held.since <= now)) {
-          this.count(held.since);
+          ref.since = held.since;
+          this.count(ref.since);
           continue;
         }
         this.refs?.delete(held);

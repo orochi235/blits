@@ -1,12 +1,12 @@
 import type { Watcher } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { isVec, numericOf } from '../fold/channels.js';
-import { axesRest, nearRest } from '../fold/fold.js';
+import { axesRest, nearRest } from '../fold/rest-equality.js';
 import { restsIn } from '../fold/vec/members.js';
 import type { Store } from '../history/seek/store.js';
 import { ballsStand, type SpatialInput } from '../mix/signals/around.js';
 import { reading } from '../mix/signals/reading.js';
-import { type absent, Numbers } from '../subject/numbers.js';
+import { absent, Numbers } from '../subject/numbers.js';
 import { renumber } from '../subject/renumber.js';
 import type { Subject } from '../subject/subject.js';
 import { share } from '../voice/records/everyone.js';
@@ -40,7 +40,6 @@ import {
   reshown,
   servedLast,
   stretchChanged,
-  unsampled,
   voiceChanged,
   weightOf,
 } from './lanevoices.js';
@@ -48,10 +47,9 @@ import { meet } from './meet.js';
 import { markBounds } from './off.js';
 import { flush, pullRun, writeLater } from './pull/columns.js';
 import { type Copier, copy } from './pull/copyout.js';
-import { Early } from './pull/early.js';
 import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
 import type { Column } from './pull/layout.js';
-import { qualifyLanes } from './qualify.js';
+import { type LaneArithmetic, qualifyLanes, sameArithmetic } from './qualify.js';
 import {
   alone,
   forget,
@@ -160,6 +158,7 @@ export class Lanes<I, O> implements Watcher<I> {
   offIndex: Store<I, Voice<I, O>[]> | null = null;
   boundsAt = Number.NaN;
   markingBounds = false;
+  boundPending: number[] | null = null;
   boundSlots: number[] = [];
   cap = 0;
   epochs = 0;
@@ -181,6 +180,31 @@ export class Lanes<I, O> implements Watcher<I> {
   fills = 0;
   /** The latest fill if it ran a lane, else 0: a subject whose `FILLED` is below it reads it. */
   busyFill = 0;
+  /** A speculative fill that failed leaves every row to the general path for this frame. */
+  failedFrame = Number.NaN;
+  fillError: { subject: I; error: unknown } | null = null;
+
+  failRow(slot: number | undefined, error: unknown): never {
+    if (slot !== undefined && this.filling) {
+      const subject = this.subjectAt(slot);
+      if (subject !== absent) this.failSubject(subject, error);
+    }
+    throw error;
+  }
+
+  /** Holds an error a fill met reading `subject`, for that subject's own read to throw. */
+  failSubject(subject: I, error: unknown): void {
+    if (this.filling) this.fillError = { subject, error };
+  }
+
+  checkRow(subject: I): void {
+    const failed = this.fillError;
+    if (failed === null || this.filling || this.host.clock.frame !== this.failedFrame) return;
+    if (failed.subject === subject || (Number.isNaN(failed.subject) && Number.isNaN(subject))) {
+      this.fillError = null;
+      throw failed.error;
+    }
+  }
   probes = 0;
   /**
    * Each subject by number as last probed, held from that probe until the next fill uses it, so a
@@ -217,16 +241,6 @@ export class Lanes<I, O> implements Watcher<I> {
   queuedFor: readonly Column[] | null = null;
   queueFrom: Int32Array | null = null;
   keeps = false;
-  /**
-   * By subject number, the `pull` certain to read the subject, while `pulling` is that pull's
-   * number, else 0: a fill may commit such a subject's motion changes, as that read would. Cleared
-   * where a read, the pull's own or one made inside it, took every voice for the subject.
-   */
-  readBy = new Int32Array(0);
-  pulling = 0;
-  pullCount = 0;
-  /** What the fills of the `pull` under way changed ahead of its reads. */
-  readonly early = new Early<I>();
   now = Number.NaN;
   filledAt = Number.NaN;
   /** `reading.moved` and `reading.inputs` at the last fill: see `current`. */
@@ -255,6 +269,7 @@ export class Lanes<I, O> implements Watcher<I> {
   lately = -1;
   filledVersion = Number.NaN;
   qualifiedVersion = Number.NaN;
+  arithmetic: LaneArithmetic[] | undefined;
 
   /**
    * With `from`, the lanes a seek replaces: their subject numbers carry over, each met as newly
@@ -340,27 +355,33 @@ export class Lanes<I, O> implements Watcher<I> {
    * them. One that a lane has not met yet, newly numbered or newly reached, takes the general path
    * this frame, which is where it is first seen; so does one probed from inside a fill.
    */
-  prepare(slot: number, subject: I, version: number, head: Subject<unknown> | null): boolean {
-    if (!this.filled(version) && this.begin(this.host.clock.sampled, version) === Begin.GENERAL)
-      return this.general(slot);
+  prepare(
+    slot: number,
+    subject: I,
+    version: number,
+    head: Subject<unknown> | null,
+    dry = false,
+  ): boolean {
+    if (!this.filled(version) && this.begin(this.host.clock.sampled, version) === Begin.GENERAL) {
+      this.checkRow(subject);
+      return this.general(slot, dry);
+    }
     if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame && !markBounds(this))
-      return this.general(slot);
+      return this.general(slot, dry);
     if (slot < 0) return false;
     if (!this.probedThisFrame(slot)) this.distinct++;
-    const probe = ++this.probes;
     const per = this.per;
     const o = slot * Per.SLOT;
     let lane = (per[o + Per.FILLED] as number) < this.busyFill && per[o + Per.IDLE] === 0;
     if ((per[o + Per.SEEN] as number) < this.wide) lane = meet(this, slot, subject, head, lane);
-    if (lane) {
-      this.per[o + Per.LANE_PROBE] = probe;
-      this.per[o + Per.LANE_FILL] = this.fills;
-      if (this.holds) {
-        this.subjects[slot] = subject;
-        this.holding = true;
-      }
-    } else this.per[o + Per.GENERAL_PROBE] = probe;
-    return lane;
+    if (!lane) return this.general(slot, dry);
+    this.per[o + Per.LANE_PROBE] = ++this.probes;
+    this.per[o + Per.LANE_FILL] = this.fills;
+    if (this.holds) {
+      this.subjects[slot] = subject;
+      this.holding = true;
+    }
+    return true;
   }
 
   /**
@@ -372,10 +393,14 @@ export class Lanes<I, O> implements Watcher<I> {
     const now = this.host.clock.sampled;
     return (
       this.frameAt === now &&
+      this.failedFrame !== this.host.clock.frame &&
       this.qualifiedVersion === version &&
       this.touched.length === 0 &&
       !this.filling &&
-      this.current(now, version)
+      !this.meeting &&
+      this.current(now, version) &&
+      this.arithmetic !== undefined &&
+      sameArithmetic(this.arithmetic)
     );
   }
 
@@ -400,6 +425,7 @@ export class Lanes<I, O> implements Watcher<I> {
    * needed. Says whether the subject takes the general path or the lanes are filled.
    */
   begin(now: number, version: number): number {
+    if (this.failedFrame === this.host.clock.frame) return Begin.GENERAL;
     if (now !== this.frameAt) {
       this.lastFrom = this.frameProbes;
       this.lastTo = this.probes;
@@ -415,22 +441,32 @@ export class Lanes<I, O> implements Watcher<I> {
     // Past a qualify that stands, the mix's version moves when a voice over every subject comes,
     // goes, starts or stops waiting, each of which touches it, or stops sharing one record, which
     // moves no voice on or off a lane: so with voices touched it is a set of touches.
-    if (this.qualifiedVersion !== version || this.touched.length > 0) qualifyLanes(this, version);
+    const changed =
+      this.arithmetic === undefined ? this.laned.length > 0 : !sameArithmetic(this.arithmetic);
+    if (changed || this.qualifiedVersion !== version || this.touched.length > 0)
+      qualifyLanes(this, version, changed);
     if (this.laned.length === 0) return Begin.GENERAL;
     if (!this.current(now, version)) {
       fillAll(this, now, version);
+      if (this.failedFrame === this.host.clock.frame) return Begin.GENERAL;
       // A patch call in that fill made kept state, which took its voice off its lane: fill without it.
       if (this.qualifiedVersion !== version) {
         qualifyLanes(this, version);
         if (this.laned.length === 0) return Begin.GENERAL;
         fillAll(this, now, version);
+        if (this.failedFrame === this.host.clock.frame) return Begin.GENERAL;
       }
     }
     return Begin.READY;
   }
 
-  general(slot: number): false {
-    if (slot >= 0) this.per[slot * Per.SLOT + Per.GENERAL_PROBE] = ++this.probes;
+  general(slot: number, dry = false): false {
+    if (slot < 0) return false;
+    const o = slot * Per.SLOT;
+    // A dry fold may reuse the current sample and leave its weight in the lanes.
+    if (dry && (this.per[o + Per.LANE_PROBE] as number) > this.frameProbes && this.servedLast(slot))
+      return false;
+    this.per[o + Per.GENERAL_PROBE] = ++this.probes;
     return false;
   }
 
@@ -522,7 +558,6 @@ const methods = {
   paid,
   stretchChanged,
   numberFreed,
-  unsampled,
   rerecord,
   reshown,
   voiceChanged,

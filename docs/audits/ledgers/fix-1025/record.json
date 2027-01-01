@@ -1,0 +1,347 @@
+{
+ "run": 1025,
+ "areas": [
+  {
+   "area": "core.types.voice",
+   "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D146",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D151",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D147",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D150",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D149",
+       "recurrent": false,
+       "files": [
+        "src/types/timing.ts"
+       ]
+      },
+      {
+       "id": "D148",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D145",
+       "recurrent": false,
+       "files": [
+        "src/types/voice.ts"
+       ]
+      },
+      {
+       "id": "D136",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/waits.ts"
+       ]
+      },
+      {
+       "id": "D137",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts",
+        "src/engine/marks/waits.ts"
+       ]
+      },
+      {
+       "id": "D138",
+       "recurrent": false,
+       "files": [
+        "src/engine/marks/timing.ts"
+       ]
+      },
+      {
+       "id": "D135",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D139",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts"
+       ]
+      },
+      {
+       "id": "D140",
+       "recurrent": false,
+       "files": [
+        "src/types/arc.ts",
+        "src/types/mix.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D146",
+       "verdict": "fixed",
+       "line": "[D146] Nominal timing before meeting a subject (scour) | fixed 0524b664b",
+       "sha": "0524b664b"
+      },
+      {
+       "id": "D151",
+       "verdict": "fixed",
+       "line": "[D151] Loop override on owners (scour) | fixed 1c6ecba14",
+       "sha": "1c6ecba14"
+      },
+      {
+       "id": "D147",
+       "verdict": "fixed",
+       "line": "[D147] Held clocks omit unreachable passes (scour) | fixed 9822848ae",
+       "sha": "9822848ae"
+      },
+      {
+       "id": "D150",
+       "verdict": "fixed",
+       "line": "[D150] Empty plays stretch at cue time (scour) | fixed 9822848ae",
+       "sha": "9822848ae"
+      },
+      {
+       "id": "D149",
+       "verdict": "fixed",
+       "line": "[D149] Motion voices and inherited freeze (scour) | fixed 030b75d1c",
+       "sha": "030b75d1c"
+      },
+      {
+       "id": "D148",
+       "verdict": "fixed",
+       "line": "[D148] Fixed steps during frame catch-up (scour) | fixed 60a478d2a",
+       "sha": "60a478d2a"
+      },
+      {
+       "id": "D145",
+       "verdict": "fixed",
+       "line": "[D145] Mutable span fit results (scour) | fixed 20ef0f250",
+       "sha": "20ef0f250"
+      },
+      {
+       "id": "D136",
+       "verdict": "fixed",
+       "line": "[D136] Earliest waits outside spans (scour) | fixed 56b24c7a4",
+       "sha": "56b24c7a4"
+      },
+      {
+       "id": "D137",
+       "verdict": "fixed",
+       "line": "[D137] Superseded exit wait after host fade (scour) | fixed 52d7d79a5",
+       "sha": "52d7d79a5"
+      },
+      {
+       "id": "D138",
+       "verdict": "fixed",
+       "line": "[D138] Timing for discarded tape cues (scour) | fixed 434e06cb2",
+       "sha": "434e06cb2"
+      },
+      {
+       "id": "D135",
+       "verdict": "fixed",
+       "line": "[D135] Implicit owned starts on negative clocks (scour) | fixed 46818ab01",
+       "sha": "46818ab01"
+      },
+      {
+       "id": "D139",
+       "verdict": "fixed",
+       "line": "[D139] Audible cues revived as muted (scour) | fixed afad9dac6",
+       "sha": "afad9dac6"
+      },
+      {
+       "id": "D140",
+       "verdict": "fixed",
+       "line": "[D140] Supported span child kinds (scour) | fixed 30099f2a2",
+       "sha": "30099f2a2"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1025-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.95234568,
+     "minutes": 10.918006666666665
+    }
+   ]
+  },
+  {
+   "area": "core.mix.signals.blend",
+   "ledgerCommit": "4da5db233bed5ac38a2c0268a958d41848c300be",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+     "defects": [
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/weigh.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "src/engine/fold/weigh.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/signals.ts",
+        "src/engine/fold/weigh.ts",
+        "src/engine/mix/signals/around.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/bound.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/roles/roles.ts",
+        "src/engine/mix/hosts.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/signals/blend.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] History re-steps spatial followers (scour) | fixed 84ae9c1cf",
+       "sha": "84ae9c1cf"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] Transparent wrapper freezes spatial history (scour) | fixed 84ae9c1cf",
+       "sha": "84ae9c1cf"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Nested reads interfere with history taps (scour) | fixed 1cc2737ec",
+       "sha": "1cc2737ec"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Replay substitutes the last input sample (scour) | fixed d94c60222",
+       "sha": "d94c60222"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] History invokes unread custom easing (scour) | fixed d86cf007c",
+       "sha": "d86cf007c"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] Selector and frame cutoff disagree (scour) | fixed e5d8cbb83 | Resource-cost: One existing bound membership query per uncached spatial selector read.",
+       "sha": "e5d8cbb83"
+      },
+      {
+       "id": "D41",
+       "verdict": "question",
+       "line": "[D41] Blend members use different samples in one pose (scour) | question (fold-scoped selector caching). A throwaway test reproduced mixed shares when a patch changed a level mid-fold. Preserving each sample across nested probes and lane fills needs a cache design that meets the hot-path cost limit.",
+       "sha": null
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Consumed lane samples stay provisional (scour) | fixed b4ad4759e",
+       "sha": "b4ad4759e"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1025-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 24,
+      "testFiles": {
+       "failed": 0,
+       "passed": 520,
+       "total": 520
+      },
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 0.51280152,
+     "minutes": 5.878926666666667
+    }
+   ]
+  }
+ ],
+ "commit": "f46fbc8929d4b99af8eb600c79ae015873a0802f",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T17:24:32.663Z"
+}

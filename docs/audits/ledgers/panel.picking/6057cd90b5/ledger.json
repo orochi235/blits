@@ -1,0 +1,2333 @@
+{
+ "area": "panel.picking",
+ "commit": "6057cd90b5b3c91e3e9e17f26a2d7b88de0c1a8f",
+ "files": [
+  "packages/panel/src/circles.ts",
+  "packages/panel/src/ids.ts",
+  "packages/panel/src/offer.ts",
+  "packages/panel/src/outline.ts",
+  "packages/panel/src/overlay.ts",
+  "packages/panel/src/picking.ts",
+  "packages/panel/src/pose.ts",
+  "packages/panel/src/samples.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.309704,
+   "minutes": 2.2997166666666664,
+   "at": "2027-01-01T03:40:14.516Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3807955,
+   "minutes": 2.42675,
+   "at": "2027-01-01T03:42:42.907Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.37482650000000006,
+   "minutes": 2.4386833333333335,
+   "at": "2027-01-01T03:45:12.000Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4000703,
+   "minutes": 2.922816666666667,
+   "at": "2027-01-01T03:48:09.622Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.40651370000000003,
+   "minutes": 2.9507833333333333,
+   "at": "2027-01-01T03:51:07.976Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3116028,
+   "minutes": 2.175683333333333,
+   "at": "2027-01-01T03:53:21.078Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "by": {
+    "harness": "codex",
+    "model": "sol",
+    "version": "6.2"
+   },
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3099105,
+   "minutes": 1.9943666666666666,
+   "at": "2027-01-01T03:55:25.618Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Moving over the panel leaves the last page subject outlined",
+   "where": "packages/panel/src/picking.ts:55 (onMove)",
+   "severity": "low",
+   "scenario": "Arm the page picker, hover a tracked element, and move directly onto the floating panel. Picking ignores the panel as intended, but the previous subject's box stays visible even though the pointer is over no pickable subject. The page hover outline should clear on entering the ignored panel.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "line",
+   "cause": "the ignored-panel early return skips clearing the hover outline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Failed custom picking swallows the click and leaves picking armed",
+   "where": "packages/panel/src/picking.ts:60 (onClick)",
+   "severity": "medium",
+   "scenario": "An app-supplied pick callback throws while handling a click, for example when its scene reference was removed after arming. The listener has already canceled and stopped the click, and the throw bypasses disarming, leaving the listeners active for subsequent clicks. The one-shot picker should disarm even if the hit test fails.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "disarming is conditional on a successful hit test return",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D9",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A negative-size DOMRect produces an incorrect outline.",
+   "where": "packages/panel/src/outline.ts:25 (Outline.show)",
+   "severity": "low",
+   "scenario": "A custom outline returns new DOMRect(100, 100, -20, 30), for example after projecting a box through a flipped axis. The left edge is correctly placed at 80, but CSS rejects the negative width and the box keeps its old width or uses auto instead of spanning 80–100.",
+   "fix": [
+    "packages/panel/src/outline.ts"
+   ],
+   "size": "line",
+   "cause": "signed rectangle dimensions assigned to CSS sizes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D13",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Picking misses a registered element inside an open shadow root.",
+   "where": "packages/panel/src/picking.ts:40 (at)",
+   "severity": "medium",
+   "scenario": "A component animates a registered button inside its open shadow root. Clicking that button via the default picker hits the retargeted shadow host in document.elementsFromPoint, and the parentElement walk never reaches the registered button.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "hit testing stops at the document tree",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D14",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "When picking, a container inside a shadow root wins over the registered slotted element directly under the pointer",
+   "where": "packages/panel/src/picking.ts:45 (at)",
+   "severity": "medium",
+   "scenario": "Register both a light-DOM button and the shadow-root wrapper around the slot it occupies, then arm picking and click the button. The composed path starts at the button, but the shadow-only pass skips it and returns the wrapper before document hit testing can select the button itself.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "shadow path lookup skips light-DOM descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D29",
+     "sightings": [
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A transformed body offsets outlines and circles from their client coordinates",
+   "where": "packages/panel/src/outline.ts:22 (Outline.show)",
+   "severity": "medium",
+   "scenario": "An app scales or translates its body with a CSS transform. Hovering a DOM subject gives a bounding rect that already includes that transform, but the fixed overlay is appended inside the transformed body's containing block, which transforms the outline again. The same happens when drawing circles with a screen callback that returns client coordinates.",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "size": "design",
+   "cause": "client-space overlays are mounted in a transformed containing block",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D30",
+     "sightings": [
+      4,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Custom page picking cannot select a subject whose value is undefined",
+   "where": "packages/panel/src/picking.ts:39 (at)",
+   "severity": "low",
+   "scenario": "Use the undefined subject already supported by the agent's list-selection test, with a custom scene picker returning that subject when its geometry is hit → the page skips the custom result, leaving the subject unselected even though list selection works.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/offer.ts",
+    "packages/panel/README.md"
+   ],
+   "size": "design",
+   "cause": "the picker uses a valid subject value as its no-hit sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D38",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The page hover outline stays visible when the pointer leaves the document",
+   "where": "packages/panel/src/picking.ts:87 (arm)",
+   "severity": "low",
+   "scenario": "Arm picking and hover a subject along the edge of the viewport, then move directly into browser chrome. No document pointermove follows the last hit. The outline stays over the subject after hover has ended, until the pointer returns and moves, or picking is disarmed.",
+   "size": "function",
+   "cause": "arming listens for in-document movement but not pointer exit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D39",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Scrolling leaves a visible outline at the subject's old screen coordinates",
+   "where": "packages/panel/src/picking.ts:21 (outline)",
+   "severity": "medium",
+   "scenario": "Hover a subject in a docked panel to outline its DOM element, then scroll the inspected page through a keyboard shortcut or programmatic scroll while the row remains hovered. The fixed overlay keeps the original rectangle. It no longer marks the element until another outline command arrives.",
+   "size": "function",
+   "cause": "the selected subject's client rectangle is measured only when requested",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D40",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "While page picking with a stationary pointer, the outline stays behind when the subject under it animates away",
+   "where": "packages/panel/src/picking.ts:35 (follow)",
+   "severity": "medium",
+   "scenario": "Arm picking over a moving Three.js subject in the live Three.js guide and hold the pointer still. The outline stays at the bounds from the last pointer event, even when that subject has moved away and another is under the pointer. The page hover needs to follow the current hit and its bounds as the scene moves.",
+   "size": "function",
+   "cause": "frame updates only run for row hover",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D41",
+     "sightings": [
+      7,
+      9,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clicking an unrelated overlay can pick a DOM subject obscured beneath it",
+   "where": "packages/panel/src/picking.ts:78 (at)",
+   "severity": "medium",
+   "scenario": "Open an app menu or dialog over a DOM element listed as a subject, then arm picking and click the overlay. Neither the overlay nor its ancestors owns a subject, but elementsFromPoint returns elements behind it too. The picker selects the obscured subject even though the clicked element is outside that subject's DOM subtree.",
+   "size": "function",
+   "cause": "fallback traverses occluded DOM hit-test results",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D49",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Keyboard activation while picking can pick an unrelated scene subject at the viewport origin",
+   "where": "packages/panel/src/picking.ts:114 (onClick)",
+   "severity": "medium",
+   "scenario": "With picking armed, press Enter on a focused page button. The keyboard-generated click has no pointer location and reports zero coordinates. The custom scene picker can return a subject at the viewport origin before the button's event path is considered, and the button's activation is canceled.",
+   "size": "function",
+   "cause": "every click is treated as a pointer hit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D52",
+     "sightings": [
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An outline callback that disposes the agent can leave an overlay behind after disposal",
+   "where": "packages/panel/src/picking.ts:24 (redraw)",
+   "severity": "low",
+   "scenario": "An app tears down the agent during its custom outline callback and returns the rectangle it just computed. Disposal clears the outline, but the original redraw then uses the returned rectangle to create the fixed overlay again, with no future cleanup.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "drawing commits a callback result after its selection was cleared",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "panel.agent",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D57",
+     "sightings": [
+      9,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Function subjects are held strongly and can change ids after a temporary disappearance",
+   "where": "packages/panel/src/ids.ts:9 (Ids.of)",
+   "severity": "low",
+   "scenario": "Use a function as a subject and keep a reference to it in the app. If it drops out of the lists long enough for pruning, then returns, it gets a different id even though the same live object would keep its id. While listed its identity record also holds it strongly. Callable objects should receive the same weak identity handling as other objects.",
+   "fix": [
+    "packages/panel/src/ids.ts"
+   ],
+   "size": "line",
+   "cause": "typeof check excludes callable objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D10",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Paths containing dots or brackets overwrite other pose values",
+   "where": "packages/panel/src/pose.ts:15 (flatten)",
+   "severity": "medium",
+   "scenario": "Flatten { \"position[0]\": 5, position: [9] }, or read a pose with both a channel named \"at.x\" and an affine channel named \"at\". The literal name and the generated component path share one record key. One value disappears and the surviving value depends on traversal order.",
+   "size": "design",
+   "cause": "literal field names and generated path segments share an unescaped key space",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/pose.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pose fields deeper than three segments vanish from plots",
+   "where": "packages/panel/src/pose.ts:14 (flatten)",
+   "severity": "low",
+   "scenario": "A custom channel holds a pose value shaped like { transform: { offset: { x: 5 } } } under a field named \"body\". readPose starts flattening \"body\" at depth 1. It reaches the \"body.transform.offset\" object at depth 3 and stops before reading x, leaving the channel out of the sample.",
+   "size": "function",
+   "cause": "fixed depth limit silently truncates acyclic values",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/pose.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A pose field named __proto__ is dropped",
+   "where": "packages/panel/src/pose.ts:46 (readPose)",
+   "severity": "low",
+   "scenario": "Read a pose with an own computed color field [\"__proto__\"] and a matching color channel. Assigning the CSS color array to colors[\"__proto__\"] on a plain object changes the record's prototype instead of creating an own field, so Samples.series never sees that channel. The numeric form is also lost when flatten writes a number to the inherited setter.",
+   "size": "function",
+   "cause": "data-derived keys written to ordinary object prototypes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D24",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D8",
+       "sightings": [
+        1
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Flatten drops an own numeric pose field named __proto__.",
+   "where": "packages/panel/src/pose.ts:8 (flatten)",
+   "severity": "low",
+   "scenario": "Pass flatten an object with an own enumerable numeric property named \"__proto__\", for example one constructed with a computed property name. Assignment on the default output invokes the inherited setter, which ignores a number, instead of adding a series key.",
+   "size": "line",
+   "cause": "pose keys written to an object with inherited setters",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D25",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D18",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Pulling a one-component vector that has no kind changes its plot key",
+   "where": "packages/panel/src/pose.ts:114 (pulledPose)",
+   "severity": "low",
+   "scenario": "Use `vec(1, custom)` where the custom numeric channel supplies a rest and omits its optional kind. A probe of channel `position` yields an array and plots `position[0]`. Pulling the same channel into a numeric buffer gives width one and an undefined kind, so the panel plots the same component as `position`. Alternating the host read method splits one component's history across two plots.",
+   "fix": [
+    "packages/panel/src/pose.ts",
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/frame.ts",
+    "packages/panel/test/agent.test.ts"
+   ],
+   "size": "design",
+   "cause": "Pulled pose shape is inferred from the optional kind label and width.",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D26",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D21",
+       "sightings": [
+        4,
+        5,
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Pulling only some channels leaves the plots of the other channels empty",
+   "where": "packages/panel/src/pose.ts:119 (pulledPose)",
+   "severity": "medium",
+   "scenario": "A mix has numeric x and opacity channels. Its renderer uses the documented optional-column API to pull only x for the picked subject every frame. The pulled pose contains x alone, and sampleOf treats it as a complete host pose and skips reading the mix. The sampled opacity is missing even while an opacity voice is playing. The panel promises plots for the picked subject's channels.",
+   "fix": [
+    "packages/panel/src/samples.ts"
+   ],
+   "size": "function",
+   "cause": "partial column data treated as a whole pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D33",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D27",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D23",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Pulling a pose turns an absent color into a transparent color sample instead of leaving it absent",
+   "where": "packages/panel/src/pose.ts:113 (pulledPose)",
+   "severity": "low",
+   "scenario": "Pull a color(last()) column before any voice writes that subject's color. Mix.pull documents an all-NaN row for an absent channel. The panel stores the row as a color and css converts its missing coverage to a transparent swatch. A probe of the same subject omits the color. A pull-only subject can therefore get a color strip before it ever has a color, and the strip cannot distinguish absence from a genuinely transparent sample.",
+   "fix": [
+    "packages/panel/test/agent.test.ts"
+   ],
+   "size": "function",
+   "cause": "the pull absence sentinel is decoded as a pose",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "panel.index",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "panel.agent",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D28",
+      "sightings": [],
+      "from": {
+       "area": "panel.index",
+       "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+       "id": "D26",
+       "sightings": [
+        6
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Backfill timestamps disagree with live samples on a grid",
+   "where": "packages/panel/src/samples.ts:51 (backfill)",
+   "severity": "medium",
+   "scenario": "Pick a subject at mix time 950 ms in a mix with a 250 ms grid and history starting at zero. Backfill labels its 800 and 900 ms requests with those times even though both read the 750 ms grid frame. The next live sample is stamped 750 ms and Samples.push treats it as a rewind, deleting the later-labeled backfill points during forward playback.",
+   "size": "design",
+   "cause": "historical samples carry requested time while live samples carry sampled time",
+   "confidence": "sure",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "panel.protocol",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "panel.index",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D39",
+      "sightings": [
+       7,
+       8,
+       11,
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Object subject IDs survive pruning as long as the app keeps the objects",
+   "where": "packages/panel/src/ids.ts:32 (Ids.prune)",
+   "severity": "medium",
+   "scenario": "An app keeps its model objects in a cache and cycles subsets through a watched mix. After a subset leaves and the agent prunes its IDs, the reverse table still contains every previously seen object that the app retains. Those stale IDs still pass has(), unlike IDs for departed string subjects, and their WeakRef entries accumulate independently of how many subjects the panel lists.",
+   "size": "function",
+   "cause": "pruning applies the membership predicate only to primitive subjects",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D23",
+    "sightings": [
+     4
+    ],
+    "from": {
+     "area": "panel.protocol",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "panel.index",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D43",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A role-only probe overwrites the full pose in the panel",
+   "where": "packages/panel/src/samples.ts:16 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Use the documented probe(subject, out, { role }) side read for physics hand-back after a full probe of the same subject in that frame. The watcher in src/engine/mix/debug/tap.ts records both with the same subject and drops the probe options. sampleOf takes the last matching pose, so the panel shows the role in isolation as the subject's merged pose, even though it already has the merged read.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/types/watch.ts",
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "side probes recorded as full-pose reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "panel.protocol",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "panel.index",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D46",
+      "sightings": [
+       9,
+       10,
+       11,
+       12,
+       13
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A later host pull cannot replace an earlier probe in the same frame",
+   "where": "packages/panel/src/samples.ts:16 (sampleOf)",
+   "severity": "medium",
+   "scenario": "A host with the panel watching probes a subject, updates a patch input and pulls the resulting updated channel in the same frame. The trace retains both reads. The panel plots the probe value even though the host used the newer pull value. Reversing the two reads gives the same selection.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "separate read lists with fixed probe priority",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "panel.protocol",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "panel.index",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D47",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Aliased pull columns give different channels the same plotted value",
+   "where": "packages/panel/src/pose.ts:114 (pulledPose)",
+   "severity": "low",
+   "scenario": "Use the supported aliased pull from test/engine/lanes/pull/history.test.ts with x and y targeting the same one-element buffer and carrying different values. The y write wins in the caller's buffer. The watcher copies that final buffer for both columns, and the panel plots y under x as well, although the engine's pull trail preserves each original value.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/mix/debug/tap.ts"
+   ],
+   "size": "design",
+   "cause": "watched columns captured after alias overwrite",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "panel.protocol",
+     "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "panel.index",
+      "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+      "id": "D48",
+      "sightings": [
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Pointer capture makes picking use the capture target instead of the subject under the pointer",
+   "where": "packages/panel/src/picking.ts:122 (onMove)",
+   "severity": "medium",
+   "scenario": "On a page with watched DOM subjects, a drag surface captures the pointer on pointerdown. Move over a different watched element while held. The move handler outlines the capture target through the event path, while the next animation frame hit-tests the coordinates and outlines the element underneath. Releasing while capture is active can also pick the capture target because the pointed click uses its event path. Hover and pointed selection should agree on the element under the coordinates.",
+   "size": "function",
+   "cause": "captured event paths used as hit-test results",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D27",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A pick callback that disarms picking can still consume the click and select a subject",
+   "where": "packages/panel/src/picking.ts:132 (onClick)",
+   "severity": "medium",
+   "scenario": "An app-provided pick callback synchronously sends the panel an arm-off command and returns a watched subject. The running click handler continues after the callback, cancels the page click and selects the returned subject even though picking was canceled. The handler should discard results from the canceled arming session.",
+   "size": "function",
+   "cause": "click result used after arming state changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D28",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A transformed page root displaces and scales the subject outline",
+   "where": "packages/panel/src/outline.ts:22 (Outline.show)",
+   "severity": "medium",
+   "scenario": "A page applies `transform: scale(.9)` to its root element. The subject's bounding rect already includes that transform, but the fixed outline is inserted under that same root, which establishes its containing block and transforms it again. The outline appears at the wrong position and size instead of matching the subject's viewport rectangle.",
+   "size": "function",
+   "cause": "viewport coordinates applied inside a transformed containing block",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D29",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Pulling a one-element array channel moves its value to a different plot series",
+   "where": "packages/panel/src/pose.ts:117 (pulledPose)",
+   "severity": "medium",
+   "scenario": "Define a custom channel for a one-element numeric array with `rest: [0]` and a custom kind. The engine's pull layout supports the array because it derives width and shape from that rest. When the host probes, a field named `offset` plots as `offset[0]`. When the host pulls the same field instead, the panel collapses the one-number row into a scalar and plots it as `offset`, creating two series for one axis.",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/frame.ts",
+    "src/engine/lanes/pull/layout.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "array shape inferred from display kind instead of the pull layout",
+   "confidence": "sure",
+   "recurs": "D19",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D30",
+    "sightings": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Moving from the panel to the page under a stationary pointer never restores hover",
+   "where": "packages/panel/src/picking.ts:124 (onMove)",
+   "severity": "medium",
+   "scenario": "While armed, move onto the panel and stop, then close or move the panel with the keyboard so a watched page element is exposed under the pointer. The move over the panel cleared the remembered coordinates and stopped following, so the newly exposed subject stays unoutlined until the pointer moves. Refresh should keep tracking the point and suppress hits only while the panel covers it.",
+   "size": "function",
+   "cause": "panel hit discards the pointer position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D31",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A delayed frame fills missing channels from a newer visit",
+   "where": "packages/panel/src/samples.ts:35 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Register a watch callback before the panel's watcher. After a host pull of only x, let that callback advance the mix once when the frame is delivered. The panel then combines the recorded x with y read at the new mix time, and stamps both with the old frame's time. The partial sample should retain the old visit's values or leave y absent if that visit cannot be read.",
+   "size": "function",
+   "cause": "fallback reads the current mix instead of the delivered visit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D32",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Hovering a hidden subject draws an outline at the viewport origin",
+   "where": "packages/panel/src/picking.ts:65 (redraw)",
+   "severity": "low",
+   "scenario": "Hover a watched element's row while the application hides the element with display:none or removes it without dropping its cue. The element has no client rectangles and getBoundingClientRect returns a zero rect at the origin. Outline.show still adds its two-pixel borders there. The row should have no on-page outline while its subject has no box.",
+   "size": "line",
+   "cause": "DOM fallback treats an absent layout box as outline geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D33",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The outline is hidden behind modal dialogs",
+   "where": "packages/panel/src/outline.ts:22 (Outline.show)",
+   "severity": "medium",
+   "scenario": "Open a native dialog with showModal and hover the panel row for a watched element inside that dialog. The outline is appended under document.documentElement in the regular stacking order. The dialog and its backdrop are in the top layer, so the outline cannot paint above the dialog even at the maximum z-index. The subject inside the dialog should have a visible outline.",
+   "size": "design",
+   "cause": "outline rendering never enters the top layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D34",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A throwing row outline can leave the pick control showing that it is armed",
+   "where": "packages/panel/src/picking.ts:167 (arm)",
+   "severity": "medium",
+   "scenario": "While picking is armed, hover a subject row and press Escape after the application's outline callback starts throwing for that subject. Disarming removes the listeners, then leave() redraws the row and throws before arming(false) can tell the UI. The control continues to display an armed state even though subsequent page clicks cannot pick.",
+   "size": "function",
+   "cause": "running the app's outline callback before publishing disarm",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D35",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "On a grid, backfill can stamp samples outside its ten-second window",
+   "where": "packages/panel/src/samples.ts:68 (backfill)",
+   "severity": "low",
+   "scenario": "Pick a subject at mix time 10650 with 20000 ms retained and a 1000 ms grid anchored at zero. The first historical request is at 650, but its plot sample is stamped at 0 and accepted. The documented ten-second backfill starts at 650, so the plot should omit the sample stamped earlier than that bound.",
+   "size": "line",
+   "cause": "window checked before grid rounding",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D36",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Redrawing an overlay leaves it below a modal opened in a shadow root",
+   "where": "packages/panel/src/overlay.ts:38 (Overlay.open)",
+   "severity": "medium",
+   "scenario": "Hover a subject to show its outline, then open a modal dialog inside a web component's shadow root while the hover remains active. The document watcher cannot see that dialog open, and every subsequent redraw reuses the existing element without raising it. The modal backdrop keeps covering the outline until it is closed and reopened or an unrelated event raises it. The panel's documented top-layer behavior restores the outline when it is drawn afresh.",
+   "fix": [
+    "packages/panel/src/outline.ts",
+    "packages/panel/src/circles.ts"
+   ],
+   "size": "design",
+   "cause": "redraw reuses an overlay without restoring its top-layer position",
+   "confidence": "sure",
+   "recurs": "D34",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D37",
+    "sightings": [
+     6,
+     7,
+     10
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D38",
+   "claim": "Ending a background hover can leave a departed subject outlined",
+   "where": "packages/panel/src/picking.ts:89 (newest)",
+   "severity": "medium",
+   "scenario": "Viewer A hovers subject A, then viewer B hovers subject B. The mix drops B and no longer knows it, but B's element stays visible on the page. Before viewer B sends a clear, viewer A moves away and clears its hover. The remaining entry for B is accepted solely because it was already showing, so the outline and frame loop remain active for a subject the mix no longer has. With no eligible row left, the panel should fall back to the page hover or clear the outline.",
+   "size": "line",
+   "cause": "the current row bypasses membership validation during fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D38",
+    "sightings": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A canceled arm can be announced as active after a label callback runs",
+   "where": "packages/panel/src/picking.ts:201 (arm)",
+   "severity": "medium",
+   "scenario": "Arm picking when a listed subject's `labelOf` callback sends an unqualified arm-off command through the agent. The outer arm sets up listeners and calls the agent's arming hook, which refreshes labels before emitting. The nested arm-off removes the listeners and emits off. The outer hook then emits on with the same arm's identifiers, so the panel receives an active state last while the page has no picking listeners.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "arming notification is emitted after a reentrant callback without validating the arm",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D39",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A click can consume a newer viewer's arm from inside the custom picker",
+   "where": "packages/panel/src/picking.ts:169 (onClick)",
+   "severity": "low",
+   "scenario": "Viewer A arms picking and clicks the page. The app's custom `pick` sends viewer B's arm-on command through the same agent before returning a known subject. The agent transfers arm ownership to B, but `arm(true)` returns without changing the generation because picking was already on. The old click then passes the generation check, disarms B, and picks a subject. The newer arm should remain active for its own click.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "arm generation tracks boolean transitions but misses ownership transfers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D40",
+    "sightings": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A departing second pointer clears the first pointer's page hover",
+   "where": "packages/panel/src/picking.ts:151 (onExit)",
+   "severity": "medium",
+   "scenario": "On a touchscreen laptop, touch the page while picking is armed, then move the mouse over a listed subject before lifting the finger. The mouse supplies the newest hover position. The touch pointer's exit on lift has no related target, so it clears the mouse outline and stops updating it until the mouse moves again. The mouse is still over the subject and should keep its hover.",
+   "size": "design",
+   "cause": "exit handling does not track which pointer supplied the current position",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D41",
+    "sightings": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A departed row subject keeps the page outline and animation loop alive",
+   "where": "packages/panel/src/picking.ts:68 (redraw)",
+   "severity": "medium",
+   "scenario": "Hover a row for a DOM element that stays in the document, then have the host drop the subject or close the selected mix while the pointer stays on the row. The agent still holds the row selection and refresh draws its box without checking whether the selected mix still knows the subject. A direct agent client that has no matching pointer-leave during the change keeps the outline, the subject reference, and the refresh loop until it explicitly clears the row. A refresh should discard a departed row and fall back to the next valid hover.",
+   "size": "function",
+   "cause": "row membership is checked only while handling some outline commands",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D42",
+    "sightings": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An older watched pull splits a one-component custom channel into two plots",
+   "where": "packages/panel/src/pose.ts:114 (pulledPose)",
+   "severity": "low",
+   "scenario": "Mount this panel against the engine API from `20d1678c89`. Use the custom one-element `offset` array channel from the panel's pose test. The older watcher supplies a width of one and no `arrays` field. Alternating `pull` and `probe` plots the same component under `custom` and `custom[0]` because the fallback treats any kind outside `vec(...)` as scalar. A compatibility fallback needs the shape of the channel from a pose read before it can assign the host number a plot key.",
+   "fix": [
+    "packages/panel/src/samples.ts"
+   ],
+   "size": "design",
+   "cause": "a width and an arbitrary kind label cannot distinguish scalar and array poses",
+   "confidence": "sure",
+   "recurs": "D19",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D43",
+    "sightings": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A watcher can replace the frame's plotted weights without advancing its sequence",
+   "where": "packages/panel/src/samples.ts:50 (sampleOf)",
+   "severity": "medium",
+   "scenario": "The host probes a subject while its voice has weight 1. A watcher registered before the panel sets that handle's weight to 0.25 and probes the same subject synchronously. Watch callbacks run before the next sync advances the sequence, and the watched frame has already been handed out, so this additional probe updates the live handle weight without replacing the captured host pose. The panel combines the original pose with weight 0.25. Values and weights for that frame should come from the same captured state.",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/debug/tap.ts",
+    "src/engine/mix/debug/frame.ts"
+   ],
+   "size": "design",
+   "cause": "frame sequence equality is used as a snapshot check for live handles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D44",
+    "sightings": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Pressing Escape to cancel a pick can also close the page's own dialog",
+   "where": "packages/panel/src/picking.ts:180 (onKey)",
+   "severity": "medium",
+   "scenario": "Arm the picker and focus a control inside a page modal dialog. Press Escape. The capture handler disarms the picker but leaves the key’s default action enabled, so the browser can also close the modal. Cancelling the pick should leave the dialog open, just as the picker consumes the click it uses to select a subject.",
+   "size": "line",
+   "cause": "cancel key falls through to the browser",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D45",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The app's backdrop CSS rules can apply to the outline overlay and dim the page when it opens",
+   "where": "packages/panel/src/overlay.ts:49 (Overlay.open)",
+   "severity": "medium",
+   "scenario": "A page styles modal backdrops with a global rule such as `::backdrop { background: rgb(0 0 0 / 40%); }`. Hovering a panel row opens the outline as a manual popover, which generates its own viewport-sized backdrop and matches the same rule. The page gets another dimming layer instead of just the outline. The inline reset on the element does not reset its backdrop pseudo-element.",
+   "size": "function",
+   "cause": "the overlay resets the element but leaves its backdrop exposed to page styles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D46",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A probe before the first sync produces a plot sample with no time",
+   "where": "packages/panel/src/samples.ts:55 (sampleOf)",
+   "severity": "low",
+   "scenario": "Pick a listed subject cued before the mix first syncs, and let the host probe it before that sync. The watcher records the probe with the engine’s initial NaN sampled time, then delivers it as the first sample. Samples.push compares its oldest time to the window boundary, so this leading NaN also blocks time-based eviction until the count cap removes it. An untimed probe should not enter the time series.",
+   "size": "line",
+   "cause": "live samples accept the engine’s pre-sync time sentinel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D47",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An earlier watcher can change the pose used to fill in the missing channels of a partial pull",
+   "where": "packages/panel/src/samples.ts:28 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Use the mutable two-channel patch pattern in packages/panel/test/samples.test.ts and pull only x while the patch returns x=1 and y=10. Register a watcher before the panel’s watcher that changes the source value to 2 and calls mix.touch(subject) when the frame is delivered. The touch leaves seq unchanged, so the panel keeps the recorded x=1 but reads y=20 from the newly invalidated live pose and plots it in the old frame. The old sample should use y=10 if the old value is available, or omit y.",
+   "fix": [
+    "src/engine/mix/debug/tap.ts",
+    "src/types/watch.ts"
+   ],
+   "size": "design",
+   "cause": "sequence equality misses writes made within the same sequence",
+   "confidence": "sure",
+   "recurs": "D32",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D48",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The two-pixel border makes the outline larger than the subject when the subject is thin",
+   "where": "packages/panel/src/outline.ts:13 (Outline.show)",
+   "severity": "low",
+   "scenario": "Return a DOMRect that is one CSS pixel wide for a timeline cursor or a divider. The box uses a 2px border on each side. With border-box sizing, CSS floors the content width at zero, so the border box is still at least 4px wide and extends past the subject on the right. The drawn box should follow the supplied bounds.",
+   "size": "line",
+   "cause": "fixed border imposes a minimum drawn size",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D49",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A panel-read pose can be plotted alongside a false zero voice weight",
+   "where": "packages/panel/src/samples.ts:53 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Cue a full-weight voice naming two subjects on a mix with lanes disabled, select the second subject from the list, and have the host probe only the first. sampleOf gets the second subject's contributed pose from Watched.read, which folds in a projection. It then asks the live handle for the second subject's weight. The live fold has no weight record for that subject, so weightOf returns zero even though the voice contributed at full weight to the plotted pose.",
+   "fix": [
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "pose and weights come from different folds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D50",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The panel drops numeric channels stored as maps",
+   "where": "packages/panel/src/pose.ts:45 (flatten)",
+   "severity": "low",
+   "scenario": "Keep named landmark coordinates in an optional last<Map<string, { x: number; y: number }>>() channel, cue a map with a home landmark, and probe the subject. The watched pose preserves the Map, but Object.entries(map) gives the panel no fields, so the landmark's coordinates never get plots despite the README promising a plot for each number.",
+   "size": "function",
+   "cause": "recursion sees enumerable properties and array elements alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D51",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A partial pull can be filled from a later visit of a held frame",
+   "where": "packages/panel/src/samples.ts:28 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Adapt the two-channel watcher test to a paused hold. The host pulls x while its patch reads value 1. A watcher registered before the panel runs another held sync, changes the patch's external value to 2 and touches the subject. The held sync can begin another visit with the same seq. The panel keeps the old x but reads y from the newer state as though seq identified the original visit. It should omit y when the earlier visit cannot be read.",
+   "size": "design",
+   "cause": "tape sequence reused across held visits",
+   "confidence": "likely",
+   "recurs": "D32",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D52",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "An existing outline stays out of the top layer after the page hides its popover",
+   "where": "packages/panel/src/overlay.ts:37 (Overlay.open)",
+   "severity": "low",
+   "scenario": "While a sidebar row remains hovered, the app resets its transient UI by hiding open popovers under document.documentElement. The outline element remains attached but leaves the top layer. Its animation-frame refresh only changes the cached element's rectangle, so a transformed root can now shift it away from the subject until the selection clears or the overlay is raised again.",
+   "size": "function",
+   "cause": "cached element treated as an open popover",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ids",
+    "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+    "id": "D53",
+    "sightings": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Circle overlays misrepresent bounds under unequal axis scaling",
+   "where": "packages/panel/src/circles.ts:49 (Circles.draw)",
+   "severity": "medium",
+   "scenario": "Supply screen coordinates using x * 2 and y * 3 for a bound of radius 10 → the overlay uses a radius of 20 in both directions, but the bound extends 30 pixels vertically.",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "size": "function",
+   "cause": "horizontal radius is reused for every direction",
+   "confidence": "sure",
+   "late": [
+    4
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A rotated screen projection makes the circle overlays show the wrong bounds",
+   "where": "packages/panel/src/circles.ts:53 (Circles.draw)",
+   "severity": "medium",
+   "scenario": "Use the documented screen callback to map plot coordinates to a rotated, nonuniformly scaled canvas. With screen(x, y) returning { x: -3 * y, y: 2 * x }, a circle of radius 10 should extend 30 px horizontally and 20 px vertically → the overlay extends 20 px horizontally and 30 px vertically.",
+   "size": "function",
+   "cause": "only the lengths of the projected axes survive, while the ellipse uses the original axis directions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D36",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Circle overlays draw the wrong boundary when the screen mapping is nonlinear",
+   "where": "packages/panel/src/circles.ts:48 (Circles.draw)",
+   "severity": "low",
+   "scenario": "Supply a screen callback that projects the plotted plane through a tilted perspective camera, as the documented point-to-client-coordinate signature permits. The rendered ellipse passes through the mapped positive X and Y extrema but puts the opposite extrema at their reflections about the mapped center. Perspective does not preserve those midpoints, so the overlay disagrees with the voice boundary.",
+   "size": "design",
+   "cause": "three projected points are treated as an affine transform",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D42",
+    "sightings": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A visible piece of a ring can disappear at a camera clip plane",
+   "where": "packages/panel/src/circles.ts:63 (outlineOf)",
+   "severity": "low",
+   "scenario": "Clip a radius-100 ring just inside its tangent, with the visible cap centered at 5.625 degrees. For example, return nonfinite coordinates when the projection onto that direction is below 99.9, and scale visible points by four. The cap spans roughly 36 screen pixels along the tangent but misses the endpoints and midpoint of the first 22.5-degree arc. The code discards that whole arc without subdivision and draws nothing.",
+   "size": "design",
+   "cause": "three hidden samples treated as proof the arc is hidden",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/test/circles.test.ts",
+    "packages/panel/src/circles.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D72",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A screen callback that reuses its output point collapses a circle",
+   "where": "packages/panel/src/circles.ts:47 (outlineOf)",
+   "severity": "medium",
+   "scenario": "An app projects into a reusable point, updates its x and y on each screen call, and returns that point. Every sampled point then aliases the same object, so evaluating a midpoint overwrites both chord endpoints. Even an identity projection written this way draws a degenerate path. The panel should retain the coordinates returned by each call.",
+   "size": "line",
+   "cause": "retaining mutable projection results",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D73",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A discontinuous screen mapping draws strokes across the gap",
+   "where": "packages/panel/src/circles.ts:65 (outlineOf)",
+   "severity": "low",
+   "scenario": "Enable circles with the existing circles test's screen mapping that adds 5000 px to x on one side of x = 13. At each crossing, subdivision reaches its cap with three finite points, then the fallback draws an L across the 5000 px discontinuity. The boundary should break across the gap.",
+   "size": "design",
+   "cause": "the subdivision limit treats every finite discontinuity as a drawable segment",
+   "confidence": "sure",
+   "fix": [
+    "packages/panel/test/circles.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.agent",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D76",
+    "sightings": [
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Passing an Offer class instance silently drops its prototype callbacks",
+   "where": "packages/panel/src/offer.ts:22 (offer)",
+   "severity": "medium",
+   "scenario": "Pass a scene adapter that implements Offer with prototype methods pick and outline to offer(adapter). The adapter typechecks, but the spread copies only own enumerable properties, so a canvas click falls through to DOM picking and the adapter's outline never runs. The registered adapter should supply both callbacks.",
+   "fix": [
+    "packages/panel/src/offer.ts"
+   ],
+   "size": "function",
+   "cause": "spreading a structural interface erases inherited methods",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A circle can draw a chord across a clipped-out span",
+   "where": "packages/panel/src/circles.ts:109 (outlineOf)",
+   "severity": "low",
+   "scenario": "Draw a ring of radius 100 in an XY view whose screen callback returns nonfinite coordinates inside the vertical strip 98.5 < x < 99.5, as when omitting a strip between viewports. The first half of the first arc has endpoint x coordinates 100 and about 98.08, with a midpoint at about 99.52. All three are visible and the sagitta is about 0.48 px, so flat accepts that half-arc and emits one line across the hidden strip. The strip spans several degrees of the ring and should break the stroke.",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "size": "design",
+   "cause": "flatness at three visible points substitutes for visibility along the arc",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Page SVG styles can override the circle's stroke and fill",
+   "where": "packages/panel/src/circles.ts:174 (Circles.draw)",
+   "severity": "medium",
+   "scenario": "Mount the panel in an SVG app with a stylesheet such as `svg path { fill: currentColor; stroke: none }`, then turn on circles. The paths live in the document and use presentation attributes, so the app rule wins and displays a filled shape instead of the dashed voice-colored boundary.",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "size": "function",
+   "cause": "unisolated SVG presentation attributes lose to document styles",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A modal dialog in an open shadow root leaves the mounted panel looking interactive",
+   "where": "packages/panel/src/overlay.ts:127 (watchModal)",
+   "severity": "medium",
+   "scenario": "A web component opens its internal dialog with showModal(). The browser makes the mounted panel outside the dialog inert, but the observer on document does not see shadow-root mutations and its query cannot find the dialog even on initial mount. The panel keeps showing inaccessible controls instead of its blocking message until the dialog closes.",
+   "fix": [
+    "packages/panel/src/overlay.ts",
+    "packages/panel/src/mount.tsx"
+   ],
+   "size": "design",
+   "cause": "modal detection only traverses the light DOM",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Numeric map keys hide otherwise plottable channel values",
+   "where": "packages/panel/src/pose.ts:48 (flatten)",
+   "severity": "low",
+   "scenario": "Define a replacement channel with last<Map<number, number>>() and probe a pose whose channel contains sensor readings such as new Map([[12, 0.5]]). The watched pose preserves the map, but the panel silently drops the reading because its key is numeric. The README promises one plot per number for ordinary channels, and the same map with a string sensor ID produces a plot.",
+   "fix": [
+    "packages/panel/src/pose.ts"
+   ],
+   "size": "function",
+   "cause": "map traversal accepts only string keys",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A live overlay stays detached after the page removes it from the document",
+   "where": "packages/panel/src/overlay.ts:46 (Overlay.open)",
+   "severity": "medium",
+   "scenario": "Show a row outline, then replace the page's document-level children as part of a document swap that removes the panel overlay but leaves the agent running. Subsequent `show` calls update the cached detached div. Even a later top-layer event cannot restore it, since `raise()` skips disconnected elements. Hovering a new subject should draw a new box without requiring a clear first. The same failure is reachable for circles, which also cache their SVG.",
+   "fix": [
+    "packages/panel/src/circles.ts",
+    "packages/panel/src/outline.ts"
+   ],
+   "size": "design",
+   "cause": "cached overlay treated as mounted",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A temporary grid change discards earlier pull columns from the sample time the frame ends on",
+   "where": "packages/panel/src/pose.ts:136 (pulledPose)",
+   "severity": "medium",
+   "scenario": "Put a mix with its own 100 ms grid on a transport whose grid is off. At mix time 130, pull `x` for the picked subject (sampled at 100), set the transport grid to 100 ms (which starts a cell at 130), and pull `y`. Turn the transport grid off again and pull `z` before syncing. The mix returns to its own grid and the last read samples at 100. The panel plots `z` at 100 but drops `x` because the intervening pull reset the entire accumulator. The two columns the host read at 100 should be combined.",
+   "size": "function",
+   "cause": "accumulator retains only consecutive same-time pulls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "A short gridded history can backfill nothing despite retaining several samples",
+   "where": "packages/panel/src/samples.ts:64 (backfill)",
+   "severity": "low",
+   "scenario": "With a 60 ms history and a 16 ms grid starting at zero, pick at mix time 130 with retained history covering 70 to 130. The first request is at 70 and samples at 64, so it is rejected as outside the window. The next request would be at 170 and the loop ends. Samples at 80, 96 and 112 were available within the historical window, but no sample is plotted when the subject is picked.",
+   "size": "function",
+   "cause": "first step skipped without trying the next grid cell",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "An outline can come back after the panel is disposed while the outline's overlay is opening",
+   "where": "packages/panel/src/outline.ts:18 (Outline.show)",
+   "severity": "medium",
+   "scenario": "Two panels use the same overlay module. Opening the second panel's first outline restacks the first one's existing outline. A document capture listener for the existing outline's native `beforetoggle` unmounts the second panel. Disposal clears its outline synchronously. Once the first `open` call returns, `show` calls it again and creates an outline after unmount, leaving it and its global watchers behind.",
+   "size": "function",
+   "cause": "second open after synchronous popover event",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Circle setup can throw if the panel is disposed while the circles' popover is opening",
+   "where": "packages/panel/src/circles.ts:166 (Circles.draw)",
+   "severity": "low",
+   "scenario": "A panel first draws circles while a second panel using the same overlay module has an outline. The circles' opening raises that existing outline, whose native `beforetoggle` listener unmounts the panel drawing circles. Disposal runs `Circles.clear()` and nulls the SVG. The interrupted draw resumes and passes null to `appendChild`, surfacing an error after disposal.",
+   "size": "function",
+   "cause": "SVG field used after synchronous popover event",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A click can start a subject refresh after the picker was disposed",
+   "where": "packages/panel/src/picking.ts:198 (picking.onClick)",
+   "severity": "low",
+   "scenario": "One viewer is hovering a subject row while another clicks a page subject with picking armed. Disarming redraws the remaining row through the app's outline callback. If that callback disposes the agent, the old click still calls the picked hook. Since disposal reset the selected mix, the hook enters pickMix and runs the target mix's labelOf callbacks before it checks whether the agent was disposed.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "line",
+   "cause": "pick dispatched after reentrant disposal",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A probe at a different sampled time suppresses captured channels from a later pull",
+   "where": "packages/panel/src/samples.ts:36 (sampleOf)",
+   "severity": "medium",
+   "scenario": "On a shared transport with a mix-local 100 ms grid, probe a different subject at sampled time 100 in the visit at raw time 130. Turn on the matching transport grid anchored at 130 and probe the selected subject, then turn it off and pull only x at sampled time 100. The watcher captures the selected subject's missing y at 100 before delivery. The panel correctly discards the probe's pose at 130 but still uses that probe's existence to suppress the captured y, leaving the y plot blank.",
+   "size": "function",
+   "cause": "fallback checks for any probe instead of the selected time's probe",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "An arc with screen-mapping jumps in both halves draws a line across one of the jumps",
+   "where": "packages/panel/src/circles.ts:114 (outlineOf)",
+   "severity": "low",
+   "scenario": "A screen mapping displays three nearby world-space strips in separated screen regions, with two strip boundaries within one final subdivision and its midpoint inside the middle strip. The start, midpoint and end are finite, and the midpoint bends away from the chord. The code searches the longer half for its jump but draws the other half directly, connecting two separated regions that should have separate strokes.",
+   "size": "function",
+   "cause": "jump detection runs for only one half",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Picking stops at the document boundary, so subjects inside same-origin iframes cannot be picked",
+   "where": "packages/panel/src/picking.ts:215 (picking.arm)",
+   "severity": "low",
+   "scenario": "A host animates a DOM element from a same-origin iframe with its parent-page mix and mounts the panel in the parent. Hovering and clicking the element in the iframe never reaches the parent document's pointer or click handlers, so a listed DOM subject cannot be outlined or picked from the page. Hit testing from the parent also yields only the iframe element.",
+   "size": "design",
+   "cause": "picking listens and hit-tests in only the parent document",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Moving the last modal into a shadow root leaves the panel marked blocked",
+   "where": "packages/panel/src/overlay.ts:144 (watchModal)",
+   "severity": "low",
+   "scenario": "A mounted panel reports a native modal in the document. The host reparents that dialog into an attached shadow root. Removing it from its old tree clears its modal state, but at delivery of the document's removal record the element is connected again. The observer ignores removed nodes and does not see the insertion inside the shadow root, so the panel still reports an open modal even though the reparenting ended it.",
+   "size": "function",
+   "cause": "removal detection checks only connectivity at delivery",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A wrapped screen projection can erase a visible arc of a circle at the wrap boundary",
+   "where": "packages/panel/src/circles.ts:109 (outlineOf)",
+   "severity": "low",
+   "scenario": "Project the ring to a 30 px radius circle rotated by 5.625 degrees so its maximum x falls halfway between the first arc's start and midpoint. Pan a horizontally wrapping view until its seam is 0.05 px below that maximum. The start, midpoint and end all land on the same side of the seam. The midpoint is about 0.58 px off the chord and the halves have equal lengths, so the entire arc is accepted without seeing the wrap. About 6.6 degrees of the ring should appear on the other side of the viewport, well above the final subdivision size, but it is omitted.",
+   "size": "design",
+   "cause": "midpoint flatness accepts an arc with two unseen seam crossings",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Moving the pointer into an iframe leaves the parent page's picking hover active",
+   "where": "packages/panel/src/picking.ts:163 (onExit)",
+   "severity": "low",
+   "scenario": "With picking armed on a parent page, move over a pickable element and then into an embedded frame. The iframe element is a non-null related target for the parent-side transition. Pointer moves inside the child document do not reach the parent listeners, so the parent retains the last point and continues running its picker there. It should drop that pointer's hover when it leaves the picking document.",
+   "size": "function",
+   "cause": "treating a browsing-context boundary as a same-document transition",
+   "confidence": "likely",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "panel.ids",
+  "commit": "20d1678c8971c5a7c970025a405d578097e4c92d",
+  "reviewAt": "8ab6699636dd9796b1d8c9d3e5fab9ad9c35848d",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.23039369999999998,
+    "minutes": 1.4067833333333335,
+    "at": "2026-12-24T01:39:03.901Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.26291760000000003,
+    "minutes": 1.5989166666666665,
+    "at": "2026-12-24T01:40:44.331Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.25212579999999996,
+    "minutes": 1.4912666666666665,
+    "at": "2026-12-24T01:42:15.242Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2500466,
+    "minutes": 1.6550666666666667,
+    "at": "2026-12-24T01:43:59.965Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.2135257,
+    "minutes": 1.1421333333333332,
+    "at": "2026-12-24T01:45:11.211Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 6,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/06-codex.md",
+    "costUsd": 0.4132551,
+    "minutes": 3.6830833333333333,
+    "at": "2026-12-27T08:20:39.043Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 7,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/07-codex.md",
+    "costUsd": 0.39500019999999997,
+    "minutes": 2.8797666666666664,
+    "at": "2026-12-27T08:23:35.622Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 6
+   },
+   {
+    "n": 8,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/08-codex.md",
+    "costUsd": 0.39599989999999996,
+    "minutes": 2.4922,
+    "at": "2026-12-27T08:26:07.285Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 9,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/09-codex.md",
+    "costUsd": 0.3683891,
+    "minutes": 2.415566666666667,
+    "at": "2026-12-27T08:28:34.370Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 4
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0.46404110000000004,
+    "minutes": 2.9183166666666667,
+    "at": "2026-12-27T08:31:32.936Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   }
+  ],
+  "after": 5,
+  "lines": 460,
+  "kept": 0.983
+ },
+ "reviewAt": "e10de7142691ef8980fc2dd2f7c83d962bb2d19c",
+ "fixMoves": [
+  {
+   "run": 967,
+   "after": 0,
+   "from": "6057cd90b5b3c91e3e9e17f26a2d7b88de0c1a8f",
+   "to": "952a7cbf7620b85801f5ff289c3a2f1d6dd6f41c",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 0,
+   "from": "952a7cbf7620b85801f5ff289c3a2f1d6dd6f41c",
+   "to": "e10de7142691ef8980fc2dd2f7c83d962bb2d19c",
+   "kept": 1
+  }
+ ],
+ "lines": 813
+}

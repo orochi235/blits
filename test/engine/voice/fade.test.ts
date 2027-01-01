@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import { part as fadePart } from '../../../src/engine/voice/fade.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { FadeOptions } from '../../../src/types/voice.js';
@@ -573,3 +574,121 @@ it('does not carry recovery attenuation into a fade dated before the recovery', 
   h.fade({ at: 50, over: 1000 });
   expect(m.probe(a).x).toBeCloseTo(0.8);
 });
+
+it.each([false, true])(
+  'finishes a frozen voice crossing its other edge, with middle frame %s',
+  (middle) => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({
+      patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+      freeze: 'after',
+    });
+    m.sync(0);
+    m.sync(100);
+    expect(h.state).toBe('frozen');
+    h.rate = -1;
+    if (middle) m.sync(150);
+    m.sync(250);
+    expect(h.state).toBe('done');
+  },
+);
+
+it('starts a chain of end anchors in the frame that retires a rest fade', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape }, lanes: false });
+  const a = part();
+  const lead = m.cue({
+    name: 'lead settles',
+    patch: patch<Part, Pose>(1000, (_p, subject) => ({ x: subject.value }), { writes: ['x'] }),
+    subjects: [a],
+  });
+  m.sync(0);
+  m.probe(a);
+  lead.fade({ at: 'rest' });
+  const follower = m.cue({
+    name: 'first follower',
+    patch: one(),
+    anchor: { start: { of: 'lead settles', mark: 'end' } },
+  });
+  const last = m.cue({
+    patch: one(),
+    anchor: { start: { of: 'first follower', mark: 'start' } },
+  });
+  a.value = 0;
+  m.sync(10);
+  m.probe(a);
+  m.sync(20);
+  expect(lead.state).toBe('done');
+  expect([follower.state, last.state]).toEqual(['live', 'live']);
+});
+
+it.each([false, true])(
+  'lands a rest fade’s end across mixes, follower first %s',
+  (followerFirst) => {
+    const t = transport({ history: { ms: 1000, tape } });
+    const first = mix<Part, Pose>(K, { transport: t, lanes: false });
+    const second = mix<Part, Pose>(K, { transport: t, lanes: false });
+    const [source, target] = followerFirst ? [second, first] : [first, second];
+    const a = part();
+    const lead = source.cue({
+      score: 'rest score',
+      name: 'leader',
+      patch: patch<Part, Pose>(1000, (_p, subject) => ({ x: subject.value }), { writes: ['x'] }),
+      subjects: [a],
+    });
+    t.sync(0);
+    source.probe(a);
+    lead.fade({ at: 'rest' });
+    const follow = target.cue({
+      patch: one(),
+      anchor: { start: { of: { score: 'rest score', name: 'leader' }, mark: 'end' } },
+    });
+    a.value = 0;
+    t.sync(10);
+    source.probe(a);
+    t.sync(20);
+    expect(lead.state).toBe('done');
+    expect(follow.state).toBe('live');
+  },
+);
+
+it.each(['fade', 'dated fade', 'mute'])('keeps stateless readback after a no-op %s', (action) => {
+  const m = mix<Part, Pose>(K);
+  const a = part();
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    fade: { out: 500 },
+  });
+  m.sync(120);
+  expect(h.state).toBe('fading');
+  expect(m.project(50).probe(a).x).toBe(1);
+  if (action === 'mute') m.mute();
+  else if (action === 'dated fade') h.fade({ at: 130 });
+  else h.fade();
+  expect(m.project(50).probe(a).x).toBe(1);
+  m.close();
+});
+
+it.each([false, true])(
+  'keeps a shared motion until the last mix drops its subject (owner first %s)',
+  (ownerFirst) => {
+    const first = mix<Part, Pose>(K);
+    const last = mix<Part, Pose>(K);
+    const a = part();
+    const s = glide<Part, Pose>('x', { from: 0 });
+    for (const m of [first, last]) {
+      m.sync(0);
+      m.cue({ patch: s, subjects: [a] });
+      m.probe(a);
+    }
+    s.push(a, 100, 0);
+    const before = s.read(a, 20);
+    expect(before?.value).toBeGreaterThan(0);
+    (ownerFirst ? last : first).drop(a);
+    expect(s.read(a, 20)).toEqual(before);
+    (ownerFirst ? first : last).drop(a);
+    expect(motionOf<Part>(s)?.known(a)).toBeUndefined();
+    first.close();
+    last.close();
+  },
+);

@@ -1,9 +1,10 @@
-import type { Anchor, Placement } from '@msb235/blits';
+import type { Anchor, Placement, Wait } from '@msb235/blits';
 import { Mixer } from '../../../../src/engine/mix/mixer';
 import { readAnchor } from '../../../../src/engine/time/anchor';
 import { resolve } from '../../../../src/engine/time/resolve';
 import { VoiceHandle } from '../../../../src/engine/voice/handle';
 import { announced, hears, type Item, matches, queried } from './anchor';
+import { blendOf, strayOf } from './blendSpec';
 import { type Built, close, compile, scoreNamesOf } from './compile';
 import { type Announced, blendBy, type Composition, type Group, type Voice } from './composition';
 import { orderedItems } from './groups';
@@ -22,6 +23,8 @@ interface Settled {
   items: readonly Item[];
   /** The marks it gives each of them, by id. */
   marks: ReadonlyMap<string, Placed>;
+  /** Marks from each simulation, for checking complete joins against one playback. */
+  alternatives: readonly ReadonlyMap<string, Placed>[];
   /** The ids of those it refused to cue, for a placement that waits on itself. */
   refused: ReadonlySet<string>;
 }
@@ -32,22 +35,35 @@ function settle(c: Composition): Settled {
   const known = settledBy.get(c);
   if (known !== undefined) return known;
   const all = orderedItems(c);
-  const played = withStandIns(c, all);
-  const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'anchor check' });
-  try {
-    const items = all.filter((x) => built.handles.has(x.id) || built.groupHandles.has(x.id));
-    const refused = built.errors.flatMap((e) =>
-      e.voice !== null && e.field === 'cue' && e.error.endsWith('waits on itself') ? [e.voice] : [],
-    );
-    const made = {
-      items,
-      marks: marksIn(built, items, played.announced ?? []),
-      refused: new Set(refused),
-    };
-    settledBy.set(c, made);
-    return made;
-  } finally {
-    close(built);
+  const [early, late] = withStandIns(c, all);
+  const first = play(early);
+  const other = late === undefined ? undefined : play(late);
+  let made: Settled = { ...first, alternatives: [first.marks] };
+  if (other !== undefined) {
+    const marks = new Map(first.marks);
+    for (const [id, placed] of other.marks) marks.set(id, { ...placed, ...marks.get(id) });
+    made = { ...first, marks, alternatives: [first.marks, other.marks] };
+  }
+  settledBy.set(c, made);
+  return made;
+
+  function play(played: Composition) {
+    const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'anchor check' });
+    try {
+      const items = all.filter((x) => built.handles.has(x.id) || built.groupHandles.has(x.id));
+      const refused = built.errors.flatMap((e) =>
+        e.voice !== null && e.field === 'cue' && e.error.endsWith('waits on itself')
+          ? [e.voice]
+          : [],
+      );
+      return {
+        items,
+        marks: marksIn(built, items, played.announced ?? []),
+        refused: new Set(refused),
+      };
+    } finally {
+      close(built);
+    }
   }
 }
 
@@ -85,11 +101,13 @@ export function heldEnd(
     fade: {},
     owner: g.id,
   };
+  const blend = probe === undefined ? undefined : blendOf(c, probe.voice);
   const voices =
     probe === undefined
       ? c.voices
       : c.voices.map((voice): Voice => {
-          if (voice.id !== probe.voice.id) return voice;
+          if (voice.id !== probe.voice.id && (blend === undefined || voice.role !== blend.role))
+            return voice;
           if (probe.edit === 'move') {
             const anchor = fixed(fixed(voice.anchor ?? {}, 'start'), 'in');
             return { ...voice, start: LATE, anchor };
@@ -122,8 +140,21 @@ export function heldVoiceEnd(c: Composition, v: Voice, end: Anchor): number | un
     const voice = VoiceHandle.voiceOf(h);
     if (voice === null) return undefined;
     // Read the target before placement clamps it to the probe's own late start.
-    const { at } = resolve(built.mix, readAnchor(end, 'end'), voice, undefined, 'out', false);
-    return at !== undefined && at < LATE ? at : undefined;
+    const mix = built.mix;
+    const target = readAnchor(end, 'end');
+    let deadline: number | undefined;
+    playUntil(
+      built,
+      late.announced ?? [],
+      [end],
+      (at, consider) => {
+        deadline = resolve(mix, target, voice, undefined, 'out', false).at;
+        if (deadline !== undefined) consider(deadline);
+        return deadline !== undefined && deadline <= at;
+      },
+      LATE,
+    );
+    return deadline !== undefined && deadline < LATE ? deadline : undefined;
   } finally {
     close(built);
   }
@@ -136,46 +167,92 @@ function marksIn(
   built: Built,
   items: readonly Item[],
   announcements: readonly Announced[],
-): Settled['marks'] {
-  const marks = new Map<string, Placed>();
-  const times = announcements.map((a) => a.at);
-  let minShift = 0;
-  let maxShift = 0;
-  const waits = items.flatMap((x) =>
-    EDGES.flatMap((edge) => {
+): Map<string, Placed> {
+  const anchors: Anchor[] = [];
+  const waits = items.flatMap((x) => {
+    const handle = built.handles.get(x.id) ?? built.groupHandles.get(x.id);
+    if (handle === undefined) return [];
+    return EDGES.flatMap((edge) => {
       const anchor = x.anchor?.[edge];
       if (typeof anchor !== 'object') return [];
-      for (const leaf of leavesOf(anchor)) {
-        minShift = Math.min(minShift, leaf.by ?? 0);
-        maxShift = Math.max(maxShift, leaf.by ?? 0);
-      }
-      return [{ id: x.id, mark: edge === 'in' ? 'start' : edge === 'end' ? 'out' : edge }] as const;
-    }),
+      anchors.push(anchor);
+      return [{ handle, edge }];
+    });
+  });
+  return playUntil(built, announcements, anchors, (at, consider) =>
+    waits.reduce((done, { handle, edge }) => {
+      const wait = built.mix.waits(handle)[edge];
+      if (wait?.at !== undefined) consider(wait.at);
+      return done && wait?.state !== 'waiting' && !(wait?.at !== undefined && wait.at > at);
+    }, true),
   );
+}
+
+/** Run through known edges and the latest time an open branch could still beat them. */
+function playUntil(
+  built: Built,
+  announcements: readonly Announced[],
+  anchors: readonly Anchor[],
+  settled: (at: number, consider: (t: number) => void) => boolean,
+  limit = Infinity,
+): Map<string, Placed> {
+  const marks = new Map<string, Placed>();
+  let minShift = 0;
+  let maxShift = 0;
+  for (const anchor of anchors)
+    for (const leaf of leavesOf(anchor)) {
+      const shift = shiftOf(leaf);
+      minShift = Math.min(minShift, shift);
+      maxShift = Math.max(maxShift, shift);
+    }
   let at = 0;
   for (;;) {
-    for (const [id, placed] of placedOf(built)) {
-      const known = marks.get(id) ?? (Object.create(null) as Placed);
-      Object.assign(known, placed);
-      marks.set(id, known);
-    }
-    if (!waits.some(({ id, mark }) => marks.get(id)?.[mark] === undefined)) break;
+    for (const [id, placed] of placedOf(built)) marks.set(id, placed);
     let next = Infinity;
     let last = 0;
     const consider = (t: number) => {
-      if (!Number.isFinite(t)) return;
+      if (!Number.isFinite(t) || t >= limit) return;
       if (t > at) next = Math.min(next, t);
       last = Math.max(last, t);
     };
-    for (const t of times) consider(t);
+    if (settled(at, consider)) break;
+    for (const { at: time } of announcements) consider(time);
     for (const known of marks.values())
       for (const t of Object.values(known)) if (t !== undefined) consider(t);
     const past = last + maxShift - minShift + Math.max(1, Math.abs(last) * Number.EPSILON);
-    if (next === Infinity && !(past > at)) break;
-    at = next === Infinity ? past : next;
+    const ahead = next === Infinity ? Math.min(past, limit - 1) : next;
+    if (!(ahead > at) || !Number.isFinite(ahead)) break;
+    at = ahead;
     built.transport.sync(at);
   }
   return marks;
+}
+
+/** The source the engine picks for this edge of each asker in a placement probe. */
+export function pickedSources(
+  c: Composition,
+  askers: readonly Item[],
+  edge: Edge,
+): (Item | Announced | undefined)[] {
+  const items = orderedItems(c);
+  const [played] = withStandIns(c, items);
+  const built = compile(played, subjectsOf(c.stage), { listed: false, name: 'wire check' });
+  try {
+    marksIn(built, items, played.announced ?? []);
+    const sourceOf = (wait: Wait | undefined) => {
+      if (wait?.state !== 'known') return undefined;
+      if (wait.announced !== undefined) return built.announcements.get(wait.announced.tags);
+      if (wait.voice === undefined) return undefined;
+      return items.find((item) => handleOf(item)?.id === wait.voice);
+    };
+    const handleOf = (item: Item) => built.handles.get(item.id) ?? built.groupHandles.get(item.id);
+    return askers.map((asker) => {
+      const handle = handleOf(asker);
+      return handle === undefined ? undefined : sourceOf(built.mix.waits(handle)[edge]);
+    });
+  } finally {
+    close(built);
+  }
 }
 
 /** Every one-voice anchor under `a`, itself where it is one. */
@@ -185,44 +262,56 @@ function* leavesOf(a: Anchor): Iterable<Parameters<typeof queried>[0]> {
   else for (const member of joined) yield* leavesOf(member);
 }
 
+/** The engine applies the direction of the anchor to its authored offset. */
+function shiftOf(anchor: Parameters<typeof queried>[0]): number {
+  const target = readAnchor(anchor, 'anchor check');
+  return 'shift' in target ? target.shift : 0;
+}
+
 /** Give each speculative host answer a private query in the checker’s build. */
-function withStandIns(c: Composition, items: readonly Item[]): Composition {
+function withStandIns(c: Composition, items: readonly Item[]): [Composition, Composition?] {
   const scores = scoreNamesOf(c);
   let score = 'anchor check';
   for (let n = 2; scores.has(score); n++) score = `anchor check ${n}`;
-  const standIns = new Map<string, Announced>();
+  const standIns = new Map<string, { mark: Announced; starts: boolean; ends: boolean }>();
   const shared = new Map<string, Placement>();
+  const divergent = new Set<string>();
+  const leads = new Map<string, Voice>();
+  for (const voice of c.voices) {
+    const { role } = voice;
+    if (role === undefined || blendBy(c, role) === undefined) continue;
+    const lead = leads.get(role);
+    if (lead === undefined) leads.set(role, voice);
+    else if (strayOf(lead, voice) !== null) divergent.add(role);
+  }
   const rewrite = (x: Item, anchor: Anchor, late: boolean): Anchor => {
     if (anchor.all !== undefined) return { all: anchor.all.map((a) => rewrite(x, a, late)) };
     if (anchor.any !== undefined) return { any: anchor.any.map((a) => rewrite(x, a, late)) };
     const { query, mark } = queried(anchor);
     if (!hears(x, query) || announced(c, x, query) || ownName(x, query)) return anchor;
     if (items.some((y) => matches(x, y, query))) return anchor;
-    const key = JSON.stringify([
-      late,
-      query.score ?? x.score,
-      query.name,
-      query.tag,
-      query.resolver,
-    ]);
+    const key = JSON.stringify([query.score ?? x.score, query.name, query.tag]);
     let standIn = standIns.get(key);
     if (standIn === undefined) {
-      standIn = { name: String(standIns.size), score, at: late ? LATE : 0 };
+      standIn = { mark: { name: String(standIns.size), score, at: 0 }, starts: false, ends: false };
       standIns.set(key, standIn);
     }
+    if (late) standIn.ends = true;
+    else standIn.starts = true;
     return {
       of: {
         score,
-        name: standIn.name,
+        name: standIn.mark.name,
         ...(query.resolver !== undefined ? { resolver: query.resolver } : {}),
       },
       mark,
-      ...(anchor.by !== undefined ? { by: anchor.by } : {}),
+      ...(anchor.by !== undefined ? { by: shiftOf(anchor) } : {}),
     };
   };
   const item = <T extends Item>(x: T): T => {
     if (x.anchor === undefined) return x;
     const role = 'patch' in x && blendBy(c, x.role) !== undefined ? x.role : undefined;
+    if (role !== undefined && divergent.has(role)) return x;
     let anchor = role === undefined ? undefined : shared.get(role);
     if (anchor === undefined) {
       anchor = { ...x.anchor };
@@ -236,12 +325,21 @@ function withStandIns(c: Composition, items: readonly Item[]): Composition {
   };
   const voices = c.voices.map(item);
   const groups = c.groups?.map(item);
-  return {
+  const build = (late: boolean): Composition => ({
     ...c,
     voices,
     ...(groups !== undefined ? { groups } : {}),
-    announced: [...(c.announced ?? []), ...standIns.values()],
-  };
+    announced: [
+      ...(c.announced ?? []),
+      ...Array.from(standIns.values(), ({ mark, starts, ends }) => ({
+        ...mark,
+        at: ends && (!starts || late) ? LATE : 0,
+      })),
+    ],
+  });
+  return [...standIns.values()].some(({ starts, ends }) => starts && ends)
+    ? [build(false), build(true)]
+    : [build(false)];
 }
 
 /** Whether `q` describes `asker` by its own name. blits never matches the asker, so that is a wait on itself. */
@@ -261,24 +359,26 @@ interface Unmatched {
  * false, whether it has anything to ask, answer or not.
  */
 function answered(c: Composition, asker: Item, a: Anchor, none: Unmatched, marked = true): boolean {
-  const member = (one: Anchor) => answered(c, asker, one, none, marked);
-  if (a.all !== undefined) return a.all.every(member);
-  if (a.any !== undefined) return a.any.some(member);
-  const { items, marks } = settle(c);
-  const { query, mark } = queried(a);
-  const met = items.filter((y) => y.id !== asker.id && matches(asker, y, query));
-  const heard = announced(c, asker, query);
-  if (met.length === 0 && !heard)
-    return ownName(asker, query)
-      ? none.self
-      : none.host && hears(asker, query) && !everyItem(c).some((y) => matches(asker, y, query));
-  if (!marked) return true;
-  const has = (y: Item | undefined) => y !== undefined && marks.get(y.id)?.[mark] !== undefined;
-  const resolver = query.resolver ?? 'last';
-  // Every announcement is made before the first cue, so a voice is always the later of the two.
-  if (resolver === 'first') return heard || has(met[0]);
-  if (resolver === 'last') return met.length === 0 || has(met.at(-1));
-  return heard || met.some(has);
+  const { items, alternatives } = settle(c);
+  return alternatives.some((marks) => answersIn(a, marks));
+
+  function answersIn(a: Anchor, marks: Settled['marks']): boolean {
+    const member = (one: Anchor) => answersIn(one, marks);
+    if (a.all !== undefined) return a.all.every(member);
+    if (a.any !== undefined) return a.any.some(member);
+    const { query, mark } = queried(a);
+    const met = items.filter((y) => y.id !== asker.id && matches(asker, y, query));
+    const heard = announced(c, asker, query);
+    if (met.length === 0 && !heard)
+      return ownName(asker, query) ? none.self : none.host && hears(asker, query);
+    if (!marked) return true;
+    const has = (y: Item | undefined) => y !== undefined && marks.get(y.id)?.[mark] !== undefined;
+    const resolver = query.resolver ?? 'last';
+    // Every announcement is made before the first cue, so a voice is always later.
+    if (resolver === 'first') return heard || has(met[0]);
+    if (resolver === 'last') return met.length === 0 || has(met.at(-1));
+    return heard || met.some(has);
+  }
 }
 
 const everyItem = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];
