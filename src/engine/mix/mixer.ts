@@ -1233,7 +1233,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       const one = query.channel === undefined ? channelUnder(this, subject, tag) : undefined;
       const channel = query.channel ?? one?.channel;
       if (channel === undefined) return undefined;
-      const under = velocityUnder(this, subject, tag, channel, undefined, undefined, one?.made);
+      const under = velocityUnder(this, subject, tag, channel, one?.made);
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
     });

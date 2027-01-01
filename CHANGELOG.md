@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Voices in an arc take starting velocity from earlier siblings they replace, including velocity those siblings inherited.
+
 - Dropping a subject keeps its motion run while another mix continues to play it.
 
 - A finished child keeps the rate it left with when its owner seeks.

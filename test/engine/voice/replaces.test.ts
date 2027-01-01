@@ -213,7 +213,7 @@ describe('replaces', () => {
     expect(speed(next, a, 0)).toBeCloseTo(had, 9);
   });
 
-  it('gives the velocity to the first of an arc’s voices that replaces, which the next takes out', () => {
+  it('passes borrowed starting velocity through successive replacing voices in an arc', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };
     const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
@@ -231,7 +231,7 @@ describe('replaces', () => {
     m.arc({ enter: [first, second] });
     expect(old.state).toBe('done');
     expect(motionOf<Part>(first.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
-    expect(motionOf<Part>(second.patch)?.loanFor(a)).toBeUndefined();
+    expect(motionOf<Part>(second.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
     // The arc and its second voice.
     expect(m.voices().length).toBe(2);
   });

@@ -1,5 +1,6 @@
+import type { Motion, Value } from '../../types/motion.js';
 import type { Channel } from '../../types.js';
-import { lends, velocityUnder } from '../../values/motion/easing/velocity.js';
+import { donorRead, lends, velocityUnder } from '../../values/motion/easing/velocity.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { rotationsOf } from '../fold/vec/members.js';
 import { releasing } from '../history/history.js';
@@ -134,17 +135,6 @@ function takeover<I, O>(
       for (const other of before.values()) if (other.going.get(v)?.includes(s)) return true;
     return false;
   };
-  const lent = loan ?? new Map<I, number[]>();
-  // The sum is per second of mix time and the patch starts in its own: a clock at rate 0 takes it
-  // as it would at 1, the speed it carries on at once it moves.
-  if (loan === undefined) {
-    const speed = clockSpeed(voice, nowFor(mix, voice));
-    for (const s of subjects) {
-      const under = velocityUnder(mix, s, tag, channel, voice.id, gone);
-      if (under === undefined) continue;
-      lent.set(s, speed === 0 || speed === 1 ? under.sum : under.sum.map((x) => x / speed));
-    }
-  }
   const going = new Map<Voice<I, O>, I[]>();
   const look = (v: Voice<I, O>): void => {
     const out = subjects.filter((s) => !gone(v, s) && lends(mix, v, s, tag));
@@ -157,6 +147,28 @@ function takeover<I, O>(
   for (const v of together) {
     if (v === voice) break;
     look(v);
+  }
+  const lent = loan ?? new Map<I, number[]>();
+  // The sum is per second of mix time and the patch starts in its own. At rest it takes
+  // the speed it would carry at rate 1.
+  if (loan === undefined) {
+    const speed = clockSpeed(voice, nowFor(mix, voice));
+    for (const subject of subjects) {
+      const reads = new Map<Voice<I, O>, Motion<Value>>();
+      for (const [donor, out] of going) {
+        if (!out.includes(subject)) continue;
+        const earlier = before?.get(donor);
+        const planned =
+          earlier === undefined
+            ? undefined
+            : { velocities: earlier.lent, rotations: earlier.rotations };
+        const read = donorRead(mix, donor, subject, channel, true, planned);
+        if (read !== undefined) reads.set(donor, read);
+      }
+      const under = velocityUnder(mix, subject, tag, channel, reads);
+      if (under !== undefined)
+        lent.set(subject, speed === 0 || speed === 1 ? under.sum : under.sum.map((x) => x / speed));
+    }
   }
   return { lent, rotations: rotationsOf(mix.kit[channel] as Channel<unknown>), going };
 }

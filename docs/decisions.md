@@ -1991,3 +1991,5 @@ departed index, then visit placements that became due before finishing the frame
 A replacement's borrowed velocity is a host answer the tape keeps. Both live replay and read ahead
 reuse the original cue's loan, including when there was no velocity to borrow. A cue made inside a
 replayed `Mix.call` is a new cue and reads the donor then.
+A replacement within an arc can borrow from an earlier part of the same cue. It reads that part's
+starting velocity with any loan already calculated for it, as if the parts had been cued in order.
