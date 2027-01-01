@@ -412,11 +412,12 @@ function limitOf<I, O>(
  * When the last layer is in, coasts or begins to fade out, undefined while any of them has no such
  * time, or when the first layer defining a custom mark reaches it.
  */
-function layerMark<I, O>(
+export function layerMark<I, O>(
   mix: Mixer<I, O>,
   layers: readonly object[],
   mark: MarkName,
   uncut: Uncut<I, O> = false,
+  take?: (at: number, voice: Voice<I, O> | undefined, departed: Departed | undefined) => void,
 ): number | undefined {
   const every = (voiceMarks as readonly string[]).includes(mark);
   let last = -Infinity;
@@ -436,9 +437,13 @@ function layerMark<I, O>(
         : markOf(mix, layer, mark, uncut);
     if (!every) {
       const marks = layer?.spec.marks ?? departed?.marks;
-      if (ownMark(marks, mark) !== undefined) return at;
+      if (ownMark(marks, mark) !== undefined) {
+        if (at !== undefined) take?.(at, layer, departed);
+        return at;
+      }
     } else {
       if (at === undefined) return undefined;
+      if (at >= last) take?.(at, layer, departed);
       last = Math.max(last, at);
     }
   }

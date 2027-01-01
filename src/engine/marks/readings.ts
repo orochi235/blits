@@ -1,6 +1,6 @@
 import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { type CueLayer, cueLayer, cueLayersOf } from '../time/cue-layer.js';
+import { cueLayersOf } from '../time/cue-layer.js';
 import {
   atWrite,
   headed,
@@ -21,6 +21,7 @@ import {
   backsAtExit,
   fadeOutMs,
   fullIn,
+  layerMark,
   markElapsed,
   markOf,
   markStart,
@@ -56,6 +57,29 @@ export function playedReading<I, O>(
   if (mark === 'start') return voice.start;
   const from = atWrite(owner, t);
   if (!soughtSince(owner, from)) return 'played';
+  const layers = mark === 'end' ? undefined : cueLayersOf(voice.spec.anchor?.end);
+  if (layers !== undefined) {
+    let latest = -Infinity;
+    let read: MarkClock = 'played';
+    const at = layerMark(mix, layers, mark, false, (at, layer, departed) => {
+      const candidate =
+        layer !== undefined
+          ? playedReading(mix, layer, mark, at)
+          : departed === undefined
+            ? 'played'
+            : departedReading(departed, mark);
+      if (
+        at > latest ||
+        (at === latest &&
+          typeof candidate === 'number' &&
+          (typeof read !== 'number' || (candidate - read) * headed(owner, at, false) > 0))
+      ) {
+        latest = at;
+        read = candidate;
+      }
+    });
+    return at === undefined ? 'played' : read;
+  }
   const by = voice.state === 'done' ? voice.decidedAt : Number.POSITIVE_INFINITY;
   const basis = basisOf(mix, voice, mark, t);
   if (basis === null) return readingBefore(owner, from);
@@ -95,16 +119,6 @@ function basisOf<I, O>(
 ): Basis | null | undefined {
   const start = markOf(mix, voice, 'start');
   if (start === undefined) return undefined;
-  const layers = mark === 'end' ? undefined : cueLayersOf(voice.spec.anchor?.end);
-  if (layers !== undefined) {
-    const layer = [...mix.cued, ...mix.gone].find(
-      (v) =>
-        v.owner === voice.owner &&
-        layers.includes((v.spec as CueLayer)[cueLayer] as object) &&
-        markOf(mix, v, mark) === t,
-    );
-    return layer === undefined ? undefined : basisOf(mix, layer, mark, t);
-  }
   const inner = ownMark(voice.spec.marks, mark);
   if (inner !== undefined) {
     const elapsed = markElapsed(voice, markStart(voice, start).from, inner);
