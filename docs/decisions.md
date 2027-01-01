@@ -2018,3 +2018,8 @@ successor follows the end of an authored fade even if the span refits while it i
 Seeking from a world copy restores each body’s `userData` as it stood when captured, including an
 explicit assignment to `undefined`. Copies loaded from a history store use the body description’s
 value, so stored snapshots remain plain data.
+
+
+- **A turning clock forecasts both pass edges.** The coast is the first edge met through the owner
+  chain. Out and end use the first edge that starts a fade, so a held edge can mark coast without
+  ending playback.

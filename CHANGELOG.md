@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Natural exit marks include the return leg of a reversing voice or owner ramp and honor freezing at either edge.
+
 - Clock inversion follows reverse rates through owners and keeps unreached fit ends out of the past.
 
 - Arc marks forecast forward crossings through two locally backward clocks.

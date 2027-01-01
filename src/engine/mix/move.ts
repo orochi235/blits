@@ -49,6 +49,7 @@ import type { Mixer } from './mixer.js';
 import { prunePlaces } from './plot.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
+import { passEdgeAt } from './turn-exit.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;
@@ -482,12 +483,8 @@ function visitOne<I, O>(
     // A turning clock can have been outside its passes earlier in the frame, through any owner.
     const from = willStart ? Math.max(mix.movedTo, startedAt(voice, now)) : mix.movedTo;
     if (from < now) {
-      const end = voice.edge(false);
-      const startEdge = voice.edge(true);
-      const forward = Number.isFinite(end) ? nextForward(voice, end, from, now) : Infinity;
-      const backward = Number.isFinite(startEdge)
-        ? nextBackward(voice, startEdge, from, now)
-        : Infinity;
+      const forward = passEdgeAt(voice, false, from, now);
+      const backward = passEdgeAt(voice, true, from, now);
       exit = Math.min(forward, backward);
       if (exit < voice.outAt && voice.out === null) {
         voice.play(true, now, mix.transport.seq, mix.transport.seekEffects);
