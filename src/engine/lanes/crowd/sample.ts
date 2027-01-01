@@ -129,8 +129,9 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       if (!(raw < 0)) data[o + Row.MET] = 1;
     }
     if (!(w > 0)) {
-      settle(lanes, lane, p, slot, records[p] as Subject<unknown>);
-      unbareLane(lane, p);
+      if ((per[q + Per.LANE_PROBE] as number) > from)
+        settle(lanes, lane, p, slot, records[p] as Subject<unknown>);
+      else data[o + Row.SAMPLED] = -1;
       continue;
     }
     const ms = data[o + Row.MSLOT] as number;

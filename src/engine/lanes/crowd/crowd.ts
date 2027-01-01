@@ -13,7 +13,7 @@ import { KeyRows } from '../keys/keyrows.js';
 import { Arg, keepProbed, type Laned, Per, type Positions, Row, SPARSE } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { grown } from '../subjects/grow.js';
-import { bareRows, clock, Sampled, unbare } from './bare.js';
+import { bareRows, clock, dropBare, Sampled, unbare } from './bare.js';
 import { move } from './sample.js';
 
 /** The law of a row that has none, a keys or fn voice's. */
@@ -328,12 +328,16 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     if ((hot[h + Hot.ID] as number) >= id) break;
     let f = hot[h + Hot.FLAGS] as number;
     if (p > first && bare(f)) break;
-    if (data[p * Row.STRIDE + Row.SAMPLED] === Sampled.BARE) unbare(c, p);
+
     if ((f & Flag.VOICE) !== 0) f = copyVoice(c, p, lanes.gain);
     if ((f & Flag.PLAYING) === 0 || (f & Flag.PLACED) === 0) continue;
     const slot = list[p] as number;
     const o = p * Row.STRIDE;
     const q = slot * Per.SLOT;
+    if (data[o + Row.SAMPLED] === Sampled.BARE) {
+      if ((per[q + Per.LANE_PROBE] as number) > from) unbare(c, p);
+      else dropBare(c, p);
+    }
     keepProbed(data, o, per, q, fills);
     if (lanes.lately >= 0 && lanes.unread(slot)) continue;
     const record = c.records[p] as Subject<unknown>;
