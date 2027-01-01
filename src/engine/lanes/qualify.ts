@@ -14,7 +14,7 @@ import {
   numericOf,
 } from '../fold/channels.js';
 import { roleTravelOf } from '../fold/roles/first.js';
-import { turnsOf } from '../fold/vec/axes.js';
+import { angleRoleTravel, turnsOf } from '../fold/vec/axes.js';
 import { membersOf } from '../fold/vec/members.js';
 import { byId } from '../history/sorted.js';
 import { crowdable } from '../mix/hosts.js';
@@ -297,6 +297,7 @@ function requalify<I, O>(
     const scalar = typeof rest === 'number' && n.axes === 1 && !isVec(channel);
     const op = n.folds ?? (n.widens === undefined ? n.op : 'sum');
     const turns = n.turn === undefined ? turnsOf(channel) : null;
+    const role = roleTravelOf(channel);
     const ch: Laned = {
       name: host.names[slot] as string,
       op,
@@ -311,7 +312,7 @@ function requalify<I, O>(
       turns: turns === null ? null : Float64Array.from(turns),
       coverage: coverageOf(channel),
       rawStack: blends.get(channel)?.kind === 'stack',
-      role: roleTravelOf(channel),
+      role: turns === null ? role : angleRoleTravel(channel, role),
       channel,
       foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
       scalar,

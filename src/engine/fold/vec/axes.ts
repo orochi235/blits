@@ -1,6 +1,8 @@
+import { Loans } from '../../../nest.js';
 import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axesOf, axisAt, isVec, numericGeometry, stableLerpResult } from '../channels.js';
+import type { RoleTravel } from '../roles/first.js';
 import type { RoleScratch } from '../roles/role.js';
 import { checkWidth, copyMemberValue, foldMemberValue, memberValue } from './member-value.js';
 import {
@@ -233,6 +235,56 @@ export function resolve<I, O>(
   return out;
 }
 
+/** The packed members a role resolves separately, in place of their parent interpolation. */
+function roleChildren(m: Member): readonly Member[] | undefined {
+  return !customVecLerp(m.of) && (m.nestedLast || memberTurns(m.of) !== undefined)
+    ? membersOf(m.of)
+    : undefined;
+}
+
+function travelMember(m: Member, a: unknown, b: unknown, u: number): unknown {
+  return m.role?.travel ? m.role.travel(a as number[], b as number[], u) : m.of.lerp(a, b, u);
+}
+
+const roleParts = new Loans(() => ({ from: [] as number[], to: [] as number[] }));
+
+/** The straight members interpolate in their own spaces. Circular means fill the angles later. */
+export function angleRoleTravel(channel: Channel<unknown>, role?: RoleTravel): RoleTravel {
+  const parts: Member[] = [];
+  const add = (members: readonly Member[], base: number) => {
+    for (const m of members) {
+      const at = base + m.at;
+      const children = roleChildren(m);
+      if (children !== undefined) add(children, at);
+      else if (m.turn === 0) parts.push({ ...m, at });
+    }
+  };
+  add(membersOf(channel) ?? [], 0);
+  return {
+    first: role?.first ?? ((value) => value),
+    travel(a, b, u) {
+      const values = roleParts.take();
+      try {
+        for (const m of parts) {
+          if (!m.array) {
+            const rest = (m.of.rest as number | undefined) ?? 0;
+            a[m.at] = travelMember(m, a[m.at] ?? rest, b[m.at] ?? rest, u) as number;
+            continue;
+          }
+          values.from.length = values.to.length = m.axes;
+          copyMemberValue(m, a, values.from);
+          copyMemberValue(m, b, values.to);
+          const value = travelMember(m, values.from, values.to, u) as ArrayLike<number>;
+          for (let i = 0; i < m.axes; i++) a[m.at + i] = value[i] ?? 0;
+        }
+        return a;
+      } finally {
+        roleParts.give();
+      }
+    },
+  };
+}
+
 /** Resolves members in their own spaces, including circular means on nested heading axes. */
 function resolveMembers<I, O>(
   k: RoleScratch<I, O>,
@@ -249,12 +301,8 @@ function resolveMembers<I, O>(
   const picks = k.picks[slot] as number[];
   for (const m of members) {
     const at = offset + m.at;
-    const children = membersOf(m.of);
-    if (
-      children !== undefined &&
-      !customVecLerp(m.of) &&
-      (m.nestedLast || memberTurns(m.of) !== undefined)
-    ) {
+    const children = roleChildren(m);
+    if (children !== undefined) {
       const weight = resolveMembers(k, slot, name, children, at, out, taken, compareWeights);
       if (compareWeights && m.axes > 0) {
         common ??= weight;
@@ -291,9 +339,7 @@ function resolveMembers<I, O>(
         acc =
           sum === 0
             ? (m.role?.first(part as number[]) ?? part)
-            : m.role?.travel
-              ? m.role.travel(acc as number[], part as number[], w / total)
-              : m.of.lerp(acc, part, w / total);
+            : travelMember(m, acc, part, w / total);
       if (borrows && acc !== part) {
         for (let i = 0; i < m.axes; i++) (part as number[])[i] = (acc as number[])[i] ?? 0;
         acc = part;

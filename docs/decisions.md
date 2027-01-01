@@ -4,6 +4,11 @@ The owner's calls on blits that no other document records. Read it before re-pro
 below. Calls made on the design itself are in `docs/schema.html`; the playground's and the
 DevTools extension's are in their READMEs.
 
+## Mixed role vectors take a circular mean for angle members
+
+Angle members contribute to the role's circular mean. Other members use their own
+interpolation, including the members of a nested vector.
+
 ## Lane qualification follows live channel arithmetic
 
 A read compares the callbacks used to qualify stock channels and their packed members
