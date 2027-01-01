@@ -197,6 +197,49 @@ export function applyLog(
   }
 }
 
+interface Push {
+  handle: number;
+  values: readonly number[];
+  force: boolean;
+  torque: boolean;
+}
+
+const outstanding = new WeakMap<State, Push[]>();
+
+/** Undo the components that were applied, keeping failed components for the next attempt. */
+function undoPushes(world: RapierWorld, pushes: readonly Push[], dims: Dims): void {
+  let failure: { error: unknown } | undefined;
+  for (const push of pushes) {
+    const { handle, values } = push;
+    if (!push.force && !push.torque) continue;
+    let body: ReturnType<RapierWorld['getRigidBody']>;
+    try {
+      body = world.getRigidBody(handle);
+    } catch (error) {
+      failure ??= { error };
+      continue;
+    }
+    const undo = values.map((v) => -v);
+    if (push.force) {
+      try {
+        body.addForce(dims.vector(undo), false);
+        push.force = false;
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+    if (push.torque) {
+      try {
+        dims.torque(body, dims.n === 2 ? (undo[2] ?? 0) : undo.slice(3), false);
+        push.torque = false;
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+  }
+  if (failure !== undefined) throw failure.error;
+}
+
 /**
  * Steps the world to `to`, restoring held poses before applying impulses.
  */
@@ -210,6 +253,11 @@ export function step(
   slack: number,
   dims: Dims,
 ): void {
+  const owed = outstanding.get(state);
+  if (owed !== undefined) {
+    undoPushes(world, owed, dims);
+    outstanding.delete(state);
+  }
   world.timestep = ms / 1000;
   const holds = frame?.holds ?? {};
   const done = placed.get(state) ?? new Map<number, Holds[number]>();
@@ -234,28 +282,30 @@ export function step(
     if (handle !== undefined && g !== undefined) dims.aim(world.getRigidBody(handle), g);
   }
   const pushes = frame?.pushes ?? {};
-  // Each force added, in order, and how many of their torques were: a call that throws ends both.
-  const pushed: [number, number[]][] = [];
-  let turned = 0;
+  const pushed: Push[] = [];
+  let failure: { error: unknown } | undefined;
   try {
     for (const k in pushes) {
       const handle = state.handles.get(+k);
       if (handle === undefined) continue;
-      const v = pushes[k] as number[];
-      const b = world.getRigidBody(handle);
-      b.addForce(dims.vector(v), true);
-      pushed.push([handle, v]);
-      dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
-      turned++;
+      const values = pushes[k] as number[];
+      const body = world.getRigidBody(handle);
+      body.addForce(dims.vector(values), true);
+      const push = { handle, values, force: true, torque: false };
+      pushed.push(push);
+      dims.torque(body, dims.n === 2 ? (values[2] ?? 0) : values.slice(3));
+      push.torque = true;
     }
     world.step();
-  } finally {
-    for (const [handle, values] of pushed) {
-      const b = world.getRigidBody(handle);
-      const undo = values.map((v) => -v);
-      b.addForce(dims.vector(undo), false);
-      if (turned-- > 0) dims.torque(b, dims.n === 2 ? (undo[2] ?? 0) : undo.slice(3), false);
-    }
+    finish(state, to);
+  } catch (error) {
+    failure = { error };
   }
-  finish(state, to);
+  try {
+    undoPushes(world, pushed, dims);
+  } catch (error) {
+    outstanding.set(state, pushed);
+    failure ??= { error };
+  }
+  if (failure !== undefined) throw failure.error;
 }

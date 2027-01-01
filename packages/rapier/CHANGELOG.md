@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- If removing a temporary force or torque fails, Rapier keeps the completed step and removes the remaining pushes before applying new ones.
+
 - Retrying a failed physics step after a hold changes applies the new pose and velocity.
 
 - If an authored pose probe throws, all held bodies calculate their next velocity from the last completed pose sample.

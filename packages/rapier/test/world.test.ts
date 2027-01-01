@@ -130,3 +130,55 @@ it('applies the new hold when a failed step is retried with a different pose', (
   expect(body.translation().x).toBeCloseTo(8);
   world.free();
 });
+
+it.each(['addForce', 'addTorque'] as const)(
+  'commits the completed step and retries only outstanding pushes after inverse %s fails',
+  (method) => {
+    const world = new R2.World({ x: 0, y: 0 });
+    const bodies = [0, 1].map(() => {
+      const body = world.createRigidBody(R2.RigidBodyDesc.dynamic());
+      world.createCollider(R2.ColliderDesc.ball(0.5), body);
+      return body;
+    });
+    const handles = new Map(bodies.map((body, key) => [key, body.handle]));
+    const state: State = { bytes: null, world: null, handles, t: 0 };
+    const w = world as unknown as RapierWorld;
+    const push = { at: 10, seq: 1, pushes: { 0: [2, 0, 1], 1: [0, 3, 1] }, holds: {}, goals: {} };
+    const take = (to: number) => {
+      if (state.t < to) step(state, w, [], push, to, 10, 0, dimsOf(R2 as never));
+    };
+    const [body] = bodies as [R2.RigidBody, R2.RigidBody];
+    const force = body.addForce.bind(body);
+    const torque = body.addTorque.bind(body);
+    let fail = true;
+    const refuse = () => {
+      if (!fail) return;
+      fail = false;
+      throw new Error('inverse refused');
+    };
+    if (method === 'addForce')
+      body.addForce = (value, wake) => {
+        if (value.x < 0) refuse();
+        force(value, wake);
+      };
+    else
+      body.addTorque = (value, wake) => {
+        if (value < 0) refuse();
+        torque(value, wake);
+      };
+
+    expect(() => take(10)).toThrow('inverse refused');
+    expect.soft(bodies[1]?.userForce()).toEqual({ x: 0, y: 0 });
+    expect.soft(bodies[1]?.userTorque()).toBe(0);
+    expect.soft(state.t).toBe(10);
+    const speed = body.linvel().x;
+    take(10);
+    expect(body.linvel().x).toBe(speed);
+    take(20);
+    for (const pushed of bodies) {
+      expect(pushed.userForce()).toEqual({ x: 0, y: 0 });
+      expect(pushed.userTorque()).toBe(0);
+    }
+    world.free();
+  },
+);
