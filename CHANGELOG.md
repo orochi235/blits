@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failing speculative lane fill leaves other subjects readable and delivers the error to the subject whose row threw.
+
 - Pulls keep timed motion changes in row order when an earlier callback could read them.
 
 - Ahead projections keep the voice and role band state from when they were made across intervening live reads.

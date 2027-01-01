@@ -411,6 +411,7 @@ function readAll<I, O>(
       }
     }
     const stable = mix.version === version && mix.relinks === relinks;
+    if (!stable) lanes?.checkRow(subject);
     const prepared =
       live && stable && lanes?.prepare(slot, subject, version, heads[n] ?? null) === true;
     const changed = mix.version !== version || mix.relinks !== relinks;

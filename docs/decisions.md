@@ -154,6 +154,9 @@ runs at the precision of its runtime.
   that start, and what a host's function did or threw could not be taken back.
   An early commit is also deferred wherever a callback could run before the motion's own row.
   That callback can read the motion’s earlier stretch, including from another subject.
+- **A speculative lane fill that throws leaves that frame to the general path.** Only the host read
+  of the row that threw receives the error. Where no one row raised it, the general path can call
+  the same function when it needs the answer.
 - **The two seek-back changes in `3fd3eac` stand** (2026-10-18): `weightOf` reads 0 after a seek
   back until the subject is probed again, and a write to the handle of a voice waiting for its cue
   after a seek back is ignored.

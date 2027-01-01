@@ -6,7 +6,7 @@ import { restsIn } from '../fold/vec/members.js';
 import type { Store } from '../history/seek/store.js';
 import { ballsStand, type SpatialInput } from '../mix/signals/around.js';
 import { reading } from '../mix/signals/reading.js';
-import { type absent, Numbers } from '../subject/numbers.js';
+import { absent, Numbers } from '../subject/numbers.js';
 import { renumber } from '../subject/renumber.js';
 import type { Subject } from '../subject/subject.js';
 import { share } from '../voice/records/everyone.js';
@@ -183,6 +183,26 @@ export class Lanes<I, O> implements Watcher<I> {
   fills = 0;
   /** The latest fill if it ran a lane, else 0: a subject whose `FILLED` is below it reads it. */
   busyFill = 0;
+  /** A speculative fill that failed leaves every row to the general path for this frame. */
+  failedFrame = Number.NaN;
+  fillError: { subject: I; error: unknown } | null = null;
+
+  failRow(slot: number | undefined, error: unknown): never {
+    if (slot !== undefined && this.filling) {
+      const subject = this.subjectAt(slot);
+      if (subject !== absent) this.fillError = { subject, error };
+    }
+    throw error;
+  }
+
+  checkRow(subject: I): void {
+    const failed = this.fillError;
+    if (failed === null || this.filling || this.host.clock.frame !== this.failedFrame) return;
+    if (failed.subject === subject || (Number.isNaN(failed.subject) && Number.isNaN(subject))) {
+      this.fillError = null;
+      throw failed.error;
+    }
+  }
   probes = 0;
   /**
    * Each subject by number as last probed, held from that probe until the next fill uses it, so a
@@ -343,8 +363,10 @@ export class Lanes<I, O> implements Watcher<I> {
    * this frame, which is where it is first seen; so does one probed from inside a fill.
    */
   prepare(slot: number, subject: I, version: number, head: Subject<unknown> | null): boolean {
-    if (!this.filled(version) && this.begin(this.host.clock.sampled, version) === Begin.GENERAL)
+    if (!this.filled(version) && this.begin(this.host.clock.sampled, version) === Begin.GENERAL) {
+      this.checkRow(subject);
       return this.general(slot);
+    }
     if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame && !markBounds(this))
       return this.general(slot);
     if (slot < 0) return false;
@@ -374,6 +396,7 @@ export class Lanes<I, O> implements Watcher<I> {
     const now = this.host.clock.sampled;
     return (
       this.frameAt === now &&
+      this.failedFrame !== this.host.clock.frame &&
       this.qualifiedVersion === version &&
       this.touched.length === 0 &&
       !this.filling &&
@@ -402,6 +425,7 @@ export class Lanes<I, O> implements Watcher<I> {
    * needed. Says whether the subject takes the general path or the lanes are filled.
    */
   begin(now: number, version: number): number {
+    if (this.failedFrame === this.host.clock.frame) return Begin.GENERAL;
     if (now !== this.frameAt) {
       this.lastFrom = this.frameProbes;
       this.lastTo = this.probes;
@@ -421,11 +445,13 @@ export class Lanes<I, O> implements Watcher<I> {
     if (this.laned.length === 0) return Begin.GENERAL;
     if (!this.current(now, version)) {
       fillAll(this, now, version);
+      if (this.failedFrame === this.host.clock.frame) return Begin.GENERAL;
       // A patch call in that fill made kept state, which took its voice off its lane: fill without it.
       if (this.qualifiedVersion !== version) {
         qualifyLanes(this, version);
         if (this.laned.length === 0) return Begin.GENERAL;
         fillAll(this, now, version);
+        if (this.failedFrame === this.host.clock.frame) return Begin.GENERAL;
       }
     }
     return Begin.READY;

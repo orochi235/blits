@@ -388,7 +388,7 @@ export function runBounded<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, b: Bound<
     } catch (error) {
       // The next fill still has to clear weights left over from either pass.
       for (const previouslyLit of old) lit(b, previouslyLit, fills);
-      throw error;
+      lanes.failRow(slot, error);
     } finally {
       places.cur = -1;
       places.curSubject = undefined;
