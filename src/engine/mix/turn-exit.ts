@@ -29,7 +29,7 @@ export function turnExitAt<I, O>(
     : voice.freezesBefore || beginless
       ? Infinity
       : nextBackward(voice, voice.soonest, now, at);
-  return other < at ? Infinity : at;
+  return Math.min(at, other);
 }
 
 /** The natural fade reached before a ramp turned, where this sample has already reached it. */
@@ -40,8 +40,10 @@ export function exitBeforeTurn<I, O>(
   beginless = voice.beginless,
   by = 0,
 ): { at: number; back: boolean } | undefined {
-  const back = (voice.ramp?.from ?? voice.rate) < 0;
-  if (back ? voice.freezesBefore : voice.freezesAfter) return undefined;
   const at = turnExitAt(voice, now, span, beginless, by);
-  return Number.isFinite(at) && at <= now ? { at, back } : undefined;
+  if (!Number.isFinite(at) || at > now) return undefined;
+  const openingBack = (voice.ramp?.from ?? voice.rate) < 0;
+  const way = voice.owner === null ? 0 : heading(voice, at);
+  const back = way === 0 ? openingBack : way < 0;
+  return (back ? voice.freezesBefore : voice.freezesAfter) ? undefined : { at, back };
 }
