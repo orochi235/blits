@@ -4,12 +4,14 @@ import type { Light, StatusLights } from './lights';
 /**
  * Shows each query's state on its light, until the returned function is called. `lightOf` gives a
  * query's light, or undefined for a query with none. Call `refresh()` after changing assignments
- * to pick up new lights and release ones the lookup no longer returns.
+ * to pick up new lights and release ones the lookup no longer returns. `mayShow` can suspend
+ * updates until the caller refreshes the affected queries.
  */
 export function watchQueries(
   client: QueryClient,
   lights: StatusLights,
   lightOf: (query: Query) => Light | undefined,
+  mayShow: (query: Query) => boolean = () => true,
 ): (() => void) & { refresh(query?: Query): void } {
   const cache = client.getQueryCache();
   const displayed = new Map<Query, Light>();
@@ -52,11 +54,12 @@ export function watchQueries(
 
   // What the cache holds already shows its state, with no flash for a success long past.
   const refresh = () => {
-    for (const query of cache.getAll()) show(query);
+    for (const query of cache.getAll()) if (mayShow(query)) show(query);
   };
   refresh();
 
   const unsubscribe = cache.subscribe((event) => {
+    if (!mayShow(event.query)) return;
     if (event.type === 'removed') {
       const was = release(event.query);
       if (was !== undefined && lightOf(event.query) === was) lights.show(was, 'pending', false);
@@ -83,7 +86,7 @@ export function watchQueries(
     refresh: (query?: Query) => {
       if (!watching) return;
       if (query === undefined) refresh();
-      else show(query);
+      else if (mayShow(query)) show(query);
     },
   });
 }

@@ -1052,7 +1052,9 @@ runs at the precision of its runtime.
   shared transport would rebase both.
 - **A restored status-light reply settles at its recorded reply time.** If a new branch
   cuts off the recorded status change, the reply refreshes its own light and status text from the
-  live query cache when it lands.
+  live query cache when it lands. A fetch owns a recorded press as soon as it is requested,
+  including offline requests. A reconnect waits to cue the reply and publish cache changes while
+  the debugger holds the recording lock.
 - **The frame-loop guide's capped lane keeps a ticker of its own** (2026-12-21, the agent's call, scour
   `site.src.live.guides.frame-loop-grid` D12), an exception to demos sharing one `transport()`: the guide compares
   `ticker({ fps })`, which caps syncs in wall time, with `grid`, which rounds mix time, and a transport syncs every mix

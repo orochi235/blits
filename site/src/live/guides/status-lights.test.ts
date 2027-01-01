@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
-import { onlineManager } from '@tanstack/react-query';
+import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
@@ -164,7 +164,9 @@ it('updates only the light whose restored reply lands on a new branch', async ()
   setHeld(root, true);
   m.seek(during);
   fetcher('inbox')?.click();
-  const builds = fetcher('builds')?.closest('.status-row')?.querySelector<HTMLElement>('.status-light');
+  const builds = fetcher('builds')
+    ?.closest('.status-row')
+    ?.querySelector<HTMLElement>('.status-light');
   const tint = () => builds?.style.getPropertyValue('--tint');
   const pending = tint();
   setHeld(root, false);
@@ -175,4 +177,76 @@ it('updates only the light whose restored reply lands on a new branch', async ()
   await advance(1400);
   expect(state('builds')).toBe('success, idle');
   expect(tint()).not.toBe(pending);
+});
+
+it('restarts an offline fetch when the press is in the discarded future', async () => {
+  await advance(5000);
+  const m = mix();
+  m.sync(m.timestamp + 100);
+  const before = m.seq;
+  m.sync(m.timestamp + 100);
+  onlineManager.setOnline(false);
+  try {
+    fetcher('builds')?.click();
+    expect(state('builds')).toBe('success, paused');
+    setHeld(root, true);
+    m.seek({ frame: before });
+    expect(state('builds')).toBe('success, idle');
+    fetcher('builds')?.click();
+    await advance(50);
+    expect(state('builds')).toBe('success, paused');
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
+it('defers a reconnected fetch until a debugger hold permits recording', async () => {
+  await advance(5000);
+  const entry = watched()
+    .entries()
+    .find((e) => e.name === 'status lights');
+  if (entry === undefined) throw new Error('missing status lights mix');
+  const m = entry.mix;
+  m.sync(m.timestamp + 100);
+  const before = m.seq;
+  m.sync(m.timestamp + 100);
+  onlineManager.setOnline(false);
+  fetcher('builds')?.click();
+  const hold = entry.hold();
+  try {
+    hold.seek({ frame: before });
+    const replies = m.voices('reply');
+    const voices = m.voices();
+    onlineManager.setOnline(true);
+    await advance(100);
+    expect(m.voices('reply')).toEqual(replies);
+    expect(m.voices()).toEqual(voices);
+    expect(state('builds')).toBe('success, idle');
+    hold.rate = 1;
+    await advance(350);
+    expect(m.voices('reply')).toHaveLength(1);
+    expect(state('builds')).toBe('success, fetching');
+    await advance(4150);
+    expect(state('builds')).toBe('success, idle');
+    expect(fetcher('builds')?.disabled).toBe(false);
+  } finally {
+    hold.free();
+    onlineManager.setOnline(true);
+  }
+});
+
+it('settles a skipped request outside the seek paint', async () => {
+  await advance(5000);
+  const m = mix();
+  fetcher('builds')?.click();
+  const cancel = vi.spyOn(QueryClient.prototype, 'cancelQueries');
+  try {
+    m.seek(m.now + 3400);
+    expect(cancel).not.toHaveBeenCalled();
+    await advance(20);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(state('builds')).toBe('success, idle');
+  } finally {
+    cancel.mockRestore();
+  }
 });
