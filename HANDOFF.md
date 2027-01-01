@@ -17,20 +17,25 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2026-12-31 — the first frame after a cue is next
+## 2026-12-31 — the `Speed` section of the TODO, one entry at a time
 
-**Mike asked** (2026-12-28, about 23:15), of a five-item list: "yes. work your way down that list". All five are done. On 2026-12-31,
-asked whether to merge `bounded-steps`, whether to push `main` once it was in, and told the `Speed` section of `docs/TODO.md` came next,
-starting with the first frame, Mike said: "yes to both, then continue". The merge and the push are done; that go doesn't cover the next ones.
+**Mike asked** (2026-12-31), once `bounded-steps` was ready and the `Speed` section of `docs/TODO.md` was named as next, starting with
+the first frame: "yes to both, then continue". The first frame is merged, so **the `spans` row is next**, the second entry there: about
+1,100 one-subject clips under 110 staggered spans cost near 60 times what `named` does a voice, and it was never profiled. The number to
+move is the `spans` row of `bench/frame.mjs`; `cpuprof.sh spans` on the fleet comes first. Each merge, push and release waits on its own go.
 
-**Under way: a voice's cue and first frame against 3.1.1.** Branch `first-frame` in `.worktrees/first-frame`, with `main` merged in.
-**It waits on Mike's go to merge,** and could go in as it stands. The number it moves is the "both" column for `tweens`, `fns` and `named`:
-`LINEAGE_BENCH=start.mjs bench/lineage.sh 9 v3.1.1 <rev> -- '10000 9 tweens fns named'` on the fleet. What was measured, what
-is ruled out and what to try next are in the first entry under Speed in that branch's `docs/TODO.md`.
-- Three small cuts to the cue: `fns` about 7% faster, `named` a little, `tweens` not at all. The suite with lanes on and off and the typechecks passed
-  before `main` was merged in. Nobody but its author has reviewed it, and hardening was not run.
-- `coverageOf` can't be cached by channel: it reads `channel.lerp`, which a host may replace.
-- Run it on `msb-uai` (`--only msb-uai`) while that node is quiet: keiei and studio were too loaded to show a 5% change.
+**`first-frame` is merged, not pushed or released** (2026-12-31). Asked whether to have an agent review it and then merge it with the 5% goal
+unmet, Mike said: "yes to both". That covered the merge only, so **pushing `main` waits on Mike's go**.
+- A motion patch is found through `mix.playing` while a voice plays it, and filed weakly in `PlayedMotions` (`strays.ts`) only as it leaves. A
+  voice's setting has accessors only where its patch has a `step`.
+- `tweens`, `springs` and `fns` are still about 6 to 9% over 3.1.1, and the goal was 5%. The numbers and what is left are in the first entry under Speed.
+- Types, the suite with lanes on and off, and hardening passed on `c8b25f034`; only comments, docs and benches changed after. `test:gpu` was
+  not run; nothing in `src/gpu` changed.
+- An agent's review ran about 7,800 random programs against `main` and found no difference. It did not cover blends, arcs, spans, the gpu side, or a
+  callback that throws partway through a seek's replay.
+- `bench/leave.mjs` times voices leaving. A tween that only reaches its end holds there and never leaves, so a bench of the end must fade.
+- Time one thing on a node at once: suites sent out beside a timing run spoiled two of them. Wait for `onto status` to show the node free.
+- The worktree and branch can go; so can `bounded-steps`, `dep-alerts`, `muted` and `required-rest`, if `git branch --merged main` lists them.
 
 **`muted` on a voice (`kit` D102) is in `main`** (2026-12-31). The typecheck,
 the suite with lanes on and off, and `test:gpu` passed on it, and frame cost is within noise of `main`
@@ -79,7 +84,7 @@ check and the site build passed on the merge (`27a220f34`).
   of `main` (`bench/runs/2026-12-31-bounded-steps-reviewed-ab.txt`). `test:gpu` was not run; nothing in `src/gpu` changed.
 
 **3.2.0 went out on 2026-12-31** as a minor that holds breaking changes, as 3.1.0 was: Mike's call, over 4.0.0. He also had the
-plain-cue slowdown fixed first. Cue plus first frame together are still 10 to 15% over 3.1.1, filed in `docs/TODO.md` under Speed.
+plain-cue slowdown fixed first. Cue plus first frame together were 10 to 15% over 3.1.1 in it; `first-frame` takes most of that back.
 
 **Left by that release:**
 - `keys` now copies the plain objects a stop holds, so weasel's animator hands an `interpolate` callback copies of its key values.
