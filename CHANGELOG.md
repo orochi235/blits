@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clock inversion follows reverse rates through owners and keeps unreached fit ends out of the past.
+
 - Arc marks forecast forward crossings through two locally backward clocks.
 
 - Host-time lookup keeps crossings that occurred before a backward clock jump.

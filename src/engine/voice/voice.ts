@@ -1061,7 +1061,11 @@ export class Voice<I, O> {
 
   /** The mix time its clock reads `elapsed`, inverting `elapsedAt`; Infinity where it never will. */
   timeAt(elapsed: number): number {
-    return nextReach(this, elapsed);
+    if (!this.backs) return nextReach(this, elapsed);
+    const at = nextReach(this, elapsed, true);
+    const written =
+      this.owner === null ? this.anchorNow : (ranOn(this, Infinity)?.wrote ?? this.cuedAt);
+    return at < written ? Infinity : at;
   }
 
   /** Whether its clock runs back by its controls: see `backsWith`. */

@@ -541,3 +541,27 @@ it.each([false, true])(
     }
   },
 );
+
+it('inverts a locally backward clock through a backward owner', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const handle = m.cue({ owner, patch: still, start: 0 });
+  m.sync(50);
+  owner.rate = -1;
+  handle.rate = -1;
+  const voice = m.cued.find(({ id }) => id === handle.id);
+  expect(voice?.timeAt(75)).toBe(75);
+  expect(voice?.timeAt(25)).toBe(Infinity);
+});
+
+it('does not extrapolate a backward clock to an unreached fit end', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const handle = m.cue({ patch: still });
+  m.sync(150);
+  handle.rate = -1;
+  const voice = m.cued.find(({ id }) => id === handle.id);
+  expect(voice?.timeAt(100)).toBe(200);
+  expect(voice?.timeAt(300)).toBe(Infinity);
+});
