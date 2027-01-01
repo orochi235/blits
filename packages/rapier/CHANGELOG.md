@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Seeking into a capped physics frame preserves the original step budget on later replays.
+
 - Seeking forward restores the last frame’s outgoing hold and preserves the original pose sample time when landing inside a frame.
 
 - Pending physics history loads retain only the latest rewrite of each paged record.

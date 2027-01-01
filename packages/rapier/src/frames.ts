@@ -28,6 +28,10 @@ export interface Frame {
   goals: Goals;
   /** Set where another frame may have its `seq` too: part of a longer frame, or passed by a seek forward. */
   shared?: true;
+  /** The original frame's identity, shared by its split pieces. */
+  source?: { at: number; seq: number };
+  /** A seek-only cut preserves inputs without starting a new frame's step allowance. */
+  cut?: true | undefined;
 }
 
 /** Writes records to a history store. What it is given stays in memory until it returns, so one that throws is tried again. */
@@ -207,9 +211,9 @@ export class FrameLog implements Pages {
   between(from: number, to: number): number[] {
     const times: number[] = [];
     for (let n = this.lowerBound((frame) => frame.at <= from); n < this.list.length; n++) {
-      const { at } = this.list[n] as Frame;
+      const { at, cut } = this.list[n] as Frame;
       if (at >= to) break;
-      times.push(at);
+      if (cut !== true) times.push(at);
     }
     return times;
   }
@@ -242,12 +246,35 @@ export class FrameLog implements Pages {
     if (kept === undefined) return;
     this.aside.delete(key);
     this.cut(from);
-    for (const f of kept.frames) if (f.at > from) this.list.push(f);
+    const prefix = this.list[this.list.length - 1];
+    for (const f of kept.frames) {
+      if (f.at <= from) continue;
+      if (this.list[this.list.length - 1] === prefix) {
+        const source = prefix?.source;
+        if (
+          prefix !== undefined &&
+          source !== undefined &&
+          prefix.at < source.at &&
+          source.at === f.source?.at &&
+          source.seq === f.source.seq
+        )
+          prefix.cut = true;
+      }
+      this.list.push(f);
+    }
   }
 
   private cutAfter(from: number): Frame[] {
     const start = this.after(from);
-    return this.list.splice(this.split(start, from) ? start + 1 : start);
+    const end = this.split(start, from) ? start + 1 : start;
+    this.playedThrough(end, from);
+    return this.list.splice(end);
+  }
+
+  /** Playing on or cutting a new future makes the retained prefix a played frame. */
+  private playedThrough(end: number, from: number): void {
+    const last = this.list[end - 1];
+    if (last?.cut === true && last.at === from) last.cut = undefined;
   }
 
   /**
@@ -263,7 +290,9 @@ export class FrameLog implements Pages {
     const step = this.stepAt(from);
     if (step <= (before.step ?? this.stepAt(before.at))) return false;
     const left = before.left ?? { at: before.at, holds: old.holds };
-    this.list.splice(start, 0, { ...old, at: from, step, left, shared: true });
+    old.source ??= { at: old.at, seq: old.seq };
+    const { source } = old;
+    this.list.splice(start, 0, { ...old, at: from, step, left, shared: true, source, cut: true });
     return true;
   }
 
@@ -327,6 +356,7 @@ export class FrameLog implements Pages {
       start++;
       end++;
     }
+    if (at > from) this.playedThrough(start, from);
     list.splice(start, end - start, frame);
     return frame;
   }
