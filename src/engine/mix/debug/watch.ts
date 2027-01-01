@@ -121,11 +121,17 @@ function adopt(r: Shared): Shared {
   const callbacks = new WeakMap<Listener, Listener>();
   const recipients = new WeakMap<Change, Listener[]>();
   const seen = new WeakSet<Change>();
+  // Intermediate releases write directly to the shared queue.
+  const backlog = dispatch.backlog;
+  const push = backlog.push.bind(backlog);
+  backlog.push = (...changes) => {
+    for (const change of changes) recipients.set(change, [...fns]);
+    return push(...changes);
+  };
   let delivering = false;
   const deliver = (change: Change) => {
     delivering = true;
     seen.add(change);
-
     try {
       for (const sub of recipients.get(change) ?? fns) {
         if (!fns.has(sub)) continue;
@@ -143,7 +149,7 @@ function adopt(r: Shared): Shared {
   const enqueue = (change: Change) => {
     if (seen.has(change) || recipients.has(change)) return;
     recipients.set(change, [...fns]);
-    dispatch.backlog.push(change);
+    push(change);
     if (dispatch.telling) return;
     dispatch.telling = true;
     try {

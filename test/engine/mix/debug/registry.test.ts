@@ -217,3 +217,41 @@ it.each([false, true])(
     }
   },
 );
+
+it('adopts a legacy registry without losing the stops it already returned', () => {
+  const key = Symbol.for('@msb235/blits/watch/1');
+  const page = globalThis as unknown as Record<symbol, ReturnType<typeof watched>>;
+  const saved = watched();
+  type Listener = Parameters<typeof saved.on>[0];
+  const fns = new Set<Listener>();
+  const legacy = {
+    ...saved,
+    notify: undefined,
+    dispatch: undefined,
+    fns,
+    on(fn: Listener) {
+      fns.add(fn);
+      return () => {
+        fns.delete(fn);
+      };
+    },
+  };
+  const heard: number[] = [];
+  const stop = legacy.on((change) => {
+    if (change.kind === 'gone') heard.push(change.id);
+  });
+  page[key] = legacy;
+  try {
+    expect(watched()).toBe(legacy);
+    const tell = (id: number) => {
+      const change = { kind: 'gone', id } as const;
+      for (const fn of [...fns]) fn(change);
+    };
+    tell(1);
+    stop();
+    tell(2);
+    expect(heard).toEqual([1]);
+  } finally {
+    page[key] = saved;
+  }
+});
