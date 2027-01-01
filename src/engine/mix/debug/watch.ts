@@ -28,6 +28,7 @@ interface Shared extends Registry {
   next: number;
   counted: number;
   dispatch?: { backlog: Change[]; telling: boolean };
+  notify?: (change: Change) => void;
   /** The transports whose history the registry's default gave; none from a copy older than this one. */
   gave?: WeakSet<object>;
 }
@@ -65,7 +66,7 @@ function inspect(mix: Any, at: number, sampled: (time: number) => void = () => {
 
 function registry(): Shared {
   const prior = slot[KEY];
-  if (prior !== undefined) return prior;
+  if (prior !== undefined) return adopt(prior);
   const refs = new Map<number, WeakRef<object>>();
   const fns = new Set<(change: Change) => void>();
   const entries_ = new WeakMap<object, Watched>();
@@ -101,41 +102,94 @@ function registry(): Shared {
       return out;
     },
     on(fn) {
-      // Its own function, so a stop called twice cannot take off a later subscription of `fn`.
-      const sub = (change: Change) => fn(change);
-      fns.add(sub);
-      return () => {
-        fns.delete(sub);
-      };
+      return adopt(r).on(fn);
     },
   };
   slot[KEY] = r;
-  return r;
+  return adopt(r);
 }
 
-/**
- * A listener that throws stops neither the host's call nor the other listeners. A change a
- * listener raises waits for every listener to hear the one it heard, so each hears an add first.
- */
-function tell(shared: Shared, change: Change): void {
-  shared.dispatch ??= { backlog: [], telling: false };
-  const dispatch = shared.dispatch;
-  dispatch.backlog.push(change);
-  if (dispatch.telling) return;
-  dispatch.telling = true;
-  try {
-    for (let next = dispatch.backlog.shift(); next !== undefined; next = dispatch.backlog.shift())
-      for (const fn of [...shared.fns]) {
-        if (!shared.fns.has(fn)) continue;
+type Listener = (change: Change) => void;
+
+/** Routes direct deliveries from older copies through the same queue as current notifications. */
+function adopt(r: Shared): Shared {
+  if (r.notify !== undefined) return r;
+  const fns = r.fns;
+  r.dispatch ??= { backlog: [], telling: false };
+  const dispatch = r.dispatch;
+  const wrapped = new Map<Listener, Listener>();
+  const callbacks = new WeakMap<Listener, Listener>();
+  const recipients = new WeakMap<Change, Listener[]>();
+  const seen = new WeakSet<Change>();
+  let delivering = false;
+  const deliver = (change: Change) => {
+    delivering = true;
+    seen.add(change);
+
+    try {
+      for (const sub of recipients.get(change) ?? fns) {
+        if (!fns.has(sub)) continue;
         try {
-          fn(next);
+          (callbacks.get(sub) ?? sub)(change);
         } catch (err) {
           throwLater(err);
         }
       }
-  } finally {
-    dispatch.telling = false;
+    } finally {
+      recipients.delete(change);
+      delivering = false;
+    }
+  };
+  const enqueue = (change: Change) => {
+    if (seen.has(change) || recipients.has(change)) return;
+    recipients.set(change, [...fns]);
+    dispatch.backlog.push(change);
+    if (dispatch.telling) return;
+    dispatch.telling = true;
+    try {
+      for (let next = dispatch.backlog.shift(); next !== undefined; next = dispatch.backlog.shift())
+        deliver(next);
+    } finally {
+      dispatch.telling = false;
+    }
+  };
+  const wrap = (fn: Listener) => {
+    const sub = (change: Change) => {
+      if (seen.has(change)) return;
+      // An intermediate copy already owns the drain when it calls us for its next event.
+      if (dispatch.telling && !delivering) {
+        if (!recipients.has(change)) recipients.set(change, [...fns]);
+        deliver(change);
+      } else enqueue(change);
+    };
+    callbacks.set(sub, fn);
+    fns.add(sub);
+    return sub;
+  };
+  for (const fn of [...fns]) {
+    fns.delete(fn);
+    wrapped.set(fn, wrap(fn));
   }
+  const remove = fns.delete.bind(fns);
+  // Stops already handed out by the old registry still delete their original functions.
+  fns.delete = (fn) => {
+    const sub = wrapped.get(fn);
+    if (sub === undefined) return remove(fn);
+    wrapped.delete(fn);
+    return remove(sub);
+  };
+  r.on = (fn) => {
+    const sub = wrap(fn);
+    return () => {
+      fns.delete(sub);
+    };
+  };
+  r.notify = enqueue;
+  return r;
+}
+
+function tell(shared: Shared, change: Change): void {
+  shared.notify?.(change);
 }
 
 /**

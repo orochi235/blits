@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Registry listeners receive changes in order across releases and skip changes raised before subscription.
+
 - The debugger reports grid write availability using the host clock, including retained future grids.
 
 - Historical debugger samples follow the inspected grid and stop when a replay drops the mix.

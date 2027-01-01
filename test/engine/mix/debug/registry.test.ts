@@ -1,4 +1,4 @@
-import { createHistory as tape } from "@weasel-js/history";
+import { createHistory as tape } from '@weasel-js/history';
 
 import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
@@ -132,7 +132,9 @@ it.each([0, 25])('checks the host grid of %s beneath the debugger edit', (grid) 
   hold.grid = grid === 0 ? 25 : 0;
   hold.free();
   expect(entry.canSetGrid).toBe(grid === 0);
-  const write = () => { m.grid = 16; };
+  const write = () => {
+    m.grid = 16;
+  };
   if (grid === 0) expect(write).not.toThrow();
   else expect(write).toThrow(/grid/);
   m.close();
@@ -148,6 +150,69 @@ it('checks a held grid ahead of the current transport time', () => {
   t.sync(550);
   expect(t.grid).toBe(0);
   expect(entryOf(m).canSetGrid).toBe(false);
-  expect(() => { m.grid = 25; }).toThrow(/grid/);
+  expect(() => {
+    m.grid = 25;
+  }).toThrow(/grid/);
   m.close();
 });
+
+it('subscribes from a snapshot without receiving a queued add already in it', () => {
+  const r = watched();
+  const heard: string[] = [];
+  let inner: Mix<object, Pose> | undefined;
+  let stop = () => {};
+  const first = r.on((c) => {
+    if (c.kind !== 'add' || c.entry.name !== 'outer snapshot') return;
+    inner = mix<object, Pose>(K, { name: 'inner snapshot' });
+    expect(r.entries().some((e) => e.name === 'inner snapshot')).toBe(true);
+    stop = r.on((event) => {
+      if (event.kind === 'add') heard.push(event.entry.name ?? '');
+    });
+  });
+  const outer = mix<object, Pose>(K, { name: 'outer snapshot' });
+  try {
+    expect(heard).toEqual([]);
+  } finally {
+    first();
+    stop();
+    inner?.close();
+    outer.close();
+  }
+});
+
+it.each([false, true])(
+  'orders direct legacy dispatch with a legacy outer event: %s',
+  (legacyOuter) => {
+    const r = watched();
+    type Listener = Parameters<typeof r.on>[0];
+    const { fns } = r as typeof r & { fns: Set<Listener> };
+    const legacy = (change: Parameters<Listener>[0]) => {
+      for (const fn of [...fns]) fn(change);
+    };
+    const heard: string[] = [];
+    const first = r.on((c) => {
+      if (c.kind !== 'add') return;
+      if (legacyOuter) {
+        if (c.entry.name === 'legacy outer') c.entry.mix.close();
+      } else legacy({ kind: 'gone', id: c.entry.id });
+    });
+    const second = r.on((c) => heard.push(c.kind === 'add' ? (c.entry.name ?? '') : 'gone'));
+    let outer: Mix<object, Pose> | undefined;
+    try {
+      if (legacyOuter) {
+        outer = mix<object, Pose>(K, { name: 'legacy outer source' });
+        const entry = entryOf(outer);
+        heard.length = 0;
+        legacy({ kind: 'add', entry: { ...entry, name: 'legacy outer' } });
+        expect(heard).toEqual(['legacy outer', 'gone']);
+      } else {
+        outer = mix<object, Pose>(K, { name: 'current outer' });
+        expect(heard).toEqual(['current outer', 'gone']);
+      }
+    } finally {
+      first();
+      second();
+      outer?.close();
+    }
+  },
+);

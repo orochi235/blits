@@ -1955,3 +1955,11 @@ captured them, since skipped reads did not necessarily sample those inputs.
 
 A stock motion solver has an identity shared by copies of the same release. A vector
 compares its member solvers by that same identity, along with their widths and layout.
+
+### Registry notifications follow the order of changes across releases
+
+A registry change takes its recipients when it is raised. A subscriber added during delivery can
+initialize from the current entries without receiving those queued changes. A stop takes effect
+before the next delivery to that subscriber, even within the same change. Protocol 1 shares its
+queue and routes direct notifications from older copies into that queue through the subscriptions,
+using each change object's identity to deliver it only once.
