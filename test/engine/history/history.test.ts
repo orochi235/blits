@@ -130,3 +130,17 @@ it('preserves shared objects across keep owners and independently restored recor
   expect(third.unkept?.[0]).toBe((third.unkept?.[1] as Holder)?.counter);
   expect(third.unkept?.[0]).not.toBe(fourth.unkept?.[0]);
 });
+
+it('round-trips the pre-step reading alongside an exact sample', () => {
+  const held = wholeRecord(null, true, undefined);
+  held.delta = { x: 10 };
+  held.stepWeight = 1;
+  held.stepWeightAt = 20;
+  const voice = { patch: {} } as never;
+  const packed = packHeld(voice, held, true);
+  expect(unpackHeld(voice, structuredClone(packed))).toMatchObject({
+    delta: { x: 10 },
+    stepWeight: 1,
+    stepWeightAt: 20,
+  });
+});
