@@ -97,13 +97,16 @@ export function staggersOf<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): Bounds {
   const history = child.boundsHistory;
   if (history === null) return child.named ?? NO_STAGGER;
   if (mix.tape === undefined && !mix.projecting) return history.at(-1) as BoundsChange;
-  const stamped = placeOn(mix.transport);
-  const place = mix.moving && mix.sampled > stamped.t ? { ...stamped, t: mix.sampled } : stamped;
+  // A frame new to its mix time is placed before its own reads, so what they found waits for the
+  // next. Its host time and number can't say so: a replay after a seek back gives it later ones.
+  const arriving = mix.moving && mix.arriving;
+  const place = placeOn(mix.transport);
   let lo = 0;
   let hi = history.length;
   while (lo < hi) {
     const mid = lo + Math.floor((hi - lo) / 2);
-    if (knownAt((history[mid] as BoundsChange).place, place)) lo = mid + 1;
+    const growth = (history[mid] as BoundsChange).place;
+    if (arriving ? growth.t < mix.sampled : knownAt(growth, place)) lo = mid + 1;
     else hi = mid;
   }
   return history[lo - 1] ?? child.named ?? NO_STAGGER;

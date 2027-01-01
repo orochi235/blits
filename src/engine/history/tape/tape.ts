@@ -51,6 +51,8 @@ const live: Stage = {
 
 interface ReplayCall {
   transport: Transport;
+  /** The transport it is made on: `transport`, or a read ahead's copy of it. */
+  onto: Transport;
   outer: ReplayCall | undefined;
   stage: Stage;
   frame: Stamp;
@@ -70,6 +72,14 @@ export function replayPosition(
   for (let call = playing.now; call !== undefined; call = call.outer)
     if (call.transport === transport) return call;
   return undefined;
+}
+
+/** Whether a read ahead is making a recorded call on its copy `onto` now. */
+export function projectingCall(onto: Transport): boolean {
+  if (!onto.projecting) return false;
+  for (let call = playing.now; call !== undefined; call = call.outer)
+    if (call.onto === onto) return true;
+  return false;
 }
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
@@ -527,6 +537,7 @@ export function replay(
       const beforeReplay = transport.replaying;
       const call: ReplayCall = {
         transport,
+        onto,
         outer: playing.now,
         stage: on,
         frame: s,

@@ -232,16 +232,20 @@ export class Probes {
     this.free = [];
   }
 
-  /** The poses noted on a head, latest first, pushed onto `out`; none from before a seek. */
-  samples(head: Subject<unknown> | undefined, out: Sample[], through = Infinity): void {
-    if (head === undefined || head.probeEpoch !== this.epoch || head.probeRow < 0) return;
+  /**
+   * The poses noted on a head, latest first, pushed onto `out`; none from before a seek. Whether it
+   * left the latest out as read after frame `through`, having let go of one before its two.
+   */
+  samples(head: Subject<unknown> | undefined, out: Sample[], through = Infinity): boolean {
+    if (head === undefined || head.probeEpoch !== this.epoch || head.probeRow < 0) return false;
     const base = head.probeRow * this.stride;
     const half = this.rows[base + 2] as number;
     const prevAt = this.rows[base + 1] as number;
-    if ((this.rows[base + 5 + half] as number) <= through)
-      out.push(this.sampleOf(head, half, this.rows[base] as number));
+    const shows = (this.rows[base + 5 + half] as number) <= through;
+    if (shows) out.push(this.sampleOf(head, half, this.rows[base] as number));
     if (!Number.isNaN(prevAt) && (this.rows[base + 6 - half] as number) <= through)
       out.push(this.sampleOf(head, 1 - half, prevAt));
+    return !shows && !Number.isNaN(prevAt);
   }
 
   /**

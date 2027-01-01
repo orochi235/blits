@@ -2013,7 +2013,10 @@ rebuild cannot recover. A stateless patch can still read a newer external value.
 A span fits with the stagger bounds known at that tape position. A rehearsal sees the same
 bounds as its live cue. When a subject reveals a longer stagger, the next placement refits
 the span so a queued child can follow the predecessor’s new end. Children that have already
-started keep their place.
+started keep their place. With no other child still to start, there or in a span above, the
+span is left as it plays: a fit could only skip or hurry what shows, because something read it.
+The frame that reads a longer stagger is placed before the read, so the refit comes in the frame
+after it, in a replay as in play.
 
 ### Authored exits inside spans
 

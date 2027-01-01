@@ -500,6 +500,10 @@ export function refitEnds<I, O>(mix: Mixer<I, O>): boolean {
 }
 
 function staggerMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
+  return boundsMoved(mix, child) && leadsPending(child);
+}
+
+function boundsMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
   return (
     child.state !== 'done' &&
     child.owner?.state !== 'done' &&
@@ -507,12 +511,27 @@ function staggerMoved<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): boolean {
   );
 }
 
+/**
+ * Whether a child's end can move another still to start, in its span or in one above. With none, a fit
+ * could only skip or hurry what already plays, because a read met a subject.
+ */
+function leadsPending<I, O>(child: Voice<I, O>): boolean {
+  for (let span = child.owner; span?.fitting; span = span.owner)
+    if (span.holding?.children.some((c) => c !== child && c.state === 'pending')) return true;
+  return false;
+}
+
 /** Apply newly known stagger bounds before any successor starts this frame. */
 export function restagger<I, O>(mix: Mixer<I, O>): void {
   const pending = mix.staggerFits;
   if (pending === null) return;
   for (const child of pending) {
-    if (staggerMoved(mix, child) && child.owner !== null)
+    // Let go of, not asked again each frame: a child cued after it has the span fitted anyway.
+    if (boundsMoved(mix, child) && !leadsPending(child)) {
+      pending.delete(child);
+      continue;
+    }
+    if (boundsMoved(mix, child) && child.owner !== null)
       refit(
         mix,
         child.owner,

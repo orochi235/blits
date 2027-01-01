@@ -37,6 +37,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An endless loop turned backward while it waits to start, by `rate` or `ramp`, plays from its start where it was read before the turn. On lanes it held its first frame, or showed nothing.
+
 - **`mix.drop` no longer asks every motion patch in the mix.** Each drop went through all the patches the mix was playing or had
   played and the host still held, so N tweens ended and dropped in one frame cost N². It now asks the ones its subject's voices play,
   the ones filed as keeping something for that subject, and a wide patch no voice covers, which is asked no more often than it has

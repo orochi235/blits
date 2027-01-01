@@ -222,6 +222,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   stop = false;
   /** True during a sync, so a control change it makes is recorded as showing in that frame. */
   moving = false;
+  /** Whether the frame this mix last moved in brought it to a new mix time. */
+  arriving = false;
   /**
    * Whether a probe or pull has read the mix since its clock last moved. A control change made
    * before that shows in this frame live, so it is recorded as showing in it.

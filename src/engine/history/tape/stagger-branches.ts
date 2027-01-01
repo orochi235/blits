@@ -12,7 +12,7 @@ import {
   Staggers,
 } from '../../voice/stagger/staggers.js';
 import { cuedById } from '../../voice/stagger/strays.js';
-import { calling, madeTo, nextStamp, replayPosition, stampEntry } from './tape.js';
+import { calling, madeTo, nextStamp, projectingCall, replayPosition, stampEntry } from './tape.js';
 
 type Member = Mixer<unknown, unknown>;
 
@@ -168,6 +168,8 @@ function lastCall(t: Transport): number {
 
 /** Where a voice's `stagger` answer made on `t` now is on its tape; past the last call made, inside one. */
 export function placeOn(t: Transport): Place {
+  // `projectedCall` is already past the last call while a read ahead makes the next.
+  if (projectingCall(t)) return { k: t.projectedCall, t: t.now, u: t.u, seq: t.seq, call: true };
   const k = t.projecting ? t.projectedCall : (replayPosition(t)?.before ?? lastCall(t));
   return t.replaying || calling.has(t)
     ? { k: above(k), t: t.now, u: t.u, seq: t.seq, call: true }

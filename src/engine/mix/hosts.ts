@@ -423,6 +423,9 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         });
       mix.markIx.clockMoved(mix, voice);
       noted(mix, voice);
+      // A write before it starts can leave it no first pass, or give it one, which a lane judges by.
+      if (clock && voice.holding === null && voice.beginless !== (voice.offLane === 'back'))
+        mix.lanes?.invalidate();
       mix.lanes?.refill();
       if (!clock) return;
       for (let owner: Voice<I, O> | null = voice; owner !== null; owner = owner.owner)

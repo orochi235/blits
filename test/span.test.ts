@@ -1249,3 +1249,57 @@ it('restores stagger bounds paged out while their span is still live', async () 
   m.seek(120);
   expect(seen[0]).toBe(450);
 });
+
+it('plays a child on when a read finds a longer stagger with nothing left to place', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const s = m.span({ duration: 300 });
+  m.cue({ owner: s, patch: write(250), stagger: (r) => Number(r.id) });
+  m.sync(50);
+  expect(m.probe({ id: '0' }).x).toBeCloseTo(0.2);
+  expect(m.probe({ id: '100' }).x).toBe(0);
+  m.sync(100);
+  expect(m.probe({ id: '0' }).x).toBeCloseTo(0.4);
+  m.sync(150);
+  expect(m.probe({ id: '100' }).x).toBeCloseTo(0.2);
+});
+
+it('refits for a stagger the frame after it was read, as played, after a seek back', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 10_000, tape } });
+  const above = (ms: number) => patch<Row, Pose>(ms, (u) => ({ x: 1 + u }), { writes: ['x'] });
+  const rows: Row[] = [{ id: '0' }, { id: '50' }];
+  const read = () => rows.map((r) => m.probe(r).x);
+  m.sync(0);
+  const s = m.span({ duration: 400, order: 'queue' });
+  m.cue({ owner: s, patch: above(100) });
+  m.cue({ owner: s, patch: above(200), stagger: (r) => Number(r.id) });
+  m.cue({ owner: s, patch: above(100) });
+  const played = [read()];
+  for (let i = 1; i < 12; i++) {
+    m.sync(i * 20);
+    played.push(read());
+  }
+  // The stagger read at 100 makes the span overrun, so the frame at 120 lays it out again.
+  expect(played[5]).toEqual([1, 0]);
+  m.seek(60);
+  for (let i = 4; i < 12; i++) {
+    m.sync(220 + (i - 3) * 20);
+    expect(read(), `at ${m.now}`).toEqual(played[i]);
+  }
+});
+
+it('reads ahead past a cue made second in its frame without the stagger read after it', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 10_000, tape } });
+  const row: Row = { id: '240' };
+  m.sync(0);
+  const s = m.span({ duration: 300, order: 'together' });
+  m.sync(100);
+  m.sync(216);
+  m.drop({ id: 'other' });
+  m.cue({ owner: s, patch: write(120), freeze: 'before', stagger: (r) => Number(r.id) });
+  const shown = [m.probe(row).x];
+  m.sync(232);
+  shown.push(m.probe(row).x);
+  m.seek(100);
+  expect([216, 232].map((t) => m.project(t).probe(row).x)).toEqual(shown);
+});
