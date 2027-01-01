@@ -1,5 +1,6 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { passEdgeAt } from '../mix/turn-exit.js';
 import type { Cued, Target } from '../time/anchor.js';
 import { elapsedWith, fadeMsFor, passesOf, rateWith, spanOf } from '../time/clock.js';
 import { type CueLayer, cueLayer, cueLayerMarks, cueLayersOf } from '../time/cue-layer.js';
@@ -304,14 +305,20 @@ export function markOf<I, O>(
   // An owner leaves with its last child, and a span where its fit ends, over no fade of its own.
   let leaves = false;
   // A fade set for after a voice runs out never begins if the voice leaves at that edge.
-  const set = Number.isFinite(voice.outAt) && !outrunsFade(mix, voice);
+  const natural =
+    voice.holding === null && out === null
+      ? projectedExit(voice, start, mix.sampled, true)
+      : undefined;
+  const set =
+    Number.isFinite(voice.outAt) &&
+    !(natural === undefined ? outrunsFade(mix, voice) : natural < voice.outAt);
   if (out !== null) outAt = sinceOpened(voice, start, out.at);
   else if (set && (voice.state !== 'done' || voice.outAt <= voice.doneAt)) outAt = voice.outAt;
   else if (voice.holding !== null) {
     outAt = ownerEnd(mix, voice, start, uncut);
     leaves = true;
-  } else if (!freezesAtExit(voice)) {
-    const t = voice.endsAt(mix.sampled);
+  } else {
+    const t = natural ?? (freezesAtExit(voice) ? Infinity : voice.endsAt(mix.sampled));
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
   const part = limitOf(mix, voice, uncut);
@@ -499,6 +506,24 @@ export function fadeOutMs<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, set: boole
   return fadeMsFor(mix, own ? (voice.fade.out ?? 0) : voice.outOver);
 }
 
+/** The next pass edge along a turning clock chain, or undefined for an ordinary forecast. */
+function projectedExit<I, O>(
+  voice: Voice<I, O>,
+  start: number,
+  now: number,
+  fade: boolean,
+): number | undefined {
+  let turn: Voice<I, O> | null = voice;
+  while (turn !== null && !turn.turns) turn = turn.owner;
+  if (turn === null) return undefined;
+  const previous = voice.endsAt(now);
+  if (previous <= now && (!fade || !freezesAtExit(voice))) return previous;
+  const from = Math.max(start, now);
+  const forward = fade && voice.freezesAfter ? Infinity : passEdgeAt(voice, false, from);
+  const backward = fade && voice.freezesBefore ? Infinity : passEdgeAt(voice, true, from);
+  return Math.min(forward, backward);
+}
+
 /** Whether a voice freezes at the edge its passes run out at, the way its clock runs now. */
 export function backsAtExit<I, O>(voice: Voice<I, O>): boolean {
   const back = voice.turns ? (voice.ramp?.from ?? voice.rate) < 0 : voice.backs;
@@ -649,7 +674,9 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
       const reached = Number.isFinite(end)
         ? crossing(voice, end, -Infinity, mix.sampled, back ? -1 : 1, true)
         : -Infinity;
-      t = Number.isFinite(reached) ? reached : voice.endsAt(mix.sampled);
+      t = Number.isFinite(reached)
+        ? reached
+        : (projectedExit(voice, start, mix.sampled, false) ?? voice.endsAt(mix.sampled));
     }
   }
   if (t === undefined || !Number.isFinite(t)) return undefined;

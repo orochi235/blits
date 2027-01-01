@@ -61,6 +61,21 @@ describe('a click on a demo stage', () => {
     expect(toggled.count).toBe(0);
   });
 
+  it('leaves a drag alone even when it returns to the starting point', () => {
+    const { el, toggled } = stage();
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+    window.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 20 }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(toggled.count).toBe(0);
+  });
+
+  it('leaves a press on a control alone when the click lands on the stage', () => {
+    const { el, toggled } = stage('<button type="button">Go</button>');
+    el.querySelector('button')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(toggled.count).toBe(0);
+  });
+
   it('marks the stage while it listens', () => {
     const { el } = stage();
     expect('clickToggles' in el.dataset).toBe(true);

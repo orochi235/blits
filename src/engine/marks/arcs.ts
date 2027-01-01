@@ -1,7 +1,14 @@
 import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { forwardMark, mixTime, nextBackward, openedAt, originOf } from '../time/map.js';
+import {
+  forwardMark,
+  mixTime,
+  nextBackward,
+  nextForward,
+  openedAt,
+  originOf,
+} from '../time/map.js';
 import { nowSoFar } from '../time/now.js';
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
@@ -469,7 +476,12 @@ export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number
 function markTime<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, elapsed: number): number {
   if (!Number.isFinite(elapsed)) return Infinity;
   const reached = originOf(voice, elapsed, true);
-  return Number.isFinite(reached) && reached <= mix.sampled ? reached : voice.timeAt(elapsed);
+  if (Number.isFinite(reached) && reached <= mix.sampled) return reached;
+  if (voice.backs) {
+    if (voice.unstarted(mix.sampled) && Number.isFinite(reached)) return reached;
+    return nextForward(voice, elapsed, mix.sampled);
+  }
+  return voice.timeAt(elapsed);
 }
 
 /** Whether a part ends as its arc's hold does: its active, or its enter where it has no active. */

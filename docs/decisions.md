@@ -1466,7 +1466,8 @@ The controls sit above the demo output and can wrap as the viewport narrows or t
   room in the playback direction. A clock stopped with no ramp uses the forward interval.
 - **A rate write before play poses the voice as a cue at its opening rate would.** A reverse endless
   loop has no first pass. A pause before play holds the first frame unless a seek or a fit positioned
-  the voice. History keeps that opening direction when it restores the controls.
+  the voice. A ramp from rest uses the first direction it moves. History keeps that opening
+  direction when it restores the controls.
 
 - **A pending voice with freeze before shows the frame it will open on.** A reverse cue's default
   end position holds as it would with an explicit seek, while a child skipped by its fit retains
@@ -2043,3 +2044,7 @@ drop must remove a subject restored by a seek.
 A target's first answer is kept through a seek to before that subject was met. This applies to
 acceptances and refusals. A stateful patch starts fresh at such a cut, with its saved reach and
 delay. A departure only takes effect at its own cut, and dropping a subject lets it be asked again.
+
+- **A turning clock forecasts both pass edges.** The coast is the first edge met through the owner
+  chain. Out and end use the first edge that starts a fade, so a held edge can mark coast without
+  ending playback.

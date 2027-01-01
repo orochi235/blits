@@ -37,7 +37,7 @@ import {
 } from '../time/clock.js';
 import { boundsCue } from '../time/cue-layer.js';
 import type { Claim } from '../time/fit.js';
-import { lastRunBack, nextReach } from '../time/map.js';
+import { lastRunBack, nextReach, openingRate } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import { hasStarted } from '../time/origin.js';
 import {
@@ -1037,7 +1037,7 @@ export class Voice<I, O> {
 
   /** Sets the opening of an unstarted voice and poses it there if a fit has not skipped it. */
   poseOpening(cue = false): boolean {
-    const rate = this.ramp?.from ?? this.rate;
+    const rate = openingRate(this);
     const { opensBack, anchorElapsed } = this;
     this.opensBack = rate < 0;
     this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
@@ -1061,7 +1061,11 @@ export class Voice<I, O> {
 
   /** The mix time its clock reads `elapsed`, inverting `elapsedAt`; Infinity where it never will. */
   timeAt(elapsed: number): number {
-    return nextReach(this, elapsed);
+    if (!this.backs) return nextReach(this, elapsed);
+    const at = nextReach(this, elapsed, true);
+    const written =
+      this.owner === null ? this.anchorNow : (ranOn(this, Infinity)?.wrote ?? this.cuedAt);
+    return at < written ? Infinity : at;
   }
 
   /** Whether its clock runs back by its controls: see `backsWith`. */

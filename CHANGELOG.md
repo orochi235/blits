@@ -94,6 +94,23 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A finite voice ramping from rest near its end completes when it reaches the end.
 
 - The timed voice queue releases peak reference storage as its workload shrinks.
+- Quiet children stay available when an owner’s reversal switches them back onto a clock inside their passes.
+
+- Crossing queries honor an owner’s absolute start floor and date a held first reading at that floor.
+
+- Natural exit marks include the return leg of a reversing voice or owner ramp and honor freezing at either edge.
+
+- Clock inversion follows reverse rates through owners and keeps unreached fit ends out of the past.
+
+- Arc marks forecast forward crossings through two locally backward clocks.
+
+- Host-time lookup keeps crossings that occurred before a backward clock jump.
+
+- Child opening dates follow an owner’s first eligible start, including when a rewound group reopens.
+
+- Host-time lookup reports an unreachable reading behind the first clock when it starts from rest.
+
+- A pending voice ramping from rest into reverse opens at its last pass unless explicitly positioned.
 
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
 

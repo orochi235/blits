@@ -9,6 +9,7 @@ import type {
 } from '../../types.js';
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { clockBoundary, elapsedWith, rampTime, retime } from '../time/clock.js';
+import { openingRate } from '../time/map.js';
 import { heading } from '../time/owner.js';
 import { entered, keepOn, standing } from '../time/stints.js';
 import { type Fade, handleFade } from './fade-options.js';
@@ -318,7 +319,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
       // A skip can already have begun the voice in this frame without any of it playing.
       // A fit later in the frame can still lay it out as an opening.
       if (voice.skipped && !voice.pendingSeek)
-        voice.openingElapsed = voice.openingAtRate(voice.ramp?.from ?? voice.rate);
+        voice.openingElapsed = voice.openingAtRate(openingRate(voice));
       if (voice.owner?.fitting) voice.rateWritten = true;
       this.#host.changed(voice, true);
       this.#host.settled(voice);

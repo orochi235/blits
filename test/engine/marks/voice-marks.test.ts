@@ -306,27 +306,22 @@ describe('marks under an owner that leaves first', () => {
 });
 
 it.each([
-  [1, -1, 109],
-  [-1, 1, 109],
-  [1, -1, undefined],
-])('lists the exit reached on the first leg of a ramp from %i to %i (%s)', (from, to, expected) => {
+  [1, -1, 400, 109],
+  [-1, 1, 400, 109],
+  [1, -1, 40, 140],
+])('lists the exit reached on a ramp from %i to %i over %i', (from, to, over, expected) => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
   const p = patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
   const h = m.cue({ patch: p, name: 'turning', rate: from, fade: { out: 40 } });
   m.sync(50);
-  h.ramp(to, expected === undefined ? 40 : 400);
+  h.ramp(to, over);
   const exit = m.marks(50, 500).find((mark) => mark.voice === h.id && mark.mark === 'out');
   const end = m.marks(50, 500).find((mark) => mark.voice === h.id && mark.mark === 'end');
-  if (expected === undefined) {
-    expect(exit).toBeUndefined();
-    expect(end).toBeUndefined();
-  } else {
-    expect(Math.round(exit?.timestamp ?? NaN)).toBe(expected);
-    expect(Math.round(end?.timestamp ?? NaN)).toBe(expected + 40);
-    m.sync(120);
-    expect(h.state).toBe('fading');
-  }
+  expect(Math.round(exit?.timestamp ?? NaN)).toBe(expected);
+  expect(Math.round(end?.timestamp ?? NaN)).toBe(expected + 40);
+  m.sync(expected + 1);
+  expect(h.state).toBe('fading');
   m.close();
 });
 
@@ -539,5 +534,53 @@ it.each([false, true])(
       const out = m.marks(0, 500).find((k) => k.voice === child.id && k.mark === 'out');
       expect(playedReading(mixer, voice, 'out', out?.timestamp)).toBe(150);
     }
+  },
+);
+
+it('inverts a locally backward clock through a backward owner', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = m.owns({});
+  const handle = m.cue({ owner, patch: still, start: 0 });
+  m.sync(50);
+  owner.rate = -1;
+  handle.rate = -1;
+  const voice = m.cued.find(({ id }) => id === handle.id);
+  expect(voice?.timeAt(75)).toBe(75);
+  expect(voice?.timeAt(25)).toBe(Infinity);
+});
+
+it('does not extrapolate a backward clock to an unreached fit end', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const handle = m.cue({ patch: still });
+  m.sync(150);
+  handle.rate = -1;
+  const voice = m.cued.find(({ id }) => id === handle.id);
+  expect(voice?.timeAt(100)).toBe(200);
+  expect(voice?.timeAt(300)).toBe(Infinity);
+});
+
+it.each(['before', 'after', undefined] as const)(
+  'forecasts the return leg of an owner ramp with freeze %s',
+  (freeze) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({ seek: 50 });
+    const child = m.cue({
+      owner,
+      start: 0,
+      patch: patch<Part, Pose>(200, () => ({ x: 1 }), { writes: ['x'] }),
+      fade: { out: 40 },
+      ...(freeze === undefined ? {} : { freeze }),
+    });
+    owner.ramp(-1, 100);
+    const mark = (name: string) =>
+      m.marks(0, 500).find((mark) => mark.voice === child.id && mark.mark === name)?.timestamp;
+    expect(mark('coast')).toBeCloseTo(150);
+    expect(mark('out')).toBe(freeze === 'before' ? undefined : 150);
+    expect(mark('end')).toBe(freeze === 'before' ? undefined : 190);
+    m.sync(151);
+    expect(child.state).toBe(freeze === 'before' ? 'frozen' : 'fading');
   },
 );

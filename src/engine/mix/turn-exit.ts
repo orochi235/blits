@@ -2,6 +2,18 @@ import { firstLegReach, nextBackward, nextForward } from '../time/map.js';
 import { heading } from '../time/owner.js';
 import type { Voice } from '../voice/voice.js';
 
+/** The next continuous crossing of an edge of a voice's passes. */
+export function passEdgeAt<I, O>(
+  voice: Voice<I, O>,
+  back: boolean,
+  from: number,
+  to = Infinity,
+): number {
+  const edge = voice.edge(back);
+  if (!Number.isFinite(edge)) return Infinity;
+  return back ? nextBackward(voice, edge, from, to) : nextForward(voice, edge, from, to);
+}
+
 /** Where the opening leg of a reversing ramp reaches its completion edge, if it can. */
 export function turnExitAt<I, O>(
   voice: Voice<I, O>,
