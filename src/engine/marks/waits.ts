@@ -6,6 +6,7 @@ import { firstUnder, mixTime } from '../time/map.js';
 import { nowSoFar } from '../time/now.js';
 import { endLengthOf, readsAt } from '../time/place.js';
 import { type Answer, type Heard, member, resolve, type Source } from '../time/resolve.js';
+import { hostSetOut } from '../voice/fade.js';
 import type { Voice } from '../voice/voice.js';
 import { markOf } from './marks.js';
 import { reachOf, stampOf } from './stamp.js';
@@ -60,7 +61,7 @@ class Asking<I, O> {
       const a = anchor?.[side];
       if (a === undefined || typeof a === 'number') continue;
       // A show's own end stands in for its length, and a fade the host set takes an anchor's place.
-      if (path === 'out' && (voice.outSet || endLengthOf(anchor) !== undefined)) continue;
+      if (path === 'out' && (hostSetOut(voice) || endLengthOf(anchor) !== undefined)) continue;
       const settled = path === 'start' ? begun : voice.state === 'fading' || voice.state === 'done';
       out[side] = settled ? this.settled(a, path, side) : this.open(a, path, undefined, resolve);
     }

@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Waits omit the old exit anchor once a host fade begins and report it again after a rise.
+
 - History skips unread custom easing callbacks and uses recorded inputs if playback needs them.
 
 - A general probe that uses a lane’s cached blend selector now counts toward the selector’s next sampling gap.

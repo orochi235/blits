@@ -424,3 +424,17 @@ it('reports an earliest anchor only for children placed by a span', () => {
   expect(m.waits(cue({ owner: plain, earliest })).earliest).toBeUndefined();
   expect(m.waits(cue({ owner: span, earliest })).earliest?.state).toBe('waiting');
 });
+
+it.each([{ over: 100 }, { at: 0, over: 100 }, { at: 'rest' as const }])(
+  'omits an out anchor superseded by a host fade %j',
+  (fade) => {
+    const m = made();
+    const voice = cuing(m)({ patch: on(1000), anchor: { out: { with: 'stop' } } });
+    m.sync(0);
+    expect(m.waits(voice).out?.state).toBe('waiting');
+    voice.fade(fade);
+    expect(m.waits(voice).out).toBeUndefined();
+    voice.rise();
+    expect(m.waits(voice).out?.state).toBe('waiting');
+  },
+);
