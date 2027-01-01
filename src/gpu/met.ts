@@ -12,6 +12,7 @@ interface Meeting {
 interface Mark {
   readonly cuedSeq: number;
   epoch: number;
+  cuts: number;
   readonly takes: Meeting[];
 }
 
@@ -127,11 +128,12 @@ export class Met<I> {
   mark(voices: readonly Voice<I, unknown>[]): void {
     const fold = ++this.folds;
     const first = oldestFrame(this.mix);
-    const paged = this.mix.transport.pager !== null;
+    const { frames, pager } = this.mix.transport;
+    const paged = pager !== null;
     for (const v of voices) {
       let mark = this.marks.get(v);
       if (mark?.cuedSeq !== v.cuedSeq) {
-        mark = { cuedSeq: v.cuedSeq, epoch: this.epoch, takes: [] };
+        mark = { cuedSeq: v.cuedSeq, epoch: this.epoch, cuts: frames.cuts, takes: [] };
         this.marks.set(v, mark);
       }
       const last = mark.takes.at(-1);
@@ -141,6 +143,18 @@ export class Met<I> {
       else {
         keep(mark.takes, { fold, seq }, first);
         mark.epoch = this.epoch;
+        if (!paged && mark.cuts !== frames.cuts) {
+          const { takes } = mark;
+          let kept = 0;
+          for (let i = 0; i < takes.length - 1; i++) {
+            const take = takes[i] as Meeting;
+            if (frames.reaches(take.seq, (takes[i + 1] as Meeting).seq, false))
+              takes[kept++] = take;
+          }
+          takes[kept++] = takes[takes.length - 1] as Meeting;
+          takes.length = kept;
+          mark.cuts = frames.cuts;
+        }
       }
     }
   }

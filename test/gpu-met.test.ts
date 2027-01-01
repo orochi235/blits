@@ -311,3 +311,18 @@ it.each([false, true])(
     expect(seen).toContain(b);
   },
 );
+
+it('forgets GPU meetings in expired pause frames', async () => {
+  const { m, side, voice } = await folded();
+  m.historyMs = 40;
+  m.rate = 0;
+  for (let t = 216; t < 4000; t += 16) {
+    m.sync(t);
+    m.touch();
+    side.channel('y');
+  }
+  const { met } = side as unknown as {
+    met: { marks: WeakMap<object, { takes: unknown[] }> };
+  };
+  expect(met.marks.get(voice)?.takes.length).toBeLessThan(70);
+});

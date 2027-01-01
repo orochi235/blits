@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **GPU meeting history** releases discarded pause frames when using bounded in-memory history.
+
 - **Muted tweens** skip easing for unread lane and crowd samples, including color coverage.
 
 - **Fixed-step rebuild history** expires superseded generations when their frames are discarded, including during grid pauses and repeated same-frame scrubs. Generations for paged frames stay available.
