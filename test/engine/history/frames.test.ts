@@ -1,5 +1,9 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { Frames } from '../../../src/engine/history/frames.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { patch } from '../../../src/values/motion/patch.js';
 
 describe('the frames a transport keeps', () => {
   it('finds the last frame at or before a time, as frames leave the front', () => {
@@ -77,4 +81,36 @@ it('bounds repeated sync frames at one unchanged host and mix time', () => {
   expect(frames.first?.seq).toBe(1);
   expect(frames.firstAt(10)?.seq).toBeGreaterThan(900);
   expect(frames.at(10)?.seq).toBe(1000);
+});
+
+it('catches up through a replay landing retained by a host branch', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), {
+    catchUp: 'frames',
+    history: { ms: 1000, tape },
+  }) as Mixer<string, { x: number }>;
+  const ticks: number[] = [];
+  m.sync(0);
+  m.cue({
+    patch: patch<string, { x: number }, object>(0, () => ({ x: 0 }), {
+      writes: ['x'],
+      state: () => ({}),
+      step: (_state, dt, subject) => {
+        if (subject === 'late') ticks.push(dt);
+      },
+    }),
+  });
+  m.sync(10);
+  m.call('first replay stamp', () => {});
+  m.sync(20);
+  m.call('second replay stamp', () => {});
+  m.sync(30);
+  m.seek(0);
+  m.sync(60);
+  const landing = m.transport.frames.at(10);
+  expect(landing?.passed).toBe(true);
+  m.seek({ frame: landing?.seq as number });
+  m.call('branch', () => {});
+  m.sync(80);
+  m.probe('late');
+  expect(ticks).toEqual([10, 20]);
 });
