@@ -24,21 +24,26 @@ export const paging = new WeakMap<HistoryStore, Set<Pages>>();
 export function physicsStore(store: HistoryStore): HistoryStore {
   if (paging.has(store)) return store;
   const worlds = new Set<Pages>();
-  const pending = new Set<{ through: number; pages: Paged[] }>();
+  const pending = new Set<{ through: number; pages: Map<string, Paged> }>();
   const wrapped: HistoryStore = {
     page(out) {
       store.page(out);
-      for (const load of pending) for (const r of out) if (physicsRecord(r)) load.pages.push(r);
+      if (pending.size === 0) return;
+      for (const r of out) {
+        if (!physicsRecord(r)) continue;
+        const key = recordKey(r);
+        for (const load of pending) load.pages.set(key, r);
+      }
     },
     cut(seq) {
       store.cut(seq);
       for (const load of pending) {
         load.through = Math.min(load.through, seq);
-        load.pages = load.pages.filter((r) => r.seq <= seq);
+        for (const [key, r] of load.pages) if (r.seq > seq) load.pages.delete(key);
       }
     },
     async load(t, frame) {
-      const load = { through: Infinity, pages: [] as Paged[] };
+      const load = { through: Infinity, pages: new Map<string, Paged>() };
       pending.add(load);
       try {
         const all = await store.load(t, frame);
@@ -63,20 +68,18 @@ export function physicsStore(store: HistoryStore): HistoryStore {
               anchor = r;
           const from = anchor?.at ?? at;
           // Physics replays each push from the snapshot's time, so request that whole time span.
-          const records =
-            from < at || frame !== undefined ? merged(await store.load(from), all) : all;
+          let records = all;
+          if (from < at || frame !== undefined) {
+            const earlier = await store.load(from);
+            records = all.length === 0 ? earlier : merged(earlier, all);
+          }
           ready.push([w, records, from]);
         }
-        for (const [w, records, from] of ready)
-          if (worlds.has(w))
-            w.restore(
-              merged(
-                records.filter((r) => r.seq <= load.through),
-                load.pages,
-              ),
-              from,
-              at,
-            );
+        for (const [w, records, from] of ready) {
+          if (!worlds.has(w)) continue;
+          const kept = records.filter((r) => r.seq <= load.through);
+          w.restore(load.pages.size === 0 ? kept : merged(kept, load.pages.values()), from, at);
+        }
         return all.filter((r) => !physicsRecord(r));
       } finally {
         pending.delete(load);
@@ -88,13 +91,14 @@ export function physicsStore(store: HistoryStore): HistoryStore {
 }
 
 /** What a load read, with the pages written meanwhile over the older copies it may have read of them. */
-function merged(records: readonly Paged[], pages: readonly Paged[]): readonly Paged[] {
-  if (pages.length === 0) return records;
+function merged(records: readonly Paged[], pages: Iterable<Paged>): readonly Paged[] {
   const byKey = new Map<string, Paged>();
-  for (const list of [records, pages])
-    for (const r of list)
-      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  for (const list of [records, pages]) for (const r of list) byKey.set(recordKey(r), r);
   return [...byKey.values()];
+}
+
+function recordKey(r: Paged): string {
+  return JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]);
 }
 
 export const framesSubject = (subject: Paged['subject']): boolean =>

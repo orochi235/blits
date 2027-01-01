@@ -1,8 +1,9 @@
 // The index and position a placement has where the tape makes it again: on a seek forward, in a read
 // ahead, and once another branch has been cut.
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { Mixer } from '../src/engine/mix/mixer.js';
+import { goneIndex } from '../src/engine/voice/gone/gone.js';
 import { kit, type Mix, mix, mul, patch, transport } from '../src/index.js';
 import type { TapeMaker } from '../src/types.js';
 
@@ -515,3 +516,46 @@ it('uses the recorded grouped index when multiple plots remove its reservation',
   m.seek(20);
   expect(indices).toEqual([3, 3, 3]);
 });
+
+it.each([2048, 4097])(
+  'keeps a live gone voice with %i subjects intact through a projected drop',
+  (size) => {
+    const m = taped(200) as Mixer<string, Pose>;
+    const subjects = Array.from({ length: size }, (_, i) => String(i));
+    const subject = '0';
+    const short = patch<string, Pose, { n: number }>(
+      20,
+      (_phase, _subject, setting) => ({ gain: setting.state.n }),
+      {
+        writes: ['gain'],
+        state: () => ({ n: 1 }),
+        step: (s) => {
+          s.n++;
+        },
+      },
+    );
+    m.place(subject);
+    m.sync(0);
+    m.cue({ patch: short, subjects });
+    m.sync(10);
+    m.probe(subject);
+    m.sync(30);
+    const kept = m.seq;
+    m.sync(60);
+    m.drop(subject);
+    m.sync(70);
+    m.seek({ frame: kept });
+    m.sync(80);
+    const [left] = m.gone;
+    if (left === undefined) throw new Error('missing gone voice');
+    const deleteRecord = vi.spyOn(left.subjects, 'delete');
+    const index = goneIndex(m).named;
+    expect(index.get(subject)).toEqual([left]);
+    m.project(70).probe(subject);
+    expect.soft(deleteRecord).not.toHaveBeenCalled();
+    deleteRecord.mockRestore();
+    m.historyMs = 1;
+    expect(m.gone).toHaveLength(0);
+    expect(index.get(subject)).toBeUndefined();
+  },
+);

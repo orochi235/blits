@@ -91,6 +91,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An unbounded speed hint can make room for overlapping span children before the span spills.
 
 - Staggered span children wait correctly when a custom fit pauses their predecessor.
+- Clock compaction gives freeze dates priority over unrelated seeks at the clock limit.
+
+- Rewinding within history restores an earlier stagger origin after a later seek resets it.
+
+- Clock compaction preserves stagger timing after an owner closes on a seek and opens again.
+
+- Projecting a recorded drop preserves the live finished voices’ subject records and index membership.
+
+- Clock compaction preserves the original freeze time when a seek lands on the frozen end from beyond it.
+
+- Shortening history immediately releases expired finished voices and their marks, including on parked mixes.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.
 

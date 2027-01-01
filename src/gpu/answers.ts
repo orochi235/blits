@@ -440,7 +440,7 @@ export class Answers<I> {
    * mix's index files in one group, which name the same list.
    */
   private inOrder(voice: Voice<I, unknown>, named: readonly I[]): boolean {
-    const key = voice.group?.list ?? named;
+    const key = this.mix.named.listOf(voice, named);
     let known = this.inOrders.get(key);
     if (known === undefined) {
       known = inOrder(this.list, named);

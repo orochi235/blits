@@ -105,17 +105,16 @@ describe('goneIndex', () => {
     const list = Array.from({ length: 1024 }, (_, i) => i);
     const set = new Set(list);
     const named = { list, has: (s: number) => set.has(s) };
-    const voices = [1, 2, 3].map((id) => ({ id, reachedTo: id, named, goneGroup: null }));
+    const voices = [1, 2, 3].map((id) => ({ id, reachedTo: id, named }));
     const mix = { gone: voices, goneIx: new GoneIndex() };
     goneIndex(mix as never);
-    const old = voices[0]?.goneGroup;
-    expect(old).not.toBeNull();
+    const old = mix.goneIx.named;
+    expect(old.get(0)).toEqual(voices);
     // A seek puts the first back among the playing and leaves the rest gone.
     mix.gone = voices.slice(1);
     goneIndex(mix as never);
-    expect(voices[0]?.goneGroup).toBeNull();
-    expect(voices[1]?.goneGroup).not.toBe(old);
-    expect(voices[1]?.goneGroup).toBe(voices[2]?.goneGroup);
+    expect(mix.goneIx.named).not.toBe(old);
+    expect(mix.goneIx.named.get(0)).toEqual(voices.slice(1));
   });
 });
 

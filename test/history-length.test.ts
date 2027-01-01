@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { transport } from '../src/engine/time/transport/transport.js';
 import type { Mix, Transport } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
@@ -78,6 +78,29 @@ describe('historyMs', () => {
     expect(m.horizon).toBeGreaterThanOrEqual(1440);
     expect(() => m.seek(800)).toThrow();
   });
+
+  it.each([false, true])(
+    'expires a small front of gone voices on shortening (shared %s)',
+    (shared) => {
+      const history = { ms: 1000, tape };
+      const t = shared ? transport({ history }) : undefined;
+      const m = mix<Part, Pose>(K, t === undefined ? { history } : { transport: t });
+      const clock = t ?? m;
+      const short = patch<Part, Pose>(10, () => ({ x: 1 }), { writes: ['x'] });
+      clock.sync(0);
+      m.cue({ patch: short, subjects: [a], name: 'early' });
+      clock.sync(50);
+      clock.sync(400);
+      for (let i = 0; i < 8; i++) m.cue({ patch: short, subjects: [a], name: 'late' });
+      clock.sync(450);
+      clock.sync(500);
+      const member = m as Mixer<Part, Pose>;
+      expect(member.gone).toHaveLength(9);
+      clock.historyMs = 100;
+      expect(member.gone).toHaveLength(8);
+      expect(m.marks(0, 500).some((mark) => mark.name === 'early')).toBe(false);
+    },
+  );
 
   it.each([
     [false, false],

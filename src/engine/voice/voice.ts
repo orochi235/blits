@@ -62,7 +62,6 @@ import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../t
 import { type StopChange, stopChanged } from '../time/stops.js';
 import type { Woke } from '../time/transport/doze.js';
 import type { DrivePoint } from '../time/transport/drive.js';
-import type { Group } from './gone/filed.js';
 import { PartedSubjects } from './parted.js';
 import type { Early } from './records/early.js';
 import { Ref } from './ref.js';
@@ -315,10 +314,6 @@ export class Voice<I, O> {
   subjects = new Store<I, Subject<unknown>>();
   /** The subjects its spec names, or null where it names none. */
   readonly named: Named<I> | null;
-  /** The group the mix's `named` index files it in, where it names many subjects; see `Filed`. */
-  group: Group<unknown> | null = null;
-  /** The group the mix's index of gone voices files it in; see `Filed`. */
-  goneGroup: Group<unknown> | null = null;
   /** Kit slot of each channel the patch writes, in `writes` order. */
   readonly slots: number[];
   /** Mean inputs that need an owned value when the role fold stages reads. */
@@ -1386,8 +1381,6 @@ export class Voice<I, O> {
     v.met = null;
     v.metRead = null;
     v.leaps = null;
-    v.group = null;
-    v.goneGroup = null;
     // A span's fit writes its own, which a read ahead's must not write through to the live span.
     if (this.fitting !== null) v.fitting = { ...this.fitting };
     if (controls) v.take(controls, this.log);

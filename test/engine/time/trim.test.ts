@@ -588,6 +588,31 @@ describe('what a voice last went through, once its clocks are let go of', () => 
       rates: [0.01, -0.01],
       read: end,
     },
+    'an end reached before a seek landing on it from above': {
+      spec: { patch: steps(100), freeze: 'after' },
+      at: {
+        200: rate(-1),
+        250: rate(1),
+        300: (h) => void h.seek(100, { state: 'keep' }),
+      },
+      from: 310,
+      rates: [0.01, 0.02],
+      read: end,
+    },
+    'an end reached by a seek landing on it from below': {
+      spec: { patch: steps(100), freeze: 'after' },
+      at: {
+        200: rate(-1),
+        250: rate(-2),
+        300: (h) => {
+          h.seek(100, { state: 'keep' });
+          h.rate = 1;
+        },
+      },
+      from: 310,
+      rates: [0.01, 0.02],
+      read: end,
+    },
     'an end, resting past it': {
       ...{ spec: { patch: steps(100), freeze: 'after' }, at: ended(490), from: 540 },
       ...{ rates: [0.01, -0.01], read: end },
@@ -773,4 +798,84 @@ describe('a child whose owner takes it back onto older clocks within history', (
         expect(child.elapsedAt(t), `at ${t}`).toBeCloseTo(shown.get(t) as number, 6);
       }
     });
+});
+
+it.each(['keep', 'rebuild'] as const)(
+  'keeps the first stagger crossing after a %s seek closes an owner',
+  (state) => {
+    const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+    m.sync(0);
+    const root = m.owns({});
+    const owner = m.owns({ owner: root, start: 100 });
+    const h = m.cue({ owner, patch: counted(), loop: true, stagger: (s) => s.delay });
+    const child = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+    const subject = { delay: 50 };
+    m.sync(600);
+    m.probe(subject);
+    root.seek(0, { state });
+    m.sync(710);
+    h.rate = 2;
+    m.sync(760);
+    h.rate = 0;
+    root.rate = 0.01;
+    expect(originOf(child, 50, true)).toBeCloseTo(730, 6);
+    for (let i = 1; i <= 6 * MOST; i++) {
+      m.sync(760 + i * 10);
+      h.rate = i % 2 === 0 ? 0.02 : 0.01;
+    }
+    expect(child.stints?.length).toBeLessThan(3 * MOST);
+    expect(originOf(child, 50, true)).toBeCloseTo(730, 6);
+  },
+);
+
+it('preserves a stagger origin needed before a later keep seek within history', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 300, every: 50, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const h = m.cue({ patch: counted(), stagger: (s) => s.delay });
+  const subject = { delay: 100 };
+  const v = m.cued.find((voice) => voice.handle === h) as Voice<Part, Pose>;
+  m.probe(subject);
+  m.sync(200);
+  h.rate = -1;
+  m.sync(350);
+  h.rate = 0;
+  m.sync(800);
+  h.seek(60, { state: 'keep' });
+  h.rate = 1;
+  m.sync(870);
+  m.probe(subject);
+  h.rate = 0;
+  m.sync(1499);
+  m.probe(subject);
+  const seq = m.seq;
+  const met = originOf(v, 100, true);
+  const shown = m.probe(subject).x;
+  expect(met).toBeCloseTo(840, 6);
+  m.sync(1500);
+  h.seek(0, { state: 'keep' });
+  for (let i = 1; i <= 4 * MOST; i++) {
+    m.sync(1500 + i / 32);
+    h.rate = i % 2 === 0 ? 0.02 : 0.01;
+  }
+  expect(m.project({ frame: seq }).probe(subject).x).toBeCloseTo(shown, 6);
+  m.seek({ frame: seq });
+  expect(originOf(v, 100, true)).toBeCloseTo(met, 6);
+});
+
+it('keeps a used freeze date when unrelated seeks fill the clock budget', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const h = m.cue({ patch: counted(100), freeze: 'after' });
+  const voice = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+  m.sync(80);
+  h.seek(40, { state: 'keep' });
+  h.rate = 2;
+  m.sync(200);
+  expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
+  for (let i = 1; i <= LIMIT + 2 * MOST; i++) {
+    m.sync(200 + i * 16);
+    h.seek(h.elapsed - 1, { state: 'keep' });
+  }
+  expect(voice.stints?.length).toBeLessThanOrEqual(LIMIT + MOST);
+  expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
 });

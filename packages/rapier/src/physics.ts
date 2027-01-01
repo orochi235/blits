@@ -12,7 +12,7 @@ import {
   watched,
 } from '@msb235/blits';
 import type { Pose2, Pose3 } from './channels.js';
-import { type Frame, FrameLog, type Goals, type Pushes } from './frames.js';
+import { FrameLog, type Goals, type Pushes, type Retention } from './frames.js';
 import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
 import { snapshot, snapshotBody } from './snapshot.js';
@@ -84,7 +84,8 @@ export interface Physics<O, H> {
   /**
    * The world as it stands after the last `sync`, for reading. A change made to it directly is not
    * recorded: a seek that replays from a copy of the world made before it loses it, and one from a
-   * copy made after keeps it. Make a change that must replay through `impulse`, `drive`, `cue`, or `drop`.
+   * copy made after keeps it. Copies loaded from a history store use the body description’s
+   * `userData`. Make a change that must replay through `impulse`, `drive`, `cue`, or `drop`.
    */
   world(): RapierWorld | undefined;
   /**
@@ -164,8 +165,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const frames = new FrameLog(
     name,
     (at) => stepAt(at),
-    () => m,
-    () => (history === undefined ? 0 : m.historyMs),
+    () => (m as { readonly transport?: Retention }).transport,
   );
   /** How far back a world is kept, ms: to the copy a replay to the end of history starts from. */
   const keep = () =>
@@ -340,7 +340,6 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     keep,
     paged: store !== undefined,
     voices: () => m.voices(),
-    bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
     shownOf: (body) => m.probe(body, shown, { role: ROLE, roleWeights }) as unknown as Placed,
     weightOf: (voice) => roleWeights.get(voice.id) ?? 0,
@@ -405,21 +404,11 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     }
     from = at;
     authored.move();
-    // The holds and their speed as the frame sought left them, logged by the frame after it.
-    const list = frames.list;
-    let n = 0;
-    while (n < list.length && (list[n] as Frame).at <= at + EPS) n++;
-    const after = list[n];
-    // With no frame after it, the seek is to the last frame, whose holds stand as they are.
-    const held = frames.holdsAt(s.frame);
+    const held = frames.holdsAt(s.frame) ?? frames.leftAt(at);
     heldAt = Number.NaN;
     if (held !== undefined) {
       authored.adopt(held.holds, held.at);
       heldAt = held.at;
-    } else if (after !== undefined) {
-      const before = Math.min(list[n - 1]?.at ?? at, at);
-      authored.adopt(after.holds, before);
-      heldAt = before;
     }
     stale = m.seq !== readSeq;
     if (stale) read();
@@ -530,7 +519,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       simulated: undefined as unknown as Handle<object>,
       cue: (spec) => {
         const h = self.cue(spec as unknown as BoundSpec<object, O, H>);
-        if (roleIn(spec) === ROLE && admits(false)) authored.track(body, h);
+        if (roleIn(spec) === ROLE && admits(false)) authored.track(body, h, now());
         return h;
       },
       drive: (spec) => {
@@ -567,9 +556,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     const first = made === 'tape' ? frames.near(at, EPS) : undefined;
     let { pushes, goals } = sample();
     if (first !== undefined) ({ pushes, goals } = first);
-    // A frame taking no step, paused or synced at the time just sought, leaves the frame logged at
-    // its time standing: the step ending there read that one.
-    else if (!(at === from && frames.has(at, EPS)))
+    // A paused sync leaves the inputs the standing frame read in place.
+    const standing =
+      first ??
+      (at === from ? frames.near(at, EPS) : undefined) ??
       frames.record({ at, step: stepAt(at), seq, pushes, holds: authored.holding, goals }, from);
     from = at;
     // Stepped before older frames are let go of, since a world behind after a seek steps through them.
@@ -583,16 +573,18 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       if (n > 0) log.splice(0, n);
     }
     authored.hold(at);
-    // The frame after logged the holds as they stood before the calls the tape has made again.
-    const after = first === undefined ? undefined : frames.list[frames.list.indexOf(first) + 1];
-    if (after !== undefined) authored.adopt(after.holds, at);
+    const left = first === undefined ? undefined : frames.leftBy(first);
+    if (left !== undefined) authored.adopt(left.holds, left.at);
     heldAt = at;
-    if (history !== undefined) frames.hold(seq, at, authored.holding, m.timestamp);
+    if (history !== undefined) {
+      const sample = left ?? { at, holds: authored.holding };
+      standing.left = sample;
+      frames.hold(seq, at, sample);
+    }
     // Last, since a store's write can throw, which leaves only the paging for the next frame.
     frames.forgetBefore(at - keep(), store?.page);
     frames.forget(at - keep(), store?.page);
-    frames.forgetHolds(at - keep(), store?.page);
-    if (history !== undefined) frames.forgetPaused(at, m.timestamp, seq, store?.page);
+    if (history !== undefined) frames.forgetHolds(seq, store?.page);
   };
 
   return {

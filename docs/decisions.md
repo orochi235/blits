@@ -2011,3 +2011,9 @@ started keep their place.
 A span budgets a child through its authored end, including a fade where one was scheduled.
 The cap belongs to the span’s clock and applies at the start the layout selects. A queue
 successor follows the end of an authored fade even if the span refits while it is underway.
+
+### In-memory Rapier snapshots keep body user data by reference
+
+Seeking from a world copy restores each body’s `userData` as it stood when captured, including an
+explicit assignment to `undefined`. Copies loaded from a history store use the body description’s
+value, so stored snapshots remain plain data.

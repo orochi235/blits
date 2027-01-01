@@ -77,8 +77,6 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   subjects: { back: 'logged', copy: 'own' },
   named: { back: 'fixed', copy: 'share' },
   // Its place in an index a seek makes anew.
-  group: { back: 'derived', copy: 'blank', stale: true },
-  goneGroup: { back: 'derived', copy: 'blank', stale: true },
   slots: { back: 'fixed', copy: 'share' },
   axes: { back: 'fixed', copy: 'share' },
   built: { back: 'fixed', copy: 'share' },
