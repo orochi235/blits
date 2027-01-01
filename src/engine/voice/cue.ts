@@ -368,7 +368,7 @@ export function cueStart<I, O>(
   return anchored || owner?.fitting
     ? Number.POSITIVE_INFINITY
     : owner !== null
-      ? (spec.start ?? (local > 0 ? local : 0))
+      ? (spec.start ?? (Number.isFinite(local) ? local : 0))
       : spec.start !== undefined
         ? mixAt(mix, hostTime(mix.clock, spec.start))
         : Number.isNaN(mix.sampled)
