@@ -1092,6 +1092,7 @@ it.each(['state', 'step'] as const)('reports a blank saved %s expression on its 
   const built = compile(
     comp([
       voice({
+        id: 'fn',
         patch: {
           kind: 'fn',
           period: 300,

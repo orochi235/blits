@@ -171,9 +171,10 @@ function writeGrid(
       const entry = record(t, 'grid', (stage) => stage.transport(t).setGrid(grid, null, origin));
       if (grid > 0) {
         const group = calling.get(t);
-        if (group !== undefined && t.tape !== undefined)
-          (group.sharedGrids ??= new Set()).add(grid);
-        else if (entry !== undefined) entry.sharedGrids = new Set([grid]);
+        if (group !== undefined && t.tape !== undefined) {
+          group.sharedGrids ??= new Set();
+          group.sharedGrids.add(grid);
+        } else if (entry !== undefined) entry.sharedGrids = new Set([grid]);
       }
     } else if (changed && !t.projecting && mix !== null)
       record(mix, 'grid', (stage) => {
@@ -286,7 +287,7 @@ function promotionOn(t: Transport, shared: GridMark | null, mine: [Any, GridMark
   )
     shared = null;
   const kept = mine.filter(([, { grid }]) =>
-    shared !== null ? fits(grid) : was === 0 || grid === was,
+    shared === null && sharedDue ? grid === was : fits(grid),
   );
   return { shared, kept, was };
 }
