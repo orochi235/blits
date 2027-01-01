@@ -76,7 +76,7 @@ Settled from the code, all 2026-11-25:
   `length`, which every anchor form allows); `end` places it outright. With neither, the cue lasts
   to the show's `duration` where its start is a number, and otherwise as long as its patch. A cue
   freezing `'after'` gets no placed end, since it stays until the show is stopped, and an `end` on
-  one is refused; its `length` still goes to the factory.
+  one is refused. A patch layer that inherits `'after'` or `'both'` from the show or an owner above it also refuses an `end`. Set the cue's freeze to `'before'` to place an end. Its `length` still goes to the factory.
 - **The factory gets the length to build its patch to**, `(params, { length, cue })`, since x-pcb's
   and x-xstitch's patches are built to it. It is not how long the cue plays; `KindInput.length` says
   what it is for each cue. It is undefined where no number gives one, and the factory picks its

@@ -178,3 +178,17 @@ it('drops a failed show even when its owner has a scheduled fade', () => {
   ).toThrow(error);
   expect(m.voices()).toHaveLength(0);
 });
+
+it.each([0, 1, 2])('refuses a patch end with after freeze %i owners up', (depth) => {
+  const m = make();
+  const { kind } = counting();
+  let owner = depth > 0 ? m.owns({ freeze: 'both' }) : undefined;
+  if (depth > 1) owner = m.owns({ owner });
+  const spec = owner === undefined ? { freeze: 'after' as const } : { owner };
+  expect(() => play(m, { cues: [{ kind: 'k', end: 50 }] }, { k: kind }, spec)).toThrow(
+    /cue 0.*takes no end/,
+  );
+  expect(() =>
+    play(m, { cues: [{ kind: 'k', end: 50, freeze: 'before' }] }, { k: kind }, spec),
+  ).not.toThrow();
+});

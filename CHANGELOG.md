@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Show cues with an inherited after freeze** refuse an explicit end that would cut off a held patch layer.
+
 - **Failed show construction** drops the show immediately even if its owner already has a scheduled fade.
 
 - **Show preflight checks nested cue fields** before invoking any kind, including anchor queries, fades, easings, and arc timing.

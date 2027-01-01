@@ -257,6 +257,15 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
     });
 }
 
+function holdsPastEnd(
+  cue: KindCue,
+  inherited: OwnerSpec<unknown>['freeze'],
+  form: string,
+): boolean {
+  const freeze = cue.freeze ?? inherited;
+  return form !== 'motion' && (freeze === 'after' || freeze === 'both');
+}
+
 function playKind<I, O, H>(
   mix: Mix<I, O, H>,
   owner: OwnerHandle<I>,
@@ -271,6 +280,10 @@ function playKind<I, O, H>(
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
   const voices = voicesOf(kinds, cue, length, where, cueNames);
+  if (cue.end !== undefined && voices.some((v) => holdsPastEnd(cue, inheritedFreeze, v.patch.form)))
+    throw new Error(
+      `blits: ${where} freezes after through the show or an owner above it, so it takes no end; set freeze: 'before' to give it an end`,
+    );
   let anchor: Placement = { start };
   if (cue.end !== undefined) anchor.end = cue.end;
   else if (length !== undefined) {
@@ -282,13 +295,7 @@ function playKind<I, O, H>(
   const namedLayers =
     cue.name !== undefined && (voices.length > 1 || voices[0]?.name !== undefined);
   const handles = voices.map((v) => {
-    const freeze = cue.freeze ?? (v.patch.form === 'motion' ? undefined : inheritedFreeze);
-    const placement =
-      v.patch.form !== 'motion' &&
-      cue.end === undefined &&
-      (freeze === 'after' || freeze === 'both')
-        ? { start }
-        : anchor;
+    const placement = holdsPastEnd(cue, inheritedFreeze, v.patch.form) ? { start } : anchor;
     const spec: VoiceSpec<I, O, H> & CueLayer = { ...v, owner, anchor: placement };
     if (score !== undefined) spec.score = score;
     if (namedLayers) {

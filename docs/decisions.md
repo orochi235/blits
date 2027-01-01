@@ -1848,3 +1848,9 @@ The agent's calls, 2026-12-31, building the bounded weight's step.
   on lanes, to its poses and to every `timestamp` and `dt` it hands the signal.
 - **A ball is taken at the first probe or pull of a frame, of any subject.** `around` already promised that a ball moved between two
   probes reaches subjects outside it only in the next frame; lanes kept that and the general path did not.
+
+### A show cue honors an inherited after freeze
+
+A patch layer that holds its last frame cannot also honor an explicit end. Show construction
+refuses that combination once the factory gives its layers. A cue can opt into ending with
+`freeze: 'before'`. Motions continue to use their scheduled limit.

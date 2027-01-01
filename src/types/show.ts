@@ -70,7 +70,7 @@ export interface KindCue extends CueBase {
    * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
-  /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. Takes neither `length` nor a `freeze` of after or both. */
+  /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. Takes neither `length` nor a cue freeze of after or both. A patch layer that inherits either freeze also refuses an end. */
   end?: number | Anchor;
   /**
    * The curve its phase runs through, as the voices' {@link VoiceSpec.remap | `remap`} curve.
@@ -80,7 +80,7 @@ export interface KindCue extends CueBase {
   ease?: Ease;
   /**
    * As a voice's {@link VoiceSpec.freeze | `freeze`}. A voice freezing after stays until the show
-   * stops. Motions run to their limit regardless of freeze. `play` rejects `end` with either `'after'` or `'both'`.
+   * stops. Motions run to their limit regardless of freeze. Set `'before'` to override an inherited after freeze on a patch layer. `play` rejects `end` with either `'after'` or `'both'`.
    */
   freeze?: 'before' | 'after' | 'both';
 }
