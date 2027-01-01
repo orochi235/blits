@@ -109,8 +109,11 @@ function reusePrefix(
     // An intact container outside this split still points to the fresh object.
     if (fresh !== node) {
       const parents = seen.raw.get(fresh);
-      if (parents !== undefined)
-        for (const parent of parents) if (!pairs.has(parent)) return undefined;
+      if (parents != null) {
+        if (!pairs.has(parents.first)) return undefined;
+        if (parents.more !== undefined)
+          for (const parent of parents.more) if (!pairs.has(parent)) return undefined;
+      }
     }
     const existing = seen.get(fresh);
     const owner = seen.sources.get(node);
@@ -125,7 +128,7 @@ function reusePrefix(
 class Seen extends Map<object, unknown> {
   readonly sources = new Map<unknown, object>();
 
-  constructor(readonly raw: ReadonlyMap<object, readonly object[]>) {
+  constructor(readonly raw: ReadonlyMap<object, RawParents>) {
     super();
   }
 
@@ -136,9 +139,11 @@ class Seen extends Map<object, unknown> {
   }
 }
 
+type RawParents = { first: object; more?: object[] } | null;
+
 /** Objects reachable through intact containers, with their incoming edges inside those containers. */
-function rawParts(value: unknown): Map<object, object[]> {
-  const raw = new Map<object, object[]>();
+function rawParts(value: unknown): Map<object, RawParents> {
+  const raw = new Map<object, RawParents>();
   const seen = new Set<object>();
   const visit = (item: unknown, parent?: object): void => {
     if (typeof item !== 'object' || item === null) return;
@@ -147,10 +152,16 @@ function rawParts(value: unknown): Map<object, object[]> {
     if (intact) {
       const prior = raw.get(item);
       if (prior !== undefined) {
-        if (parent !== undefined) prior.push(parent);
+        if (parent !== undefined) {
+          if (prior === null) raw.set(item, { first: parent });
+          else {
+            prior.more ??= [];
+            prior.more.push(parent);
+          }
+        }
         return;
       }
-      raw.set(item, parent === undefined ? [] : [parent]);
+      raw.set(item, parent === undefined ? null : { first: parent });
     } else {
       if (seen.has(item)) return;
       seen.add(item);

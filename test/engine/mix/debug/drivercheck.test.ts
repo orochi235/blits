@@ -1420,3 +1420,18 @@ it('keeps a Map linked to an object also reached through a plain field', () => {
   expect(next[0]).toBe(first[0]);
   for (const item of next) expect(item.map.get('key')).toBe(item.value);
 });
+
+it('shares a prefix whose entries refer to the same buffer', () => {
+  const baseline = new Baseline();
+  const entries = () => {
+    const buffer = new ArrayBuffer(8);
+    return [new Uint8Array(buffer), new Uint16Array(buffer)];
+  };
+  baseline.push(entries());
+  baseline.push([...entries(), new Uint8Array(2)]);
+  const prior = baseline.at(0) as ArrayBufferView[];
+  const next = baseline.at(1) as ArrayBufferView[];
+  expect(next[0]).toBe(prior[0]);
+  expect(next[1]).toBe(prior[1]);
+  expect(next[0]?.buffer).toBe(next[1]?.buffer);
+});
