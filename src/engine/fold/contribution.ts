@@ -67,7 +67,10 @@ function rebuild<I, O>(
   const redone = mix.redone?.get(held);
   if (redone !== undefined) (mix.redone as WeakMap<Subject<unknown>, number>).delete(held);
   const again = redone === voice.jumps;
-  if (!again) mix.resent?.delete(held);
+  if (!again) {
+    mix.resent?.delete(held);
+    mix.frameResent?.delete(held);
+  }
   if (!keeps) return;
   held.state = state;
   held.kept = null;
@@ -86,6 +89,9 @@ function rebuild<I, O>(
     logSend(mix, voice, subject, held, rebuildMark(voice.rebuilds));
     const sent = again ? (mix.resent?.get(held) ?? 0) : 0;
     if (sent > 0) logSend(mix, voice, subject, held, sent);
+    const through = again ? mix.frameResent?.get(held) : undefined;
+    if (through !== undefined && Number.isFinite(through))
+      logSend(mix, voice, subject, held, Infinity, through);
   }
 }
 
@@ -264,6 +270,11 @@ export function contribution<I, O>(
       const tick = stepOf(this, voice);
       const frames = catchUpOf(this, voice) === 'frames';
       const interval = voice.spec.stepMs ?? this.opts.stepMs;
+      const frameSends =
+        frames &&
+        !(interval !== undefined && interval > 0) &&
+        history !== undefined &&
+        !this.projecting;
       const ticksBefore = held.ticks;
       const steppedBefore = held.stepped;
       try {
@@ -300,7 +311,7 @@ export function contribution<I, O>(
           // Met or begun afresh in this frame, it steps again when the frame is played again.
           const { seq } = this.transport;
           const outer = this.resends;
-          this.resends = afresh || held.metSeq === seq ? seq : 0;
+          this.resends = frameSends || afresh || held.metSeq === seq ? seq : 0;
           try {
             this.runStep(voice, subject, held, setting.dt);
           } finally {
@@ -321,6 +332,8 @@ export function contribution<I, O>(
           (held.ticks !== ticksBefore || held.stepped !== steppedBefore)
         ) {
           try {
+            if (frameSends && held.stepped !== steppedBefore)
+              logSend(this, voice, subject, held, Infinity, held.stepped);
             remember(this, voice, subject, held);
           } catch {
             // The step's failure belongs to this read.
@@ -328,6 +341,8 @@ export function contribution<I, O>(
         }
         throw error;
       }
+      if (frameSends && held.stepped !== steppedBefore)
+        logSend(this, voice, subject, held, Infinity, held.stepped);
     } else if (sought) own(voice, held);
   }
 
@@ -836,7 +851,10 @@ export function tick<I, O>(
  * put back, and never for one made since, whose steps before that moment were first made after it.
  */
 function heldToFor<I, O>(mix: Mixer<I, O>, held: Subject<unknown>): number {
-  return mix.resent?.has(held) === true ? mix.sentTo : Number.NEGATIVE_INFINITY;
+  return (
+    mix.frameResent?.get(held) ??
+    (mix.resent?.has(held) === true ? mix.sentTo : Number.NEGATIVE_INFINITY)
+  );
 }
 
 /**

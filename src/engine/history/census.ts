@@ -419,6 +419,7 @@ export const mixFields: Readonly<Record<string, Field>> = {
   stepSends: { back: 'scratch', copy: 'blank' },
   sentTo: { back: 'clock', copy: 'blank' },
   resent: { back: 'clock', copy: 'blank' },
+  frameResent: { back: 'clock', copy: 'blank' },
   redone: { back: 'clock', copy: 'blank' },
   // By record, cut as each record is put back.
   sends: { back: 'logged', copy: 'blank' },

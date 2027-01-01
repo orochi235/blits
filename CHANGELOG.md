@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking into an unread gap restores frame catch-up events according to when the read delivered them.
+
 - A failing speculative lane fill leaves other subjects readable and delivers the error to the subject whose row threw.
 
 - Pulls keep timed motion changes in row order when an earlier callback could read them.

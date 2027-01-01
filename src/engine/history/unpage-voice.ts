@@ -367,7 +367,7 @@ function unlog(
   const kept = new Set<number>();
   for (let i = head; i < log.length; i += 3) kept.add(log[i] as number);
   // `reset` is a rebuild's mark, 0 from a store that kept none.
-  const frames = new Map<number, { at: number; reset?: number; n?: number }>();
+  const frames = new Map<number, { at: number; reset?: number; n?: number; through?: number }>();
   const reset = (seq: number, at: number, mark = 0) => {
     if (kept.has(seq)) return;
     const frame = frames.get(seq);
@@ -380,7 +380,14 @@ function unlog(
     if (typeof data === 'object' && !Array.isArray(data)) {
       const rebuilt = data.rebuilt;
       if (rebuilt !== undefined) reset(rebuilt.seq, rebuilt.at, rebuilt.n);
-      if (data.n === 0) reset(r.seq, r.at, frames.get(r.seq)?.reset);
+      if (data.through !== undefined)
+        frames.set(r.seq, {
+          at: r.at,
+          reset: frames.get(r.seq)?.reset,
+          n: Infinity,
+          through: data.through,
+        });
+      else if (data.n === 0) reset(r.seq, r.at, frames.get(r.seq)?.reset);
       else frames.set(r.seq, { at: r.at, reset: frames.get(r.seq)?.reset, n: data.n });
     } else {
       const counts = Array.isArray(data) ? data : [data];
@@ -410,6 +417,12 @@ function unlog(
   keptTo(Number.POSITIVE_INFINITY);
   mix.sends ??= new WeakMap();
   const restored: SendLog = [...log.slice(0, head), ...back];
+  restored.through = log.through;
+  for (const [seq, frame] of frames)
+    if (frame.through !== undefined) {
+      restored.through ??= new Map();
+      restored.through.set(seq, frame.through);
+    }
   if (log.lives !== undefined) restored.lives = log.lives;
   if (shared !== undefined)
     for (const r of records) {

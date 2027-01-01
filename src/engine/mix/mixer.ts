@@ -636,6 +636,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * and else its steps up to `sentTo`, were sent the first time.
    */
   resent: WeakMap<Subject<unknown>, number> | null = null;
+  /** Last step a frame-based read had reached by the sought frame. */
+  frameResent: WeakMap<Subject<unknown>, number> | null = null;
   /**
    * The records a seek put back from a copy kept before play rebuilt them by the moment sought: the
    * rebuild their first read makes is play's again, so `resent`'s count stands through it; by the

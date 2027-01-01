@@ -531,6 +531,16 @@ describe("catchUp: 'frames'", () => {
     expect(run(() => true)).toEqual({ first: sent, sought: [], on: [91] });
     // First read after the moment sought, so by then it had sent none of them.
     expect(run((t) => t === last)).toEqual({ first: sent, sought: [16, 33, 48, 70, 81], on: [91] });
+    expect(run((t) => t === 0 || t === last)).toEqual({
+      first: sent,
+      sought: [16, 33, 48, 70, 81],
+      on: [91],
+    });
+    expect(run((t) => t === 0 || t === 48 || t === last)).toEqual({
+      first: sent,
+      sought: [70, 81],
+      on: [91],
+    });
   });
 
   it('takes mix time older than its history as one step, and says so', () => {

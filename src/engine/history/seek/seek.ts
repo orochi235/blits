@@ -105,6 +105,7 @@ function restore<I, O>(
       return undefined;
     // Nothing a step or `setting.keep` holds: what it keeps does not move with time. One record
     // stands for every subject a voice does not reach, so that one is copied.
+    const wasStepped = live.stepped;
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
     restoreRest(h, live.restedAt, live.restedSeq, live.rests, at);
@@ -122,6 +123,9 @@ function restore<I, O>(
         meet(mix, voice, h, t);
     }
     putBack(mix, voice, h, live, at.seq, Number.POSITIVE_INFINITY);
+    const through = mix.frameResent?.get(h);
+    if (through !== undefined && wasStepped > t && h.since <= t)
+      h.stepped = Math.max(h.since, through);
     return h;
   }
   const i = sampledIndex(snaps, t, at.seq);
@@ -220,6 +224,27 @@ function putBack<I, O>(
         log[0] === -1 && end === 3 && seq < (log[1] as number)
           ? 0
           : Math.max(0, log[end - 1] as number);
+    const through = log.through;
+    if (through !== undefined) {
+      let reached =
+        log[0] === -1 && seq >= (log[1] as number) ? undefined : Number.NEGATIVE_INFINITY;
+      for (let i = end - 3; i >= 0 && log[i] !== -1; i -= 3) {
+        if (isRebuild(log[i + 2])) {
+          reached = Number.NEGATIVE_INFINITY;
+          break;
+        }
+        const at = through.get(log[i] as number);
+        if (at !== undefined) {
+          reached = at;
+          break;
+        }
+      }
+      if (reached !== undefined) {
+        mix.frameResent ??= new WeakMap();
+        mix.frameResent.set(h, reached);
+      } else mix.frameResent?.delete(h);
+      sent = 0;
+    }
     let rebuilt: number | undefined;
     const snapshotPrecedesRebuild = h.rebuilt !== voice.rebuilds;
     for (let i = end - 3; rebuilt === undefined && i >= 0; i -= 3) {
@@ -232,6 +257,10 @@ function putBack<I, O>(
     kept.length = end;
     kept.priorRebuild = prior !== undefined && prior.seq <= seq ? prior : undefined;
     if (kept !== log && log.lives !== undefined) kept.lives = new Map(log.lives);
+    if (through !== undefined) {
+      kept.through = kept === log ? through : new Map(through);
+      for (const frame of kept.through.keys()) if (frame > seq) kept.through.delete(frame);
+    }
     if (
       kept.priorRebuild !== undefined &&
       (kept.priorRebuild.seq > copied ||
