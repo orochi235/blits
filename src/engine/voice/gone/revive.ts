@@ -29,11 +29,13 @@ import { checkWithin, confine } from '../../mix/signals/bound.js';
 import { Named } from '../../subject/named.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { readSpec } from '../../time/anchor.js';
+import type { Claim } from '../../time/fit.js';
 import { type Past, stintsLeft } from '../../time/old-clocks.js';
 import { packedSwitches, type ReducedSwitch, unpackedSwitches } from '../../time/reduced.js';
-import type { Bounds } from '../../time/span-staggers.js';
+import type { Bounds, BoundsChange } from '../../time/span-staggers.js';
 import { pairsOf, stallsOf } from '../../time/stalls.js';
 import { restoredOrders, type Stint, stintCount } from '../../time/stints.js';
+import type { StopChange } from '../../time/stops.js';
 import type { DrivePoint } from '../../time/transport/drive.js';
 import { motionChannel, namedOf, playable, roleOf } from '../cue.js';
 import { takesOf, VoiceHandle } from '../handle.js';
@@ -82,6 +84,7 @@ interface PackedVoice {
   hold: number;
   /** Absent for one its arc never holds, and from a store written before a voice kept it. */
   stopsAt?: number;
+  stopChanges?: readonly StopChange[];
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
@@ -124,6 +127,9 @@ interface PackedVoice {
   /** Absent from a store written before a voice kept it. */
   soonest?: number;
   /** Absent for none, and from a store written before a voice kept them. */
+  boundsHistory?: readonly BoundsChange[];
+  fitBounds?: Bounds;
+  fitLimit?: Claim['limit'];
   cueStaggers?: Bounds;
   fitStaggers?: Bounds;
   keeping: boolean;
@@ -357,6 +363,7 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     ...(voice.rebuiltAt > -Infinity ? { rebuiltAt: voice.rebuiltAt } : {}),
     hold: voice.hold,
     ...(voice.stopsAt < Infinity ? { stopsAt: voice.stopsAt } : {}),
+    ...(voice.stopChanges === null ? {} : { stopChanges: voice.stopChanges }),
     ...(voice.released === null ? {} : { released: voice.released }),
     ...(voice.stilled === null ? {} : { stilled: packedSwitches(voice.stilled) }),
     stints: voice.stints,
@@ -385,8 +392,9 @@ function packVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys): Pack
     offset: voice.offset,
     latest: voice.latest,
     soonest: voice.soonest,
-    ...(voice.cueStaggers !== null && { cueStaggers: { ...voice.cueStaggers } }),
-    ...(voice.fitStaggers !== null && { fitStaggers: voice.fitStaggers }),
+    ...(voice.boundsHistory !== null && { boundsHistory: voice.boundsHistory }),
+    ...(voice.fitBounds !== null && { fitBounds: voice.fitBounds }),
+    ...(voice.fitLimit !== undefined && { fitLimit: voice.fitLimit }),
     keeping: voice.keeping,
     first: voice.first && packControls(voice.first, voice),
     log: voice.log?.map((c) => packControls(c, voice)) ?? null,
@@ -519,8 +527,13 @@ export function reviveVoice<I, O>(
   voice.offset = d.offset ?? 0;
   voice.latest = d.latest;
   voice.soonest = d.soonest ?? 0;
-  voice.cueStaggers = d.cueStaggers === undefined ? null : { ...d.cueStaggers };
-  voice.fitStaggers = d.fitStaggers ?? null;
+  const legacy = d.cueStaggers ?? d.fitStaggers;
+  voice.boundsHistory =
+    d.boundsHistory ??
+    (legacy === undefined
+      ? null
+      : [{ ...legacy, place: { k: -Number.MAX_VALUE, t: d.cuedAt, u: d.cuedAt, seq: d.cuedSeq } }]);
+  voice.fitBounds = d.fitBounds ?? d.fitStaggers ?? null;
   voice.keeping = d.keeping;
   voice.first = d.first && unpackControls(d.first, own);
   voice.log = log;

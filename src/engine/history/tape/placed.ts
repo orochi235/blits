@@ -7,6 +7,7 @@ import type { Transport } from '../../time/transport/transport.js';
 import type { Voice } from '../../voice/voice.js';
 import { restage } from './ahead.js';
 import { copyAhead, copyMix } from './copy.js';
+import { placeOn } from './stagger-branches.js';
 
 /** A voice in a mix: the live ones, or a copy of each. */
 export interface Placed<I, O> {
@@ -76,6 +77,7 @@ function placed(transport: Transport): Copies {
 /** Copies of a transport's mixes as they stand, on a transport of their own. */
 export function standingCopies(transport: Transport): { on: Transport; copies: Copies } {
   const on = restage(transport);
+  on.projectedCall = placeOn(transport).k;
   on.past ??= transport.frames;
   if (transport.drive !== null) on.drive = { ...transport.drive };
   const copies: Copies = new Map();

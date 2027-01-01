@@ -18,6 +18,7 @@ import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
 import { rampTurn } from '../time/clock.js';
 import { nowFor } from '../time/now.js';
+import { heldAt, ownerReadingAt } from '../time/origin.js';
 import {
   descendants,
   heldByInput,
@@ -283,8 +284,6 @@ const RANK = { exact: 0, stepped: 1, held: 2 } as const;
 /** How sure a seek leaves a voice's state: kept is held; rebuilt is exact only on a fixed step. */
 function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean): Doubt {
   const patch = voice.patch;
-  if (!voiceKeeps(voice)) return 'exact';
-  if (!rebuild) return 'held';
   const weight = voice.spec.weight;
   if (
     (patch.reads !== undefined && patch.reads.length > 0) ||
@@ -292,6 +291,8 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
     heldByInput(voice)
   )
     return 'held';
+  if (!voiceKeeps(voice)) return 'exact';
+  if (!rebuild) return 'held';
   if (voice.keeping) return 'stepped';
   if (patch.step === undefined) return 'exact';
   return fixedSteps(mix, voice) ? 'exact' : 'stepped';
@@ -389,7 +390,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
         ? localNow(mix, voice)
         : voice.owner === null
           ? voice.doneAt
-          : ownerReading(voice.owner, voice.doneAt);
+          : heldAt(voice, voice.doneReading ?? ownerReadingAt(voice.owner, voice.doneAt));
       return Number.isFinite(local) ? local : voice.start;
     },
     anchored: (voice, at) => {

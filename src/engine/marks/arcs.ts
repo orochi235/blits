@@ -2,6 +2,7 @@ import { noteControls, noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
 import { forwardMark, mixTime, nextBackward, openedAt, originOf } from '../time/map.js';
+import { nowSoFar } from '../time/now.js';
 import { elapsedAt } from '../time/origin.js';
 import { heading, ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
@@ -9,6 +10,7 @@ import { switchedAt, switchesBefore } from '../time/reduced.js';
 import { unfit } from '../time/span-clock.js';
 import { refit } from '../time/spans.js';
 import { shifts } from '../time/stints.js';
+import { stopChanged } from '../time/stops.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';
 import { retire } from '../voice/fade.js';
@@ -109,7 +111,16 @@ export function cutMoved<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     for (const child of voice.holding?.children ?? []) {
       const stop = voice.out?.arcPart === 0 ? Number.POSITIVE_INFINITY : stopOf(voice, child);
       if (stop === child.stopsAt) continue;
+      const at = nowSoFar(mix);
+      if (child.log !== null && Number.isFinite(at)) {
+        const from = mix.transport.memoryFrom();
+        child.stopChanges = [
+          ...(child.stopChanges?.filter((change) => change.at >= from && change.at <= at) ?? []),
+          { at, stop: child.stopsAt === Infinity ? null : child.stopsAt },
+        ];
+      }
       child.stopsAt = stop;
+      stopChanged();
       child.seeks++;
       reorigin(mix, child, mix.sampled);
       noted(mix, child);

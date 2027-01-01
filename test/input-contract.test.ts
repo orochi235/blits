@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { track } from '../src/fling.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import {
@@ -1121,4 +1122,24 @@ it.each([false, true])('refuses a promise-returning recorded call (tape %s)', (t
       m.call('async nested', async () => {});
     }),
   ).toThrow(/synchronous/);
+});
+
+it('refuses a cue whole when a rehearsed span fit sees a newly discovered stagger', () => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  const s = m.span({
+    duration: 2000,
+    order: 'together',
+    fit: (_span, claims, plan) => {
+      if (claims.length === 2 && claims.some((c) => c.natural === 450))
+        throw new Error('cannot fit stagger');
+      return plan;
+    },
+  });
+  m.sync(0);
+  m.cue({ owner: s, patch: one, earliest: { with: 'later' } });
+  m.cue({ owner: s, patch: patch(300, fn, writes), stagger: () => 150 });
+  m.probe({ id: 'a' });
+  const before = m.cued.length;
+  expect(() => m.cue({ owner: s, patch: one })).toThrow('cannot fit stagger');
+  expect(m.cued).toHaveLength(before);
 });

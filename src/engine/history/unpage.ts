@@ -2,6 +2,7 @@ import type { Paged } from '../../types.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { clone } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
+import { readingEach } from '../mix/refuse.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Paced } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
@@ -248,14 +249,11 @@ function unpage(
   const install: (() => void)[] = [];
   const claimed = new Set<Motions<unknown>>();
   // A restore callback may read any member, but none has its archived state yet.
-  for (const m of mixes.values()) m.readDepth++;
-  try {
+  readingEach([...mixes.values()], () => {
     for (const [m, list] of by) install.push(stageMix(m, list, claimed, detached));
     unpageTransport(transport, records);
     for (const apply of install) apply();
-  } finally {
-    for (const m of mixes.values()) m.endRead();
-  }
+  });
 }
 
 /** The clocks of the transport's own rate among the `records` a store gave back. */

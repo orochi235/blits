@@ -1,9 +1,9 @@
 import type { PlotOptions } from '../../types.js';
 import { production } from '../../warn.js';
 import { beforeRead } from '../history/seek/cut.js';
-import { matchesPlace, type PlacedIn, Places, placementCall } from '../history/seek/places.js';
-import { calling, record } from '../history/tape/tape.js';
-import { replaceDrops } from '../voice/drop.js';
+import { type PlacedIn, Places, placementCall } from '../history/seek/places.js';
+import { placementOp, replacePlacements } from '../history/tape/placement-ops.js';
+import { record } from '../history/tape/tape.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 import { refuseInRead } from './refuse.js';
@@ -23,6 +23,10 @@ export function plot<I, O>(
 ): void {
   refuseInRead(this, 'plot');
   this.attached();
+  if (this.replaying) {
+    placementOp(this, 'plot');
+    return;
+  }
   if (typeof opts === 'number')
     throw new TypeError('blits: plot takes its cell as an option: plot(subjects, xy, { cell })');
   const axes = opts?.axes ?? 2;
@@ -35,7 +39,8 @@ export function plot<I, O>(
     );
   if (cell !== undefined && !(cell > 0 && cell < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: plot's cell is a size above 0, not ${cell}`);
-  replaceDrops(this);
+  replacePlacements(this);
+  placementOp(this, 'plot');
   placesOf(this).set(subjects, xy, cell ?? Number.NaN, axes);
   this.moved();
 }
@@ -44,29 +49,25 @@ export function plot<I, O>(
 export function place<I, O>(this: Mixer<I, O>, subject: I): number {
   refuseInRead(this, 'place');
   this.attached();
+  const op = placementOp(this, 'place', subject);
+  if (op?.superseded && op.index !== undefined) return op.index;
   const places = placesOf(this);
   if (this.transport.tape !== undefined) prunePlaces(this);
-  const group = calling.get(this.transport);
-  const occurrence = group?.placeCursor ?? 0;
-  if (group !== undefined) group.placeCursor = occurrence + 1;
-  const recorded = group?.placements?.[occurrence];
   const existing = places.at.get(subject);
-  if (existing !== undefined) return existing;
-  const repeated = matchesPlace(recorded, this.slot, subject) ? recorded : undefined;
-  if (repeated?.replaced !== undefined) return repeated.replaced;
+  if (existing !== undefined) {
+    if (!this.replaying && op !== undefined) op.index = existing;
+    return existing;
+  }
+  if (this.replaying && op?.index !== undefined && !op.allocated) return op.index;
   let i: number;
   if (this.opts.history === undefined || Number.isNaN(this.sampled)) i = places.place(subject);
   else {
-    const by = repeated ?? placementCall(this.slot, subject, group);
-    if (group !== undefined && !this.replaying) {
-      group.placements ??= [];
-      group.placements[occurrence] = by;
-    }
+    const by = op?.call ?? placementCall(this.slot, subject);
     const when = placedAt(this, by);
     i = this.replaying
       ? places.replayPlace(
           subject,
-          undefined,
+          op?.index,
           when,
           this.transport.keepsFrom(),
           this.transport.seekEffects,
@@ -86,6 +87,10 @@ export function place<I, O>(this: Mixer<I, O>, subject: I): number {
       changed(target);
     });
     if (made !== undefined) by.made = made;
+  }
+  if (!this.replaying && op !== undefined) {
+    op.index = i;
+    op.allocated = true;
   }
   changed(this);
   return i;
@@ -143,22 +148,18 @@ export function moved<I, O>(this: Mixer<I, O>): void {
 export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0): void {
   refuseInRead(this, 'put');
   this.attached();
+  const op = placementOp(this, 'put', subject);
+  if (op?.superseded) return;
   const places = this.places;
-  const i = places === null ? undefined : places.at.get(subject);
+  const i = places?.at.get(subject);
   if (places === null || i === undefined) {
-    const group = this.replaying ? calling.get(this.transport) : undefined;
-    if (
-      group?.placements?.some(
-        (call) => call?.replaced !== undefined && matchesPlace(call, this.slot, subject),
-      )
-    )
-      return;
     throw new Error('blits: put takes a subject with an index: place or plot it first');
   }
   if (!places.hasRoom(i))
     throw new RangeError(
       `blits: put's subject is at index ${i}, past the positions plot was given: plot again with room for it`,
     );
+  if (op !== undefined && !this.replaying) op.index = i;
   places.put(i, x, y, z);
   changed(this);
 }

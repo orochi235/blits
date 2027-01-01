@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
 import { standingAt } from '../../../../src/engine/history/tape/project.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -203,5 +204,71 @@ it.each([50, 110])(
     const departed = [...(projected?.departed.all ?? [])].map(({ name }) => name);
     const gone = (projected?.gone ?? []).map((v) => v.spec.name);
     expect([...departed, ...gone]).toContain('lead');
+  },
+);
+
+function cloneDuringProjection(m: ReturnType<typeof mix<Part, Pose>>, fn: () => void) {
+  const h = m.cue({
+    patch: patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 1 }),
+      step: () => {},
+      clone: (state) => {
+        fn();
+        return { ...state };
+      },
+    }),
+  });
+  return () => {
+    m.probe(a);
+    h.fade({ subject: a, over: 100 });
+  };
+}
+
+it('keeps a clone’s sibling probe from publishing a pose on the live transport', () => {
+  const t = transport();
+  const sibling = mix<Part, Pose>(K, { transport: t }) as Mixer<Part, Pose>;
+  const copier = mix<Part, Pose>(K, { transport: t });
+  sibling.cue({ patch: flat(100) });
+  let reading = false;
+  let sampled: number | undefined;
+  const prime = cloneDuringProjection(copier, () => {
+    if (reading) sampled = sibling.probe(a).x;
+  });
+  t.sync(0);
+  prime();
+  const order = sibling.sampleOrder;
+  reading = true;
+  copier.project(20);
+  expect(sampled).toBe(10);
+  expect(sibling.sampleOrder).toBe(order);
+  expect(sibling.probe(a).x).toBe(10);
+  expect(sibling.sampleOrder).toBeGreaterThan(order);
+});
+
+it.each([false, true])(
+  'releases every scoped read before waking a sibling, reverse order %s',
+  (reverse) => {
+    const t = transport();
+    const first = mix<Part, Pose>(K, { transport: t });
+    const second = mix<Part, Pose>(K, { transport: t });
+    const [sleeper, copier] = reverse ? [second, first] : [first, second];
+    const weight = level<Part>(0);
+    sleeper.cue({ patch: flat(100), weight, freeze: 'after' });
+    let reading = false;
+    const prime = cloneDuringProjection(copier, () => {
+      if (reading) weight.set(1);
+    });
+    t.sync(0);
+    t.sync(200);
+    sleeper.probe(a);
+    expect(sleeper.inert).toBe(true);
+    prime();
+    sleeper.onWake(() => {
+      copier.gain = 0.5;
+    });
+    reading = true;
+    copier.project(220);
+    expect(copier.gain).toBe(0.5);
   },
 );

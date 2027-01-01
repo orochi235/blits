@@ -610,7 +610,7 @@ runs at the precision of its runtime.
   - A voice cued past its start on a clock running forward has its start where that clock would have read it, whatever the owner does next.
   - A voice that has left has only played marks, so a departure keeps mix times and no longer follows its owner's clock. One no query
     could pick is let go under a live owner too.
-- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** The plot stays off the tape. A placement or drop already undone by a seek remains available to replay. A reservation beyond the new list keeps its index and starts without a position. The new list claims any indices it covers.
+- **A replacement plot supersedes the placements and placement effects of drops it finds in force.** This includes grouped placement lookups and puts. Plots stay off the tape even inside a grouped call. An operation already undone by a seek remains available to replay. A reservation beyond the new list keeps its index and starts without a position. The new list claims any indices it covers.
 - **Pass exhaustion and fade completion settle in clock order.** A turn or pause in an owner’s clock still counts edges crossed earlier in the frame. A frozen edge settles the pass without starting a fade.
 - **An arc has one time it leaves by its own clock** (2026-12-23, scour `core.marks.arcs` D70, D77, D78, D80, D84, D85, D87):
   the first its clock runs forward through its end or back through its start, by the arc's own rate or an owner's. A fade
@@ -1987,3 +1987,27 @@ using each change object's identity to deliver it only once.
 A retirement can publish an end that had no predicted time, as with a fade waiting for rest.
 Playback and projection place dependent anchors again after the ended voice enters history or the
 departed index, then visit placements that became due before finishing the frame.
+
+### Finite speed before span condensation
+
+When uncondensed children cannot fit at any finite rate, retiming still leaves room for
+condensation if full overlap can fit at a finite rate. This prevents a feasible span from
+spilling. A custom fit that does not condense may receive a higher rate than it needs.
+
+### Seek certainty with external inputs
+
+A handle seek reports held when the output depends on host fields or an input weight the
+rebuild cannot recover. A stateless patch can still read a newer external value.
+
+### Stagger bounds and span placement
+
+A span fits with the stagger bounds known at that tape position. A rehearsal sees the same
+bounds as its live cue. When a subject reveals a longer stagger, the next placement refits
+the span so a queued child can follow the predecessor’s new end. Children that have already
+started keep their place.
+
+### Authored exits inside spans
+
+A span budgets a child through its authored end, including a fade where one was scheduled.
+The cap belongs to the span’s clock and applies at the start the layout selects. A queue
+successor follows the end of an authored fade even if the span refits while it is underway.

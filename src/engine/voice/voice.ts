@@ -36,6 +36,7 @@ import {
   spanOf,
 } from '../time/clock.js';
 import { boundsCue } from '../time/cue-layer.js';
+import type { Claim } from '../time/fit.js';
 import { lastRunBack, nextReach } from '../time/map.js';
 import { type Earlier, stintsGiven } from '../time/old-clocks.js';
 import { hasStarted } from '../time/origin.js';
@@ -53,11 +54,12 @@ import {
 } from '../time/owner.js';
 import type { ReducedSwitches } from '../time/reduced.js';
 import type { NextAnnouncement, NextReading, ResolvedTime, Source } from '../time/resolve.js';
-import type { Bounds } from '../time/span-staggers.js';
+import type { Bounds, BoundsChange } from '../time/span-staggers.js';
 import { type Fitting, lingers } from '../time/spans.js';
 import type { Stalls } from '../time/stalls.js';
 import { forgetStart } from '../time/started.js';
 import { type Ran, ranOn, type Stint, stintCount, stintsBy, undozed } from '../time/stints.js';
+import { type StopChange, stopChanged } from '../time/stops.js';
 import type { Woke } from '../time/transport/doze.js';
 import type { DrivePoint } from '../time/transport/drive.js';
 import type { Group } from './gone/filed.js';
@@ -100,6 +102,8 @@ export interface Controls extends Clock {
    */
   floorSeen?: number | null;
   floorSeenAt?: number;
+  fitBounds?: Bounds;
+  fitLimit?: Claim['limit'];
   outAt: number;
   /** A fade the host set for `outAt`: its ramp, NaN for the voice's own `fade.out`. */
   outOver: number;
@@ -110,6 +114,7 @@ export interface Controls extends Clock {
   hold: number;
   /** Absent for one its arc never holds, and from a store written before a voice kept it. */
   stopsAt?: number;
+  stopChanges?: readonly StopChange[];
   /** Absent with no release, and from a store written before an arc kept it. */
   released?: Release | null;
   /** Absent with motion never reduced, and from a store written before an arc kept it. */
@@ -486,10 +491,11 @@ export class Voice<I, O> {
   latest = 0;
   /** The least stagger of any subject seen, 0 or below, which a voice running back ends at. */
   soonest = 0;
-  /** Under a span, the staggers known by the end of the frame it was cued in; null for only those named. */
-  cueStaggers: Bounds | null = null;
-  /** Those its span's last fit in that frame knew, which a replay of the frame places it by. */
-  fitStaggers: Bounds | null = null;
+  /** Every growth of this child's known stagger bounds, shared immutably with copies. */
+  boundsHistory: readonly BoundsChange[] | null = null;
+  /** Bounds used in its span's last successful fit. */
+  fitBounds: Bounds | null = null;
+  fitLimit: Claim['limit'];
   restedCount = 0;
   followersMoving = 0;
   followersRebuilt = 0;
@@ -642,6 +648,7 @@ export class Voice<I, O> {
    * the enter's end; Infinity for every other voice, and while a fade begun in the enter plays it on.
    */
   stopsAt = Number.POSITIVE_INFINITY;
+  stopChanges: readonly StopChange[] | null = null;
   /** For a voice an arc holds, which part it plays: 0 enter, 1 active, 2 exit; -1 for any other. */
   part = -1;
   /**
@@ -814,6 +821,10 @@ export class Voice<I, O> {
     this.rebuilds = c.rebuilds;
     this.rebuiltAt = c.rebuiltAt ?? Number.NEGATIVE_INFINITY;
     this.hold = c.hold;
+    if (this.stopChanges !== (c.stopChanges ?? null)) stopChanged();
+    this.stopChanges = c.stopChanges ?? null;
+    this.fitBounds = c.fitBounds ?? null;
+    this.fitLimit = c.fitLimit;
     this.stopsAt = c.stopsAt ?? Number.POSITIVE_INFINITY;
     this.released = c.released ?? null;
     this.stilled = c.stilled ?? null;
@@ -1304,6 +1315,9 @@ export class Voice<I, O> {
       ...(this.rebuiltAt > -Infinity ? { rebuiltAt: this.rebuiltAt } : {}),
       hold: this.hold,
       ...(this.stopsAt < Infinity ? { stopsAt: this.stopsAt } : {}),
+      ...(this.stopChanges === null ? {} : { stopChanges: this.stopChanges }),
+      ...(this.fitBounds === null ? {} : { fitBounds: this.fitBounds }),
+      ...(this.fitLimit === undefined ? {} : { fitLimit: this.fitLimit }),
       ...(this.released === null ? {} : { released: this.released }),
       ...(this.stilled === null ? {} : { stilled: this.stilled }),
       ...(Number.isNaN(this.dozedAt)

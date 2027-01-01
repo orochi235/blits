@@ -30,7 +30,7 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import { startOf } from '../time/place.js';
-import { leftAt, lingers, refit } from '../time/spans.js';
+import { leftAt, lingers, refit, trackEndFit } from '../time/spans.js';
 import { stalled } from '../time/stalls.js';
 import { startedAt } from '../time/started.js';
 import { doze, dozes } from '../time/transport/doze.js';
@@ -447,7 +447,10 @@ export function beginFade<I, O>(
     voice.out.soon = voice.soonest;
     voice.out.late = voice.latest;
   }
-  if (opts.authored) voice.out.authored = true;
+  if (opts.authored) {
+    voice.out.authored = true;
+    trackEndFit(mix, voice);
+  }
   if (opts.host) voice.out.host = true;
   if (opts.ran) voice.out.ran = true;
   rememberFade(mix, voice, voice.out, opts.afterWrites === true || at === undefined);
@@ -639,6 +642,7 @@ export function fadeAt<I, O>(
   voice.outAt = at;
   voice.outOver = over ?? Number.NaN;
   voice.outSet = true;
+  trackEndFit(mix, voice);
   cutMoved(mix, voice);
   noted(mix, voice);
 }

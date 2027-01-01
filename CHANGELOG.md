@@ -66,6 +66,31 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Timing documents that loop overrides apply only to leaf voices.
 
 - Timing documents when its default subject selection can return a nominal interval.
+- History stores preserve older stagger bounds without keeping every change on a live span child.
+
+- Spans fit children to authored ends, including scheduled fades and ends relative to a show cue’s placed start.
+
+- History stores page expired versions of a repeatedly corrected live motion stretch and restore them for older reads.
+
+- Span fits use the stagger bounds known at the time of each cue and refit pending children after a probe changes those bounds.
+
+- Motion history keeps the poses an arc’s enter held before a fade opened it.
+
+- Transport projections and page restores isolate probes from live poses and deliver deferred wakes after all members finish reading.
+
+- A retired child’s handle keeps its final clock reading when an owner changes rate or seeks.
+
+- A stateless voice that depends on unrecorded inputs reports a held seek.
+
+- Replaying grouped placement calls preserves replacement plots and the indices originally returned by superseded calls.
+
+- An instant span spill preserves a custom fit’s immediate jump for an already skipped child.
+
+- Span shedding skips eligible ballast in latest-start order and avoids quadratic layout work for ordinary batches.
+
+- An unbounded speed hint can make room for overlapping span children before the span spills.
+
+- Staggered span children wait correctly when a custom fit pauses their predecessor.
 
 - A gridless next-frame query during a recorded pause finds the next retained resume.
 

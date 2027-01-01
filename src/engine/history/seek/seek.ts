@@ -21,6 +21,8 @@ import { fixedStepOf } from '../../time/clock.js';
 import { earliestSample, sampleOf } from '../../time/grid.js';
 import { dropGrids } from '../../time/grid-set.js';
 import { pinVoice, place } from '../../time/place.js';
+import { trackBounds } from '../../time/span-staggers.js';
+import { trackEndFit } from '../../time/spans.js';
 import { announcedOnDrive, unfixAhead } from '../../time/transport/announce.js';
 import { changedAsleep, type Dozed } from '../../time/transport/doze.js';
 import { dropRemade, restoreJoinOrder } from '../../time/transport/joined.js';
@@ -840,6 +842,12 @@ function back<I, O>(
   }
   leapBack(mix, kept, seq);
   mix.cued = kept;
+  mix.staggerFits = null;
+  mix.endFits = null;
+  for (const voice of kept) {
+    trackBounds(mix, voice);
+    if (voice.outSet) trackEndFit(mix, voice);
+  }
   mix.gone = gone;
   resetGoneIndex(mix);
   scoredJoin(mix);

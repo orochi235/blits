@@ -8,6 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { type Clock, elapsedWith, rampTurn, rateWith, turnsAround } from '../time/clock.js';
 import { ownerReads, runsThrough } from '../time/map.js';
 import { inForce, type Stint } from '../time/stints.js';
+import type { StopChange } from '../time/stops.js';
 import { pacedAt, paceUpTo } from '../time/transport/pace.js';
 import type { Voice } from '../voice/voice.js';
 import { partStop } from './arcs.js';
@@ -158,6 +159,7 @@ export function courseOf<I, O>(
   own?: Leg,
   by = 0,
   mix?: Mixer<I, O>,
+  pastStopsFrom?: number,
 ): Course<I, O> {
   if (voice.owner === null) {
     const stages: Stage<I, O>[] = [];
@@ -190,19 +192,33 @@ export function courseOf<I, O>(
     return { voice, stages, above: null };
   }
   const owner = voice.owner;
-  const above = courseOf(owner, undefined, 0, mix);
+  const above = courseOf(owner, undefined, 0, mix, pastStopsFrom);
   const stop = mix === undefined ? voice.stopsAt : partStop(mix, voice);
   const stages: Stage<I, O>[] = [];
   const stints = own === undefined ? voice.stints : null;
+  const changes =
+    pastStopsFrom === undefined || (voice.stopChanges?.at(-1)?.at ?? -Infinity) < pastStopsFrom
+      ? null
+      : voice.stopChanges;
   if (stints === null) {
     const legs = own === undefined ? legsOf(voice, -Infinity, Infinity, by) : [own];
-    for (const s of above.stages) along(stages, s, voice, stop, legs, s.from, s.to);
+    for (const s of above.stages) {
+      if (changes !== null || (pastStopsFrom !== undefined && s.from === s.to))
+        alongStops(stages, s, voice, stop, legs, s.from, s.to, changes);
+      else along(stages, s, voice, stop, legs, s.from, s.to);
+    }
     return { voice, stages, above };
   }
   // Every clock it was given stays in force where its owner's clock reads past where it applies from,
   // from the mix time it was written: cut where each was written and where each applies from.
   const legs = new Map<Stint, Leg[]>();
   for (const s of above.stages) {
+    if (pastStopsFrom !== undefined && s.from === s.to) {
+      const st = inForce(stints, childTime(s, owner, s.from), s.from);
+      const on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, movedBy(st, by));
+      alongStops(stages, s, voice, stop, on, s.from, s.to, changes);
+      continue;
+    }
     const cuts = [s.from, s.to];
     for (const st of stints) {
       if (st.since > s.from && st.since < s.to) cuts.push(st.since);
@@ -224,10 +240,53 @@ export function courseOf<I, O>(
         on = legsOf(st.n === voice.stint ? voice : st, -Infinity, Infinity, movedBy(st, by));
         legs.set(st, on);
       }
-      along(stages, s, voice, stop, on, a, b);
+      if (changes === null) along(stages, s, voice, stop, on, a, b);
+      else alongStops(stages, s, voice, stop, on, a, b, changes);
     }
   }
   return { voice, stages, above };
+}
+
+/** Split a stint at hold changes, keeping each stop at a shared instant. */
+function alongStops<I, O>(
+  out: Stage<I, O>[],
+  stage: Stage<I, O>,
+  voice: Voice<I, O>,
+  stop: number,
+  legs: readonly Leg[],
+  from: number,
+  to: number,
+  changes: readonly StopChange[] | null,
+): void {
+  const point = (at: number, limit: number): void => {
+    const local = Math.min(limit, childTime(stage, voice.owner as Voice<I, O>, at));
+    const on = legs.find((leg) => local < leg.to) ?? (legs[legs.length - 1] as Leg);
+    const leg = straight(local, readLeg(on, local), 0, on.turn);
+    out.push({
+      from: at,
+      to: at,
+      leg,
+      owner: voice.owner,
+      under: stage,
+      way: 0,
+      turn: stage.turn * leg.turn,
+    });
+  };
+  let start = from;
+  for (const change of changes ?? []) {
+    if (change.at < from) continue;
+    const old = change.stop ?? Infinity;
+    if (start < Math.min(change.at, to))
+      along(out, stage, voice, old, legs, start, Math.min(change.at, to));
+    if (change.at > to) {
+      if (from === to) point(from, old);
+      return;
+    }
+    point(change.at, old);
+    start = change.at;
+  }
+  if (start < to) along(out, stage, voice, stop, legs, start, to);
+  else point(to, stop);
 }
 
 /**

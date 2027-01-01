@@ -10,7 +10,6 @@ import {
   pack,
   pausedStretch,
   prune,
-  pruneVersions,
   type Released,
   reclaim,
   release,
@@ -1003,10 +1002,7 @@ export class Motions<I> {
   advance(s: number, t: number): void {
     const i = this.base(s) + RunField.FLAGS;
     if ((this.runs[i] as number) & PENDING) this.commit(s, t);
-    if ((this.runs[i] as number) & OLDER) this.prune(s);
-    const versions = this.prior?.[s];
-    if (versions !== undefined)
-      (this.prior as NonNullable<typeof this.prior>)[s] = pruneVersions(this, versions);
+    if ((this.runs[i] as number) & OLDER || this.prior?.[s] !== undefined) this.prune(s);
   }
 
   /**

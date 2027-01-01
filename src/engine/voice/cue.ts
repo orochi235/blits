@@ -51,7 +51,14 @@ import {
 import { pinVoice, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { dropTrial, rehearsing, trialFit } from '../time/span-plan.js';
-import { checkChild, checkPatchChild, type Fitting, floorsMayMove, refit } from '../time/spans.js';
+import { trackBounds } from '../time/span-staggers.js';
+import {
+  checkChild,
+  checkPatchChild,
+  type Fitting,
+  refit,
+  spanAnchorsMayMove,
+} from '../time/spans.js';
 import { forgetStart, startedAt } from '../time/started.js';
 import { lastOrder } from '../time/stints.js';
 import { checkHits } from '../time/transport/book-items.js';
@@ -253,7 +260,7 @@ function take<I, O>(
     const rehearsed =
       !mix.projecting &&
       (voices.some((voice) => voice.fitting !== null && voice.fitting.fit !== defaultFit) ||
-        (places && floorsMayMove(mix, voices)) ||
+        (places && spanAnchorsMayMove(mix, voices)) ||
         replacementFits(taking));
     if (!rehearsed && owner?.fitting) trialFit(mix, owner, voices);
     if (taking !== undefined && !mix.projecting && !transport.replaying)
@@ -750,6 +757,7 @@ function join<I, O>(
   listBall(mix, voice);
   regain(voice);
   if (owner !== null) adopt(owner, voice);
+  trackBounds(mix, voice);
   if (taking !== undefined) replace(mix, voice, taking);
   if (voice.blend !== null && !voice.blend.of.members.includes(voice))
     voice.blend.of.members.push(voice);

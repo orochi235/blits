@@ -2,6 +2,7 @@ import type { MotionOwner } from '../../../values/motion/laws/stretch.js';
 import { historyPatch } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { readingEach } from '../../mix/refuse.js';
 import { rewire } from '../../time/owner.js';
 import { Transport } from '../../time/transport/transport.js';
 import { motionOwner, PlayedMotions } from '../../voice/stagger/strays.js';
@@ -60,7 +61,12 @@ export function inspectPreparedPage<T>(
 
   const owners = new Map<string, Set<number>>();
   for (const record of loaded.records) {
-    if (record.voice === undefined || (record.stream !== 'released' && record.stream !== 'stretch'))
+    if (
+      record.voice === undefined ||
+      (record.stream !== 'released' &&
+        record.stream !== 'stretch' &&
+        record.stream !== 'stretch-version')
+    )
       continue;
     let ids = owners.get(record.mix);
     if (ids === undefined) {
@@ -81,8 +87,7 @@ export function inspectPreparedPage<T>(
           motions.set(motion, motion.copyForHistory());
   }
   // Callbacks that restore page data and sample the pose may read the live mixes.
-  for (const m of members) m.readDepth++;
-  try {
+  return readingEach(members, () => {
     const claims = new Map<MotionOwner, MotionOwner>();
     for (const m of members) {
       const source = historySource(m, past, motions);
@@ -111,9 +116,7 @@ export function inspectPreparedPage<T>(
       }),
     );
     return inspect(past, originals);
-  } finally {
-    for (const m of members) m.endRead();
-  }
+  });
 }
 
 function historySource(
