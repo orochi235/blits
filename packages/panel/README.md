@@ -23,8 +23,9 @@ The panel lives in a shadow root, so the app's styles and the panel's stay apart
 whatever the app is built with. `mount()` returns a function that takes it off the page again and
 gives back any clock it holds.
 
-While a native modal dialog in the document makes the mounted debugger inert, its floating window
-or pill shows a message that the dialog is blocking it. The controls return when the modal closes.
+While a native modal dialog in the document or an open shadow root makes the mounted debugger
+inert, its floating window or pill shows a blocking message. The controls return when the modal
+closes. Dialogs in closed shadow roots cannot be detected.
 
 ## What it shows
 
