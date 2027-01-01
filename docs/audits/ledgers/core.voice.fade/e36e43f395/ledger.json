@@ -5,7 +5,8 @@
   "src/engine/voice/drop.ts",
   "src/engine/voice/fade-options.ts",
   "src/engine/voice/fade.ts",
-  "src/engine/voice/sample-setting.ts"
+  "src/engine/voice/parted.ts",
+  "src/engine/voice/writes.ts"
  ],
  "occasions": [
   {
@@ -198,6 +199,54 @@
    "at": "2026-12-27T09:32:01.508Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.6328853999999999,
+   "minutes": 4.0497,
+   "at": "2026-12-29T08:41:46.963Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5243622,
+   "minutes": 2.7066833333333333,
+   "at": "2026-12-29T08:44:31.007Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.46848579999999995,
+   "minutes": 2.659266666666667,
+   "at": "2026-12-29T08:47:12.044Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5517376,
+   "minutes": 2.8327,
+   "at": "2026-12-29T08:50:03.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
  "defects": [
@@ -1687,6 +1736,10 @@
      14,
      16
     ]
+   },
+   "movedTo": {
+    "area": "core.voice.cue",
+    "id": "D49"
    }
   },
   {
@@ -1767,18 +1820,26 @@
    "severity": "medium",
    "scenario": "Cue one tween on a named subject A and probe A to create its run. Cue the same tween on a disjoint named subject B on the same mix. The second voice becomes the patch's clock owner. Fade A out of the first voice with over 0. The earlier voice stops contributing, but an explicit-time tween.read(A, elapsed) can still return A's old run because only the current clock-owner voice can release it. A's run should be released when the sole voice reaching A parts it, while B's run stays intact.",
    "fix": [
-    "src/engine/voice/fade.ts"
+    "src/engine/voice/fade.ts",
+    "src/values/motion/motions.ts",
+    "src/engine/voice/stagger/strays.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "patch clock ownership is used as subject run ownership",
    "confidence": "sure",
    "firstOccasion": 14,
    "sightings": [
-    14
+    14,
+    18,
+    19,
+    20
    ],
    "sources": {
     "codex": [
-     14
+     14,
+     18,
+     19,
+     20
     ]
    }
   },
@@ -1914,10 +1975,102 @@
      17
     ]
    }
+  },
+  {
+   "id": "D66",
+   "claim": "Reversing a second whole-voice fade makes a subject's fading weight jump",
+   "where": "src/engine/voice/fade.ts:114 (parting)",
+   "severity": "medium",
+   "scenario": "On a looping unit-weight voice with linear ramps, fade over 100 ms at 0, rise over 100 ms at 50, start a 200 ms subject fade at 60, and fade the whole voice over 100 ms at 80. At 130, the whole fade contributes 0.5, the subject holds the first rise at 0.6, and its own ramp contributes 0.65, for a weight of 0.195. Call rise({ over: 100 }) at 130. The whole-voice envelope stays continuous, but the subject's ratio reads the replacement rise at both times and becomes 1. Its weight jumps to 0.26 at the same mix time.",
+   "size": "design",
+   "cause": "parting reads the current rise instead of the rise it held",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     18,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "src/engine/subject/subject.ts"
+   ]
+  },
+  {
+   "id": "D67",
+   "claim": "A no-op fade during a natural fade disables stateless readback",
+   "where": "src/engine/voice/fade.ts:59 (fadeVoice)",
+   "severity": "low",
+   "scenario": "In a mix without history, cue a stateless finite patch on a sum channel with a nonzero fade.out. Sync into its natural fade and project a time before that fade began. That readback succeeds. Call handle.fade() while the natural fade is still running, then ask for the same readback. The call leaves the fade in place but marks the voice written, so standing.ts rejects the formerly valid readback as requiring history.",
+   "size": "function",
+   "cause": "written flag set even when beginFade declines the call",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A subject's fade jumps in weight when the voice's rise ends",
+   "where": "src/engine/voice/fade.ts:116 (parting)",
+   "severity": "medium",
+   "scenario": "On a looping voice at full incoming weight, fade the whole voice linearly over 400 ms, reverse it halfway with rise({ over: 400 }), and start a 1,000 ms subject fade immediately. The subject's outgoing envelope should hold the voice's rise where it began, at weight 0.5. Just before the rise ends 200 ms later, its contribution approaches 0.4. The sync that ends the rise clears voice.back, so parting stops applying the held factor and the contribution jumps to 0.8.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/subject/subject.ts"
+   ],
+   "size": "design",
+   "cause": "the starting rise weight is derived from a ramp that completion discards",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Dropping a subject in one mix can erase the run still playing on another mix",
+   "where": "src/engine/voice/drop.ts:217 (releaseIn)",
+   "severity": "medium",
+   "scenario": "Cue the same spring on A in two mixes, probe both and retarget A, then drop A from the mix that cued the spring last. The drop releases the shared run even though the first mix still plays A. Its next read loses the motion it was already showing. Dropping the subject in the earlier mix skips release, as it should while the later mix still plays A.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "patch-wide owner check omits the remaining subject players",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
   }
  ],
  "lines": 631,
- "reviewAt": "04945067ecbd95892e24d69abf7d3846c4288b8a",
+ "reviewAt": "fef8cabeea7bfe17deb40d2fe4f2c4ffd3255c57",
  "fixMoves": [
   {
    "run": 96,
@@ -1938,6 +2091,13 @@
    "after": 12,
    "from": "912bd40f8936cac3a7169bf8dbb2716228df0d5b",
    "to": "bd512ced14bd44936dd28fd720eca6f364388ce9",
+   "changed": true
+  },
+  {
+   "run": 820,
+   "after": 17,
+   "from": "04945067ecbd95892e24d69abf7d3846c4288b8a",
+   "to": "5f246d7d9ed95d2660f936399e9739658a3103d2",
    "changed": true
   }
  ],
@@ -1977,6 +2137,14 @@
    "to": "04945067ecbd95892e24d69abf7d3846c4288b8a",
    "kept": 0.641,
    "gained": 2,
+   "lost": 1
+  },
+  {
+   "after": 17,
+   "from": "5f246d7d9ed95d2660f936399e9739658a3103d2",
+   "to": "fef8cabeea7bfe17deb40d2fe4f2c4ffd3255c57",
+   "kept": 0.895,
+   "gained": 1,
    "lost": 1
   }
  ]

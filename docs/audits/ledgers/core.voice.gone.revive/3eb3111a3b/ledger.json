@@ -3,7 +3,6 @@
  "commit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
  "files": [
   "src/engine/voice/gone/controls.ts",
-  "src/engine/voice/gone/departed.ts",
   "src/engine/voice/gone/revive.ts"
  ],
  "occasions": [
@@ -2161,7 +2160,7 @@
   ]
  },
  "lines": 484,
- "reviewAt": "f0b089ab38164f4bb5ee9b5bda0dff3901f45b60",
+ "reviewAt": "c3e62474c3addccf4abbe6df5f2764f8a23970aa",
  "fixMoves": [
   {
    "run": 338,
@@ -2175,6 +2174,13 @@
    "after": 8,
    "from": "00d2906e87ae464d8105c32e2d2864fff73effdd",
    "to": "f0b089ab38164f4bb5ee9b5bda0dff3901f45b60",
+   "changed": true
+  },
+  {
+   "run": 1020,
+   "after": 8,
+   "from": "f0b089ab38164f4bb5ee9b5bda0dff3901f45b60",
+   "to": "c3e62474c3addccf4abbe6df5f2764f8a23970aa",
    "changed": true
   }
  ],

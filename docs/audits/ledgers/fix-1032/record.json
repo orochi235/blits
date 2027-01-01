@@ -1,0 +1,675 @@
+{
+ "run": 1032,
+ "areas": [
+  {
+   "area": "core.voice.due",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/due.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "src/values/motion/easing/velocity.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] Timed heap retains peak reference capacity · scour · fixed e56c3f835",
+       "sha": "e56c3f835"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] Timed fade delays `played` · scour · fixed 21df41f9e",
+       "sha": "21df41f9e"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] Ramp from rest loses a finite pass edge · scour · fixed 21df41f9e",
+       "sha": "21df41f9e"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] Replay rereads replacement velocity · scour · fixed d7330534a",
+       "sha": "d7330534a"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] Partial takeover erases its new loan · scour · fixed 2f8830a42",
+       "sha": "2f8830a42"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] Arc replacement misses its sibling’s starting velocity · scour · fixed 41eba8b3c",
+       "sha": "41eba8b3c"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9282100153846156,
+     "minutes": 6.4427076923076925
+    }
+   ]
+  },
+  {
+   "area": "core.voice.cue",
+   "ledgerCommit": "f19819e02a5624324ed12947b96e546d87205e4b",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/values/motion/motions.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D47",
+       "verdict": "question",
+       "line": "[D47] Implicit child cue runs through sleep · scour · question (owned wake placement remains open). The cue still needs to wait for the owner’s wake reading, and a failed span refit must retain that reading for its retry.",
+       "sha": null
+      },
+      {
+       "id": "D48",
+       "verdict": "question",
+       "line": "[D48] Replay inherits another kit’s motion arithmetic · scour · question (motion isolation on replay remains open). Cue replay and seek rejoin can still reuse an incompatible binding.",
+       "sha": null
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.voice.fade",
+   "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "src/engine/subject/subject.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/move.ts",
+        "src/engine/subject/subject.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts",
+        "src/values/motion/motions.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/fade.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D66",
+       "verdict": "question",
+       "line": "[D66] Second fade reversal jumps subject weight · scour · question (dated subject-ramp gain remains open). The reversal still replaces the rise from which the subject reads its held gain.",
+       "sha": null
+      },
+      {
+       "id": "D68",
+       "verdict": "question",
+       "line": "[D68] An instant rise jumps subject weight · scour · question (held gain after an instant rise remains open). Clearing the rise still discards the gain a subject ramp needs.",
+       "sha": null
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] Dropping one mix erases another mix’s run · scour · fixed 39baddad0",
+       "sha": "39baddad0"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] No-op fade disables stateless readback · scour · fixed e01991dbb",
+       "sha": "e01991dbb"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.3094033384615385,
+     "minutes": 2.1475692307692302
+    }
+   ]
+  },
+  {
+   "area": "core.voice.gone.revive",
+   "ledgerCommit": "3eb3111a3b1d56a84ce111a633de8d3c1958bc3d",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/cue.ts",
+        "src/engine/voice/phase.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D27",
+       "verdict": "question",
+       "line": "[D27] Shared motion pages revive the wrong run · scour · question (shared page routing remains open). Releases and pruned stretches still need reader-local page positions and deduplication by the originating event.",
+       "sha": null
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0,
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "area": "core.voice.handle",
+   "ledgerCommit": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/bind.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/bind.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/bind.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "src/engine/mix/hosts.ts",
+        "src/engine/voice/fade.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/handle.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/gone/revive.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/phase.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/setting.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] A later binding drop blocks an earlier replayed cue · scour · fixed 324fdd9a9",
+       "sha": "324fdd9a9"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] Repeated binding drop skips a restored subject · scour · fixed 324fdd9a9",
+       "sha": "324fdd9a9"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] Wake listener drops before a bound cue registers · scour · fixed 16d7751df",
+       "sha": "16d7751df"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] Owner seek changes a finished child’s rate · scour · fixed 28cdd55a3",
+       "sha": "28cdd55a3"
+      },
+      {
+       "id": "D40",
+       "verdict": "not a defect",
+       "line": "[D40] Paused pending reverse voice finishes at its opening · scour · not a defect (no longer applies). The frozen tree resets the pending direction when paused, and the existing regression test confirms the voice stays live at its opening.",
+       "sha": null
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] Paging removes explicit reads of a surviving run · scour · fixed 75cab429d. Resource-cost: A retained paged handle stores reach answers for its named and recorded subjects. Object subjects and the motion are weakly held.",
+       "sha": "75cab429d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] Same-stamp branch switch leaves parked promises pending · scour · fixed cbe7a7f3c",
+       "sha": "cbe7a7f3c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] Failed keep initializer shifts restored entries · scour · fixed 8a361f45a",
+       "sha": "8a361f45a"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 1.237613353846154,
+     "minutes": 8.590276923076921
+    }
+   ]
+  },
+  {
+   "area": "core.voice.records.chain",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/lanes/meet.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/lanes/keys/fill.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/subject/renumber.ts",
+        "src/engine/fold/fold.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "src/engine/fold/contribution.ts",
+        "src/engine/voice/setting.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/chain.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/seek/seek.ts",
+        "src/engine/history/tape/project.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D25",
+       "verdict": "not a defect",
+       "line": "[D25] First lane fold bypasses the borrow stack · scour · not a defect (no longer applies). `foldNow` already borrows and returns shared records as of 619ca3ba9.",
+       "sha": null
+      },
+      {
+       "id": "D21",
+       "verdict": "not a defect",
+       "line": "[D21] Throwing patch leaks kept state to another subject · scour · not a defect (no longer applies). General and lane callbacks now promote kept state in `finally`, including when a callback throws.",
+       "sha": null
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Nested pull renumbers an open subject · scour · fixed 952003613",
+       "sha": "952003613"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] Same-subject nested probe discards outer state · scour · fixed 952003613",
+       "sha": "952003613"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Nested target probe sees a parked chain · scour · fixed a7be007f2, with probe-row follow-up f086c89e7. Resource-cost: One temporary empty record per retained subject relinked after a seek.",
+       "sha": "a7be007f2"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] Seek preserves accepted and rejected target answers differently · scour · fixed c2627dd20, with stagger-history follow-up 2e196ea97.",
+       "sha": "c2627dd20"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.9282100153846156,
+     "minutes": 6.4427076923076925
+    }
+   ]
+  },
+  {
+   "area": "core.voice.records.held",
+   "ledgerCommit": "8b5163cca3d90b9299b4d09278de2ebb71d5e959",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+     "defects": [
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/records/early.ts",
+        "src/engine/voice/records/held.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "src/engine/history/page-records.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "src/engine/time/transport/transport.ts",
+        "src/engine/mix/move.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "src/engine/voice/drop.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] Rebuild counts a waiting origin twice · scour · fixed 99c48cf53. Resource-cost: One origin number per waiting record and a lookup on add or delete.",
+       "sha": "99c48cf53"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] Reentrant lookup overwrites the first paging key · scour · fixed a31e650d4",
+       "sha": "a31e650d4"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] Expired paused frames retain meeting removals · scour · fixed ec520e329. Resource-cost: A held-frame cut scans history mixes’ live and gone voices and sweeps their meeting logs.",
+       "sha": "ec520e329"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] Dropping a rewound subject leaves its paging key · scour · fixed c523cb720",
+       "sha": "c523cb720"
+      }
+     ],
+     "commits": 26,
+     "branch": "scour1032-group-b1",
+     "verify": {
+      "ok": true,
+      "files": 39,
+      "testFiles": {
+       "failed": 1,
+       "passed": 519,
+       "total": 520
+      },
+      "baseline": [
+       "test/engine/history/census.test.ts"
+      ],
+      "repairs": 1
+     },
+     "repairs": 1,
+     "costUsd": 0.618806676923077,
+     "minutes": 4.2951384615384605
+    }
+   ]
+  }
+ ],
+ "commit": "d177210d83ba57349b62de22a0a8d3ac3681c65b",
+ "on": "main",
+ "pooled": true,
+ "started": "2027-01-01T18:01:27.615Z",
+ "landing": "left out: scour1032-group-b1 is not in main; red: batch/2027-01-01-scour1032 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2027-01-01-scour1032; logs in /Users/mike/.local/state/scour/blits/scour/fix-1032",
+ "relands": [
+  {
+   "attempt": 1,
+   "failures": 2,
+   "ok": true,
+   "commits": 2,
+   "verify": {
+    "ok": true,
+    "files": 42,
+    "testFiles": {
+     "failed": 0,
+     "passed": 521,
+     "total": 521
+    }
+   },
+   "costUsd": 0.27200379999999996,
+   "at": "2027-01-01T18:50:57.093Z"
+  }
+ ]
+}

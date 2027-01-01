@@ -2,7 +2,10 @@
  "area": "core.voice.handle",
  "commit": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
  "files": [
-  "src/engine/voice/handle.ts"
+  "src/engine/voice/bind.ts",
+  "src/engine/voice/handle.ts",
+  "src/engine/voice/phase.ts",
+  "src/engine/voice/setting.ts"
  ],
  "occasions": [
   {
@@ -81,6 +84,54 @@
    "at": "2026-12-09T02:27:42.317Z",
    "matcher": "claude-opus-5-5",
    "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4487205000000001,
+   "minutes": 2.82505,
+   "at": "2026-12-27T06:30:13.182Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.35706760000000004,
+   "minutes": 2.5591,
+   "at": "2026-12-27T06:32:52.826Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.49139250000000007,
+   "minutes": 3.041116666666667,
+   "at": "2026-12-27T06:36:00.546Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5435755,
+   "minutes": 3.6489166666666666,
+   "at": "2026-12-27T06:39:44.606Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -299,20 +350,21 @@
    "sightings": [
     1,
     2,
-    3,
-    6
+    3
    ],
    "sources": {
     "codex": [
      1,
      2,
-     3,
-     6
+     3
     ]
    },
    "fix": [
     "src/engine/voice/fade.ts",
     "src/engine/mix/hosts.ts"
+   ],
+   "late": [
+    6
    ]
   },
   {
@@ -613,6 +665,586 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "After a seek undoes a binding's drop, the binding can no longer cut its voices",
+   "where": "src/engine/voice/bind.ts:51 (bind)",
+   "severity": "medium",
+   "scenario": "In a mix with history and a tape, cue a long-running voice through a binding, advance, and drop the binding. Seek back to a frame where the voice was already playing but the drop had yet to happen, then call drop on the same binding. The voice is live again, but the permanent dropped flag skips the cut and the subject drop, leaving the revived voice playing.",
+   "size": "function",
+   "cause": "irreversible host flag guards replayable cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D39",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A bound child kept under an owner can play again after the binding is dropped",
+   "where": "src/engine/voice/bind.ts:63 (cut)",
+   "severity": "medium",
+   "scenario": "In a mix with history, cue a short bound child and a long sibling under the same forward-running owner. Advance until the short child has finished its fade and is kept quiet under the owner. Drop the binding, then seek the owner handle into the short child's pass. Both calls in cut leave the quiet child in place, and seeking the owner makes it contribute again on the dropped subject.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "teardown uses a fade that skips quiet children",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D40",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A cut that throws during drop leaves the binding marked dropped, so the rest of its teardown never runs",
+   "where": "src/engine/voice/bind.ts:52 (bind.drop)",
+   "severity": "medium",
+   "scenario": "Cue two looping voices through one binding and sync. Have the mix's reduce callback throw once during the first zero-duration fade in drop(). The cuts and subject drop abort, but dropped is already true. Once reduce recovers, retrying drop returns immediately and the bound voices keep playing.",
+   "fix": [
+    "src/engine/voice/bind.ts"
+   ],
+   "size": "function",
+   "cause": "teardown is marked complete before the cuts can fail",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D44",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Wake listeners fired during drop can see a binding that is only partly torn down",
+   "where": "src/engine/voice/bind.ts:53 (bind.drop)",
+   "severity": "medium",
+   "scenario": "Cue two looping voices through a binding, sync, then subscribe with mix.onWake(() => mix.probe(subject)). When drop cuts the first voice, that handle write wakes the listener before the second cut and before mix.drop. The listener can publish a pose still contributed by a voice from the binding being dropped.",
+   "fix": [
+    "src/engine/voice/bind.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "each individual cut can flush wake listeners",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D45",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Calling rise on a voice that was never faded turns off readback when the mix has no history",
+   "where": "src/engine/voice/handle.ts:297 (VoiceHandle.rise)",
+   "severity": "low",
+   "scenario": "In a mix without history, cue a stateless looping patch at time 0, sync to 100, and project time 50. Call rise() on the live voice to cancel any fade. beginRise has nothing to undo, but rise sets written anyway. The same projection now throws that history is required even though the voice's controls and past pose never changed.",
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "a no-op rise is marked as a control change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.cue",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D48",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A bound cue accepts a target predicate in its type and then always rejects it",
+   "where": "src/engine/voice/bind.ts:10 (Binding.cue)",
+   "severity": "medium",
+   "scenario": "Call `bind(m, subject).cue({ patch, target: () => true })`. The signature accepts the predicate, but the wrapper adds `subjects` and the mix rejects the combination. The bound cue's public type should match the supported inputs.",
+   "size": "line",
+   "cause": "only subjects omitted from the bound spec type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A stagger callback can drop a binding and leave its in-flight cue playing",
+   "where": "src/engine/voice/bind.ts:30 (bind)",
+   "severity": "medium",
+   "scenario": "Cue a looping voice through a binding and have its stagger callback call the binding's `drop()`. The callback runs during voice construction, before the new handle appears in `mix.voices()` or the binding's set. The cue then enters the mix and a second drop returns immediately, leaving the voice playing on a dropped binding.",
+   "size": "function",
+   "cause": "no dropped-state check after a reentrant cue",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Nested keep initializers restore one another's state from a history store",
+   "where": "src/engine/voice/setting.ts:20 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch calls `keep(A, () => { keep(B, makeB); return makeA(); })` on a new subject. The map inserts B before A, so a stored record contains B's value first. On loading that record for the same patch, the first call for A consumes B's value and skips its initializer. A can receive a value of the wrong type even though the patch runs the same code.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "persistence assumes insertion order matches call entry order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D1",
+      "sightings": [
+       1,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Consuming restored keep state can mutate the history store's record.",
+   "where": "src/engine/voice/setting.ts:20 (keeping)",
+   "severity": "medium",
+   "scenario": "An in-memory HistoryStore returns the same paged record objects from successive loads. A restored voice claims queued keep values by shifting the store's array and can then mutate the claimed objects. A later load of the same record can lose or see advanced state instead of the original snapshot.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "function",
+   "cause": "restored keep queue and values alias paged data",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D8",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Fixed-step elapsed and pass are computed from a clock that may not have been active",
+   "where": "src/engine/voice/setting.ts:141 (VoiceSetting.settle)",
+   "severity": "medium",
+   "scenario": "Cue a stateful looping patch with 50 ms passes and 25 ms fixed steps. Probe at 0, sync to 50 without probing, set the handle rate to 2, then sync and probe at 75. The catch-up step stamped 25 should see elapsed 25 and pass 0, as it does when probed on time. Settling extrapolates the current clock anchored at 50 backward to the tick at 25, instead of using the rate-1 clock that ran then.",
+   "fix": [
+    "src/engine/time/origin.ts"
+   ],
+   "size": "function",
+   "cause": "deferred tick times use current controls for historical samples",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D22",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D17",
+      "sightings": [
+       7
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Restoring a kept value skips the initialization of other owners nested inside it",
+   "where": "src/engine/voice/setting.ts:40 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch calls keep(A, initA), and initA calls keep(B, initB) before returning A's state. The patch also reads B in later samples. History packing records A followed by B. After revival, the first keep(A) returns the saved A without invoking initA or consuming B. If a third owner C first calls keep before B is next read, C receives B's saved state instead of its own initializer result, and B loses its saved state.",
+   "fix": [
+    "src/engine/voice/setting.ts",
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "flat positional serialization omits nested initializer boundaries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D36",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D19",
+      "sightings": [
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The Setting elapsed contract documents a different fixed-step clock from the one settle uses",
+   "where": "src/engine/voice/setting.ts:139 (VoiceSetting.settle)",
+   "severity": "low",
+   "scenario": "Catch up from 0 to 125 ms with stepMs: 25 and read elapsed inside step. Setting's API comment says each interval receives the sample's elapsed time, which would be 125 for every call. The implementation and the catch-up test give the elapsed time at each individual interval end, starting at 25.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "line",
+   "cause": "stale API comment after per-interval sampling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D37",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D20",
+      "sightings": [
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A probe nested inside a patch's keep initializer switches the outer patch's keep to a different subject",
+   "where": "src/engine/voice/setting.ts:15 (keeping)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, one patch reaches subjects A and B. Its A branch calls mix.probe(B) and then calls setting.keep(owner, () => ({ count: 0 })) to increment A's count. The B branch uses the same owner and increments its own count. The nested probe primes the shared VoiceSetting and leaves voice.keepOn pointing to B, so A increments B's record and returns 2 on its first probe instead of 1. After the same nested read, setting.state, elapsed, pass, weight and dt can also refer to B.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/probe.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "the setting and its record binding are reused without restoring the outer call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.fade",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.cue",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D38",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.voice",
+      "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+      "id": "D23",
+      "sightings": [
+       9,
+       10
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A second binding drop skips a subject that a seek restored",
+   "where": "src/engine/voice/bind.ts:63 (bind.drop)",
+   "severity": "medium",
+   "scenario": "Bind a subject that also has an ordinary mix voice or cached subject state. Drop the binding when it has no live bound voices, then seek back across the drop and call the same binding's drop again. The subject is present again but the binding returns before calling Mix.drop because its bound voice list is empty. The restored subject should be dropped again.",
+   "size": "function",
+   "cause": "uses bound voice presence as a proxy for subject presence after a seek",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Parked promises stay pending when the branch changes at the same tape timestamp",
+   "where": "src/engine/voice/phase.ts:85 (Parked.look)",
+   "severity": "medium",
+   "scenario": "With an ID-capable tape, cue a voice on one branch and create a different call at the same host time on a sibling branch from the same tape position. Park the voice by seeking before its cue, hold its done promise, and switch to the sibling before syncing. Both branches have the same next timestamp, so the sync skips settling the parked voice. The handle reports done by cue ID, but the held promise can remain pending while subsequent syncs advance and note the tape cursor.",
+   "size": "function",
+   "cause": "branch detection compares timestamps without entry identity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A finished child's rate can change when its owner seeks",
+   "where": "src/engine/voice/handle.ts:239 (VoiceHandle.rate)",
+   "severity": "medium",
+   "scenario": "Keep an owner alive with two children. Change one live child's rate from 1 to 2, then fade that child out immediately. Seek the owner back to a point before the rate write. Reading the finished child's rate runs restoreClock at the owner's current position, selects the child's old rate-1 stint, and reports 1. Its rate should stay at the rate it left at, 2, while it remains done.",
+   "size": "function",
+   "cause": "restores the current stint before checking whether the voice has left",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/voice/fade.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Pausing a pending reverse voice makes it finish at its first frame",
+   "where": "src/engine/voice/handle.ts:265 (VoiceHandle.ramp)",
+   "severity": "medium",
+   "scenario": "Cue a finite voice at rate -1 with a start 100 ms ahead and no initial seek. While it is pending, set its rate to 0. The pending write puts elapsed at 0 but retains the reverse direction. At the scheduled start, completion sees the reverse end at elapsed 0 and completes the voice, or freezes it before if configured. A pending voice set to rate 0 should start on time and hold its first frame.",
+   "size": "line",
+   "cause": "pending pause keeps a reverse completion direction at the new forward starting edge",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A failed keep initializer leaves entries that shift restored owner state",
+   "where": "src/engine/voice/setting.ts:69 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch tries to initialize an optional state with keep. Its initializer successfully keeps an inner cache, then throws, so the patch catches the error and uses a fallback keep. The fresh initialization path erases only the failed outer owner and saves the inner cache ahead of the fallback. After paging and recreating the patch and owner objects from a descriptor, the next outer keep consumes that inner cache as its own state and skips the initializer, bypassing the fallback. The failed initialization should leave the saved entries aligned with the owners that can claim them.",
+   "size": "function",
+   "cause": "fresh initialization rolls back only the outer entry",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Replaying a bound cue can throw because a later binding drop stays in force",
+   "where": "src/engine/voice/bind.ts:44 (bind.cue)",
+   "severity": "medium",
+   "scenario": "Create a binding, use it to cue a looping voice inside a taped Mix.call, then drop the binding at a later frame. Seek to before the call and play across the cue on the same tape path. Mix.call invokes its callback again, but the binding still has dropped set from the later frame. It throws and loses the voice that should play between the cue and the drop. A driver can undo its own host changes via onSeek, but the binding's closed flag has no rewind path.",
+   "size": "design",
+   "cause": "binding closure is outside tape replay",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A wake listener can return from dropping a binding while its new voice is still playing",
+   "where": "src/engine/voice/bind.ts:49 (bind)",
+   "severity": "medium",
+   "scenario": "Register an onWake listener that calls the binding's drop and immediately checks mix.voices(), then cue a looping voice through the binding. mix.cue dispatches the listener before bind records the new handle in its WeakSet, so drop returns with the voice still live. The outer cue cuts it only after the listener has returned.",
+   "size": "function",
+   "cause": "wake dispatch precedes registration of the bound handle",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A finished motion handle loses explicit reads when it pages out even if the motion still plays",
+   "where": "src/engine/voice/handle.ts:461 (VoiceHandle.read)",
+   "severity": "low",
+   "scenario": "Cue the same tween twice on a subject, give the first cue a revivable descriptor, probe the subject, then cut only the first voice. Its handle can still read the tween at an explicit voice time while the second voice plays. After the history window passes and the first voice pages out, the same read returns undefined even though the second voice still holds the stretch.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "the paged handle has no way to reach a surviving motion",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "carried": {
@@ -655,7 +1287,7 @@
   "after": 3
  },
  "lines": 344,
- "reviewAt": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+ "reviewAt": "d9020e73610d47d190e37eaf5f27ac9552340c66",
  "fixMoves": [
   {
    "run": 156,
@@ -663,6 +1295,29 @@
    "from": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
    "to": "5a6292305ed50dce4f68d8159b123f2e21e98770",
    "changed": true
+  },
+  {
+   "run": 276,
+   "after": 7,
+   "from": "5a6292305ed50dce4f68d8159b123f2e21e98770",
+   "to": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "changed": true
+  },
+  {
+   "run": 310,
+   "after": 7,
+   "from": "2e2ef1dc16020db0e0d1ed397b338f3e6858a4d2",
+   "to": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 7,
+   "from": "3d369cc75d90967b0e47b081933a60f13ad8d220",
+   "to": "d9020e73610d47d190e37eaf5f27ac9552340c66",
+   "kept": 0.748,
+   "gained": 3
   }
  ]
 }
