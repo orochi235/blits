@@ -1915,7 +1915,7 @@ The agent's, 2026-12-31, for the `muted` Mike asked for on 2026-12-27.
 - It closes no channel to lanes, since it adds nothing to one. On the GPU it does keep the channels it writes on the CPU: a patch there is
   called by the CPU's fold, which a channel folded on the GPU never runs.
 - It is fixed at `cue`. A host that turns a voice up and down writes its `weight`, as `show`'s `muted` cue does.
-- A history store keeps it with the voice, so one `revive` builds without `muted` comes back muted.
+- A history store keeps the cue’s mute setting with the voice, so revival preserves audible and muted cues even when the template differs.
 
 ## A bound changes what is read, not what a read is given
 

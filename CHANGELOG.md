@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paged voices retain their cue’s mute setting when the revival template has a different default.
+
 - Timing omits showing for discarded tape cues and their children.
 
 - Owned cues and arcs without a start use the owner’s current reading, including negative times.
