@@ -564,6 +564,9 @@ export function weighOwned<I, O>(
   );
 }
 
+/** No read to take. Not `undefined`, which a host's weight can return: that is a read, and not one to make again. */
+const NO_READ = Symbol('no read');
+
 /** The signal read a fill carried over to the general path for this frame, if it still holds. */
 function carriedBase<I, O>(
   mix: Mixer<I, O>,
@@ -571,16 +574,16 @@ function carriedBase<I, O>(
   subject: I,
   held: Subject<unknown>,
   signal: Signal<I>,
-): number | undefined {
+): number | typeof NO_READ {
   const read = laneBases.get(held);
-  if (read === undefined) return undefined;
+  if (read === undefined) return NO_READ;
   laneBases.delete(held);
   if (read.frame !== mix.frame) unlessRead(mix, voice, subject, held, read);
   return read.frame === mix.frame &&
     read.seeks === voice.seeks &&
     (read.inputs === reading.inputs || !inputChangedSince(signal, read.inputs))
     ? read.value
-    : undefined;
+    : NO_READ;
 }
 
 /**
@@ -604,14 +607,14 @@ export function base<I, O>(
   if (signal === null) return 1;
   if (slot < 0 && voice.keeping) {
     const carried = carriedBase(this, voice, subject, held, signal);
-    if (carried !== undefined) return carried;
+    if (carried !== NO_READ) return carried;
   }
   const steadyStep = voice.patch.step !== undefined && !signal.input && voice.blend === null;
   if (steadyStep && held.stepWeightAt === now && held.probed === now && held.seeks === voice.seeks)
     return held.stepWeight;
   if (held.replay !== undefined || (this.keepsInputs && signal.input === true)) {
     const recorded = recordedBase(this, voice, subject, now, held, slot, signal);
-    if (recorded !== undefined) return recorded;
+    if (recorded !== NO_READ) return recorded;
   }
   let base: number;
   const outer = reading.weight;
@@ -634,7 +637,7 @@ export function base<I, O>(
 }
 
 /**
- * `base` for a weight read back from what was recorded, or read live and recorded. Undefined where neither
+ * `base` for a weight read back from what was recorded, or read live and recorded. `NO_READ` where neither
  * applies: nothing recorded by `now` for a signal that records nothing, or a record the signal can't replay.
  */
 function recordedBase<I, O>(
@@ -645,12 +648,12 @@ function recordedBase<I, O>(
   held: Subject<unknown>,
   slot: number,
   signal: Signal<I>,
-): number | undefined {
+): number | typeof NO_READ {
   const was = held.replay?.[sampledIndex(held.replay, now)];
   if (was && typeof was.value === 'number') return was.value;
-  if (!was && !(mix.keepsInputs && signal.input === true)) return undefined;
+  if (!was && !(mix.keepsInputs && signal.input === true)) return NO_READ;
   const split = inputsUnder(signal);
-  if (was && split === null) return undefined;
+  if (was && split === null) return NO_READ;
   let base: number;
   const outer = reading.weight;
   reading.weight = mix.aside ? null : (voice as unknown as Voice<unknown, unknown>);
