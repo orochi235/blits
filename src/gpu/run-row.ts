@@ -14,7 +14,7 @@ import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
 import { putTime, SECOND } from './anchors.js';
 import { join } from './region.js';
-import { angleStop, cutArc } from './turns.js';
+import { angleStop, cutOffset } from './turns.js';
 import { BRANCH_SHIFT, Branch, marginsAt, releaseLowAt } from './wgsl/closed.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
@@ -98,9 +98,10 @@ export function putRun<I>(
     const goal = seg.to[i] as number;
     const turn = motions.turns?.[i] ?? 0;
     if (turn > 0 && law[0] === EASED) {
-      const [a, b] = cutArc(release, goal - release, turn);
-      putTime(rows, o + 3 + i, o + 3 + n + i, a);
-      putTime(rows, o + 3 + 2 * n + i, apart + i, b);
+      const travel = goal - release;
+      const offset = cutOffset(release, travel, turn);
+      putTime(rows, o + 3 + i, o + 3 + n + i, offset);
+      putTime(rows, o + 3 + 2 * n + i, apart + i, offset + travel);
       rows[apart + n + i] = angleStop(release, turn);
       rows[apart + 2 * n + i] = angleStop(goal, turn);
       continue;

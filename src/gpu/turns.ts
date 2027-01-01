@@ -42,15 +42,16 @@ export function foldAngle32(d: number, turn: number): number {
 
 /** A short arc's ends relative to the nearest half-turn cut, before either angle is packed. */
 export function keyArc(from: number, to: number, turn: number): readonly [number, number] {
-  return cutArc(from, shortWay(to - from, turn), turn);
+  const travel = shortWay(to - from, turn);
+  const offset = cutOffset(from, travel, turn);
+  return [offset, offset + travel];
 }
 
-/** A possibly multi-turn arc, translated by whole turns to a cut near its midpoint. */
-export function cutArc(from: number, travel: number, turn: number): readonly [number, number] {
+/** A run’s release offset from a cut near its midpoint, keeping its whole turns. */
+export function cutOffset(from: number, travel: number, turn: number): number {
   const start = shortWay(from, turn);
   const middle = start + travel * 0.5;
-  const a = start - turn / 2 - Math.round(middle / turn - 0.5) * turn;
-  return [a, a + travel];
+  return start - turn / 2 - Math.round(middle / turn - 0.5) * turn;
 }
 
 /** The WGSL reconstruction keeps negative offsets strictly below the positive half turn. */

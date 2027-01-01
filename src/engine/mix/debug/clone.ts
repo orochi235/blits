@@ -48,23 +48,22 @@ export interface ArchiveCopy {
 
 /** Copies a sample using the engine’s rules, encoding the parts a store cannot hold. */
 export function copyArchive<T>(v: T, archive: ArchiveCopy): T {
-  return withScratch(v, true, true, true, archive);
+  const work = archiveScratch.busy ? fresh() : archiveScratch;
+  work.archive = archive;
+  try {
+    return withScratch(v, true, true, true, work);
+  } finally {
+    work.archive = undefined;
+  }
 }
 
-function withScratch<T>(
-  v: T,
-  loose: boolean,
-  isolate = false,
-  keeps = false,
-  archive?: ArchiveCopy,
-): T {
+function withScratch<T>(v: T, loose: boolean, isolate = false, keeps = false, work = scratch): T {
   // A getter that clones while this one runs gets lists of its own.
-  const s = scratch.busy ? fresh() : scratch;
+  const s = work.busy ? fresh() : work;
   s.busy = true;
   s.loose = loose;
   s.isolate = isolate;
   s.keeps = keeps;
-  s.archive = archive;
   try {
     const quick = copied(v, 2, s);
     if (quick !== slow) return quick as T;
@@ -84,7 +83,6 @@ function withScratch<T>(
     s.readGetter = false;
     s.index = null;
     s.busy = false;
-    s.archive = undefined;
   }
 }
 
@@ -125,6 +123,7 @@ const fresh = (): Scratch => ({
 const SCANNED = 32;
 const RETAINED = 256;
 const scratch = fresh();
+const archiveScratch = fresh();
 
 function meet(s: Scratch, from: object, to: unknown): void {
   s.from[s.count] = from;
