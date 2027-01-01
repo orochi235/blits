@@ -75,13 +75,13 @@ export function logSend<I, O>(
     log[log.length - 1] = n;
     return;
   }
-  log.push(seq, mix.sampled, n);
+  log.push(seq, mix.transport.now, n);
   trimSendLog(mix, voice, subject, held, log);
 }
 
 /**
  * Keeps of the active record’s send history what a seek to a frame the transport holds reads: the
- * last frame logged by then. The entries' numbers decide it, never their times, which a grid rounds.
+ * last frame logged by then. The entries’ frame numbers decide it. Their transport times are kept for paging.
  */
 export function trimSendLog<I, O>(
   mix: Mixer<I, O>,

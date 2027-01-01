@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- **Paged fixed-step sends** use exact transport frame times so a grid cannot hide an earlier send count on seek.
+
 - **Owners, arcs, and named layered cues** work on engines that support their playing patches, even without function-patch support.
 
 - **Show handles** preserve each literal cue’s position and handle type, including arc release.

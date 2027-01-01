@@ -136,3 +136,29 @@ for (const grid of [0, 50])
       expect([t, m.probe('a').x]).toEqual([t, shown.get(t)]);
     }
   });
+
+it('pages grid-rounded sends at their transport frame time', () => {
+  const store = memoryStore();
+  const m = mix<string, X>(kit({ x: sum() }), {
+    history: { ms: 40, every: 200, tape: createHistory, store },
+    stepMs: 10,
+    grid: 25,
+    lanes: false,
+  });
+  m.sync(0);
+  m.cue({ patch: sender() });
+  m.probe('a');
+  m.sync(60);
+  m.probe('a');
+  const seq = m.seq;
+  m.sync(76);
+  m.sync(90);
+  m.probe('a');
+  for (const at of [120, 150, 180, 210, 240]) {
+    m.sync(at);
+    m.probe('a');
+  }
+  expect([...store.held.values()].find((row) => row.stream === 'sent' && row.seq === seq)?.at).toBe(
+    60,
+  );
+});
