@@ -492,7 +492,7 @@ describe('Timings', () => {
     timings.upload(r.device, r.enc, r.buffer, false);
     expect(slot.anchor).toBe(delay + 1);
     expect(shownAt(r.u32, r.f32, slot, 0)).toBe(-1);
-    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 }]);
+    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 8 }]);
   });
 
   it('prunes retired staging buffers even when no timing blocks were placed', () => {
@@ -580,6 +580,6 @@ describe('Timings', () => {
     timings.place(mixer, voices, answers, 0);
     r.writes.length = 0;
     timings.upload(r.device, r.enc, r.buffer, false);
-    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 * 4 }]);
+    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 * 8 }]);
   });
 });

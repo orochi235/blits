@@ -3,6 +3,7 @@ import { phaseOf } from '../engine/voice/phase.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { curveData, straight } from '../values/motion/easing/easing.js';
 import { type Answer, type Answers, delayAnchorOf, varies } from './answers.js';
+import { pointLows, splitCurve } from './curve-row.js';
 import { type Laid, lay, moved } from './lay.js';
 import { type Levels, levelsOf } from './levels.js';
 import { Origins } from './origins.js';
@@ -23,6 +24,8 @@ export interface TimingSlot {
   readonly mask: number;
   /** Its fade-in origins, less `anchor`, laid as `delays` are. */
   readonly shown: number;
+  /** Low parts of the packed fade-in origins, by the same level. */
+  readonly shownError: number;
   /** Each subject's level, a u16, two to a u32; NONE where each subject is its own level. */
   readonly codes: number;
   /** The mix time `shown` counts from (f64; never sent to the GPU itself). */
@@ -38,12 +41,15 @@ export function fadeEnd<I, O>(voice: Voice<I, O>, now: number): number {
 }
 
 /** A staggered fade's optional curve, stored in the values buffer beside the voice. */
-export function fadeCurve<I>(
-  voice: Voice<I, unknown>,
-  answer: Answer,
-): readonly number[] | undefined {
+function fadeCurve<I>(voice: Voice<I, unknown>, answer: Answer): readonly number[] | undefined {
   if (answer.delays === null || (voice.fade.in ?? 0) <= 0 || straight(voice.ease)) return undefined;
   return curveData(voice.ease);
+}
+
+/** Values buffer space for a staggered fade curve and its point residuals. */
+export function fadeCurveSize<I>(voice: Voice<I, unknown>, answer: Answer): number {
+  const curve = fadeCurve(voice, answer);
+  return curve === undefined ? 0 : curve.length + pointLows(curve);
 }
 
 /**
@@ -55,7 +61,7 @@ export function sizeOf(answer: Answer, fades: boolean, duration: number): number
   const levels = delays === null ? null : levelsOf(delays);
   const k = levels?.values.length ?? 0;
   const absolute = levels !== null && delayAnchorOf(answer, duration) !== 0;
-  return (absolute ? 3 : 2) * k + (reach?.length ?? 0) + (fades ? k : 0) + codeWords(levels);
+  return (absolute ? 3 : 2) * k + (reach?.length ?? 0) + (fades ? 2 * k : 0) + codeWords(levels);
 }
 
 /** u32s a block's level codes take. */
@@ -118,7 +124,7 @@ class Block {
     const k = levels?.values.length ?? 0;
     const words = reach?.length ?? 0;
     this.delayAnchor = levels === null ? 0 : delayAnchorOf(answer, voice.duration);
-    const end = 2 * k + words + (fades ? k : 0);
+    const end = 2 * k + words + (fades ? 2 * k : 0);
     // Authored lag must round from the original delay. Letting WGSL reconstruct it from
     // the rebased parts can round twice, even with compensated arithmetic.
     this.lags = this.delayAnchor === 0 ? 0 : end;
@@ -133,7 +139,7 @@ class Block {
     if (reach !== null) new Uint32Array(this.data.buffer).set(reach, k);
     this.at = levels !== null && fades ? 2 * k + words : -1;
     const curve = fadeCurve(voice, answer);
-    this.curve = curve === undefined ? null : Float32Array.from(curve);
+    this.curve = curve === undefined ? null : Float32Array.from(splitCurve(curve));
     this.anchor = now;
     if (this.at < 0 || levels === null) {
       this.early = null;
@@ -210,6 +216,7 @@ class Block {
       lags: levels === null ? NONE : offset + this.lags,
       mask: this.answer.reach !== null ? offset + k : NONE,
       shown: this.at >= 0 ? offset + this.at : NONE,
+      shownError: this.at >= 0 ? offset + this.at + k : NONE,
       codes: levels?.codes == null ? NONE : offset + data.length,
       anchor: this.anchor,
       latest: this.latest,
@@ -255,7 +262,10 @@ class Block {
     let latest = Number.NEGATIVE_INFINITY;
     for (let l = 0; l < shown.length; l++) {
       const s = shown[l] as number;
-      data[at + l] = s - now;
+      const elapsed = s - now;
+      const high = Math.fround(elapsed);
+      data[at + l] = high;
+      data[at + shown.length + l] = Number.isFinite(high) ? elapsed - high : 0;
       if ((reached === null || reached[l] === 1) && s > latest) latest = s;
     }
     this.anchor = now;

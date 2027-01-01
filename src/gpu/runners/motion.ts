@@ -1,9 +1,9 @@
 import type { Coverage } from '../../values/color/coverage.js';
-import { CURVES } from '../../values/motion/easing/easing.js';
 import { BOUND, COAST, EASED, OVER, SPEED } from '../../values/motion/laws/closed.js';
 import type { Form } from '../../values/motion/laws/forms.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND, SECOND_LOW, SECOND_TIME, TIME_LOW } from '../anchors.js';
+import { splitCurve } from '../curve-row.js';
 import { BOUND_AXES, runWidth } from '../run-row.js';
 import { type ChannelLookup, cachedRunner, gpuCurve, type Packed, type Runner } from '../runner.js';
 import { coverWgsl } from '../wgsl/channels.js';
@@ -108,13 +108,5 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
 
 /** The packed motion law, anchor clocks and any easing curve and point residuals. */
 export function motionValues(law: ArrayLike<number>, curve: readonly number[]): Float32Array {
-  const pointLows: number[] = [];
-  if (curve[0] === CURVES.points) {
-    const points = (curve[1] as number) + (curve[3] as number) * 65536;
-    for (let i = 0; i < (curve[2] as number); i++) {
-      const x = curve[points + 2 * i] as number;
-      pointLows.push(x - Math.fround(x));
-    }
-  }
-  return Float32Array.from([0, ...Array.from(law).slice(1), 0, 0, 0, ...curve, ...pointLows]);
+  return Float32Array.from([0, ...Array.from(law).slice(1), 0, 0, 0, ...splitCurve(curve)]);
 }
