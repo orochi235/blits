@@ -327,3 +327,17 @@ it.each([
   }
   m.close();
 });
+
+it('finds a custom mark on a negative pass after a beginless loop turns forward', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    loop: true,
+    rate: -1,
+    marks: { beat: 40 },
+  });
+  m.sync(180);
+  h.rate = 1;
+  expect(m.marks(0, 500).find((k) => k.voice === h.id && k.mark === 'beat')?.timestamp).toBe(200);
+});

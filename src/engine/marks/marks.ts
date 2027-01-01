@@ -557,9 +557,10 @@ export function markElapsed<I, O>(
   const d = voice.duration;
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
-  if (d > 0 && d < Number.POSITIVE_INFINITY)
-    pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
-  else if (at < from - REACHED) return undefined;
+  if (d > 0 && d < Number.POSITIVE_INFINITY) {
+    pass = Math.ceil((from - at) / d - REACHED);
+    if (!voice.beginless) pass = Math.max(0, pass);
+  } else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
   return pass === 0 ? at : pass * d + at;
 }

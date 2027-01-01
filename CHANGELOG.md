@@ -30,6 +30,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Beginless loops report custom marks on negative passes after turning forward.
+
 - With zero settle, a bounded glide lands only after a wall stops it and all its axes are at rest.
 
 - New vector motions follow changes to member lerps, including members of nested vectors.
