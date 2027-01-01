@@ -4,7 +4,7 @@ import { axesOf } from '../../fold/channels.js';
 import { isVec } from '../../fold/vec/vec.js';
 import { reachOf } from '../../history/seek/entry.js';
 import { inspectPage } from '../../history/tape/inspect-page.js';
-import { projectAll, projectedSample, projectStopped } from '../../history/tape/project.js';
+import { projectAll } from '../../history/tape/project.js';
 import { marksWithin } from '../../marks/within.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
@@ -42,6 +42,24 @@ const slot = globalThis as unknown as Record<symbol, Shared | undefined>;
  */
 export function watched(): Registry {
   return registry();
+}
+
+/** Builds the same disposable projection for both the pose and its sample time. */
+function inspect(mix: Any, at: number, sampled: (time: number) => void = () => {}) {
+  const stopped = mix.dropped && at === mix.now;
+  const live = !stopped && at === mix.now;
+  const project = (source: Any['transport'], originals?: ReadonlyMap<Any, Any>) =>
+    projectAll(
+      source,
+      at,
+      stopped ? mix : undefined,
+      originals,
+      undefined,
+      live ? 'engine' : undefined,
+      (copies) => sampled(copies.get(mix)?.sampled ?? NaN),
+    );
+  if (stopped) return project(mix.clock);
+  return (live ? null : inspectPage(mix, at, project)) ?? project(mix.transport);
 }
 
 function registry(): Shared {
@@ -201,7 +219,22 @@ export function register(mix: Any): void {
     get sampled() {
       return mix.sampled;
     },
-    sampledAt: (at) => projectedSample(mix, at),
+    sampledAt: (at) => {
+      if (!Number.isFinite(at)) return at;
+      if (at === mix.now) return mix.sampled;
+      if (
+        at > mix.now &&
+        !mix.dropped &&
+        !transport.callsAhead &&
+        mix.grids === null &&
+        transport.grids === null
+      )
+        return at;
+      // An absent member has no sample at that time.
+      let time = NaN;
+      inspect(mix, at, (sample) => { time = sample; });
+      return time;
+    },
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind ?? (isVec(c) ? `vec(${axesOf(c)})` : undefined)),
     get axes() {
@@ -234,16 +267,7 @@ export function register(mix: Any): void {
           const pose = mix.pose();
           return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
         });
-      if (mix.dropped && time === mix.now) return projectStopped(mix).probe(subject);
-      // Live, so a sibling's drop in this frame does not have it read the frame as history kept it.
-      if (time === mix.now)
-        return projectAll(transport, time, undefined, undefined, undefined, 'engine')
-          .of(mix)
-          .probe(subject);
-      const archived = inspectPage(mix, subject, time);
-      return archived === null ? projectAll(transport, time, undefined, undefined, undefined, undefined, undefined, true)
-          .of(mix)
-          .probe(subject) : archived.pose;
+      return inspect(mix, time).of(mix).probe(subject);
     },
     marks: (from, to) => marksWithin(mix, from, to),
     get canHold() {

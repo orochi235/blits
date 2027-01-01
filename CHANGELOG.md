@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Historical debugger samples follow the inspected grid and stop when a replay drops the mix.
+
 - A historical debugger read leaves no projection for a later subject drop to settle.
 
 - Driver checks compare enumerable symbol-keyed output fields on every snapshot.

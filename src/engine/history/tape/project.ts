@@ -98,15 +98,6 @@ export function standingAt<I, O>(mix: Mixer<I, O>, t: number): Mixer<I, O> | und
   return on as Mixer<I, O> | undefined;
 }
 
-/** The sample time a projected read uses after replaying any recorded calls ahead. */
-export function projectedSample<I, O>(mix: Mixer<I, O>, at: number): number {
-  if (Number.isFinite(at) && at > mix.now && !mix.dropped && mix.transport.callsAhead) {
-    const copy = standingAt(mix, at);
-    if (copy !== undefined) return sampleOf(copy, at);
-  }
-  return sampleOf(mix, at);
-}
-
 /**
  * Every mix on a transport read at mix time `t`, through copies of them on a transport of their
  * own, moved together so an anchor across mixes answers as it would live. Ahead, they stop at each
@@ -122,7 +113,6 @@ export function projectAll(
   options?: ProbeOptions,
   live?: 'host' | 'engine',
   stand?: (copies: ReadonlyMap<Mixer<unknown, unknown>, Mixer<unknown, unknown>>) => void,
-  transient = false,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -194,7 +184,7 @@ export function projectAll(
       ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
   const outlasting =
-    !transient && live !== 'engine' && options === undefined && originals === undefined && stand === undefined;
+    live !== 'engine' && options === undefined && originals === undefined && stand === undefined;
   const bands = ahead && outlasting ? bandView(transport) : undefined;
   const copyIn = (mix: Mixer<unknown, unknown>): void => {
     const copy = copyMix(mix, c, undefined, stopped !== undefined);
