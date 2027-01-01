@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Preserve the clock and ordering of motion changes restored from a history store.
+
 - Fades and retiring owners preserve the owner-clock readings that dated their exits, including same-frame seeks and subsequent changes to an anchor or rate.
 
 - Custom marks and released arc exits keep played dates through reversals and seeks past them. Paused cues report their marks when the clock first moves forward through them.

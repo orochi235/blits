@@ -8,6 +8,8 @@ import {
   RunFlag,
   type Segment,
   sameClock,
+  stampPage,
+  unstampPage,
 } from '../../../values/motion/laws/stretch.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
 import type { Frames } from '../../history/frames.js';
@@ -37,12 +39,45 @@ type PagedStretch = Segment & { endingOrd?: number; paused?: true };
 /** Whether two subjects are one, as the patch numbers them: 0 and -0 alike. */
 export const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
 
-/** A run that shares nothing with the patch's own. */
-const runOf = (r: Run): Run => ({
-  flags: r.flags,
-  stretches: r.stretches.map((seg) => ({ ...seg })),
-  pending: r.pending?.map((c) => sameClock(c, { ...c })),
-});
+/** Copy the change graph once per record, retaining aliases between pending and released changes. */
+function pageChanges(transfer: (from: Change, to: Change) => void) {
+  const changes = new WeakMap<Change, Change>();
+  const copy = (change: Change): Change => {
+    const known = changes.get(change);
+    if (known !== undefined) return known;
+    const out = { ...change };
+    changes.set(change, out);
+    transfer(change, out);
+    if (change.taped !== undefined) out.taped = copy(change.taped);
+    return out;
+  };
+  return copy;
+}
+
+function copyStretch<S extends Segment>(segment: S, change: (c: Change) => Change): S {
+  const copy = <T extends Segment>(s: T): T =>
+    s.change === undefined ? { ...s } : { ...s, change: change(s.change) };
+  const out = copy(segment);
+  let next: Segment = out;
+  for (let prior = segment.prior; prior !== undefined; prior = prior.segment.prior) {
+    const older = copy(prior.segment);
+    next.prior = { by: change(prior.by), segment: older };
+    next = older;
+  }
+  return out;
+}
+
+function copyRun(r: Run, transfer: (from: Change, to: Change) => void): Run {
+  const change = pageChanges(transfer);
+  return {
+    flags: r.flags,
+    stretches: r.stretches.map((segment) => copyStretch(segment, change)),
+    pending: r.pending?.map(change),
+  };
+}
+
+/** A loaded run with its change clocks and order restored before anything reads it. */
+export const unpageRun = (run: Run): Run => copyRun(run, unstampPage);
 
 /** Whether two stretches are one, released at one time by the same change of one frame and moment. */
 const same = (a: Segment, b: Segment): boolean =>
@@ -199,7 +234,7 @@ function pageLives<I>(owner: MotionOwner, voice: number, out: readonly Released<
       entry = { subject: e.subject, records: new Map() };
       bySubject.push(entry);
     }
-    const run = { ...runOf(e), loan: e.loan, early: e.early, ord: e.ord };
+    const run = { ...copyRun(e, stampPage), loan: e.loan, early: e.early, ord: e.ord };
     const r = entry.records.get(e.seq);
     if (r === undefined) entry.records.set(e.seq, { at: e.at, seq: e.seq, data: [run] });
     else (r.data as unknown[]).push(run);
@@ -251,7 +286,7 @@ export function runAt<I>(this: Motions<I>, s: number): Run {
 /** A subject's run as plain data, for a voice leaving memory; undefined where it has none. */
 export function pack<I>(this: Motions<I>, subject: I): Run | undefined {
   const s = this.known(subject);
-  return s === undefined ? undefined : runOf(this.runAt(s));
+  return s === undefined ? undefined : copyRun(this.runAt(s), stampPage);
 }
 
 /** Puts a subject's run back as `pack` or a release left it, replacing any it has now. */
@@ -279,7 +314,8 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
       const { taped, asked } = change;
       const own = sameClock(change, { ...change });
       if (asked !== undefined && Object.isFrozen(asked)) own.asked = { ...asked };
-      if (taped !== undefined && Object.isFrozen(taped)) own.taped = { ...taped, asked: own.asked };
+      if (taped !== undefined && Object.isFrozen(taped))
+        own.taped = sameClock(taped, { ...taped, asked: own.asked });
       return own;
     });
     this.flag(s, PENDING, true);
@@ -310,6 +346,7 @@ export function reclaim<I>(
   for (const r of Array.isArray(run) ? run : [run])
     this.released.push({
       ...r,
+      ...unpageRun(r),
       subject,
       at,
       seq,
@@ -362,10 +399,11 @@ export function restretch<I>(
   const lives = this.released
     .filter((e) => sameSubject(e.subject, subject) && onClock(e, clock))
     .sort((x, y) => x.seq - y.seq || compare(x.ord, y.ord));
+  const loadChange = pageChanges(unstampPage);
   const stretches = back.flatMap((r) =>
     (Array.isArray(r.data) ? (r.data as PagedStretch[]) : [r.data as PagedStretch]).map((seg) => ({
       seq: r.seq,
-      seg,
+      seg: copyStretch(seg, loadChange),
     })),
   );
   let from: Released<I> | undefined;
@@ -554,11 +592,15 @@ export function prune<I>(this: Motions<I>, s: number): void {
     // A store keeps one record per frame, so it holds every stretch in force by that frame, and
     // changes filed in time order can key stretches by frames out of order.
     const records = new Map<number, Paging>();
+    const saveChange = pageChanges(stampPage);
     for (let i = 0; i < list.length; i++) {
       if (i >= n && !removed.has(i)) continue;
       const by = byFrame(this, s, list, i);
       const r = records.get(by.seq);
-      const seg: PagedStretch = { ...(list[i] as Segment), endingOrd: by.ord };
+      const seg: PagedStretch = copyStretch(
+        { ...(list[i] as Segment), endingOrd: by.ord },
+        saveChange,
+      );
       if (removed.has(i)) seg.paused = true;
       if (r === undefined) records.set(by.seq, { at: by.at, seq: by.seq, data: [seg] });
       else (r.data as PagedStretch[]).push(seg);
