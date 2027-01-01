@@ -412,6 +412,7 @@ export function play<I, O, H = unknown>(
       return played;
     } catch (e) {
       try {
+        owner.rise({ over: 0 });
         owner.fade({ over: 0 });
       } catch {
         // What stopped the show is what its caller has to hear of, not what its cleanup met after it.

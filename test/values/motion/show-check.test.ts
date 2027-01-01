@@ -157,3 +157,24 @@ it.each([{ start: { all: [] } }, { fade: { in: 100, ou: 200 } }])(
     }
   },
 );
+
+it('drops a failed show even when its owner has a scheduled fade', () => {
+  const m = make();
+  const { kind } = counting();
+  const error = new Error('factory failed');
+  expect(() =>
+    play(
+      m,
+      { cues: [{ kind: 'k' }, { kind: 'fail' }] },
+      {
+        k: kind,
+        fail: () => {
+          m.voices('show-owner')[0]?.fade({ at: 100, over: 50 });
+          throw error;
+        },
+      },
+      { tags: ['show-owner'] },
+    ),
+  ).toThrow(error);
+  expect(m.voices()).toHaveLength(0);
+});
