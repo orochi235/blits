@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Staggered span children wait correctly when a custom fit pauses their predecessor.
+
 - A gridless next-frame query during a recorded pause finds the next retained resume.
 
 - A host grid write starts its cells at the write time after a debugger hold.

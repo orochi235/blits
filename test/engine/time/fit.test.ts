@@ -295,3 +295,18 @@ describe('children free to play faster without end, in a span nothing fits', () 
     expect(plan.rate[0]).toBeLessThan(1000);
   });
 });
+
+it('waits for a paused stagger predecessor only until it has reached the share', () => {
+  const s = span(Infinity, { order: 'stagger' });
+  for (const [played, start] of [
+    [0, Infinity],
+    [25, Infinity],
+    [50, 0],
+    [60, 0],
+  ] as const) {
+    const kids = [kid(100 - played, { played, state: 'playing' }), kid(100)];
+    expect(layout(s, kids, { ...plain(s, kids), rate: [0, 1] }).at).toEqual([0, start]);
+  }
+  const kids = [kid(100), kid(100)];
+  expect(layout(s, kids, { ...plain(s, kids), rate: [0, 1] }).at).toEqual([0, Infinity]);
+});
