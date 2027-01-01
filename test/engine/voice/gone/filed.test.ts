@@ -21,7 +21,6 @@ const voice = (id: number, list: readonly number[]): V => {
         return set.has(s);
       },
     },
-    group: null,
   };
 };
 
@@ -42,6 +41,10 @@ const settle = (f: Filed<number, V>) => {
 const raw = (f: Filed<number, V>, s: number) =>
   (f as unknown as { lists: { get(s: number): unknown[] | undefined } }).lists.get(s);
 
+/** The group one voice belongs to in this index. */
+const groupOf = (f: Filed<number, V>, v: V) =>
+  (f as unknown as { membership: WeakMap<V, Group<V>> }).membership.get(v);
+
 describe('Filed', () => {
   it('lists each subject’s voices in voice order, few or many named alike', () => {
     const f = new Filed<number, V>();
@@ -53,8 +56,8 @@ describe('Filed', () => {
     for (const v of [d, a, c, b]) f.file(v);
     expect(f.get(2)).toEqual([a, b, c, d]);
     expect(f.get(1999)).toEqual([b, d]);
-    expect(b.group).toBe(d.group);
-    expect(b.group).toBeInstanceOf(Group);
+    expect(groupOf(f, b)).toBe(groupOf(f, d));
+    expect(groupOf(f, b)).toBeInstanceOf(Group);
     f.unfile(b);
     f.unfile(a);
     expect(f.get(2)).toEqual([c, d]);
@@ -70,7 +73,7 @@ describe('Filed', () => {
     const b = voice(2, range(2000, 1000));
     f.file(a);
     f.file(b);
-    expect(a.group).not.toBe(b.group);
+    expect(groupOf(f, a)).not.toBe(groupOf(f, b));
     expect(f.get(1500)).toEqual([a, b]);
     expect(f.get(500)).toEqual([a]);
     expect(f.get(2500)).toEqual([b]);
@@ -105,18 +108,18 @@ describe('Filed', () => {
     f.unfile(a);
     const b = voice(2, list.slice());
     f.file(b);
-    const g = b.group;
+    const g = groupOf(f, b);
     expect(g).not.toBeNull();
     expect(dead(f)).toBe(0);
     f.unfile(b);
     f.sweep();
     const c = voice(3, list);
     f.file(c);
-    expect(c.group).not.toBe(g);
+    expect(groupOf(f, c)).not.toBe(g);
     settle(f);
     expect(f.get(0)).toEqual([c]);
     expect(f.get(2999)).toEqual([c]);
-    expect(raw(f, 2999)).toEqual([c.group]);
+    expect(raw(f, 2999)).toEqual([groupOf(f, c)]);
   });
 });
 
@@ -130,18 +133,18 @@ describe('Filed listing a long list where get asks', () => {
     f.sweep();
     expect(raw(f, 19_999)).toBeUndefined();
     expect(f.get(5)).toEqual([b, a, c]);
-    expect(raw(f, 5)).toEqual([b, c, a.group]);
+    expect(raw(f, 5)).toEqual([b, c, groupOf(f, a)]);
     expect(f.get(19_999)).toEqual([a]);
-    expect(raw(f, 19_999)).toEqual([a.group]);
+    expect(raw(f, 19_999)).toEqual([groupOf(f, a)]);
     expect(raw(f, 0)).toBeUndefined();
     expect(f.get(20_000)).toBeUndefined();
     expect(raw(f, 20_000)).toBeUndefined();
     const d = voice(4, range(20_000));
     f.file(d);
-    expect(d.group).toBe(a.group);
+    expect(groupOf(f, d)).toBe(groupOf(f, a));
     expect(f.get(19_999)).toEqual([a, d]);
     expect(f.get(5)).toEqual([b, a, c, d]);
-    expect(raw(f, 19_999)).toEqual([a.group]);
+    expect(raw(f, 19_999)).toEqual([groupOf(f, a)]);
   });
 
   it('asks a subject’s long groups once, and later only those made since', () => {
@@ -159,7 +162,11 @@ describe('Filed listing a long list where get asks', () => {
     f.file(late);
     expect(f.get(12_000)).toEqual([many[1], many[2], late]);
     expect(asked).toBe(1);
-    expect(raw(f, 12_000)).toEqual([many[1]?.group, many[2]?.group, late.group]);
+    expect(raw(f, 12_000)).toEqual([
+      groupOf(f, many[1] as V),
+      groupOf(f, many[2] as V),
+      groupOf(f, late),
+    ]);
     f.unfile(many[1] as V);
     asked = 0;
     expect(f.get(12_000)).toEqual([many[2], late]);
@@ -175,16 +182,16 @@ describe('Filed listing a long list where get asks', () => {
     expect(f.get(100)).toEqual([a, b, c]);
     f.unfile(c);
     settle(f);
-    expect(raw(f, 100)).toEqual([a.group, b.group]);
+    expect(raw(f, 100)).toEqual([groupOf(f, a), groupOf(f, b)]);
     asked = 0;
     expect(f.get(100)).toEqual([a, b]);
     expect(f.get(100)).toEqual([a, b]);
-    expect(raw(f, 100)).toEqual([a.group, b.group]);
+    expect(raw(f, 100)).toEqual([groupOf(f, a), groupOf(f, b)]);
     expect(asked).toBe(0);
     const d = voice(4, range(20_000, 30));
     f.file(d);
     expect(f.get(100)).toEqual([a, b, d]);
-    expect(raw(f, 100)).toEqual([a.group, b.group, d.group]);
+    expect(raw(f, 100)).toEqual([groupOf(f, a), groupOf(f, b), groupOf(f, d)]);
   });
 
   it('forgets a long group get never listed the moment its last voice leaves', () => {
@@ -194,7 +201,7 @@ describe('Filed listing a long list where get asks', () => {
     const b = voice(2, list.slice());
     f.file(a);
     f.file(b);
-    expect(b.group).toBe(a.group);
+    expect(groupOf(f, b)).toBe(groupOf(f, a));
     f.unfile(a);
     f.unfile(b);
     expect(dead(f)).toBe(0);
@@ -207,17 +214,17 @@ describe('Filed listing a long list where get asks', () => {
     const a = voice(1, list);
     f.file(a);
     expect(f.get(0)).toEqual([a]);
-    const g = a.group;
+    const g = groupOf(f, a);
     f.unfile(a);
     expect(f.get(0)).toBeUndefined();
     expect(dead(f)).toBe(1);
     const b = voice(2, list);
     f.file(b);
-    expect(b.group).not.toBe(g);
+    expect(groupOf(f, b)).not.toBe(g);
     expect(f.get(0)).toEqual([b]);
     expect(f.get(19_999)).toEqual([b]);
     settle(f);
-    expect(raw(f, 0)).toEqual([b.group]);
+    expect(raw(f, 0)).toEqual([groupOf(f, b)]);
     expect(raw(f, 1)).toBeUndefined();
   });
 });
@@ -255,19 +262,16 @@ describe('voices naming many subjects leaving the mix', () => {
   });
 });
 
-describe('Filed in two group slots', () => {
-  it('files a voice in a gone index without moving it out of the named one', () => {
+describe('Filed in two indices', () => {
+  it('removes a wide voice from the index that unfiles it', () => {
     const named = new Filed<number, V>();
-    const gone = new Filed<number, V>('goneGroup');
-    const many = range(2000);
-    const a = voice(1, many);
+    const gone = new Filed<number, V>();
+    const a = voice(1, range(2000));
     named.file(a);
     gone.file(a);
-    expect(a.group).not.toBe(a.goneGroup);
     gone.unfile(a);
-    expect(a.goneGroup).toBeNull();
+    settle(gone);
     expect(named.get(5)).toEqual([a]);
-    for (let i = 0; i < 10; i++) gone.sweep();
     expect(gone.get(5)).toBeUndefined();
   });
 });
@@ -300,7 +304,7 @@ it('drops the full named list and sweeps only registered subjects of a long grou
   const v = voice(1, range(20_000));
   f.file(v);
   expect(f.get(19_999)).toEqual([v]);
-  const group = v.group;
+  const group = groupOf(f, v);
   f.unfile(v);
   expect(group?.list).toHaveLength(0);
   f.sweep();
@@ -315,7 +319,7 @@ it('reuses an exact wide list beyond the newest comparison candidates', () => {
   const fifth = voices[4] as V;
   const copy = voice(10, fifth.named.list);
   f.file(copy);
-  expect(copy.group).toBe(fifth.group);
+  expect(groupOf(f, copy)).toBe(groupOf(f, fifth));
 });
 
 it('coalesces equal wide lists containing NaN', () => {
@@ -325,7 +329,7 @@ it('coalesces equal wide lists containing NaN', () => {
   const b = voice(2, [...list]);
   f.file(a);
   f.file(b);
-  expect(a.group).toBe(b.group);
+  expect(groupOf(f, a)).toBe(groupOf(f, b));
   expect(f.get(NaN)).toEqual([a, b]);
 });
 

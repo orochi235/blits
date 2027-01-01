@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projecting a recorded drop preserves the live finished voices’ subject records and index membership.
+
 - Clock compaction preserves the original freeze time when a seek lands on the frozen end from beyond it.
 
 - Shortening history immediately releases expired finished voices and their marks, including on parked mixes.

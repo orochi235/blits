@@ -130,8 +130,12 @@ function takeLeft<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
     for (const v of list) {
       if (v.state !== 'done') continue;
       const owner = v.owner === null ? undefined : byId.get(v.owner.id);
-      c.gone.push(owner === undefined ? v : Object.create(v, { owner: { value: owner } }));
+      const copy = v.copy(new Masked(v.subjects));
+      copy.owner = owner ?? v.owner;
+      copy.keyed = null;
+      c.gone.push(copy);
     }
+  ownBlends(c.gone);
   c.departed.copyFrom(mix.departed, (id) => byId.get(id) as Voice<unknown, unknown> | undefined);
 }
 
