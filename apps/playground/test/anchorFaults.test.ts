@@ -234,3 +234,13 @@ it('keeps a blend with divergent saved anchors out of the checker', () => {
   };
   expect(cuedIn(c)).toEqual([]);
 });
+
+it('gives a live beat a chance when its namesake failed to compile', () => {
+  const asker = v('asker');
+  const c = comp([
+    v('beat', { name: 'beat', patch: { kind: 'fn', period: 400, writes: ['glow'], at: '=>' } }),
+    asker,
+  ]);
+  const change = { start: { with: 'beat' } };
+  expect(placementAnswer(c, asker, change, change)).toBe('live');
+});

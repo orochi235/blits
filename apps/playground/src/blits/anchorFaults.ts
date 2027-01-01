@@ -285,9 +285,7 @@ function answered(c: Composition, asker: Item, a: Anchor, none: Unmatched, marke
   const met = items.filter((y) => y.id !== asker.id && matches(asker, y, query));
   const heard = announced(c, asker, query);
   if (met.length === 0 && !heard)
-    return ownName(asker, query)
-      ? none.self
-      : none.host && hears(asker, query) && !everyItem(c).some((y) => matches(asker, y, query));
+    return ownName(asker, query) ? none.self : none.host && hears(asker, query);
   if (!marked) return true;
   const has = (y: Item | undefined) => y !== undefined && marks.get(y.id)?.[mark] !== undefined;
   const resolver = query.resolver ?? 'last';
