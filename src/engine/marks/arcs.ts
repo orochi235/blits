@@ -36,6 +36,32 @@ function segmentEnd(arc: Arc, coast: number, part: number): number {
   return part === 0 && arc.has[1] ? arc.enter : part < 2 && arc.has[2] ? coast : coast + arc.exit;
 }
 
+/** The end of a blend centered on a part boundary. */
+function afterBlend(arc: Arc, edge: number): number {
+  return edge + arc.blend / 2;
+}
+
+/** Clock edges read by arc marks and part handoffs, and whether the hold sets each one. */
+export function arcBoundaries(arc: Arc, hold: number): Map<number, boolean> {
+  const coast = arc.enter + hold;
+  const end = coast + arc.exit;
+  const edges = new Map<number, boolean>([
+    [arc.enter, false],
+    [coast, true],
+    [end, true],
+  ]);
+  for (let part = 0; part < 2; part++) {
+    if (!arc.has[part]) continue;
+    const edge = segmentEnd(arc, coast, part);
+    if (edge === end || !Number.isFinite(edge)) continue;
+    const held = heldPart(arc, part);
+    const over = afterBlend(arc, edge);
+    edges.set(edge, held || edges.get(edge) === true);
+    edges.set(over, held || edges.get(over) === true);
+  }
+  return edges;
+}
+
 function segmentStart(arc: Arc, coast: number, part: number): number {
   return part === 0 ? 0 : part === 1 ? arc.enter : coast;
 }
@@ -314,11 +340,10 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     // Under history a part stays with its arc, quiet, so a seek of the arc back can bring it in.
     if (mix.opts.history !== undefined || !Number.isFinite(local)) continue;
     const segs = playingSegments(voice, hold);
-    const half = arc.blend / 2;
     for (const child of [...(voice.holding?.children ?? [])]) {
       const s = segs[child.part];
       if (s == null || s[1] === end || child.state === 'done') continue;
-      const edge = s[1] + half;
+      const edge = afterBlend(arc, s[1]);
       if (!turned && local < edge) continue;
       const at = edgeTime(mix, voice, edge, endsHold(arc, child));
       if (local >= edge || at <= now) retire(mix, child, at);
@@ -341,7 +366,7 @@ export function awaitsArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
     if (!arc.has[part]) continue;
     const edge = segmentEnd(arc, coast, part);
     if (edge === localEnd || !Number.isFinite(edge)) continue;
-    const at = edgeTime(mix, voice, edge + arc.blend / 2, heldPart(arc, part));
+    const at = edgeTime(mix, voice, afterBlend(arc, edge), heldPart(arc, part));
     if (Number.isFinite(at) && at >= now) return true;
   }
   return false;
@@ -448,7 +473,7 @@ function handoff<I, O>(
   end: number,
 ): number {
   const half = (voice.arc as Arc).blend / 2;
-  const over = edgeTime(mix, voice, edge + half, held);
+  const over = edgeTime(mix, voice, afterBlend(voice.arc as Arc, edge), held);
   if (half === 0) return over;
   const since = reducedSince(mix, voice, Math.min(over, end), voice.state === 'done');
   if (since === undefined) return over;
@@ -481,6 +506,15 @@ function heldPart(arc: Arc, part: number): boolean {
   return part === 1 || !arc.has[1];
 }
 
+/** For a hold-dependent edge, whether it can take its date directly from the release. */
+export function datesAtRelease<I, O>(voice: Voice<I, O>, elapsed: number): boolean {
+  const by = voice.released;
+  if (by === null) return false;
+  const arc = voice.arc as Arc;
+  const coast = arc.enter + voice.hold;
+  return (by.back === true && arc.exit === 0 && elapsed === coast) || (by.past && elapsed <= coast);
+}
+
 /** As `markTime`, for a boundary the hold sets where `held`: a release brings none in before it was made. */
 function edgeTime<I, O>(
   mix: Mixer<I, O>,
@@ -493,8 +527,7 @@ function edgeTime<I, O>(
   if (held && by?.back && arc.exit === 0 && elapsed === arc.enter + voice.hold) return by.at;
   const t = markTime(mix, voice, elapsed);
   if (!held || by === null || t >= by.at) return t;
-  const onHold = elapsed <= (voice.arc as Arc).enter + voice.hold;
-  return by.past && onHold ? by.at : forwardMark(voice, elapsed, by.at);
+  return datesAtRelease(voice, elapsed) ? by.at : forwardMark(voice, elapsed, by.at);
 }
 
 /** An arc's marks: when its enter ends, its hold ends and its exit begins and ends. */

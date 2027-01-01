@@ -1314,10 +1314,15 @@ export function firstSince<I, O>(voice: Voice<I, O>, elapsed: number, from: numb
     : ran;
 }
 
+/** Where the forward mark's search begins after the last seek that restarted it. */
+export function forwardMarkFrom<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
+  return lastShort(voice, elapsed, from, true);
+}
+
 /** The first forward crossing a mark keeps, starting over only after a seek to it or short of it. */
 export function forwardMark<I, O>(voice: Voice<I, O>, elapsed: number, from: number): number {
   if (!Number.isFinite(from)) return from;
-  return firstSince(voice, elapsed, lastShort(voice, elapsed, from, true));
+  return firstSince(voice, elapsed, forwardMarkFrom(voice, elapsed, from));
 }
 
 /** The next crossing into a quiet voice's passes, through its full clock chain. */

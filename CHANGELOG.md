@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Arc marks and blend handoffs retain their recorded times when old clocks are compacted.
+
 - Clock trimming keeps backward crossings used to reach a staggered first frame or retire a waiting child.
 
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.

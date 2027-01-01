@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { arcMark, partEnd } from '../../../src/engine/marks/arcs.js';
 import { markOf } from '../../../src/engine/marks/marks.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { LIMIT, MOST } from '../../../src/engine/time/limits.js';
@@ -928,4 +929,66 @@ it('keeps a used freeze date when unrelated seeks fill the clock budget', () => 
   }
   expect(voice.stints?.length).toBeLessThanOrEqual(LIMIT + MOST);
   expect(endReached(voice, 100, m.now)).toBeCloseTo(110, 6);
+});
+
+it.each([false, true])('keeps a released arc’s forward coast date (owned: %s)', (owned) => {
+  const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
+  m.sync(0);
+  const owner = owned ? m.owns({}) : undefined;
+  const h = m.arc({
+    owner,
+    enter: { patch: counted(300) },
+    active: { patch: counted(200), loop: true },
+    exit: { patch: counted(1000) },
+    hold: 'open',
+    blend: 100,
+  });
+  const arc = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+  m.sync(600);
+  h.rate = -1;
+  m.sync(750);
+  h.release();
+  m.sync(760);
+  h.rate = 1;
+  m.sync(860);
+  h.rate = -1;
+  m.sync(1090);
+  const read = (v: Voice<Part, Pose>) => [arcMark(m, v, 0, 'coast'), arcMark(m, v, 0, 'out')];
+  expect(read(arc)).toEqual([820, 820]);
+  const whole = [...(arc.stints ?? [])];
+  for (let i = 0; i < 4 * MOST; i++) {
+    h.rate = i % 2 ? -0.02 : 0.01;
+    const last = arc.stints?.at(-1);
+    if (last) whole[last.n] = last;
+    m.sync(1091 + i);
+  }
+  const twin = Object.assign(Object.create(Object.getPrototypeOf(arc)), arc, {
+    stints: whole,
+  }) as Voice<Part, Pose>;
+  expect(read(arc)).toEqual(read(twin));
+  expect(read(twin)).toEqual([820, 820]);
+});
+
+it('keeps where the enter finishes blending into an active arc part', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 300, every: 50, tape } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  const h = m.arc({
+    enter: { patch: counted(500), duration: 1000 },
+    active: { patch: counted(100), loop: true },
+    hold: 'open',
+    blend: 200,
+  });
+  const arc = m.cued.find((v) => v.handle === h) as Voice<Part, Pose>;
+  const enter = arc.holding?.children.find((v) => v.part === 0) as Voice<Part, Pose>;
+  let date = Infinity;
+  for (let i = 1; i <= 4 * MOST; i++) {
+    m.sync(i * FRAME);
+    h.rate = wobble(i);
+    if (i === 150) {
+      date = partEnd(m, enter);
+      expect(date).toBeGreaterThan(1000);
+      expect(date).toBeLessThan(i * FRAME);
+    }
+  }
+  expect(partEnd(m, enter)).toBeCloseTo(date, 6);
 });
