@@ -312,3 +312,12 @@ describe('a pull calls the host for a motion only as it reads its row', () => {
     expect(log).toContain('asked');
   });
 });
+
+it('releases the array snapshot when the next pull uses an iterator', () => {
+  const m = mix<object, { x: number }>(counter);
+  const x = new Float64Array(1);
+  m.pull([a], { x });
+  expect((m as Mixer<object, { x: number }>).pulling).toEqual([a]);
+  m.pull(new Set([b]).values(), { x });
+  expect((m as Mixer<object, { x: number }>).pulling).toEqual([]);
+});

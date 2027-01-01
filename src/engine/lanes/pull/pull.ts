@@ -165,6 +165,7 @@ function pullBatch<I, O>(
   if (Array.isArray(subjects) && iterate === arrayValues)
     list = subjects.length > room ? subjects : taken(mix, subjects, nested);
   else {
+    if (!nested) mix.pulling.length = 0;
     // Read custom iterators no further than one past the room there is.
     const read: I[] = [];
     const iterable = { [Symbol.iterator]: () => iterate.call(subjects) };

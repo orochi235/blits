@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pull releases the previous array of subjects when the next batch uses an iterator.
 - Pull preserves row write order and remembered samples across cloned shared buffers.
 - Role probes of dropped mixes isolate nested reads from the original mix.
 - Retargets take the most recently read pose after a grid change and ignore future poses when projecting backward.
