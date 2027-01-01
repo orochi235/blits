@@ -313,18 +313,23 @@ it.each([false, true])(
 );
 
 it('forgets GPU meetings in expired pause frames', async () => {
-  const { m, side, voice } = await folded();
+  const { m, side, voice, cells } = await folded();
+  const subject = cells[0] as C;
   m.historyMs = 40;
   m.rate = 0;
   for (let t = 216; t < 4000; t += 16) {
     m.sync(t);
-    m.touch();
+    m.drop(subject);
     side.channel('y');
   }
   const { met } = side as unknown as {
-    met: { marks: WeakMap<object, { takes: unknown[] }> };
+    met: {
+      marks: WeakMap<object, { takes: unknown[] }>;
+      registrations: { get: (subject: C) => { dropped: unknown[] } | undefined };
+    };
   };
   expect(met.marks.get(voice)?.takes.length).toBeLessThan(70);
+  expect(met.registrations.get(subject)?.dropped.length).toBeLessThan(70);
 });
 
 it('restores the meeting before a subject left and rejoined the GPU list', async () => {

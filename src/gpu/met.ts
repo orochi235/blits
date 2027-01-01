@@ -1,3 +1,4 @@
+import type { Frames } from '../engine/history/frames.js';
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, oldestFrame, varies } from './answers.js';
@@ -10,22 +11,23 @@ interface Meeting {
   readonly firstSeq?: number;
 }
 
+type Timeline = Meeting[] & { cuts?: number };
+
 interface Registration<I> {
   readonly firstFold: number;
-  readonly left: Meeting[];
-  readonly dropped: Meeting[];
-  revived?: SubjectHistory<Voice<I, unknown>, Meeting[]>;
+  readonly left: Timeline;
+  readonly dropped: Timeline;
+  revived?: SubjectHistory<Voice<I, unknown>, Timeline>;
   off: number | undefined;
 }
 
 interface Mark {
   readonly cuedSeq: number;
   epoch: number;
-  cuts: number;
-  readonly takes: Meeting[];
+  readonly takes: Timeline;
 }
 
-function keep(takes: Meeting[], entry: Meeting, first: number): void {
+function keep(takes: Timeline, entry: Meeting, first: number, frames?: Frames): void {
   const last = takes.at(-1);
   if (last?.seq === entry.seq) {
     if (last.firstSeq !== undefined && last.firstSeq < entry.seq) {
@@ -36,6 +38,15 @@ function keep(takes: Meeting[], entry: Meeting, first: number): void {
   let skip = 0;
   while ((takes[skip + 1]?.seq ?? Infinity) <= first) skip++;
   if (skip > 0) takes.splice(0, skip);
+  if (frames === undefined || frames.cuts === (takes.cuts ?? 0)) return;
+  let kept = 0;
+  for (let i = 0; i < takes.length - 1; i++) {
+    const take = takes[i] as Meeting;
+    if (frames.reaches(take.seq, (takes[i + 1] as Meeting).seq, false)) takes[kept++] = take;
+  }
+  takes[kept++] = takes[takes.length - 1] as Meeting;
+  takes.length = kept;
+  takes.cuts = frames.cuts;
 }
 
 function rewind(takes: Meeting[], frame: number): void {
@@ -157,7 +168,7 @@ export class Met<I> {
     for (const v of voices) {
       let mark = this.marks.get(v);
       if (mark?.cuedSeq !== v.cuedSeq) {
-        mark = { cuedSeq: v.cuedSeq, epoch: this.epoch, cuts: frames.cuts, takes: [] };
+        mark = { cuedSeq: v.cuedSeq, epoch: this.epoch, takes: [] };
         this.marks.set(v, mark);
       }
       const last = mark.takes.at(-1);
@@ -165,27 +176,21 @@ export class Met<I> {
       if (paged && last !== undefined && mark.epoch === this.epoch)
         mark.takes[mark.takes.length - 1] = { fold, seq, firstSeq: last.firstSeq ?? last.seq };
       else {
-        keep(mark.takes, { fold, seq }, first);
+        keep(mark.takes, { fold, seq }, first, paged ? undefined : frames);
         mark.epoch = this.epoch;
-        if (!paged && mark.cuts !== frames.cuts) {
-          const { takes } = mark;
-          let kept = 0;
-          for (let i = 0; i < takes.length - 1; i++) {
-            const take = takes[i] as Meeting;
-            if (frames.reaches(take.seq, (takes[i + 1] as Meeting).seq, false))
-              takes[kept++] = take;
-          }
-          takes[kept++] = takes[takes.length - 1] as Meeting;
-          takes.length = kept;
-          mark.cuts = frames.cuts;
-        }
       }
     }
   }
 
-  private cut(takes: Meeting[]): void {
+  private cut(takes: Timeline): void {
     this.epoch++;
-    keep(takes, { fold: this.folds, seq: this.mix.seq }, oldestFrame(this.mix));
+    const { frames, pager } = this.mix.transport;
+    keep(
+      takes,
+      { fold: this.folds, seq: this.mix.seq },
+      oldestFrame(this.mix),
+      pager === null ? frames : undefined,
+    );
   }
 
   /** A gap is dated where the subject left, and ends meetings through its rejoin. */
