@@ -121,7 +121,11 @@ const kept: Record<string, string[]> = {
     'engine/time/grid.ts: revision',
     'engine/time/stints.ts: written',
     'gpu/shader-patch.ts: made',
+    'values/motion/laws/stretch.ts: nextClock',
     'values/motion/laws/stretch.ts: nextEvent',
+  ],
+  'made once, by the first call to need it, and the same from then on': [
+    'values/motion/laws/stretch.ts: pageSession',
   ],
   'a switch a bench, a test or the platform sets': [
     'engine/lanes/pull/written.ts: refused',
@@ -372,6 +376,10 @@ const shared: Record<string, string[]> = {
   'nothing: it holds keys of what was collected': [
     'engine/mix/debug/tap.ts: collected',
     'engine/mix/debug/watch.ts: collected',
+    'values/motion/laws/stretch.ts: expiredClocks',
+  ],
+  'the collector: it holds each clock weakly, and drops its entry once the clock is collected': [
+    'values/motion/laws/stretch.ts: liveClocks',
   ],
 };
 
