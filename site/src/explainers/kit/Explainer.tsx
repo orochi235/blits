@@ -400,8 +400,9 @@ function ExplainerBody<I, O, C>({
     if (el === null) return;
     const toggle = () => latest.current();
     const stage = el.querySelector<HTMLElement>('.explainer-stage');
-    const unclick = stage === null ? () => {} : toggleOnClick(stage, toggle);
-    const unspace = onSpace({ el, toggle });
+    if (stage === null) return;
+    const unclick = toggleOnClick(stage, toggle);
+    const unspace = onSpace({ el: stage, toggle });
     return () => {
       unspace();
       unclick();
