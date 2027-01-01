@@ -1,4 +1,4 @@
-import { firstLegReach } from '../time/map.js';
+import { firstLegReach, nextBackward, nextForward } from '../time/map.js';
 import { heading } from '../time/owner.js';
 import type { Voice } from '../voice/voice.js';
 
@@ -12,10 +12,24 @@ export function turnExitAt<I, O>(
 ): number {
   const r = voice.ramp;
   if (r === null || r.from * r.to >= 0 || voice.holding !== null) return Infinity;
-  if (voice.owner !== null && heading(voice.owner, now, true) <= 0) return Infinity;
   const back = r.from < 0;
   if (back ? beginless : !Number.isFinite(span)) return Infinity;
-  return firstLegReach(voice, (back ? voice.soonest : span + voice.latest) - by, back);
+  const reachable = voice.owner !== null && heading(voice.owner, now, true) <= 0;
+  const at = firstLegReach(
+    voice,
+    (back ? voice.soonest : span + voice.latest) - by,
+    back,
+    reachable,
+  );
+  if (!reachable || !Number.isFinite(at)) return at;
+  const other = back
+    ? voice.freezesAfter
+      ? Infinity
+      : nextForward(voice, span + voice.latest, now, at)
+    : voice.freezesBefore || beginless
+      ? Infinity
+      : nextBackward(voice, voice.soonest, now, at);
+  return other < at ? Infinity : at;
 }
 
 /** The natural fade reached before a ramp turned, where this sample has already reached it. */

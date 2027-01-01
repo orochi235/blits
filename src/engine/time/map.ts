@@ -70,10 +70,16 @@ export function nextReach<I, O>(voice: Voice<I, O>, elapsed: number, back = fals
 }
 
 /** The mix time an edge is reached on the opening leg of a ramp that reverses. */
-export function firstLegReach<I, O>(voice: Voice<I, O>, elapsed: number, back: boolean): number {
+export function firstLegReach<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  back: boolean,
+  reachable = false,
+): number {
   const at = crossingWith(voice, elapsed, back ? -1 : 1);
   if (!Number.isFinite(at) || at > voice.stopsAt) return Number.POSITIVE_INFINITY;
-  return voice.owner === null ? at : through(voice.owner, at, false, true);
+  if (voice.owner === null) return at;
+  return reachable ? reachableThrough(voice.owner, at) : through(voice.owner, at, false, true);
 }
 
 /** `mixTime`, or with `next`, when each owner next reads what the one below it is to. */

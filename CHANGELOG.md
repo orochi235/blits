@@ -31,6 +31,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A child retains its predicted exit when its reversing owner can still reach that edge.
+
 - A voice frozen at one edge can finish at the other even when no frame visits the interior.
 
 - Children of a paused owner publish fade marks only when the restored owner clock can reach them.

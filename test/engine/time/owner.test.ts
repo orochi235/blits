@@ -1633,3 +1633,24 @@ it('places a sought child’s fade on the restored paused clock', () => {
   m.sync(50);
   expect(out()?.timestamp).toBeCloseTo(450);
 });
+
+it('predicts a child’s opening-leg exit beyond a reversing owner’s dip', () => {
+  const m = mix<Part, Pose>(K);
+  const owner = m.owns({});
+  const child = m.cue({
+    owner,
+    name: 'child',
+    patch: patch<Part, Pose>(130, () => ({ x: 1 }), { writes: ['x'] }),
+  });
+  m.sync(0);
+  m.sync(100);
+  owner.rate = -1;
+  owner.ramp(1, 40);
+  child.ramp(-1, 400);
+  const predicted = m
+    .marks(100, 250)
+    .find((mark) => mark.voice === child.id && mark.mark === 'out');
+  expect(predicted?.timestamp).toBeCloseTo(140 + 200 - Math.sqrt(28_000));
+  m.sync(180);
+  expect(child.state).toBe('done');
+});
