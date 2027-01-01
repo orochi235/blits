@@ -17,6 +17,15 @@ type WithTables<P, T extends string, V> = [T] extends [never]
   ? P
   : (string extends keyof P ? unknown : P) & { [K in T]: V };
 
+/** The samples seen by `at`, which may be rounded or use the unbound zero defaults. */
+type ShaderInputs<P, T extends string> = Readonly<
+  WithTables<
+    string extends keyof P ? P : { [K in keyof P]: number },
+    T,
+    (x: number, y: number) => number
+  >
+>;
+
 /**
  * What `shaderPatch` takes.
  *
@@ -54,7 +63,7 @@ export interface ShaderSpec<I, O, P extends Record<string, number>, T extends st
     phase: number,
     subject: I,
     setting: Setting<void, unknown>,
-    params: WithTables<P, T, (x: number, y: number) => number>,
+    params: ShaderInputs<P, T>,
     lag: number,
   ): Partial<O>;
   writes: readonly (keyof O & string)[];
@@ -208,7 +217,7 @@ export function shaderPatch<
         defineProperty: readonlyParam,
         deleteProperty: readonlyParam,
       },
-    ) as WithTables<P, T, (x: number, y: number) => number>;
+    ) as ShaderInputs<P, T>;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
