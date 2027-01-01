@@ -141,3 +141,19 @@ describe('play as one host call', () => {
     expect(m.voices().length).toBeGreaterThanOrEqual(2);
   });
 });
+
+it.each([{ start: { all: [] } }, { fade: { in: 100, ou: 200 } }])(
+  'checks nested cue data before calling any kind (%o)',
+  (fields) => {
+    for (const cue of [
+      { kind: 'k', ...fields },
+      { active: { kind: 'k' }, ...fields },
+    ]) {
+      const m = make();
+      const { made, kind } = counting();
+      expect(() => play(m, { cues: [{ kind: 'k' }, cue] }, { k: kind })).toThrow(/cue 1/);
+      expect(made.calls).toBe(0);
+      expect(m.voices()).toHaveLength(0);
+    }
+  },
+);

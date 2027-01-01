@@ -1,4 +1,6 @@
-import { anchorOf, readAnchor, type Target } from './engine/time/anchor.js';
+import { checkArcTiming } from './engine/marks/arc-cue.js';
+import { anchorOf, readAnchor, readTime, type Target } from './engine/time/anchor.js';
+import { rampTime } from './engine/time/clock.js';
 import { type CueLayer, cueLayer, cueLayerMarks } from './engine/time/cue-layer.js';
 import { endLength } from './engine/time/place.js';
 import type {
@@ -24,6 +26,7 @@ import type {
   ShowHandle,
   VoiceSpec,
 } from './types.js';
+import { curve } from './values/motion/easing/easing.js';
 import { patch } from './values/motion/patch.js';
 
 export type {
@@ -172,6 +175,47 @@ function checkParams(value: Json | undefined, where: string, path = 'params'): v
   }
 }
 
+const ANCHOR_KEYS = new Set(['of', 'after', 'with', 'before', 'all', 'any', 'mark', 'by']);
+const QUERY_KEYS = new Set(['score', 'name', 'tag', 'writes', 'resolver']);
+const FADE_KEYS = new Set(['in', 'out', 'ease']);
+
+function checkAnchorKeys(anchor: Anchor, where: string): void {
+  known(anchor, ANCHOR_KEYS, where, 'an anchor');
+  for (const member of anchor.all ?? anchor.any ?? []) checkAnchorKeys(member, where);
+  const query = anchor.of ?? anchor.after ?? anchor.with ?? anchor.before;
+  if (typeof query === 'object' && query !== null) known(query, QUERY_KEYS, where, 'a query');
+}
+
+function checkTime(time: number | Anchor | undefined, where: string): void {
+  if (time === undefined) return;
+  readTime(time, where);
+  if (typeof time === 'object') checkAnchorKeys(time, where);
+}
+
+function checkCueFields(cue: Cue, where: string): void {
+  checkTime(cue.start, `${where}'s start`);
+  if (isKindCue(cue)) {
+    checkTime(cue.end, `${where}'s end`);
+    if (cue.ease !== undefined) curve(cue.ease);
+  } else checkArcTiming(cue);
+  const fade = cue.fade;
+  if (fade === undefined) return;
+  known(fade, FADE_KEYS, where, 'a fade');
+  if (fade.in !== undefined) rampTime(fade.in);
+  if (fade.out !== undefined) rampTime(fade.out);
+  if (fade.ease !== undefined) curve(fade.ease);
+}
+
+function atCue(where: string, check: () => void): void {
+  try {
+    check();
+  } catch (error) {
+    if (!(error instanceof Error) || error.message.includes(where)) throw error;
+    error.message = `blits: ${where}: ${error.message.replace(/^blits: /, '')}`;
+    throw error;
+  }
+}
+
 /** Refuses a cue `play` would cue part of before failing, or play as something it is not. */
 function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: string): void {
   const kind = (k: string, at: string) => {
@@ -189,6 +233,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
       );
     checkLength(lengthOf(cue, show), where);
     checkParams(cue.params, where);
+    atCue(where, () => checkCueFields(cue, where));
     return;
   }
   const arc = cue;
@@ -196,6 +241,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
   if (!PARTS.some((part) => listOf(arc[part])?.length))
     throw new Error(`blits: ${where} names no kind, and no enter, active or exit`);
   known(cue, ARC_KEYS, where, 'an arc cue', KIND_KEYS);
+  atCue(where, () => checkCueFields(cue, where));
   for (const part of PARTS)
     listOf(arc[part])?.forEach((piece, i) => {
       const location = `${where}'s ${part} ${i}`;
@@ -203,6 +249,11 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
       kind(piece.kind, location);
       checkLength(piece.length, location);
       checkParams(piece.params, location);
+      const ease = piece.ease;
+      if (ease !== undefined)
+        atCue(location, () => {
+          curve(ease);
+        });
     });
 }
 
