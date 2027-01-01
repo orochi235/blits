@@ -55,10 +55,15 @@ export function relink<I, O>(
   const relinks = this.relinks;
   // A chain a seek kept for its number alone links afresh, as a subject first seen does.
   const sought = prior !== undefined && slot >= 0 && lanes?.sought(slot) === true;
+  const published = sought ? stub() : was;
+  if (sought) {
+    published.slot = slot;
+    this.chains.set(subject, published);
+  }
   let first: Subject<unknown> | null | undefined;
   const linking = this.linking;
   const top = this.linkTop;
-  linking.push(was);
+  linking.push(published);
   try {
     // Where only voices over every subject changed, update those alone.
     first =
@@ -72,13 +77,18 @@ export function relink<I, O>(
       this.linkHeld[i] = null;
       this.linkVoices[i] = null;
     }
+    if (sought) {
+      this.probes?.release(published);
+      this.chains.set(subject, was);
+    }
     throw e;
   } finally {
     linking.pop();
     this.linkTop = top;
   }
   if (sought) lanes?.renew(slot, subject);
-  const head = first ?? (was.voice === null ? was : stub());
+  const head = first ?? (was.voice === null ? was : sought ? published : stub());
+  if (sought) this.probes?.release(published);
   head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
   const bands = was?.roles;
   if (!sought && bands !== undefined && bands !== null && bands.size > 0) {
@@ -99,7 +109,7 @@ export function relink<I, O>(
     if (prior === undefined && this.linkLent === lent) this.linkSpare = was;
   }
   head.slot = slot;
-  if (was !== head) this.chains.set(subject, head);
+  if (published !== head) this.chains.set(subject, head);
   return head;
 }
 
@@ -243,7 +253,7 @@ export function heldAt<I, O>(
   seq: number,
 ): Subject<unknown> | undefined {
   if (held === undefined || held.reaches) return held;
-  if (held.metSeq >= 0) return held.metSeq <= seq ? held : undefined;
+  if (held.metSeq >= 0) return held;
   const left = voice.parted?.get(subject);
   return left !== undefined && !(now < left.at) && left.seq <= seq ? held : undefined;
 }

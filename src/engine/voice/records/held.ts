@@ -123,12 +123,14 @@ export function held<I, O>(
     // number the subject, a bit by its number says so, where a map entry each grew with voices
     // times subjects.
     const none = voice.unreached ?? this.unreachedOf(voice, now);
-    // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
+    // A target answer stands through seek. A departure only refuses at cuts after it.
     if (this.opts.history !== undefined) {
       const key = keys?.key(subject);
       if (keys !== null) held = standing(voice, subject, slot);
       if (held !== undefined) return held;
-      const rejected = { ...none, metSeq: this.transport.seq };
+      const left = voice.parted?.get(subject);
+      const metSeq = left !== undefined && !(now < left.at) ? -1 : this.transport.seq;
+      const rejected = { ...none, metSeq };
       voice.subjects.set(subject, rejected);
       this.cpuMeetings++;
       if (keys !== null) rememberKey(voice, subject, key);
@@ -243,6 +245,16 @@ function sweepMeetings<I, O>(mix: Mixer<I, O>, read: MetRead<I>[]): void {
   }
   read.splice(0, kept);
   nextMetSweep.set(read, Math.max(64, read.length * 2));
+}
+
+/** Sweeps meeting removals after a batch of frames was cut inside the retained range. */
+export function sweepCutMeetings<I, O>(mix: Mixer<I, O>, voices: readonly Voice<I, O>[]): void {
+  for (const voice of voices) {
+    const read = voice.metRead;
+    if (read === null) continue;
+    sweepMeetings(mix, read);
+    if (read.length === 0) voice.metRead = null;
+  }
 }
 
 /** Forgets expired meetings after their page has been accepted by the store. */

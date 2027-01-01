@@ -273,12 +273,8 @@ function take<I, O>(
       return taken(mix, part);
     });
     if (taping(mix)) {
-      // A host velocity callback may explicitly probe its live mix. A read ahead of an arc uses
-      // the answers the original batch took before changing either of its donors.
-      const loans =
-        parts.length === 0 || taking === undefined
-          ? undefined
-          : all.map((voice) => taking.get(voice)?.lent);
+      // A velocity callback can read live host state. Keep the answers the original cue took.
+      const loans = taking === undefined ? undefined : all.map((voice) => taking.get(voice)?.lent);
       recordCue(mix, handles, partHandles, loans);
     }
     return handles;
@@ -425,7 +421,7 @@ function recordCue<I, O>(
       if (to === undefined) return;
       const first = handles.map(parked);
       const rest = parts.map(parked);
-      if (to === mix) recue(to, first, rest);
+      if (to === mix) recue(to, first, rest, loans);
       else {
         const copies = first.map((voice) => aheadOf(mix, to, voice));
         const arc = copies[0];

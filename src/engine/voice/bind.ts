@@ -1,6 +1,9 @@
 import type { Handle, Mix, VoiceSpec } from '../../types.js';
+import type { PlaceGroup } from '../history/seek/places.js';
+import { calling, madeTo, replayPosition, stampEntry } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Reader, refuseInRead } from '../mix/refuse.js';
+import type { Made } from '../time/transport/stamps.js';
 import { VoiceHandle } from './handle.js';
 
 /**
@@ -35,24 +38,55 @@ export function bind<I, O, H = unknown, J extends I = I>(
   mix: Mix<I, O, H>,
   subject: J,
 ): Binding<J, O, H> {
-  let dropped = false;
+  const transport = (mix as unknown as Mixer<I, O>).transport;
+  let closed:
+    | {
+        seq: number;
+        group: PlaceGroup | undefined;
+        made: Made | undefined;
+        replay: ReturnType<typeof replayPosition>;
+      }
+    | undefined;
+
+  const dropStands = (): boolean => {
+    if (closed === undefined) return false;
+    if (transport === undefined || transport.history === undefined) return true;
+    const replay = replayPosition(transport);
+    if (replay !== undefined && closed.replay === replay) return true;
+    const made = closed.group?.made ?? closed.made;
+    const tape = transport.tape;
+    if (made === undefined || tape === undefined) return closed.seq <= transport.seq;
+    const k = made.k;
+    if (k <= transport.stamps.floor) return true;
+    if (k > (replay?.before ?? madeTo(tape))) return false;
+    return stampEntry(transport, tape, tape.depthAt(k) - 1) === made;
+  };
+
+  const cueClosed = (): boolean =>
+    closed !== undefined &&
+    (transport === undefined || replayPosition(transport) === undefined || dropStands());
   let dropping = false;
   // Weak, and never pruned on `done`: a seek back can bring a voice that ended back on its handle.
   const cued = new WeakSet<Handle<I>>();
   return {
     cue(spec) {
-      if (dropped) throw new Error('blits: that bound subject is dropped');
+      if (cueClosed()) throw new Error('blits: that bound subject is dropped');
       if (spec.subjects !== undefined)
         throw new Error('blits: a bound subject names its own subject; cue it without `subjects`');
       if (spec.target !== undefined)
         throw new Error('blits: a bound subject names its own subject; cue it without `target`');
-      const h = mix.cue({ ...spec, subjects: [subject] });
-      cued.add(h);
-      if (dropped) {
-        cut(h);
-        mix.drop(subject);
+      if (transport !== undefined) transport.hushed++;
+      try {
+        const h = mix.cue({ ...spec, subjects: [subject] });
+        cued.add(h);
+        if (cueClosed()) {
+          cut(h);
+          mix.drop(subject);
+        }
+        return h;
+      } finally {
+        transport?.unhush();
       }
-      return h;
     },
     drop() {
       // Refused before anything changes, so the binding stays whole.
@@ -60,14 +94,21 @@ export function bind<I, O, H = unknown, J extends I = I>(
       if (dropping) return;
       const live = mix.voices().filter((h) => cued.has(h));
       // The binding stays closed to new cues, but a seek can bring its earlier voices back.
-      if (dropped && live.length === 0) return;
+      if (live.length === 0 && dropStands()) return;
       dropping = true;
-      const transport = (mix as unknown as Mixer<I, O>).transport;
       if (transport !== undefined) transport.hushed++;
       try {
         for (const h of live) cut(h);
         mix.drop(subject);
-        dropped = true;
+        const seq = transport?.seq ?? -1;
+        const tape = transport?.tape;
+        const group = transport === undefined ? undefined : calling.get(transport);
+        const replay = transport === undefined ? undefined : replayPosition(transport);
+        const made =
+          transport !== undefined && tape !== undefined && group === undefined
+            ? stampEntry(transport, tape, tape.undoDepth() - 1)
+            : undefined;
+        closed = { seq, group, replay, made };
       } finally {
         dropping = false;
         transport?.unhush();

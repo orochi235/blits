@@ -121,11 +121,13 @@ export function fadeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, fade: Fade
     voice.outOnDrive = fade.onDrive ?? undefined;
   }
   forkStaggers(mix);
-  if (fade.kind === 'rest')
-    beginFade(mix, voice, { at: 'rest', deadline: fade.deadline, host: true });
-  else if (fade.at !== undefined) fadeAt(mix, voice, fade.at, fade.over);
-  else beginFade(mix, voice, { over: fade.over, host: true });
-  voice.written = true;
+  const changed =
+    fade.kind === 'rest'
+      ? beginFade(mix, voice, { at: 'rest', deadline: fade.deadline, host: true })
+      : fade.at !== undefined
+        ? fadeAt(mix, voice, fade.at, fade.over)
+        : beginFade(mix, voice, { over: fade.over, host: true });
+  if (changed) voice.written = true;
 }
 
 /** Starts one subject's ramp out of a voice, or takes it out at once for a ramp of 0. */
@@ -382,8 +384,8 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing
     const out = voice.out;
     unrecord(mix, voice, subject, held);
     if (voice.out !== out) noteControls(mix, voice);
-    unkey(mix, voice, subject);
   }
+  if (!mix.projecting) unkey(mix, voice, subject);
   unmeet(mix, voice, subject, held);
   if (head === undefined) return;
   unlink(mix, head);
@@ -408,15 +410,15 @@ export function beginFade<I, O>(
     ran?: boolean;
   },
   at?: number,
-): void {
+): boolean {
   // Under history an owner can keep a quiet voice whose last frame a fade would bring back.
-  if (leftAlone(voice, nowFor(mix, voice))) return;
+  if (leftAlone(voice, nowFor(mix, voice))) return false;
   // Before the first sync, a voice no anchor has placed yet has shown nothing: it leaves at once,
   // since a fade stamped at its unknown start would never end.
   if (at === undefined && !Number.isFinite(nowFor(mix, voice))) {
     if (opts.host) fadedBeforePlacement.add(voice);
     retire(mix, voice);
-    return;
+    return true;
   }
   const over = fadeMsFor(mix, opts.over ?? voice.fade.out ?? 0);
   // A voice is linked into its subjects' chains once it plays, and a fading one plays.
@@ -470,6 +472,7 @@ export function beginFade<I, O>(
     else if (voice.arc !== null) retireArc(mix, voice, end);
     else retire(mix, voice, end);
   }
+  return true;
 }
 
 /**
@@ -629,15 +632,20 @@ export function fadeAt<I, O>(
   voice: Voice<I, O>,
   at: number,
   over: number | undefined,
-): void {
-  if (voice.state === 'done' || voice.state === 'fading') return;
+): boolean {
+  if (voice.state === 'done' || voice.state === 'fading') return false;
   const now = nowSoFar(mix);
   if (at <= now) {
     // Not before it started; one yet to start fades from `at`, as from now.
     const from = voice.state === 'pending' ? at : Math.max(startedAt(voice, now), at);
-    beginFade(mix, voice, { over, authored: true, host: true, afterWrites: from === now }, from);
+    const changed = beginFade(
+      mix,
+      voice,
+      { over, authored: true, host: true, afterWrites: from === now },
+      from,
+    );
     mix.stir();
-    return;
+    return changed;
   }
   voice.outAt = at;
   voice.outOver = over ?? Number.NaN;
@@ -645,6 +653,7 @@ export function fadeAt<I, O>(
   trackEndFit(mix, voice);
   cutMoved(mix, voice);
   noted(mix, voice);
+  return true;
 }
 
 /**

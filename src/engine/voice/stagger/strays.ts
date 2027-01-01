@@ -112,13 +112,13 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
  */
 export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
   return {
-    frame(id, subject) {
+    frame(id, subject, waiting) {
       const m = mix.deref();
       if (m === undefined) return Number.NaN;
       const copy = reading.copies?.get(m) as Mixer<I, O> | undefined;
       const stood = copy ?? m;
       const v = cuedById(stood, id);
-      return v === undefined ? Number.NaN : frameOf(stood, v, subject as I);
+      return v === undefined ? Number.NaN : frameOf(stood, v, subject as I, waiting);
     },
     back(id, subject) {
       const m = mix.deref();

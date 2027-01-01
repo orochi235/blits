@@ -492,7 +492,7 @@ export class Motions<I> {
   }
 
   /** Whether a voice other than the one parting still plays this subject. */
-  playedElsewhere(subject: I, owner: MotionOwner, id: number): boolean {
+  playedElsewhere(subject: I, owner: MotionOwner | null, id: number): boolean {
     const latest = this.owner;
     if (
       latest !== null &&
@@ -507,6 +507,22 @@ export class Motions<I> {
           (player.owner !== owner || player.id !== id) &&
           player.owner.reaches(player.id, subject)
         )
+          return true;
+    return false;
+  }
+
+  /** Whether another mix still holds a meeting for this subject, including a waiting one. */
+  heldOutside(subject: I, owner: MotionOwner | null): boolean {
+    const latest = this.owner;
+    if (
+      latest !== null &&
+      latest !== owner &&
+      !Number.isNaN(latest.frame(this.ownerId, subject, true))
+    )
+      return true;
+    if (this.others !== null)
+      for (const player of this.others)
+        if (player.owner !== owner && !Number.isNaN(player.owner.frame(player.id, subject, true)))
           return true;
     return false;
   }

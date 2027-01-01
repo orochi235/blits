@@ -13,6 +13,21 @@ const PENDING = Symbol();
  * A voice's `setting.keep`, one per voice: a setting is valid only during its call, so the state
  * goes on the record of the subject being called for, `keepOn`, or on the voice before any is.
  */
+function rollBackKeeps(
+  kept: Map<object, unknown>,
+  held: { keepSpans?: Map<object, number> } | null,
+  size: number,
+  count: number,
+): void {
+  let i = 0;
+  for (const key of kept.keys()) {
+    if (i++ < size) continue;
+    kept.delete(key);
+    held?.keepSpans?.delete(key);
+  }
+  reading.kept = count;
+}
+
 export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
   return function keep<K>(owner: object, init: () => K): K {
     const held = voice.keepOn;
@@ -44,15 +59,9 @@ export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
         try {
           init();
         } catch (err) {
-          let i = 0;
-          for (const key of kept.keys()) {
-            if (i++ < size) continue;
-            kept.delete(key);
-            held.keepSpans?.delete(key);
-          }
+          rollBackKeeps(kept, held, size, count);
           held.unkept = unkept;
           held.unkeptSpans = spans;
-          reading.kept = count;
           throw err;
         }
         held.unkept = unkept.length > span + 1 ? unkept.slice(span + 1) : undefined;
@@ -65,11 +74,12 @@ export function keeping<I, O>(voice: Voice<I, O>): Setting['keep'] {
       if (held.unkept === undefined) held.unkeptSpans = undefined;
     } else {
       // History restores keeps in call-entry order, including from nested initializers.
+      const count = reading.kept;
       kept.set(owner, PENDING);
       try {
         made = init();
       } catch (err) {
-        kept.delete(owner);
+        rollBackKeeps(kept, held, size, count);
         throw err;
       }
     }

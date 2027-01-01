@@ -54,6 +54,46 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Retargeting a packed affine spring preserves an overshot member’s form while the vector is still moving under per-axis settling.
 
 - Empty vector members no longer disrupt landing estimates or motion space compatibility. A vector with one full-width solver can share a motion with its bare member.
+- A paged motion handle can still read at an explicit time while another voice plays the same run.
+
+- A seek or read ahead before a subject’s first meeting keeps its original target answer, including refusals.
+
+- A taped binding drop takes effect at its recorded place, so earlier bound cues can replay and restored subjects can be dropped again.
+
+- Switching tape branches settles parked voice promises even when the next entries have the same timestamp.
+
+- Motion meeting removals expire when the frames that could restore them leave a paused history window.
+
+- Wake listeners can drop a binding and cut the voice whose cue woke the mix.
+
+- Nested probes keep both reads’ state for the same subject, and a nested pull keeps open subject slots stable.
+
+- Voices in an arc take starting velocity from earlier siblings they replace, including velocity those siblings inherited.
+
+- Dropping a subject keeps its motion run while another mix continues to play it.
+
+- A finished child keeps the rate it left with when its owner seeks.
+
+- Nested target probes after a seek no longer see parked voices from the previous chain.
+
+- Rebuilding a waiting subject no longer delays cleanup after another subject is dropped.
+
+- Dropping or fading a subject releases its paging key after a seek before its first meeting.
+
+- A fade or mute that leaves a natural fade in progress preserves stateless readback.
+
+- A failed `setting.keep` initializer rolls back the entries it initialized, preserving saved state order.
+
+- A reentrant `keyOf` keeps the first registered key for the subject.
+
+- A replacement on a shared motion keeps its borrowed velocity when the donor parts that subject.
+
+- Replaying a replacement cue reuses the velocity the donor originally lent.
+
+- A timed fade settles `played` when the last pass ends, even if the fade continues.
+- A finite voice ramping from rest near its end completes when it reaches the end.
+
+- The timed voice queue releases peak reference storage as its workload shrinks.
 
 - Blend selectors respect the frame’s implicit ball cutoff even when the ball moves between probes.
 

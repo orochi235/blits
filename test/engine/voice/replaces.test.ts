@@ -213,7 +213,7 @@ describe('replaces', () => {
     expect(speed(next, a, 0)).toBeCloseTo(had, 9);
   });
 
-  it('gives the velocity to the first of an arc’s voices that replaces, which the next takes out', () => {
+  it('passes borrowed starting velocity through successive replacing voices in an arc', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };
     const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
@@ -231,7 +231,7 @@ describe('replaces', () => {
     m.arc({ enter: [first, second] });
     expect(old.state).toBe('done');
     expect(motionOf<Part>(first.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
-    expect(motionOf<Part>(second.patch)?.loanFor(a)).toBeUndefined();
+    expect(motionOf<Part>(second.patch)?.loanFor(a)?.velocity[0]).toBeCloseTo(had, 9);
     // The arc and its second voice.
     expect(m.voices().length).toBe(2);
   });
@@ -723,5 +723,47 @@ it('reads both replacement velocities before replaying an arc takeover', () => {
   expect(m.project(70).probe(b).x).toBeCloseTo(want, 9);
   m.sync(140);
   expect(m.probe(b).x).toBeCloseTo(want, 9);
+  m.close();
+});
+
+it('replays a single cue with the velocity its donor originally lent', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const a = { id: 'a' };
+  let velocity = 100;
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose>(500, () => ({ x: 1 }), {
+      writes: ['x'],
+      velocity: () => ({ x: velocity }),
+    }),
+    subjects: [a],
+    tags: ['moving'],
+  });
+  frame(m, 50, a);
+  const next = spring<Part, Pose>('x', { from: 0, to: 0 });
+  m.cue({ patch: next, replaces: 'moving', subjects: [a] });
+  frame(m, 70, a);
+  const want = m.probe(a).x;
+  expect(want).toBeGreaterThan(0);
+  velocity = 200;
+  m.seek(0);
+  expect(m.project(70).probe(a).x).toBeCloseTo(want, 9);
+  m.sync(140);
+  expect(m.probe(a).x).toBeCloseTo(want, 9);
+  m.close();
+});
+
+it('keeps the recipient loan when a shared motion donor parts one subject', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+  m.sync(0);
+  const moving = glide<Part, Pose>('x', { from: 0, velocity: 100 });
+  const donor = m.cue({ patch: moving, subjects: [a, b], tags: ['moving'] });
+  const next = m.cue({ patch: moving, subjects: [a], replaces: 'moving' });
+  expect(motionOf<Part>(moving)?.loanFor(a)?.velocity[0]).toBeCloseTo(100);
+  frame(m, 16, a, b);
+  expect(speed(next, a, 0)).toBeCloseTo(200);
+  expect(speed(donor, b, 0)).toBeCloseTo(100);
   m.close();
 });

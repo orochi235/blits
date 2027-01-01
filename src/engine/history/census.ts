@@ -518,6 +518,8 @@ export const transportFields: Readonly<Record<string, Field>> = {
   seq: { back: 'clock', copy: 'own' },
   // A seek adds the frame it begins.
   frames: { back: 'logged', copy: 'blank' },
+  // Remembers the frame cut revision the voices' meetings were last swept at.
+  meetingCuts: { back: 'host', copy: 'blank' },
   u: { back: 'clock', copy: 'own' },
   offset: { back: 'clock', copy: 'share' },
   left: { back: 'clock', copy: 'blank' },

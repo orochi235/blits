@@ -1235,7 +1235,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       const one = query.channel === undefined ? channelUnder(this, subject, tag) : undefined;
       const channel = query.channel ?? one?.channel;
       if (channel === undefined) return undefined;
-      const under = velocityUnder(this, subject, tag, channel, undefined, undefined, one?.made);
+      const under = velocityUnder(this, subject, tag, channel, one?.made);
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
     });
@@ -1297,7 +1297,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     );
     try {
       for (const voice of this.cued) {
-        voice.written = true;
         fadeVoice(this, voice, voice.holding === null ? fade : owners);
       }
       record(this, 'mute', (stage) => stage.mix(this)?.muteAs(fade));
