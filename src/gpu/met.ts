@@ -1,7 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, oldestFrame, varies } from './answers.js';
-import { reaches } from './unread.js';
 
 /** The fold that last marked a voice, and the cue it marked: a park and a cue again make another. */
 interface Meeting {
@@ -72,7 +71,10 @@ export class Met<I> {
       if (gone !== undefined && gone.fold >= meeting.fold) return undefined;
       const joined = this.joined.get(subject);
       if (joined !== undefined && joined >= meeting.fold) return undefined;
-      return this.delay(voice, subject);
+      if (voice.parted?.has(subject)) return undefined;
+      const a = answers();
+      const row = a.index(subject);
+      return row === undefined ? undefined : a.keptDelay(voice, row);
     };
     this.delay = (voice, subject) => {
       if (voice.parted?.has(subject)) return undefined;
@@ -80,8 +82,7 @@ export class Met<I> {
       const i = a.index(subject);
       if (i === undefined) return undefined;
       if (!varies(voice as Voice<unknown, unknown>)) return 0;
-      const { delays, reach } = a.of(voice);
-      return reaches(reach, i) ? (delays?.[i] ?? 0) : undefined;
+      return a.delayOf(voice, subject, i);
     };
     this.sample = (voice, subject) => {
       if (sample === undefined || this.hook(voice, subject) === undefined) return undefined;

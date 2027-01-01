@@ -321,6 +321,29 @@ export class Answers<I> {
     return voice.staggers?.next(subject) ?? this.knownOf(voice)?.by.get(subject) ?? undefined;
   }
 
+  /** Looks ahead for one row without making unrelated subjects meet the voice. */
+  delayOf(voice: Voice<I, unknown>, subject: I, row: number): number | undefined {
+    const candidate = this.candidate.get(voice);
+    const made =
+      this.made.get(voice) ?? (candidate?.checked === this.checking ? candidate.answer : undefined);
+    if (made !== undefined) return reached(made.reach, row) ? (made.delays?.[row] ?? 0) : undefined;
+    const { named } = voice;
+    if (named !== null) return named.has(subject) ? (named.delayOf(subject) ?? 0) : undefined;
+    const known = this.knownOf(voice);
+    const before = candidate?.frame === this.mix.frame ? candidate.answer : undefined;
+    const delay =
+      before === undefined
+        ? undefined
+        : reached(before.reach, row)
+          ? (before.delays?.[row] ?? 0)
+          : null;
+    journalOf(this.mix, voice);
+    return (
+      this.unnamed(voice, subject, known?.by.get(subject), known?.sought === true, delay) ??
+      undefined
+    );
+  }
+
   /** Looks up answers without making the voice meet the subjects. */
   of(voice: Voice<I, unknown>): Answer {
     const made = this.made.get(voice);

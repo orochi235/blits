@@ -276,3 +276,38 @@ it('ends a voice met at weight 0 when the CPU does, by the delays its stagger gi
   expect(await run(false)).toBe(1);
   expect(await run(true)).toBe(1);
 });
+
+it.each([false, true])(
+  'reads an established GPU meeting after a relist (stagger %s)',
+  async (staggered) => {
+    const d = fakeDevice();
+    const a = { x: 1 };
+    const b = { x: 2 };
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+    const s = spring<C, P>('y', { to: (c) => c.x });
+    const seen: C[] = [];
+    m.sync(0);
+    m.cue({
+      patch: s,
+      target: (c) => {
+        seen.push(c);
+        if (c === b) s.read(a);
+        return true;
+      },
+      ...(staggered ? { stagger: () => 0 } : {}),
+    });
+    const side = gpuOf(m);
+    side.subjects([a], () => ({}));
+    side.channel('y');
+    await side.ready;
+    m.sync(16);
+    side.channel('y');
+    seen.length = 0;
+    side.subjects([a, b], () => ({}));
+    s.to(a, 10);
+    expect(seen).toEqual([]);
+    m.sync(32);
+    side.channel('y');
+    expect(seen).toContain(b);
+  },
+);
