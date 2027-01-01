@@ -185,17 +185,24 @@ const ANCHOR_KEYS = new Set(['of', 'after', 'with', 'before', 'all', 'any', 'mar
 const QUERY_KEYS = new Set(['score', 'name', 'tag', 'writes', 'resolver']);
 const FADE_KEYS = new Set(['in', 'out', 'ease']);
 
-function checkAnchorKeys(anchor: Anchor, where: string): void {
+/** Refuses a key no anchor or query takes in `anchor`, whose form is as `read` found it. */
+function checkAnchorKeys(anchor: Anchor, read: Target, where: string): void {
   known(anchor, ANCHOR_KEYS, where, 'an anchor');
-  for (const member of anchor.all ?? anchor.any ?? []) checkAnchorKeys(member, where);
-  const query = anchor.of ?? anchor.after ?? anchor.with ?? anchor.before;
-  if (typeof query === 'object' && query !== null) known(query, QUERY_KEYS, where, 'a query');
+  if (read.form === 'all' || read.form === 'any') {
+    const members = anchor[read.form] as readonly Anchor[];
+    read.members.forEach((member, i) => {
+      checkAnchorKeys(members[i] as Anchor, member, where);
+    });
+    return;
+  }
+  const query = anchor[read.form] as string | Query;
+  if (typeof query === 'object') known(query, QUERY_KEYS, where, 'a query');
 }
 
 function checkTime(time: number | Anchor | undefined, where: string): void {
   if (time === undefined) return;
-  readTime(time, where);
-  if (typeof time === 'object') checkAnchorKeys(time, where);
+  const read = readTime(time, where);
+  if (typeof read === 'object') checkAnchorKeys(time as Anchor, read, where);
 }
 
 function checkCueFields(cue: Cue, where: string): void {
