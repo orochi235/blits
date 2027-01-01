@@ -323,3 +323,48 @@ it('keeps the arrival timestamp for a paused position after dropping a mix', () 
   t.drop(a);
   expect(a.when(100)).toBe(100);
 });
+
+it('restores the sibling and transport state from before a same-frame mix drop', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+  const b = mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+  const placed = { id: 'placed' };
+  const removed = { id: 'removed' };
+  const ball = { x: 0, y: 0, r: 2 };
+  const held = keys<Part, Pose>(1000, [
+    { at: 0, delta: { x: 10 } },
+    { at: 1, delta: { x: 10 } },
+  ]);
+  b.place(removed);
+  b.put(removed, 0, 0);
+  const voice = b.cue({ patch: held, weight: b.around(ball) });
+  t.sync(0);
+  t.sync(100);
+  const frame = t.seq;
+  t.drop(a);
+  b.call('place another subject', () => {
+    b.place(placed);
+    b.put(placed, 0, 0);
+  });
+  b.drop(removed);
+  voice.weight = 0.5;
+  b.cue({ patch: held, subjects: [placed], tags: ['later'] });
+  b.grid = 20;
+  t.grid = 20;
+  t.rate = 0.5;
+  t.sync(200);
+  expect(b.probe(placed).x).toBe(15);
+  expect(b.probe(removed).x).toBe(0);
+
+  t.seek({ frame });
+  expect(b.probe(placed).x).toBe(0);
+  expect(b.probe(removed).x).toBe(10);
+  expect(b.voices('later')).toHaveLength(0);
+  expect([b.grid, t.grid, t.rate]).toEqual([0, 0, 1]);
+
+  t.sync(300);
+  expect(b.probe(placed).x).toBe(15);
+  expect(b.probe(removed).x).toBe(0);
+  expect(b.voices('later')).toHaveLength(1);
+  expect([b.grid, t.grid, t.rate]).toEqual([20, 20, 0.5]);
+});

@@ -180,17 +180,19 @@ function stageLeavings(
     const order = pageOrder(r);
     if (!take(subject, r.seq, order)) continue;
     // A store written before a leaving kept its fades holds two.
-    const [archived, sync, ramp = null, parted = null] = lifeData(r).data as [
+    const [archived, sync, ramp = null, parted = null, dropOrder] = lifeData(r).data as [
       PackedRecord | null,
       boolean,
       (Parting | null)?,
       (Parted | null)?,
+      number?,
     ];
     left.push({
       subject,
       at: r.at,
       seq: r.seq,
       order,
+      dropOrder,
       sync,
       held:
         archived === null
@@ -257,7 +259,8 @@ function unpageVoice(
         .flatMap((r) => (Array.isArray(r.data) ? r.data : [r.data]) as PackedControls[])
         .map((c) => unpackControls(c)),
       voice.log,
-      (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
+      (a, b) =>
+        a.seq === b.seq && !!a.sync === !!b.sync && (a.dropOrder ?? 0) === (b.dropOrder ?? 0),
     );
   if (left !== null) {
     voice.left = left;
@@ -269,6 +272,7 @@ function unpageVoice(
       const copies = snaps.map((r) => ({
         at: r.at,
         seq: r.seq,
+        dropOrder: (lifeData(r).data as PackedRecord).snapDrop,
         held: packed.get(r) as Subject<unknown>,
       }));
       const all = before(copies, held.snaps ?? []);

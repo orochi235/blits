@@ -12,6 +12,7 @@ import type { Woke } from '../time/transport/doze.js';
  * read the mix that frame.
  */
 export interface Left<I> {
+  dropOrder?: number;
   subject: I;
   at: number;
   seq: number;
@@ -109,6 +110,7 @@ export interface BandMark {
 
 /** A copy of a record kept under `history`, by the mix time and frame it was taken at. */
 export interface Snap<S> {
+  dropOrder?: number;
   at: number;
   seq: number;
   held: Subject<S>;

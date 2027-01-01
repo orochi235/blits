@@ -14,12 +14,14 @@ import { Store } from './store.js';
 export interface Moment {
   readonly t: number;
   readonly seq: number;
+  readonly dropOrder?: number;
 }
 
 export interface Stamp extends Moment {
   /** On a root: the earliest moment sought since, and the frame that ended. */
   t: number;
   seq: number;
+  dropOrder?: number;
   /** The stamp this one was joined to, null on a root. */
   up: Stamp | null;
   /** A bound on how deep the stamps joined beneath it go, so joining the lower keeps paths short. */
@@ -173,7 +175,14 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let ref: WeakRef<Stamp> | null = null;
     while (roots.length > 0) {
       const r = (roots[roots.length - 1] as WeakRef<Stamp>).deref();
-      if (r !== undefined && (r.t < t || (r.t === t && r.seq < cut.seq))) break;
+      if (
+        r !== undefined &&
+        (r.t < t ||
+          (r.t === t &&
+            (r.seq < cut.seq ||
+              (r.seq === cut.seq && (r.dropOrder ?? Infinity) < (cut.dropOrder ?? Infinity)))))
+      )
+        break;
       const w = roots.pop() as WeakRef<Stamp>;
       if (r === undefined) continue;
       if (r.rank > root.rank) {
@@ -187,6 +196,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     }
     root.t = t;
     root.seq = cut.seq;
+    root.dropOrder = cut.dropOrder;
     roots.push(ref ?? new WeakRef(root));
     if (roots.length > 2 * this.kept + 16) {
       this.roots = roots.filter((w) => w.deref() !== undefined);

@@ -182,9 +182,11 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   cuedAfter: { back: 'clock', copy: 'share' },
   joinedPlaying: { back: 'clock', copy: 'share' },
   cuedSeq: { back: 'clock', copy: 'share' },
+  cuedDrop: { back: 'clock', copy: 'share' },
   begunSeq: { back: 'clock', copy: 'share' },
   doneAt: { back: 'clock', copy: 'share' },
   doneSeq: { back: 'clock', copy: 'share' },
+  doneDrop: { back: 'clock', copy: 'share' },
   // Read only where `doneAt` is finite, and set with it.
   decidedAt: { back: 'clock', copy: 'share', stale: true },
   leftOn: { back: 'clock', copy: 'share', stale: true },
@@ -492,6 +494,7 @@ export const transportFields: Readonly<Record<string, Field>> = {
   shared: { back: 'fixed', copy: 'own' },
   members: { back: 'logged', copy: 'own' },
   dropped: { back: 'logged', copy: 'blank' },
+  dropOrder: { back: 'clock', copy: 'blank' },
   // Remembers the frame cut revision seen by the last pruning pass.
   dropCuts: { back: 'host', copy: 'blank' },
   // A seek puts on it each voice it parks, and the cue that brings one back takes it off.

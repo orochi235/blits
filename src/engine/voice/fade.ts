@@ -697,6 +697,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   voice.leftOn = paceUpTo(mix.pace, voice.doneAt);
   voice.decidedAt = now;
   voice.doneSeq = mix.transport.seq;
+  voice.doneDrop = mix.transport.dropOrder;
   noteDone(voice, beforeRead(mix));
   // The frames up to this one showed it, though its fade ended before: it leaves the list now.
   mix.transport.settle();

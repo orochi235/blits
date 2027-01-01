@@ -772,6 +772,7 @@ function join<I, O>(
         : undefined;
     voice.cuedAfter = lastOrder();
     voice.cuedSeq = mix.transport.seq;
+    voice.cuedDrop = mix.transport.dropOrder;
     voice.cueSeeks = voice.seeks;
     noteCue(voice, beforeRead(mix));
     voice.opened = mix.sampled;

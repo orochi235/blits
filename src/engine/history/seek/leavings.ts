@@ -156,7 +156,7 @@ export class Leavings<I> {
     const own = this.by.get(subject);
     if (own === undefined) return undefined;
     for (const e of own)
-      if (!within(cut, e.seq, e.sync))
+      if (!within(cut, e.seq, e.sync, e.dropOrder))
         return e.held === null ||
           (!e.held.reaches &&
             (e.held.metSeq > cut.seq ||
@@ -173,7 +173,7 @@ export class Leavings<I> {
     const out: Left<I>[] = [];
     const seen = new Set<I>();
     for (const e of this.all())
-      if (!within(cut, e.seq, e.sync) && !seen.has(e.subject)) {
+      if (!within(cut, e.seq, e.sync, e.dropOrder) && !seen.has(e.subject)) {
         seen.add(e.subject);
         out.push(e);
       }

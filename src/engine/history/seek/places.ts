@@ -61,6 +61,7 @@ interface When {
   t: number;
   /** Made before its frame was read. */
   early: boolean;
+  dropOrder?: number;
 }
 
 /** An index held for a subject dropped under history. */
@@ -422,9 +423,9 @@ export class Places<I> extends Grid {
     this.viewed = null;
     let placement: Placed<I> | undefined;
     if (when !== undefined) {
-      const { by, seq, t, early } = when;
+      const { by, seq, t, early, dropOrder } = when;
       const n = reserved?.n ?? ++this.made;
-      placement = { ref: reference(subject), i, seq, t, early, by, n };
+      placement = { ref: reference(subject), i, seq, t, early, dropOrder, by, n };
       if (undoReuse !== undefined && effects !== null) {
         const entry = placement;
         entry.undoReuse = undoReuse;
@@ -559,10 +560,11 @@ export class Places<I> extends Grid {
   }
 
   /** A seek back to the end of frame `seq`: a subject dropped after it has its index again. */
-  back(seq: number): void {
+  back(seq: number, dropOrder?: number): void {
+    const cut = { seq, strict: false, dropOrder };
     for (let i = this.placed.length - 1; i >= 0; i--) {
       const p = this.placed[i] as Placed<I>;
-      if (p.seq <= seq) break;
+      if (within(cut, p.seq, p.early, p.dropOrder)) break;
       const subject = subjectOf(p);
       this.placed.pop();
       if (p.undoReuse === undefined && (subject === collected || p.released)) continue;
@@ -582,7 +584,7 @@ export class Places<I> extends Grid {
     // Latest first, so a subject dropped twice since ends at the index it had before the first.
     for (let n = parked.length - 1; n >= 0; n--) {
       const p = parked[n] as Parked<I>;
-      if (p.seq <= seq || this.unplaced.has(p.i)) continue;
+      if (within(cut, p.seq, p.early, p.dropOrder) || this.unplaced.has(p.i)) continue;
       const subject = subjectOf(p);
       if (subject === collected) {
         this.release(p.i);
@@ -593,7 +595,7 @@ export class Places<I> extends Grid {
       this.at.set(subject, p.i);
       this.hold(subject, p.i, p.origin);
     }
-    this.parked = parked.filter((p) => p.seq <= seq);
+    this.parked = parked.filter((p) => within(cut, p.seq, p.early, p.dropOrder));
     this.lapse(Number.NEGATIVE_INFINITY);
     this.viewed = null;
   }
@@ -605,8 +607,10 @@ export class Places<I> extends Grid {
   backTo(cut: Cut): Places<I> {
     if (this.parked.length === 0 && this.placed.length === 0) return this;
     if (this.viewed?.cut === cut) return this.viewed.view;
-    const after = this.parked.filter((p) => !within(cut, p.seq, p.early));
-    const late = this.placed.filter((p) => !p.released && !within(cut, p.seq, p.early));
+    const after = this.parked.filter((p) => !within(cut, p.seq, p.early, p.dropOrder));
+    const late = this.placed.filter(
+      (p) => !p.released && !within(cut, p.seq, p.early, p.dropOrder),
+    );
     const view = after.length === 0 && late.length === 0 ? this : this.viewWith(after, late);
     this.viewed = { cut, view };
     return view;

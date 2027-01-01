@@ -128,6 +128,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I, recorded?: PlacementDr
             seq: transport.seq,
             t: transport.now,
             early: beforeRead(this),
+            dropOrder: transport.dropOrder,
           });
         }
       }

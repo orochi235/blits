@@ -1,4 +1,5 @@
 import type { MarkName, Query } from '../../../types.js';
+import { within } from '../../history/seek/cut.js';
 import { customMarksOf, markOf, voiceMarks } from '../../marks/marks.js';
 import { playedReading } from '../../marks/readings.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -17,6 +18,8 @@ import { writesChannel } from '../writes.js';
 export interface Departed extends CueLayer {
   readonly id: number;
   readonly cuedSeq: number;
+  readonly cuedDrop?: number;
+  readonly doneDrop?: number;
   readonly doneSeq: number;
   readonly score: string | undefined;
   /** Its owner's id, -1 for none. */
@@ -127,6 +130,8 @@ export class DepartedIndex {
       const d: Departed = {
         id: voice.id,
         cuedSeq: voice.cuedSeq,
+        cuedDrop: voice.cuedDrop,
+        doneDrop: voice.doneDrop,
         doneSeq: voice.doneSeq,
         score: voice.spec.score,
         owner: owner?.id ?? -1,
@@ -260,9 +265,12 @@ export class DepartedIndex {
   }
 
   /** A rewind discards departures that had not happened in the sought frame. */
-  back(seq: number, reach: number): void {
+  back(seq: number, reach: number, dropOrder?: number): void {
+    const cut = { seq, strict: false, dropOrder };
     this.nextFrom = reach;
-    const retained = [...this.all].filter((d) => d.cuedSeq <= seq && d.doneSeq <= seq);
+    const retained = [...this.all].filter(
+      (d) => within(cut, d.cuedSeq, true, d.cuedDrop) && within(cut, d.doneSeq, true, d.doneDrop),
+    );
     if (retained.length === this.all.size) return;
     this.scopes.clear();
     this.waiting.clear();

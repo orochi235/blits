@@ -28,7 +28,7 @@ import { placeOn } from './tape/stagger-branches.js';
  * The last entry of a list kept in the order it was made that falls inside `cut`, an entry made
  * before its frame was read counting as `early`.
  */
-export function lastWithin<T extends { seq: number; sync?: boolean }>(
+export function lastWithin<T extends { seq: number; sync?: boolean; dropOrder?: number }>(
   list: readonly T[],
   cut: Cut,
 ): T | undefined {
@@ -38,7 +38,7 @@ export function lastWithin<T extends { seq: number; sync?: boolean }>(
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     const e = list[mid] as T;
-    if (within(cut, e.seq, e.sync)) {
+    if (within(cut, e.seq, e.sync, e.dropOrder)) {
       found = e;
       lo = mid + 1;
     } else hi = mid - 1;
@@ -78,7 +78,7 @@ const owedControls = new WeakMap<object, Set<Voice<never, never>>>();
 export function noteControls<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const log = voice.log;
   if (log === null) return;
-  voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix));
+  voice.note(nowSoFar(mix), mix.transport.seq, beforeRead(mix), mix.transport.dropOrder);
   // A move can still be walking the entries appended since the one it saw on entry.
   if (!mix.moving) {
     sweepControls(mix, voice);
@@ -684,9 +684,16 @@ function snapOf<I, O>(
     copied.steppedFromAt = held.steppedFromAt;
     copied.steppedFromSeq = held.steppedFromSeq;
   }
-  if (spare === undefined) return { at: mix.sampled, seq: mix.transport.seq, held: copied };
+  if (spare === undefined)
+    return {
+      at: mix.sampled,
+      seq: mix.transport.seq,
+      dropOrder: mix.transport.dropOrder,
+      held: copied,
+    };
   spare.at = mix.sampled;
   spare.seq = mix.transport.seq;
+  spare.dropOrder = mix.transport.dropOrder;
   return spare;
 }
 
@@ -743,7 +750,7 @@ function keepSnap<I, O>(
   prev: Snap<unknown> | undefined,
   gone: Snap<unknown> | undefined,
 ): void {
-  if (prev?.seq === mix.transport.seq) {
+  if (prev?.seq === mix.transport.seq && (prev.dropOrder ?? 0) === mix.transport.dropOrder) {
     const index = snaps.length - 1;
     const spare = prev.shared ? gone : reusable(snaps, snaps.length, index);
     snaps[index] = snapOf(mix, voice, held, spare);
@@ -769,6 +776,7 @@ function pageSnaps<I, O>(
     snaps.slice(start, end),
     (e) => {
       const p = packHeld(voice, e.held, true, mix.transport.pager?.poses);
+      if (e.dropOrder !== undefined) p.snapDrop = e.dropOrder;
       const to = snaps[snaps.indexOf(e) + 1]?.seq ?? Number.POSITIVE_INFINITY;
       const batches = packBatchesAfter(mix, held, e.held, e.seq, to);
       if (batches !== undefined) p.batches = batches;
@@ -838,6 +846,7 @@ export function leave<I, O>(
     at: nowSoFar(mix),
     seq: mix.transport.seq,
     sync: beforeRead(mix),
+    dropOrder: mix.transport.dropOrder,
     held: held ?? null,
     ramp,
     parted,

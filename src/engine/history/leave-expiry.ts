@@ -53,6 +53,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
                 x.sync,
                 x.ramp,
                 x.parted,
+                x.dropOrder,
               ],
               reach,
               e.order,

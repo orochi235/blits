@@ -138,12 +138,16 @@ export class Transport implements TransportApi {
   /** The mixes on it, in the order they joined. */
   members: Member[] = [];
   /** Under history, mixes dropped while a seek back may still reach them, by when. */
+  /** Separates the calls on either side of a drop in the same frame. */
+  dropOrder = 0;
   dropped: {
     mix: Member;
     at: number;
     joined: number;
     seq: number;
     before: number;
+    order: number;
+    grids: ReadonlyMap<number, Member['grids']>;
     stamp: number | undefined;
     group: PlaceGroup | undefined;
   }[] = [];
@@ -368,6 +372,10 @@ export class Transport implements TransportApi {
 
   /** Takes `m` off, and records its drop where history can put it back. */
   private dropAt(m: Member, timestamp: number): void {
+    const grids =
+      this.history === undefined
+        ? undefined
+        : new Map(this.members.map((mix) => [mix.slot, mix.grids?.copy() ?? null]));
     takeOff(this, m, timestamp);
     if (this.history !== undefined) {
       const replayed = replayPosition(this);
@@ -378,6 +386,8 @@ export class Transport implements TransportApi {
         joined: joinedIn.get(m) ?? this.seq,
         seq: this.seq,
         before,
+        order: this.dropOrder++,
+        grids: grids as NonNullable<typeof grids>,
         stamp: replayed?.stamp,
         group: calling.get(this),
       };
@@ -1094,6 +1104,7 @@ export class Transport implements TransportApi {
     }
     const seq = ++this.seq;
     this.outstanding = null;
+    this.dropOrder = 0;
     this.traceStaggers = null;
     const history = this.history;
     if (history !== undefined)
