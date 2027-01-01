@@ -218,3 +218,29 @@ it.each(['strings', 'objects'])('counts each waiting origin once for %s', (kind)
   expect(voice?.early).toBeNull();
   m.close();
 });
+
+it.each([true, false])('hides a parked chain from a nested target probe (lanes %s)', (lanes) => {
+  const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+  const a = {};
+  m.sync(0);
+  m.sync(100);
+  m.cue({ patch: one, freeze: 'before' });
+  expect(m.probe(a).x).toBe(1);
+  m.sync(120);
+  m.seek(0);
+  let fail = true;
+  m.cue({
+    patch: one,
+    target: (subject) => {
+      const reached = m.probe(subject).x === 0;
+      if (fail) {
+        fail = false;
+        throw new Error('target');
+      }
+      return reached;
+    },
+  });
+  expect(() => m.probe(a)).toThrow('target');
+  expect(m.probe(a).x).toBe(1);
+  m.close();
+});

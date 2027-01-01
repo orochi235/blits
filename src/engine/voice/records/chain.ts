@@ -55,10 +55,16 @@ export function relink<I, O>(
   const relinks = this.relinks;
   // A chain a seek kept for its number alone links afresh, as a subject first seen does.
   const sought = prior !== undefined && slot >= 0 && lanes?.sought(slot) === true;
+  const published = sought ? stub() : was;
+  if (sought) {
+    published.slot = slot;
+    this.chains.set(subject, published);
+    this.probes?.move(was, published);
+  }
   let first: Subject<unknown> | null | undefined;
   const linking = this.linking;
   const top = this.linkTop;
-  linking.push(was);
+  linking.push(published);
   try {
     // Where only voices over every subject changed, update those alone.
     first =
@@ -72,13 +78,18 @@ export function relink<I, O>(
       this.linkHeld[i] = null;
       this.linkVoices[i] = null;
     }
+    if (sought) {
+      this.probes?.move(published, was);
+      this.chains.set(subject, was);
+    }
     throw e;
   } finally {
     linking.pop();
     this.linkTop = top;
   }
   if (sought) lanes?.renew(slot, subject);
-  const head = first ?? (was.voice === null ? was : stub());
+  const head = first ?? (published.voice === null ? published : stub());
+  if (sought && head !== published) this.probes?.move(published, head);
   head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
   const bands = was?.roles;
   if (!sought && bands !== undefined && bands !== null && bands.size > 0) {
