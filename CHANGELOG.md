@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Refitting a span preserves an explicit seek on a waiting child even if an earlier fit skipped it.
+
 - Queues and staggered spans keep following children pending while a nested span waits on an unresolved anchor.
 
 - A span’s budget respects an active fade and children that can return under a reversing clock. A seek past the budget dates an otherwise eligible expiry to the seek.

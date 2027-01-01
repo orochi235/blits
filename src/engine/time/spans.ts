@@ -29,7 +29,6 @@ import {
   endOf,
   goingBack,
   inFitFrame,
-  initialElapsed,
   planFit,
   ranBackOver,
 } from './span-plan.js';
@@ -191,7 +190,7 @@ function fit<I, O>(
     if (playing && goingBack(c)) return;
     const rate = c.rateWritten ? c.rate : (c.spec.rate ?? 1) * (plan.rate[i] as number);
     const ramp = c.rateWritten ? c.ramp : null;
-    const initial = initialElapsed(c);
+    const initial = c.openingElapsed;
     const was = playing ? standing(c) : null;
     c.skipped = skipped;
     let moved = false;
@@ -271,7 +270,7 @@ function fit<I, O>(
     c.startFloor = -Infinity;
     c.start = Number.POSITIVE_INFINITY;
     c.anchorNow = Number.POSITIVE_INFINITY;
-    c.anchorElapsed = initialElapsed(c);
+    c.anchorElapsed = c.openingElapsed;
     c.skipped = false;
     unlisted(c);
     outdate(c);

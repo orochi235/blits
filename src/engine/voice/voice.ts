@@ -81,6 +81,7 @@ export interface Controls extends Clock {
   skipped?: boolean;
   opensBack?: boolean;
   pendingSeek?: boolean;
+  openingElapsed?: number;
   pendingKeep?: boolean;
   at: number;
   /** The frame it was made in. */
@@ -290,6 +291,8 @@ export class Voice<I, O> {
    */
   anchorNow: number;
   anchorElapsed = 0;
+  /** Where the voice opens, even if a fit has jumped its clock to its end. */
+  openingElapsed = 0;
   ramp: Clock['ramp'] = null;
   out: Ramp | null = null;
   /** A fade out turned around, still climbing back; null once back in, or never turned. */
@@ -769,6 +772,7 @@ export class Voice<I, O> {
     this.lastWay = c.lastWay ?? (backsWith(c) ? -1 : 1);
     this.clockRebuilds = c.clockRebuilds ?? c.rebuilds;
     this.anchorElapsed = c.anchorElapsed;
+    this.openingElapsed = c.openingElapsed ?? this.openingFor(c);
     this.opensBack = c.opensBack ?? (this.spec.rate ?? 1) < 0;
     this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
     this.pendingSeek = c.pendingSeek ?? false;
@@ -974,7 +978,7 @@ export class Voice<I, O> {
     this.rate = spec.rate ?? 1;
     this.weight = typeof spec.weight === 'number' ? spec.weight : 1;
     this.anchorNow = start;
-    this.anchorElapsed = spec.seek ?? 0;
+    this.openingElapsed = this.anchorElapsed = spec.seek ?? 0;
     this.pendingSeek = spec.seek !== undefined;
     this.poseOpening(true);
     if (now >= start) this.state = 'live';
@@ -995,20 +999,32 @@ export class Voice<I, O> {
     if (this.settingMade !== null) this.settingMade.host = host;
   }
 
-  /**
-   * Poses an unstarted voice at the end its opening rate says, unless a seek or fit positioned it.
-   * Answers whether that moved the frame it opens on.
-   */
+  /** Recovers the opening from controls or stints written before it had its own field. */
+  openingFor(c: {
+    skipped?: boolean;
+    rate: number;
+    ramp: Clock['ramp'];
+    anchorElapsed: number;
+  }): number {
+    if (!c.skipped) return c.anchorElapsed;
+    return this.spec.seek ?? this.openingAtRate(c.ramp?.from ?? c.rate);
+  }
+
+  /** The default opening before any explicit seek. */
+  openingAtRate(rate: number): number {
+    return rate < 0 && Number.isFinite(this.span) ? this.span : 0;
+  }
+
+  /** Sets the opening of an unstarted voice and poses it there if a fit has not skipped it. */
   poseOpening(cue = false): boolean {
     const rate = this.ramp?.from ?? this.rate;
     const { opensBack, anchorElapsed } = this;
-    const endless = !Number.isFinite(this.span);
     this.opensBack = rate < 0;
-    this.beginless = this.opensBack && endless && this.motion === undefined;
-    if (!this.pendingSeek && !this.skipped) {
-      this.anchorElapsed = this.opensBack && !endless ? this.span : 0;
+    this.beginless = this.opensBack && !Number.isFinite(this.span) && this.motion === undefined;
+    if (!this.pendingSeek) this.openingElapsed = this.openingAtRate(rate);
+    if (!this.skipped) this.anchorElapsed = this.openingElapsed;
+    if ((!this.pendingSeek && !this.skipped) || cue || rate !== 0)
       this.lastWay = Math.sign(rate) || 1;
-    } else if (cue || rate !== 0) this.lastWay = Math.sign(rate) || 1;
     return this.opensBack !== opensBack || this.anchorElapsed !== anchorElapsed;
   }
 
@@ -1249,6 +1265,7 @@ export class Voice<I, O> {
       rateWritten: this.rateWritten,
       skipped: this.skipped,
       pendingSeek: this.pendingSeek,
+      openingElapsed: this.openingElapsed,
       pendingKeep: this.pendingKeep,
       ramp: this.ramp,
       weight: this.weight,

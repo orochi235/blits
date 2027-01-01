@@ -68,6 +68,7 @@ export const voiceFields: Readonly<Record<string, Field>> = {
   weight: { back: 'logged', copy: 'share' },
   anchorNow: { back: 'logged', copy: 'share' },
   anchorElapsed: { back: 'logged', copy: 'share' },
+  openingElapsed: { back: 'logged', copy: 'share' },
   ramp: { back: 'logged', copy: 'share' },
   out: { back: 'logged', copy: 'share' },
   back: { back: 'logged', copy: 'share' },

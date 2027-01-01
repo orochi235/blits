@@ -396,9 +396,8 @@ const beginless = <I, O>(voice: Voice<I, O>, span: number): boolean =>
 /** What the voice asked about runs on, its passes lasting `span`: a clock in place of its own, or its own read further on. */
 function clockFor<I, O>(voice: Voice<I, O>, span: number, now: number): { own?: Leg; by: number } {
   const ends = (ms: number): number => (Number.isFinite(ms) ? ms : 0);
-  const sought = voice.spec.seek;
   if (jumped(voice) && voice.holding === null) {
-    const e = sought ?? ((voice.spec.rate ?? 1) < 0 ? ends(span) : 0);
+    const e = voice.openingElapsed;
     return { own: straight(voice.start, e, voice.spec.rate ?? 1), by: 0 };
   }
   // A clock that starts backward starts at its last pass's end, wherever the loop asked about puts

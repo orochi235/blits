@@ -1074,3 +1074,21 @@ it('keeps an over-budget span reversing toward a quiet child', () => {
   expect(first.elapsed).toBe(49);
   expect(m.probe({ id: 'r' }).x).toBeGreaterThan(0);
 });
+
+it('keeps an explicit waiting seek when a later fit takes back a skip', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const span = m.span({ duration: 500, spill: 'overrun' });
+  m.cue({ patch: write(480), owner: span, priority: 'required' });
+  const child = m.cue({ patch: write(50), owner: span, ballast: true });
+  expect(span.result.skipped).toBe(1);
+  child.rate = -1;
+  child.seek(20);
+  m.cue({ patch: write(10), owner: span, name: 'next' });
+  expect(startOf(m, 'next')).toEqual([500]);
+  m.sync(490);
+  expect(child.elapsed).toBe(10);
+  m.sync(510);
+  m.seek(490);
+  expect(child.elapsed).toBe(10);
+});

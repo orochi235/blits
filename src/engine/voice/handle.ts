@@ -313,6 +313,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const mixNow = this.#host.mixNow();
         entered(voice, was, appliesFrom(voice, now, mixNow), mixNow);
       }
+      // A skip can already have begun the voice in this frame without any of it playing.
+      // A fit later in the frame can still lay it out as an opening.
+      if (voice.skipped && !voice.pendingSeek)
+        voice.openingElapsed = voice.openingAtRate(voice.ramp?.from ?? voice.rate);
       if (voice.owner?.fitting) voice.rateWritten = true;
       this.#host.changed(voice, true);
       this.#host.settled(voice);
@@ -337,7 +341,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
       let ahead = false;
       if (voice.unstarted(this.#host.mixNow())) {
         const was = standing(voice);
-        voice.anchorElapsed = elapsed;
+        voice.openingElapsed = voice.anchorElapsed = elapsed;
         voice.pendingSeek = true;
         voice.pendingKeep = options?.state === 'keep';
         if (voice.stints !== null)

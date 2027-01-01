@@ -84,16 +84,6 @@ function cuedNow<I, O>(child: Voice<I, O>): boolean {
   return child.cuedSeq === fitFrame.now && child.begunSeq === fitFrame.now;
 }
 
-/**
- * Where a child starts, apart from the end a prior fit may have skipped it to: its end where its
- * handle turned it back while it waited, as `ramp` puts one no fit skipped.
- */
-export function initialElapsed<I, O>(child: Voice<I, O>): number {
-  if (!child.skipped) return child.anchorElapsed;
-  const back = (child.ramp?.from ?? child.rate) < 0 && Number.isFinite(child.span);
-  return child.spec.seek ?? (back ? child.span : 0);
-}
-
 export function goingBack<I, O>(child: Voice<I, O>): boolean {
   return child.rate < 0 || (child.ramp !== null && child.ramp.to < 0);
 }
@@ -113,12 +103,12 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
   const length = child.fitting?.end ?? (child.arc !== null ? arcEnd(child) : child.span);
   const top = length + latest;
   if (!child.rateWritten && !goingBack(child)) {
-    const left = top - (playing ? elapsedWith(child, local) : initialElapsed(child));
+    const left = top - (playing ? elapsedWith(child, local) : child.openingElapsed);
     return left > 0 ? left / (child.spec.rate ?? 1) : 0;
   }
   if (playing) return untilOut(child, top, soonest, local);
   const { rate, ramp, lastWay } = child;
-  const clock = { anchorNow: 0, anchorElapsed: initialElapsed(child), rate, ramp, lastWay };
+  const clock = { anchorNow: 0, anchorElapsed: child.openingElapsed, rate, ramp, lastWay };
   return untilOut(clock, top, soonest, 0);
 }
 
@@ -126,7 +116,7 @@ function remaining<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, local: number, by
 function playedBy<I, O>(child: Voice<I, O>, local: number): number {
   const ownRate = child.spec.rate ?? 1;
   if (child.rateWritten || ownRate <= 0) return Math.max(0, local - child.start);
-  const opening = child.spec.seek ?? 0;
+  const opening = child.openingElapsed;
   return Math.max(0, (elapsedWith(child, local) - opening) / ownRate);
 }
 
