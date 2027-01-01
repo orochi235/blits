@@ -14,6 +14,10 @@ let log: FrameLog;
 /** The numbers of the frames up to `seq` whose holds it has in memory. */
 const inMemory = (seq: number) =>
   Array.from({ length: seq + 1 }, (_, n) => n).filter((n) => log.holdsAt(n) !== undefined);
+/** The engine’s numbered frame lookup, as used by the physics history. */
+const numbered = (mix: unknown) =>
+  (mix as { transport: { frames: { numbered(seq: number): unknown } } }).transport.frames;
+
 beforeEach(() => {
   const hold = FrameLog.prototype.hold;
   vi.spyOn(FrameLog.prototype, 'hold').mockImplementation(function (this: FrameLog, ...args) {
@@ -93,7 +97,24 @@ it.each([false, true])(
   },
 );
 
-it('keeps the holds a prepare loaded for the seek, then ages them out while still paused', async () => {
+it.each([false, true])('keeps exactly the seekable paused holds (reset host %s)', (reset) => {
+  const { sim, read } = posed(200);
+  sim.sync(10000);
+  sim.mix.rate = 0;
+  const frames = numbered(sim.mix);
+  const paused: number[] = [];
+  for (let n = 1; n <= 65; n++) {
+    read.x = n;
+    sim.sync((reset && n > 10 ? 0 : 10000) + n * 10);
+    paused.push(sim.mix.seq);
+    if (n === 25 || n === 65) {
+      const kept = paused.filter((seq) => frames.numbered(seq) !== undefined);
+      expect.soft(inMemory(sim.mix.seq).filter((seq) => paused.includes(seq))).toEqual(kept);
+    }
+  }
+});
+
+it.each([false, true])('expires prepared holds at both pause times (nearby %s)', async (nearby) => {
   const { sim, ball, read } = posed(200, memory());
   let host = 0;
   const step = () => {
@@ -111,9 +132,9 @@ it('keeps the holds a prepare loaded for the seek, then ages them out while stil
     return seqs;
   };
   for (let n = 0; n < 3; n++) step();
-  const early = pause(10, 100)[5] as number;
+  const early = pause(nearby ? 70 : 10, 100)[5] as number;
   sim.mix.rate = 1;
-  for (let n = 0; n < 60; n++) step();
+  for (let n = 0; n < (nearby ? 10 : 60); n++) step();
   const later = pause(60, 200)[5] as number;
   const now = sim.mix.seq;
   const held = inMemory(now);
@@ -128,9 +149,12 @@ it('keeps the holds a prepare loaded for the seek, then ages them out while stil
   step();
   expect(inMemory(now)).toEqual(expect.arrayContaining([early, later]));
   for (let n = 0; n < 40; n++) step();
-  // Down to those within the memory's length, as before the load.
-  expect(inMemory(now)).toEqual(held.filter((seq) => seq < later));
+  // Every restored hold expires with the preparation unless its numbered frame is still held.
+  expect(inMemory(now)).toEqual(
+    held.filter((seq) => numbered(sim.mix).numbered(seq) !== undefined),
+  );
 
+  if (nearby) return;
   await sim.mix.prepare({ frame: early });
   step();
   sim.mix.seek({ frame: early });
@@ -141,7 +165,7 @@ it('keeps the holds a prepare loaded for the seek, then ages them out while stil
   expect(x).toBe(105);
 });
 
-it('replays the pushes a prepare loaded when the host syncs on before the seek', async () => {
+it.each([false, true])('replays prepared pushes after another sync (rebase %s)', async (rebase) => {
   const { sim, ball } = posed(100, memory());
   ball.simulated.weight = 1;
   let force = 1;
@@ -157,8 +181,9 @@ it('replays the pushes a prepare loaded when the host syncs on before the seek',
   }
   expect(want).toBeGreaterThan(0);
   await sim.mix.prepare(70);
-  sim.sync(1010);
-  sim.sync(1020);
+  if (rebase) sim.mix.rebase();
+  sim.sync(rebase ? 2010 : 1010);
+  sim.sync(rebase ? 2020 : 1020);
   sim.mix.seek(70);
   expect(vx()).toBeCloseTo(want, 5);
 });

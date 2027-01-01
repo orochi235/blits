@@ -34,6 +34,17 @@ export interface Frame {
   cut?: true | undefined;
 }
 
+/** The retention state of the engine transport, available from Blits 3.3.0. */
+export interface Retention {
+  readonly frames?: {
+    readonly first: { readonly seq: number } | undefined;
+    readonly cuts: number;
+    readonly cutThrough: number;
+    numbered(seq: number): unknown;
+  };
+  readonly pager?: { readonly loaded: unknown } | null;
+}
+
 /** Writes records to a history store. What it is given stays in memory until it returns, so one that throws is tried again. */
 type Page = (records: readonly Paged[]) => void;
 
@@ -52,65 +63,79 @@ export class FrameLog implements Pages {
    */
   private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
-  /** Each frame's holds by its number, with the host time it was played or `restored` at. */
-  private readonly bySeq = new Map<
-    number,
-    { at: number; sample: Held; host: number; restored: boolean }
-  >();
-  /** The last load that reached further back than one still fresh: the time it was for, and when it landed. */
-  private loaded: { t: number; now: number; host: number } | undefined;
+  /** Each numbered frame’s holds, in numbering order outside a preparation. */
+  private bySeq = new Map<number, { at: number; sample: Held }>();
+  private orderChanged = false;
+  private checkedCuts: number | undefined;
+  private checkedThrough = -Infinity;
+  private checkedFirst: number | undefined;
 
   constructor(
     readonly name: string,
     private readonly stepAt: (at: number) => number,
-    /** The mix's own clocks, read as a load lands and as it ages. */
-    private readonly clock: () => { readonly now: number; readonly timestamp: number },
-    /** How long memory keeps what it holds, the mix's `historyMs`. */
-    private readonly length: () => number,
+    private readonly retention?: () => Retention | undefined,
   ) {}
 
-  hold(seq: number, at: number, sample: Held, host: number): void {
-    this.bySeq.set(seq, { at, sample, host, restored: false });
+  hold(seq: number, at: number, sample: Held): void {
+    this.bySeq.set(seq, { at, sample });
   }
 
-  /** Whether the engine may still seek with what the last load gave it, which it keeps this long. */
   private fresh(): boolean {
-    if (this.loaded === undefined) return false;
-    const { now, timestamp } = this.clock();
-    if (Math.max(now - this.loaded.now, timestamp - this.loaded.host) <= this.length()) return true;
-    this.loaded = undefined;
-    return false;
+    return this.retention?.()?.pager?.loaded != null;
   }
 
-  holdsAt(seq: number): { at: number; holds: Holds } | undefined {
+  holdsAt(seq: number): Held | undefined {
     return this.bySeq.get(seq)?.sample;
   }
 
   /** Lets go of the holds of frames numbered after `seq`, which a seek back to it has replaced. */
   back(seq: number): void {
     for (const n of this.bySeq.keys()) if (n > seq) this.bySeq.delete(n);
+    this.checkedCuts = undefined;
   }
 
-  /**
-   * A paused run ages in host time while its mix time stands still, from when a store gave a hold
-   * back. Of those played at one host time it keeps the newest 32.
-   */
-  forgetPaused(at: number, host: number, newest: number, page?: Page): void {
+  /** Pages holds only once the engine can no longer reach their frames in memory or a preparation. */
+  forgetHolds(newest: number, page?: Page): void {
+    const transport = this.retention?.();
+    if (transport?.pager?.loaded != null) return;
+    const frames = transport?.frames;
+    // Without numbered history, the frame log still replays time-based holds.
+    const first = frames?.first?.seq ?? newest;
+    const cuts = frames?.cuts ?? 0;
+    if (!this.orderChanged && this.checkedCuts === cuts && this.checkedFirst === first) return;
+
     const gone: number[] = [];
-    for (const [seq, h] of this.bySeq) {
-      if (h.at !== at) continue;
-      if (h.host >= host - this.length() && (h.restored || h.host !== host || seq + 32 > newest))
-        continue;
-      gone.push(seq);
+    if (this.orderChanged || this.checkedCuts === undefined) {
+      for (const seq of this.bySeq.keys())
+        if (seq < first || (frames !== undefined && frames.numbered(seq) === undefined))
+          gone.push(seq);
+    } else {
+      for (const seq of this.bySeq.keys()) {
+        if (seq >= first) break;
+        gone.push(seq);
+      }
+      if (frames !== undefined && cuts !== this.checkedCuts) {
+        const from = Math.max(first, this.checkedThrough + 1);
+        const to = frames.cutThrough;
+        if (to - from < this.bySeq.size) {
+          for (let seq = from; seq <= to; seq++)
+            if (this.bySeq.has(seq) && frames.numbered(seq) === undefined) gone.push(seq);
+        } else {
+          for (const seq of this.bySeq.keys()) {
+            if (seq > to) break;
+            if (seq >= from && frames.numbered(seq) === undefined) gone.push(seq);
+          }
+        }
+      }
     }
     this.dropHolds(gone, page);
-  }
-
-  forgetHolds(t: number, page?: Page): void {
-    if (this.fresh()) return;
-    const gone: number[] = [];
-    for (const [seq, { at }] of this.bySeq) if (at < t) gone.push(seq);
-    this.dropHolds(gone, page);
+    if (this.orderChanged) {
+      this.bySeq = new Map([...this.bySeq].sort(([a], [b]) => a - b));
+      this.orderChanged = false;
+    }
+    this.checkedFirst = first;
+    this.checkedCuts = cuts;
+    this.checkedThrough = frames?.cutThrough ?? -Infinity;
   }
 
   private dropHolds(seqs: readonly number[], page?: Page): void {
@@ -128,18 +153,15 @@ export class FrameLog implements Pages {
     r.mix === this.name && r.stream === 'host' && r.voice === undefined && framesSubject(r.subject);
 
   /** Takes back the frames a store loaded for a seek to `t`, from the latest at or before `from` on. */
-  readonly restore = (records: readonly Paged[], from: number, t: number): void => {
-    const { now, timestamp: host } = this.clock();
-    // As the engine does, one that reaches as far back stands until it is too old.
-    if (!this.fresh() || t < (this.loaded as { t: number }).t) this.loaded = { t, now, host };
+  readonly restore = (records: readonly Paged[], from: number): void => {
     for (const r of records) {
       if (r.mix !== this.name || r.stream !== 'host' || r.voice !== undefined) continue;
       if (r.subject === HOLDS) {
-        // One still in memory keeps its own age.
         if (!this.bySeq.has(r.seq)) {
           const data = r.data as Holds | Held;
           const sample = 'holds' in data ? data : { at: r.at, holds: data };
-          this.bySeq.set(r.seq, { at: r.at, sample, host, restored: true });
+          this.bySeq.set(r.seq, { at: r.at, sample });
+          this.orderChanged = true;
         }
       } else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
@@ -394,6 +416,7 @@ export class FrameLog implements Pages {
     this.list = [];
     this.aside.clear();
     this.bySeq.clear();
-    this.loaded = undefined;
+    this.orderChanged = false;
+    this.checkedCuts = undefined;
   }
 }

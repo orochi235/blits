@@ -126,6 +126,9 @@ bytes and rebuilt into a world only when a replay needs it, so history costs mem
 to the world's size and `ms / every`. Each frame's pushes are logged beside it for the replay, back
 to the copy a replay at the edge of memory would start from.
 
+Physics history uses the Blits 3.3 transport’s numbered frames and prepared loads. Without those
+internals, Rapier retains the latest numbered hold and uses its time-based input log for replay.
+
 `history.store` works: the world pages out as plain data, its snapshot in base64. Give the mix a
 `name`, as every mix on a transport with a store needs; `physics` keys its own subjects, so it takes
 no `keyOf`. A debugger lists them as `world`, `body 0` and `controls 0`, unless you pass a `labelOf`. The log of each frame's pushes pages out with it, one `host` record a frame under the

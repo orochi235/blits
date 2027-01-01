@@ -12,7 +12,7 @@ import {
   watched,
 } from '@msb235/blits';
 import type { Pose2, Pose3 } from './channels.js';
-import { FrameLog, type Goals, type Pushes } from './frames.js';
+import { FrameLog, type Goals, type Pushes, type Retention } from './frames.js';
 import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
 import { snapshot, snapshotBody } from './snapshot.js';
@@ -165,8 +165,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const frames = new FrameLog(
     name,
     (at) => stepAt(at),
-    () => m,
-    () => (history === undefined ? 0 : m.historyMs),
+    () => (m as { readonly transport?: Retention }).transport,
   );
   /** How far back a world is kept, ms: to the copy a replay to the end of history starts from. */
   const keep = () =>
@@ -580,13 +579,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (history !== undefined) {
       const sample = left ?? { at, holds: authored.holding };
       standing.left = sample;
-      frames.hold(seq, at, sample, m.timestamp);
+      frames.hold(seq, at, sample);
     }
     // Last, since a store's write can throw, which leaves only the paging for the next frame.
     frames.forgetBefore(at - keep(), store?.page);
     frames.forget(at - keep(), store?.page);
-    frames.forgetHolds(at - keep(), store?.page);
-    if (history !== undefined) frames.forgetPaused(at, m.timestamp, seq, store?.page);
+    if (history !== undefined) frames.forgetHolds(seq, store?.page);
   };
 
   return {

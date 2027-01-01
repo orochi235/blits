@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Physics keeps numbered holds and prepared inputs as long as the engine can seek to them, including across pauses and host-clock rebases.
+
 - Seeking into a capped physics frame preserves the original step budget on later replays.
 
 - Seeking forward restores the last frame’s outgoing hold and preserves the original pose sample time when landing inside a frame.
