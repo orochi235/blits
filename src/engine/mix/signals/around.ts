@@ -23,14 +23,20 @@ const balls = new WeakMap<object, SpatialInput>();
 
 /** The ball carried by an `around` weight over this mix's positions. */
 export const carried = (weight: unknown, mix: object): Ball | undefined => {
+  const own = carriedInput(weight);
+  return own?.mix === mix ? own.ball : undefined;
+};
+
+function carriedInput(weight: unknown): SpatialInput | undefined {
   let read: object | undefined = typeof weight === 'function' ? weight : undefined;
   while (read !== undefined) {
     const own = balls.get(read);
-    if (own !== undefined) return own.mix === mix ? own.ball : undefined;
+    if (own !== undefined) return own;
+    if (partsOf(read) !== undefined) return undefined;
     read = inputRead(read);
   }
   return undefined;
-};
+}
 
 /** Calls `fn` for the balls the weight or its dependencies read. */
 export function eachBall(weight: unknown, fn: (ball: Ball, input: SpatialInput) => void): void {
@@ -97,22 +103,22 @@ export function inputsUnder(weight: unknown): Split | null {
 
 function gather(weight: object): readonly object[] | null {
   const out: object[] = [];
-  const pending: (object | undefined)[] = [weight];
+  const pending = [weight];
   const seen = new Set<object>();
   while (pending.length > 0) {
     const signal = pending.pop() as object;
-    if (seen.has(signal) || (signal as { input?: boolean }).input !== true) continue;
+    if (seen.has(signal)) continue;
     seen.add(signal);
-    if (!overBall(signal)) {
+    if (overBall(signal)) {
+      if (follows(signal)) return null;
+      if (carriedInput(signal) !== undefined) continue;
+      const parts = partsOf(signal);
+      if (parts === undefined) return null;
+      pending.push(...parts);
+    } else if ((signal as { input?: boolean }).input === true) {
       if (!isTapped(signal)) return null;
       out.push(signal);
-      continue;
     }
-    // `input(read)` of a signal reads just as that signal does.
-    const parts = partsOf(signal) ?? [inputRead(signal)];
-    if (follows(signal) || !parts.some((s) => (s as { input?: boolean })?.input === true))
-      return null;
-    pending.push(...parts);
   }
   return out;
 }

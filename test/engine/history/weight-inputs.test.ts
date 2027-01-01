@@ -482,3 +482,18 @@ it('records a combinator marked an input whole, though nothing under it is one',
   v = 0.8;
   expect(x(s.m.project(0))).toBeCloseTo(0.2);
 });
+
+it.each([true, false])('projects a transparent input over a moved ball, lanes %s', (lanes) => {
+  const s = scene({ lanes });
+  s.m.cue({ patch: flat(), weight: times(s.knob, input(s.near)) });
+  play(s);
+  expect(x(s.m.project(40))).toBeCloseTo(0.2);
+});
+
+it.each([true, false])('records a ball follower beside a level whole, lanes %s', (lanes) => {
+  const s = scene({ lanes });
+  const weight = times(s.knob, slew(s.near, { riseMs: 200, fallMs: 200 }));
+  s.m.cue({ patch: flat(), owner: s.m.owns({ weight }) });
+  play(s);
+  expect(x(s.m.project(40))).toBeCloseTo(0.1);
+});
