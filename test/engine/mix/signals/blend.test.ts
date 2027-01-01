@@ -405,48 +405,56 @@ it('carries projected selector progress past the member that sampled it', () => 
   expect(ahead).toBeCloseTo(4);
 });
 
-it('reuses a general selector read nested in an active lane fill', () => {
-  const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
-  const parts = Array.from({ length: 16 }, (_, id) => ({ id: String(id) }));
-  const a = parts[0] as Part;
-  const b = parts[1] as Part;
-  const reads = new Map<Part, number>();
-  const by: Signal<Part> = (subject) => {
-    const count = (reads.get(subject) ?? 0) + 1;
-    reads.set(subject, count);
-    return count / 10;
-  };
-  let armed = false;
-  let nested: number | undefined;
-  m.blend(
-    [
-      patch<Part, Pose>(
-        0,
-        (_, subject) => {
-          if (armed && subject === a && m.lanes?.filling && nested === undefined)
-            nested = m.probe(b).crawl;
-          return { crawl: 0 };
-        },
-        { writes: ['crawl'] },
-      ),
-      holds(10),
-    ],
-    by,
-  );
-  for (const time of [0, 16, 32]) {
-    m.sync(time);
+it.each([false, true])(
+  'reuses a general selector read nested in an active lane fill, already filled %s',
+  (filled) => {
+    const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+    const parts = Array.from({ length: 16 }, (_, id) => ({ id: String(id) }));
+    const a = parts[filled ? 1 : 0] as Part;
+    const b = parts[filled ? 0 : 1] as Part;
+    const reads = new Map<Part, number>();
+    let gap: number | undefined;
+    const by: Signal<Part> = (subject, setting) => {
+      if (subject === b) gap = setting.dt;
+      const count = (reads.get(subject) ?? 0) + 1;
+      reads.set(subject, count);
+      return count / 10;
+    };
+    let armed = false;
+    let nested: number | undefined;
+    m.blend(
+      [
+        patch<Part, Pose>(
+          0,
+          (_, subject) => {
+            if (armed && subject === a && m.lanes?.filling && nested === undefined)
+              nested = m.probe(b).crawl;
+            return { crawl: 0 };
+          },
+          { writes: ['crawl'] },
+        ),
+        holds(10),
+      ],
+      by,
+    );
+    for (const time of [0, 16, 32]) {
+      m.sync(time);
+      reads.clear();
+      for (const subject of parts) m.probe(subject);
+    }
+    armed = true;
     reads.clear();
-    for (const subject of parts) m.probe(subject);
-  }
-  armed = true;
-  reads.clear();
-  m.sync(48);
-  m.probe(a);
-  const outer = m.probe(b).crawl;
-  expect(nested).toBeCloseTo(1);
-  expect(outer).toBe(nested);
-  expect(reads.get(b)).toBe(1);
-});
+    m.sync(48);
+    m.probe(a);
+    expect(nested).toBeCloseTo(1);
+    if (!filled) expect(m.probe(b).crawl).toBe(nested);
+    expect(reads.get(b)).toBe(1);
+    armed = false;
+    m.sync(64);
+    m.probe(b);
+    expect(gap).toBe(16);
+  },
+);
 
 it('updates read-ahead weight after a selector input reports during an interrupted frame', () => {
   const m = mix<Part, Pose>(K, { lanes: false });

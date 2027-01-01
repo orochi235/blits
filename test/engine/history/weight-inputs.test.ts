@@ -539,3 +539,24 @@ it('uses the recorded level when a moved ball makes custom easing necessary', ()
   s.ball.x = 1;
   expect(x(s.m.project(0))).toBeCloseTo(0.04);
 });
+
+it('keeps a nested subject probe outside a spatial weight’s history taps', () => {
+  const s = scene({ lanes: false });
+  const press = input<Dot>((d) => (d === far ? 0.8 : 0.2));
+  let nested = true;
+  s.m.cue({ patch: flat(), subjects: [far], weight: press });
+  s.m.cue({
+    patch: flat(),
+    subjects: [dot],
+    weight: input<Dot>(
+      (d, st) => {
+        if (nested) s.m.probe(far);
+        return s.near(d, st) * press(d, st);
+      },
+      [s.near, press],
+    ),
+  });
+  play(s);
+  nested = false;
+  expect(x(s.m.project(40))).toBeCloseTo(0.2);
+});

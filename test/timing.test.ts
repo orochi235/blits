@@ -1394,3 +1394,15 @@ it.each(['mix', 'grandparent', 'owner', 'child'])(
     expect(m.timing(h)).toMatchObject({ rate: 0, pass: Infinity });
   },
 );
+
+it('cues a child at the live owner’s negative clock reading', () => {
+  const m = made();
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: on(1000) });
+  m.sync(100);
+  owner.seek(-100);
+  const implicit = m.cue({ owner, patch: on() });
+  const explicit = m.cue({ owner, patch: on(), start: -100 });
+  expect(m.timing(implicit).plays).toEqual(m.timing(explicit).plays);
+});
