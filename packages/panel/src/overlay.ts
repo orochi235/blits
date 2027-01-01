@@ -25,6 +25,7 @@ export function raiseOverlays(): void {
   for (const overlay of shown) overlay.raise();
 }
 
+let backdrop: HTMLStyleElement | null = null;
 let stopWatching: (() => void) | null = null;
 
 /**
@@ -44,7 +45,14 @@ export class Overlay {
 
   /** Its element, unless opening it closed or replaced it from a popover listener. */
   open(): HTMLDivElement | null {
-    if (this.el !== null) return this.el;
+    const existing = this.el;
+    if (existing !== null) {
+      if (backdrop !== null && !backdrop.isConnected)
+        document.documentElement.appendChild(backdrop);
+      if (existing.isConnected) return existing;
+      document.documentElement.appendChild(existing);
+      return this.opened(existing);
+    }
     const el = document.createElement('div');
     el.setAttribute('data-blits-panel', this.name);
     // First `all`, which clears what the browser and the page give a popover.
@@ -61,6 +69,10 @@ export class Overlay {
     this.el = el;
     shown = [...shown, this].sort((a, b) => a.level - b.level);
     stopWatching ??= watch();
+    return this.opened(el);
+  }
+
+  private opened(el: HTMLDivElement): HTMLDivElement | null {
     for (const over of shown) {
       if (this.el !== el || !el.isConnected) return null;
       if (over.level >= this.level) over.raise();
@@ -97,7 +109,7 @@ export class Overlay {
  * root, so what opens inside one covers an overlay until that is next raised.
  */
 function watch(): () => void {
-  const styles = document.createElement('style');
+  const styles = (backdrop = document.createElement('style'));
   styles.textContent =
     '[data-blits-panel="outline"]::backdrop, [data-blits-panel="circles"]::backdrop { display: none !important; }';
   document.documentElement.appendChild(styles);
@@ -127,6 +139,7 @@ function watch(): () => void {
     document.removeEventListener('fullscreenchange', raiseOverlays);
     dialogs.disconnect();
     styles.remove();
+    backdrop = null;
   };
 }
 

@@ -130,3 +130,20 @@ it.each(['circles', 'outline'])('keeps the newer %s draw during opening', (name)
     other.show(undefined);
   }
 });
+it('reattaches removed overlays and their backdrop style on the next draw', () => {
+  outline.show(rect);
+  circles.draw(ring);
+  const elements = document.querySelectorAll('[data-blits-panel]');
+  const style = Array.from(document.querySelectorAll('style')).find((el) =>
+    el.textContent.includes('::backdrop'),
+  );
+  style?.remove();
+  for (const element of elements) {
+    top = top.filter((el) => el !== element);
+    element.remove();
+  }
+  circles.draw(ring);
+  outline.show(rect);
+  expect(Array.from(elements, (el) => el.isConnected)).toEqual([true, true]);
+  expect(style?.isConnected).toBe(true);
+});

@@ -152,10 +152,10 @@ export class Circles {
       return;
     }
     paths.length = rings.length;
+    // An svg cannot be a popover itself.
+    const el = this.overlay.open();
+    if (el === null || revision !== this.revision) return;
     if (this.svg === null) {
-      // An svg cannot be a popover itself.
-      const el = this.overlay.open();
-      if (el === null || revision !== this.revision) return;
       this.svg = document.createElementNS(SVG, 'svg');
       Object.assign(this.svg.style, {
         display: 'block',

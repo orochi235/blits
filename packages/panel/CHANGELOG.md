@@ -8,6 +8,8 @@ section here.
 
 ## Unreleased
 
+- Restore live circle and outline overlays after the page removes their elements.
+
 - Keep circle and outline overlays consistent when popover listeners redraw or dispose the panel.
 
 - Plot numeric values under primitive map keys as well as string keys.
