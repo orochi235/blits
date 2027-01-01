@@ -24,6 +24,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History records a host read only after a probe delivers a pose or a pull delivers a row. Callback probes of other mixes leave their history phase alone.
 - Lane folds release their temporary voice and subject references when the fold ends.
 - Nested probes during a first lane fold see the complete pose.
 - Pull releases the previous array of subjects when the next batch uses an iterator.

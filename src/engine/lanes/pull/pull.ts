@@ -177,7 +177,6 @@ function pullBatch<I, O>(
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
-  if (hostRead && size > 0) mix.looked = true;
   // The columns are kept as one, so one subject read aside keeps none of them.
   const aside = mix.aside;
   let inside = false;
@@ -236,6 +235,8 @@ function pullBatch<I, O>(
   mix.aside = inside;
   // Raised past the iterator, which is the host's own, read before the pull begins.
   mix.readDepth++;
+  const looked = mix.looked;
+  if (hostRead && size > 0) mix.looked = true;
   let done = false;
   try {
     try {
@@ -255,6 +256,7 @@ function pullBatch<I, O>(
       );
       done = true;
     } finally {
+      if (!done && hostRead && batch.read === 0) mix.looked = looked;
       if (lanes !== null) {
         const pull = lanes.pulling;
         lanes.pulling = 0;
@@ -438,7 +440,6 @@ function readAll<I, O>(
     // A general-path patch can change the lanes while it runs.
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
-    batch.read = n + 1;
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     // Before the pose is kept: a column that cannot hold its value throws, and the host never has it.
     for (const c of columns) writeValue(c, pose[c.key], n);
@@ -447,6 +448,7 @@ function readAll<I, O>(
         const col = columns[c] as Column;
         writeValue(col, pose[col.key], n, staged[c]);
       }
+    batch.read = n + 1;
     trail?.readThrough(n + 1);
     if (!inside) {
       if (keeps) {

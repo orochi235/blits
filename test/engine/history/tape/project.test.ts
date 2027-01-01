@@ -2521,3 +2521,37 @@ it.each([false, true])(
     expect(m.project(10).probe(a).x).toBe(0);
   },
 );
+
+it('keeps a callback probe in another mix out of the host read phase', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const outer = mix<Part, Pose>(K, { transport: t });
+  const inner = mix<Part, Pose>(K, { transport: t }) as Mixer<Part, Pose>;
+  outer.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: inner.probe(a).x }), { writes: ['x'] }),
+  });
+  t.sync(0);
+  outer.probe(a);
+  expect(inner.looked).toBe(false);
+});
+
+it.each(['probe', 'pull'] as const)('keeps a failed %s out of the host read phase', (kind) => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } }) as Mixer<Part, Pose>;
+  let fails = true;
+  m.cue({
+    patch: patch<Part, Pose>(
+      100,
+      () => {
+        if (fails) throw new Error('failed read');
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  m.sync(0);
+  const read = () => (kind === 'probe' ? m.probe(a) : m.pull([a], { x: new Float64Array(1) }));
+  expect(read).toThrow('failed read');
+  expect(m.looked).toBe(false);
+  fails = false;
+  read();
+  expect(m.looked).toBe(true);
+});
