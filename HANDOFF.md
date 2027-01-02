@@ -54,15 +54,16 @@ in `Lanes.arg`. Runs that boxed an extra number, 16 B a subject and voice, no lo
 comment says to change both. `bench/boxes.sh` is new and counts the boxing; the counts are in `bench/runs/2027-01-01-signal-boxes.txt`.
 
 **Checked on `dcca6501a`, the branch's last change to `src`:** lint of `src` and `bench`, the typecheck, the suite with lanes on and off, all of
-hardening, and `test:gpu`. Not run: an agent's review. **No frame time yet.** It allocates as little as v3.1.1's best, 2,433 kB a frame where
-`main` reads 2,900 or 3,380; that it is faster is not measured.
+hardening, and `test:gpu`. Not run: an agent's review. It allocates as little as v3.1.1's best, 2,433 kB a frame where
+`main` reads 2,900 or 3,380. **It is not faster:** median frame 1.155x v3.1.1 where `main` is 1.139, no difference the rounds can show
+(`bench/runs/2027-01-02-signal-unboxed-ab.txt`).
 
 **The last box is gone:** one local picked by a ternary in `laneBase` was boxed, so each branch now writes `arg[Arg.BASE]` itself.
 
-**Next, in order:**
-1. Time `signal` on keiei, v3.1.1, `main` and the branch. The job `signal-unboxed-time` was sent and waits for keiei to have memory; its log
-   is `/private/tmp/claude-501/unboxed-time.txt`. Send it again if that has no rows: `bench/lineage.sh` as under "How to measure".
-2. Put the figures in `docs/TODO.md` ("still slower than 3.1.1"), then ask Mike about the merge.
+**Next:**
+1. Mike decides what of the branch to merge. The agent advised against its change to `src`, which gains no time and keeps a second copy of
+   part of `base`, and for its notes, counts and `bench/boxes.sh`.
+2. Find what makes `signal` slower than 3.1.1 without allocating or counting more instructions: a CPU profile of each, side by side.
 
 **How to measure:**
 - At `FRAMES=1600` a row's rounds are far steadier than at the default 300. Time on keiei (`--only keiei --quiet --max-cores 2`), once

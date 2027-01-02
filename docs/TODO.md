@@ -296,7 +296,8 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 - **[agent] `main` is still slower than 3.1.1 after the two costs found** (2027-01-01, keiei, `FRAMES=1600`, 7 rounds,
   `bench/runs/2027-01-01-main-slowdown-ab.txt`): `spring` 1.11, `tween` 1.11, `fn` 1.15 and `signal` 1.25, where `main` read 1.18,
   1.27, 1.15 and 1.20 in the same run and the speed branch alone read 1.04, 1.03, 1.08 and about 1.00. `signal`'s rounds spread
-  6.6 to 8.5 ms, and it counts fewer instructions than `main`, so time it again before chasing it. `bench/README.md` ("Two scour
+  6.6 to 8.5 ms; timed again on 2027-01-02 it read 1.14 on `main` and 1.16 with its boxed numbers gone, in steady rounds
+  (`bench/runs/2027-01-02-signal-unboxed-ab.txt`), so it is not allocation. `bench/README.md` ("Two scour
   landings slowed every probe") says what is left of the two. By instructions `fn` and `signal` gained the same at the same landings,
   so look next at what costs them time without instructions. Closes when each is within 5% of what the speed branch read alone, or has
   a README bullet saying why not.

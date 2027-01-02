@@ -583,6 +583,9 @@ already had it. Time a release against the last release.
     `Lanes.arg`, `signal` reads 2,433 kB a frame where it read 2,917, level with v3.1.1's best of about 2,440. Two rounds each, at 600
     frames (end of the same file). It was not `callFor`'s `lag`, `confirmSample`, `carryLaneBase`, the clock's rounding in `mix.sampled`, or what
     `primeLaned` and `call` ask of `provisional`: each was taken off.
+  - **Boxing is not what makes `signal` slower than 3.1.1.** With every box gone its median frame is 1.155× 3.1.1, where `main` is 1.139: no
+    difference the rounds can show (keiei, 1,600 frames, 7 rounds, `runs/2027-01-02-signal-unboxed-ab.txt`). 3.1.1 was the fastest in every round
+    while allocating the most, 3,380 kB a frame against 2,430. `main`'s own high and low runs didn't differ in median frame either.
   - **How often a build lands high depends on the run's length and the job.** The slowdown fix (`4ce7348d6`) changed nothing at 600
     frames, 12 high runs of 16 before it and 13 after, but at the 1,600 the timing used it took them from 4 of 16 to 12 (2 of those between
     the levels), and from 2 of 7 to 7 in the timing itself. So it did cost `signal` something, through what V8 inlined and not the work it
