@@ -17,14 +17,14 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 | Running a guided scour fix round, and ruling on defects | `scripts/scour-guided/` |
 | The site, the playground, the panel, the DevTools extension, each companion | their own README |
 
-## 2027-01-01 — hardening fixed and merged; `main` has slowed
+## 2027-01-01 — hardening fixed, `main`'s slowdown partly fixed, both merged
 
 **Mike asked** (2026-12-31), with the `Speed` section of `docs/TODO.md` named as next, starting with the first frame: "yes to both, then
 continue". On 2027-01-01 he said "yes" to merging branch `v1-11-rows`, then "then stage the handoff". It is merged into local `main`.
 He was told a push is a separate go, and has not given one.
 
-Merging turned up two things wrong with `main` itself, both from scour landings after `0067d2175`. Mike was told of both and has ordered
-neither; he said "resume" on 2027-01-01 with this section staged, and the agent took the first.
+Merging turned up two things wrong with `main` itself, both from scour landings after `0067d2175`. On 2027-01-01 Mike said "resume.
+merge" (hardening), then "ok" to the slowdown as next, then "ok" to merging what was fixed of it. Neither was a go to push or release.
 
 - **Hardening is fixed, and merged into local `main`** as `6b0905f0c` on Mike's go (2027-01-01). Hardening, the suite with lanes on and
   off, lint and the full typecheck all pass on that tree. Not run: `test:gpu`, any timing, an agent's review.
@@ -33,9 +33,14 @@ neither; he said "resume" on 2027-01-01 with this section staged, and the agent 
   - The agent's call, in `docs/decisions.md` under "Stagger bounds and span placement": a longer stagger found by a read refits a span
     only where another child is still to start.
   - `callbacks.test.ts` takes minutes, so send it apart from the rest of hardening, split by test name with `-t`.
-- **`main`'s slowdown is partly fixed on branch `main-slowdown`** (worktree `.worktrees/main-slowdown`), **not merged: it waits on Mike's
-  go.** Hardening, the suite with lanes on and off, lint and the full typecheck pass at `4ce7348d6`, its only code commit. What it won, and
-  what is left, is in `docs/TODO.md` under "still slower than 3.1.1". Next there: time `signal` again, then `fn`.
+- **`main`'s slowdown is partly fixed, and merged** as `5e196bde7`. Hardening, the suite with lanes on and off, lint and the full typecheck
+  pass on its code. Not run: `test:gpu`, an agent's review.
+  - **Next: time `signal` again**, `main` against `f7dcbbb3e` (before the fix) and v3.1.1. It read slower after the fix, with rounds that
+    overlap and fewer instructions, so it may be noise; if it holds, the fix cost it something. Then `fn`, which gained nothing.
+  - The number is the median frame against v3.1.1: `bench/lineage.sh 7 v3.1.1 f7dcbbb3e <main's sha> -- signal:10000:3` with `FRAMES=1600`,
+    tabled by `p50.mjs` below. Figures, and when it closes: `docs/TODO.md`, "still slower than 3.1.1".
+  - Settled by count, so not to be tried again: `bd8d957c3` costs nothing, and the rest of the arithmetic check is there for a host that
+    replaces a callback between two probes.
 - **Then `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
 
 **How to measure:**
