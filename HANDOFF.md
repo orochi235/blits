@@ -35,13 +35,43 @@ merge" (hardening), then "ok" to the slowdown as next, then "ok" to merging what
   - `callbacks.test.ts` takes minutes, so send it apart from the rest of hardening, split by test name with `-t`.
 - **`main`'s slowdown is partly fixed, and merged** as `5e196bde7`. Hardening, the suite with lanes on and off, lint and the full typecheck
   pass on its code. Not run: `test:gpu`, an agent's review.
-  - **Next: time `signal` again**, `main` against `f7dcbbb3e` (before the fix) and v3.1.1. It read slower after the fix, with rounds that
-    overlap and fewer instructions, so it may be noise; if it holds, the fix cost it something. Then `fn`, which gained nothing.
+  - **`signal`'s slower reading after the fix was real, and a cure is on branch `signal-unboxed`, not merged:** next section. Then `fn`,
+    which gained nothing.
   - The number is the median frame against v3.1.1: `bench/lineage.sh 7 v3.1.1 f7dcbbb3e <main's sha> -- signal:10000:3` with `FRAMES=1600`,
     tabled by `p50.mjs` below. Figures, and when it closes: `docs/TODO.md`, "still slower than 3.1.1".
   - Settled by count, so not to be tried again: `bd8d957c3` costs nothing, and the rest of the arithmetic check is there for a host that
     replaces a callback between two probes.
 - **Then `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
+
+### In flight: branch `signal-unboxed`, checked out in the main checkout
+
+**Mike asked** (2027-01-01, evening): "resume", which took up the `signal` timing above; then "make sure we make a note of that finding
+somewhere", which is done in `bench/README.md` ("Whether V8 inlines `base` turns on what it inlined first"); then "hand off". He has not
+been asked about merging this branch. Merge, push and release each need his go.
+
+**What it does:** a lane reads a signal's weight through `laneBase` (`src/engine/fold/weigh.ts`), which passes no double and leaves the read
+in `Lanes.arg`. Runs that boxed an extra number, 16 B a subject and voice, no longer do. It repeats the live part of `base`, and its
+comment says to change both. `bench/boxes.sh` is new and counts the boxing; the counts are in `bench/runs/2027-01-01-signal-boxes.txt`.
+
+**Checked on that code:** biome, the typecheck, the suite with lanes off (the kiosk test timed out on a busy msb-uai and passed alone), and
+hardening's `callbacks.test.ts`.
+**No result yet when this was written:** hardening without the callbacks file, and the suite with lanes on. Both had been sent; their logs are
+`h-main.txt` and `suite-on.txt` in `/private/tmp/claude-501/`, and either is to be sent again if its log has no `Tests` line.
+Not run: `test:gpu`, an agent's review, **any frame time**. That it allocates less is measured; that it is faster is not.
+
+**Next, in order:**
+1. Read those two logs.
+2. Find the last box: one more number a subject and voice than v3.1.1's best, in every run. The heap profile puts it in `laneBase`. Two
+   edits were sent and had not run (`lastbox2.txt`, same folder): write `signal(...)` and `mix.blended(...)` to `arg[Arg.BASE]` each in its
+   own branch, in place of one `base` picked by a ternary; and read `mix.clock.now` for `mix.sampled`. The second is a probe only, as it skips
+   the grid's rounding. The level no longer varies by run, so two rounds of
+   `bench/variants.sh bench/box-variants.tsv signal:10000:3 2` show it. That file is untracked on purpose: the queued job reads it. Delete
+   it after.
+   By commit, all six runs are at the low level through `e178f7cb58` and all six high from `b28fa02478` (two boxes more, one of them `base`'s).
+3. If an edit to `src` comes of it, run the suite with lanes on and hardening again.
+4. Time `signal` on keiei as below, with the branch beside `main`. keiei had no fleet jobs on 2027-01-01 but was short of memory, and something
+   outside the fleet held over half its cores; what, is not known.
+5. Put the figures in `docs/TODO.md` ("still slower than 3.1.1"), then ask Mike about the merge.
 
 **How to measure:**
 - At `FRAMES=1600` a row's rounds are far steadier than at the default 300. Time on keiei (`--only keiei --quiet --max-cores 2`), once

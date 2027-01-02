@@ -1,0 +1,126 @@
+kB a frame of `signal` 10,000x3, run by run: bench/boxes.sh, FRAMES=600 unless said. `.` is 340c62e29 with `laneBase`.
+
+## Before and after the slowdown fix, and with each half of it put back (teitou, 16 runs)
+v3.1.1
+    16 at 2628
+   [2628 2629 2629 2629 2629 2630 2630 2631 2632 2632 2632 2632 2633 2633 2634 2637]
+f7dcbbb3e
+    4 at 3087  12 at 3576
+   [3087 3087 3088 3088 3576 3576 3576 3576 3576 3577 3578 3580 3580 3580 3582 3583]
+4ce7348d6
+    3 at 3084  13 at 3577
+   [3084 3084 3084 3577 3577 3577 3578 3578 3578 3578 3579 3579 3579 3579 3581 3581]
+4ce7348d6+src/engine/lanes/qualify.ts@f7dcbbb3e
+    1 at 3083  15 at 3574
+   [3083 3574 3576 3577 3578 3578 3578 3578 3579 3579 3579 3579 3580 3582 3582 3582]
+4ce7348d6+src/engine/lanes/keys/fill.ts@f7dcbbb3e
+    5 at 3084  11 at 3575
+   [3084 3085 3085 3086 3088 3575 3576 3577 3578 3578 3578 3579 3579 3580 3581 3582]
+
+## Before and after the slowdown fix at FRAMES=1600 (studio, 16 runs)
+v3.1.1
+    8 at 2433  8 at 3378
+   [2433 2434 2434 2434 2434 2434 2435 2436 3378 3379 3380 3380 3380 3381 3381 3382]
+f7dcbbb3e
+    12 at 2898  4 at 3368
+   [2898 2898 2898 2905 2906 2906 2906 2907 2907 2908 2908 2908 3368 3369 3370 3373]
+4ce7348d6
+    4 at 2901  2 at 3054  10 at 3368
+   [2901 2904 2906 2906 3054 3061 3368 3371 3371 3372 3372 3373 3375 3379 3380 3381]
+
+## With a lane's weight read passing no double (12 runs)
+v3.1.1
+    2 at 2438  10 at 3384
+   [2438 2439 3384 3384 3384 3385 3387 3387 3388 3388 3388 3390]
+340c62e29
+    6 at 2913  6 at 3380
+   [2913 2914 2915 2916 2927 2929 3380 3382 3384 3386 3392 3393]
+.
+    12 at 2901
+   [2901 2902 2911 2912 2914 2914 2914 2914 2915 2915 2918 2922]
+
+## The same at FRAMES=1600 (16 runs)
+340c62e29
+    11 at 2898  5 at 3366
+   [2898 2900 2903 2906 2906 2906 2907 2907 2907 2907 2907 3366 3370 3372 3378 3380]
+.
+    16 at 2898
+   [2898 2898 2898 2898 2898 2899 2900 2906 2906 2906 2906 2907 2907 2907 2908 2908]
+
+## With `laneBase`, one suspect taken off at a time (bench/variants.sh, 2 rounds)
+base 2923.7
+nolag 2913.7
+noconfirm 2912.6
+nocarry 2917.4
+noprov 2909.1
+nocall570 2911.2
+notry 2922.4
+stamp311 2910.1
+base 2914.4
+nolag 2920.1
+noconfirm 2900.3
+nocarry 2911.8
+noprov 2911.4
+nocall570 2899.2
+notry 2922.6
+stamp311 2900.9
+
+## At eight commits since v3.1.1, oldest first (teitou, 6 runs)
+v3.1.1
+    6 at 2630
+   [2630 2630 2631 2631 2636 2638]
+0bf3527eca
+    6 at 2628
+   [2628 2629 2631 2631 2632 2635]
+eaf9b4c898
+    6 at 2629
+   [2629 2630 2631 2632 2633 2634]
+6fc44547b4
+    6 at 2629
+   [2629 2630 2630 2633 2633 2633]
+e178f7cb58
+    6 at 2629
+   [2629 2630 2630 2630 2631 2633]
+b28fa02478
+    6 at 3574
+   [3574 3576 3579 3580 3580 3581]
+2175d59cb5
+    6 at 3577
+   [3577 3579 3579 3580 3580 3589]
+150f5196db
+    6 at 3577
+   [3577 3579 3579 3580 3580 3581]
+3dd33d3a58
+    6 at 3577
+   [3577 3578 3580 3582 3582 3582]
+
+## What V8 inlined in eight runs of main and three of v3.1.1 (bench/inltrace.sh), only the pairs that differ
+kB a frame, in the same order: 2900.5 2899.2 2900.1 3378.1 3378.1 3370.4 2911.3 3385.2 2439.5 2441.7 2440.4
+HEAD  HEAD  HEAD  HEAD  HEAD  HEAD  HEAD  HEAD  v3.1.1  v3.1.1  v3.1.1
+  2   2   2   2   2   2   2   2   0   0   0   get setting -> base
+  1   1   1   1   1   1   1   1   0   0   0   stampFill -> call
+  1   1   1   1   1   1   1   1   0   0   0   callFor -> call
+  3   3   3   3   3   3   3   3   0   0   0   get setting -> call
+  0   0   1   0   0   0   1   0   0   0   0   callFor -> contribution
+  0   0   0   0   0   0   1   0   0   0   0   capped -> contribution
+  1   1   0   1   1   1   1   1   1   1   1   keepProbed -> one
+  1   1   1   0   0   0   1   0   1   1   1   signalled -> one
+  1   1   1   0   0   0   1   0   0   1   1   weighed -> one
+  1   1   1   0   0   0   1   0   0   1   0   clampWeight -> one
+  1   1   1   0   0   0   1   0   0   1   1   subjectAt -> one
+  1   1   1   0   0   0   1   0   1   1   1   subject -> one
+  1   1   1   1   1   1   1   1   0   0   0   callFor -> placeSetting
+  1   1   0   1   1   1   1   1   1   1   1   capped -> placeSetting
+  0   0   0   0   0   0   0   0   1   1   1   capped -> prime
+  2   2   2   2   2   2   2   1   0   0   0   callFor -> primeLaned
+  2   2   2   2   2   2   1   1   0   0   0   get setting -> primeLaned
+  2   2   2   2   2   2   2   2   0   0   0   confirmSample -> signal
+  2   2   2   2   2   2   2   2   0   0   0   callFor -> signal
+  2   2   2   2   2   2   2   2   0   1   1   by -> signal
+  4   4   4   4   4   4   4   4   0   0   0   get setting -> signal
+  1   1   1   2   2   2   1   2   0   0   0   confirmSample -> signalled
+  1   1   1   2   2   2   1   2   0   0   0   callFor -> signalled
+  1   1   1   2   2   2   1   2   0   1   1   capped -> signalled
+  1   1   1   2   2   2   1   2   0   0   0   get setting -> signalled
+  1   1   0   0   1   1   1   0   0   1   1   base -> weigh
+  1   1   1   1   1   0   1   1   0   0   0   weighed -> weighKeeping

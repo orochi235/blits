@@ -573,6 +573,18 @@ already had it. Time a release against the last release.
     1.003× 3.1.1 (U 10 of 7 rounds, under 9 being significant; `runs/2026-12-31-base-inlined-ab.txt`).
     One double is still boxed, 2,915 kB in most runs. It is not the marker, its `finally`, the step weight or `confirmSample`
     (`runs/2027-01-01-signal-variants.txt`).
+  - **Whether V8 inlines `base` turns on what it inlined first, so its size alone doesn't settle it.** V8 stops inlining into a function at
+    920 bytes of bytecode in all. Where it compiles `signalled` (272) by itself it takes in `signal` (382), and `base` (399) no longer
+    fits: `now` and the weight are boxed each call. Where `signalled` goes into `one` instead, `signal` keeps `base` and one box fewer is made. In
+    eight traced runs of `main` the four that did the first read about 3,380 kB a frame and the four that did the second 2,900. `laneBase`
+    takes no double and leaves its read in `Lanes.arg`, so neither order boxes one: 12 runs of 12 at 2,901–2,922, where `main` was 6 and 6,
+    and at 1,600 frames 16 of 16 where `main` was 11 and 5 (`runs/2027-01-01-signal-boxes.txt`). One box is still made in every run. It is
+    not `callFor`'s `lag`, `confirmSample`, `carryLaneBase`, or what `primeLaned` and `call` ask of `provisional`: each was taken off.
+  - **How often a build lands high depends on the run's length and the job.** The slowdown fix (`4ce7348d6`) changed nothing at 600
+    frames, 12 high runs of 16 before it and 13 after, but at the 1,600 the timing used it took them from 4 of 16 to 12 (2 of those between
+    the levels), and from 2 of 7 to 7 in the timing itself. So it did cost `signal` something, through what V8 inlined and not the work it
+    added. v3.1.1 was high in 0 of 16 runs, 10 of 12 and 8 of 16 in three jobs. Count with `bench/boxes.sh`, a dozen runs or more, at the
+    length being timed, and compare only within one job.
   - `fn` read 1.09 in that run, not the 1.02 above, and `spring` 1.075. Neither has a function that outgrew the limit since 3.1.1 to
     blame (`bench/toolong.sh`, `runs/2027-01-01-toolong-v3.1.1.txt`): `call` (`lanes/keys/fill.ts`) did, but 3.1.1 never inlined it
     either, and at 458 bytes it still isn't.
