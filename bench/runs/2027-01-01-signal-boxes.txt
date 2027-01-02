@@ -124,3 +124,14 @@ HEAD  HEAD  HEAD  HEAD  HEAD  HEAD  HEAD  HEAD  v3.1.1  v3.1.1  v3.1.1
   1   1   1   2   2   2   1   2   0   0   0   get setting -> signalled
   1   1   0   0   1   1   1   0   0   1   1   base -> weigh
   1   1   1   1   1   0   1   1   0   0   0   weighed -> weighKeeping
+
+## The last box: two edits to laneBase at 68d9e48e0, 600 frames, two rounds (bench/variants.sh, studio)
+kB a frame. split: each branch writes its read to arg. plainnow: reads clock.now for sampled, a probe only.
+  base 2917.8
+  split 2433.2
+  plainnow 2910.7
+  both 2439.7
+  base 2916.0
+  split 2431.9
+  plainnow 2914.6
+  both 2440.1

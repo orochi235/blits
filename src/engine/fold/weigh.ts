@@ -639,7 +639,8 @@ export function base<I, O>(
 /**
  * `base` for a lane's fill, whose subject is numbered `slot`, left in `arg` at `Arg.BASE`. No double crosses
  * the call: V8 inlines `base` into a fill or not by what else it inlined first, and where it did not, `now`
- * and the weight were boxed, 32 B a subject and voice. A change to `base` past its carried read belongs here too.
+ * and the weight were boxed, 32 B a subject and voice. Each branch writes its own read, as one local picked
+ * between them was boxed too, 16 B. A change to `base` past its carried read belongs here too.
  */
 export function laneBase<I, O>(
   mix: Mixer<I, O>,
@@ -670,22 +671,18 @@ export function laneBase<I, O>(
       return;
     }
   }
-  let base: number;
   const outer = reading.weight;
   reading.weight = mix.aside ? null : (voice as unknown as Voice<unknown, unknown>);
   try {
-    base =
-      voice.blend === null
-        ? signal(subject, voice.setting as Setting)
-        : mix.blended(voice, subject, held, slot);
+    if (voice.blend === null) arg[Arg.BASE] = signal(subject, voice.setting as Setting);
+    else arg[Arg.BASE] = mix.blended(voice, subject, held, slot);
   } finally {
     reading.weight = outer;
   }
   if (steadyStep) {
     held.stepWeightAt = now;
-    held.stepWeight = base;
+    held.stepWeight = arg[Arg.BASE] as number;
   }
-  arg[Arg.BASE] = base;
 }
 
 /**
