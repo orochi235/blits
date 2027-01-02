@@ -33,8 +33,9 @@ neither; he said "resume" on 2027-01-01 with this section staged, and the agent 
   - The agent's call, in `docs/decisions.md` under "Stagger bounds and span placement": a longer stagger found by a read refits a span
     only where another child is still to start.
   - `callbacks.test.ts` takes minutes, so send it apart from the rest of hardening, split by test name with `-t`.
-- **Next: `main` slowed.** The number is the median frame against v3.1.1 from `bench/lineage.sh 7 v3.1.1 <main's sha> . -- spring:10000
-  tween:10000 fn:10000:3 signal:10000:3` with `FRAMES=1600`, tabled by `p50.mjs` below.
+- **`main`'s slowdown is partly fixed on branch `main-slowdown`** (worktree `.worktrees/main-slowdown`), **not merged: it waits on Mike's
+  go.** Hardening, the suite with lanes on and off, lint and the full typecheck pass at `4ce7348d6`, its only code commit. What it won, and
+  what is left, is in `docs/TODO.md` under "still slower than 3.1.1". Next there: time `signal` again, then `fn`.
 - **Then `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
 
 **How to measure:**
