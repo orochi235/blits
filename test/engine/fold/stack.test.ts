@@ -474,3 +474,59 @@ it.each([false, true])('refreshes lanes after live arithmetic changes, packed %s
     );
   else play(kit({ x: channel }), [2, 3], 5, 3);
 });
+
+it('follows the arithmetic of a channel first written after the lanes were qualified', () => {
+  const x = sum();
+  const y = sum();
+  const { merge } = y;
+  const m = mix<string, { x: number; y: number }>(kit({ x, y }), { lanes: true }) as Mixer<
+    string,
+    { x: number; y: number }
+  >;
+  const cue = (delta: { x?: number; y?: number }) =>
+    m.cue({ patch: keys(1000, [{ at: 0, delta }]) });
+  cue({ x: 2 });
+  cue({ x: 3 });
+  m.sync(0);
+  m.probe('a');
+  m.sync(10);
+  expect(m.probe('a').x).toBe(5);
+  // Changed while no voice writes it, then written by voices that join the standing lanes.
+  y.merge = Math.max;
+  expect(m.probe('a')).toMatchObject({ x: 5, y: 0 });
+  cue({ y: 2 });
+  cue({ y: 3 });
+  m.sync(20);
+  expect(m.probe('a')).toMatchObject({ x: 5, y: 3 });
+  // Put back, then changed again, each within one frame.
+  y.merge = merge;
+  expect(m.probe('a')).toMatchObject({ x: 5, y: 5 });
+  expect(m.lanes?.laned).toHaveLength(2);
+  y.merge = Math.max;
+  expect(m.probe('a')).toMatchObject({ x: 5, y: 3 });
+  x.merge = Math.max;
+  expect(m.probe('a')).toMatchObject({ x: 3, y: 3 });
+});
+
+it('follows the arithmetic of a channel whose first voice joins lanes already filled', () => {
+  const y = sum();
+  const m = mix<string, { x: number; y: number }>(kit({ x: sum(), y }), { lanes: true }) as Mixer<
+    string,
+    { x: number; y: number }
+  >;
+  const cue = (delta: { x?: number; y?: number }) =>
+    m.cue({ patch: keys(1000, [{ at: 0, delta }]) });
+  cue({ x: 1 });
+  m.sync(0);
+  m.probe('a');
+  m.sync(10);
+  m.probe('a');
+  cue({ y: 2 });
+  cue({ y: 3 });
+  for (const t of [20, 30]) {
+    m.sync(t);
+    expect(m.probe('a')).toMatchObject({ x: 1, y: 5 });
+  }
+  y.merge = Math.max;
+  expect(m.probe('a')).toMatchObject({ x: 1, y: 3 });
+});

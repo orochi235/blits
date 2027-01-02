@@ -125,6 +125,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
     }
     lanes.busyFill = 0;
     lanes.failedFrame = host.clock.frame;
+    lanes.filledAt = Number.NaN;
   } finally {
     if (lanes.holding) {
       lanes.subjects.fill(undefined, 0, lanes.numbers.size);

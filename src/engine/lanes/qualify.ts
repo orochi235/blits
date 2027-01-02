@@ -91,19 +91,27 @@ export interface LaneArithmetic {
   readonly clamp: Channel<unknown>['clamp'];
 }
 
-function rememberArithmetic(channels: readonly Channel<unknown>[]): LaneArithmetic[] {
-  const seen = new Set<Channel<unknown>>();
-  const saved: LaneArithmetic[] = [];
+/**
+ * Has `sameArithmetic` watch every stock channel these voices write, and its packed members. Nothing
+ * a qualify decides rests on a channel no voice has written, and a probe pays for each one watched.
+ */
+function watchArithmetic<I, O>(lanes: Lanes<I, O>, voices: readonly Voice<I, O>[]): void {
+  lanes.arithmetic ??= [];
+  const saved = lanes.arithmetic;
   const add = (channel: Channel<unknown>) => {
-    if (seen.has(channel)) return;
-    seen.add(channel);
+    if (saved.some((spec) => spec.channel === channel)) return;
     const { merge, scale, lerp, fold, clamp } = channel;
     saved.push({ channel, merge, scale, lerp, fold, clamp });
     const members = membersOf(channel);
     if (members !== undefined) for (const member of members) add(member.of);
   };
-  for (const channel of channels) if (numericGeometry(channel) !== undefined) add(channel);
-  return saved;
+  for (const v of voices)
+    for (const slot of v.slots) {
+      if (lanes.watched.has(slot)) continue;
+      lanes.watched.add(slot);
+      const channel = lanes.host.channels[slot] as Channel<unknown>;
+      if (numericGeometry(channel) !== undefined) add(channel);
+    }
 }
 
 /** Checks only callbacks used in qualification, without walking the vector member tree. */
@@ -127,9 +135,12 @@ export function qualifyLanes<I, O>(lanes: Lanes<I, O>, version: number, changed 
   const touched = lanes.touched;
   lanes.touched = [];
   try {
-    if (changed || lanes.arithmetic === undefined)
-      lanes.arithmetic = rememberArithmetic(lanes.host.channels);
+    if (changed || lanes.arithmetic === undefined) {
+      lanes.arithmetic = undefined;
+      lanes.watched.clear();
+    }
     const incremental = !changed && !Number.isNaN(lanes.qualifiedVersion) && touched.length > 0;
+    watchArithmetic(lanes, incremental ? touched : lanes.host.voices);
     lanes.qualifiedVersion = version;
     if (!incremental || !retouch(lanes, touched)) {
       lanes.qualifiedVersion = version;

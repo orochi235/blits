@@ -293,11 +293,13 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   A child cued under an owner still to be placed (`waiting` in `bench/placement.mjs`) costs 10 µs against 2, which is
   the placement check: 3.1.1 skipped it there and so missed real cycles. Closes when `bench/start.mjs`'s `tweens`, `fns` and `named` are
   within 5% of 3.1.1 on a quiet node, or a README bullet says why not.
-- **[agent] `main` slowed across the scour landings after `0067d2175`** (2027-01-01, keiei, `FRAMES=1600`, 7 rounds,
-  `bench/runs/2027-01-01-main-after-scour-and-v1-11-rows.txt`): `e8a8cf9a5` reads `spring` 1.23, `tween` 1.30, `fn` 1.17 and `signal`
-  1.20 of 3.1.1; with the speed branch merged, 1.17, 1.26, 1.19 and 1.14, where that branch alone read 1.04, 1.03, 1.08 and
-  about 1.00. Bisect `tween` 10,000x1 by first parents, counting instructions with `bench/retired.sh`. Closes when each is back within
-  5% of what the branch read alone, or has a README bullet saying why not.
+- **[agent] `main` is still slower than 3.1.1 after the two costs found** (2027-01-01, keiei, `FRAMES=1600`, 7 rounds,
+  `bench/runs/2027-01-01-main-slowdown-ab.txt`): `spring` 1.11, `tween` 1.11, `fn` 1.15 and `signal` 1.25, where `main` read 1.18,
+  1.27, 1.15 and 1.20 in the same run and the speed branch alone read 1.04, 1.03, 1.08 and about 1.00. `signal`'s rounds spread
+  6.6 to 8.5 ms, and it counts fewer instructions than `main`, so time it again before chasing it. `bench/README.md` ("Two scour
+  landings slowed every probe") says what is left of the two. By instructions `fn` and `signal` gained the same at the same landings,
+  so look next at what costs them time without instructions. Closes when each is within 5% of what the speed branch read alone, or has
+  a README bullet saying why not.
 - **[agent] What is still slower than v1.11.0** (2026-12-31, keiei, `bench/README.md`, "Regressions since v1.11.0"): `fns`'s second
   frame after cueing reads 3.5 ms against 3.2, and its cue 17.0 against 11.9 (nine rounds), neither bisected. `signal`, `spring` and
   `tween` are within 5% of 3.1.1, and the README says why `fn` stays at 1.08. Closes when each of the two is within 5% or has a README

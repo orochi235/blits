@@ -552,6 +552,12 @@ already had it. Time a release against the last release.
   `rated` 1,000×3 1,244 → 1,194 kB a frame (1,181 at v1.11.0) and 1.056 → 1.027 in ms, `keys-` 1.036 → 1.008
   (`runs/2026-12-16-rated-first-frame-ab.txt`).
 - **What was left then was `signal` at 1.07, its rounds overlapping, and `glow` at 1.04**, with no one cause found.
+- **Two scour landings slowed every probe** (2027-01-01, `runs/2027-01-01-main-slowdown-instructions.txt`, counts per frame of
+  `tween` 10,000×1, 27 M before). `0061ac908` compared five callbacks of every stock channel in the kit at each probe, 3.0 M; only
+  channels some voice has written are compared now, 1.7 M. A host may replace one between two probes, so the rest stays. A compare
+  written out for each of the first two channels, so that V8 sees one shape at each, saves 0.4 M more and was left out. `2f72583f1`
+  asked each probe whether the frame's fill had failed, 1.0 M, now read from `filledAt`; its `try` around the fill loop costs 0.35 M
+  and delivers a throw to its own subject. Together, on keiei: `tween` 1.406 → 1.232 ms and `spring` 1.822 → 1.722, `fn` flat.
 - **3.2.0 slowed every row timed again** (2026-12-31, keiei, seven rounds). Through 3.1.1, `fn` 10,000×3, `spring` 10,000×1 and `signal`
   10,000×3 read 0.99–1.05× v1.11.0 by mean; 3.2.0, 3.3.0 and `0067d2175` read 1.08–1.19×. Bisected by median frame to two fixes:
   - `33984cdda` (a channel's `copy` replaced while the mix runs is used) took `spring` up about 5%: it asks `reusesHeld` for every

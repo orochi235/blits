@@ -1700,3 +1700,39 @@ it('keeps a nested subject’s record apart from the outer first fold', () => {
   expect(nested).toBe(true);
   expect(m.probe(b).x).toBe(21);
 });
+
+it('reads as the general path does while a paused mix fails to fill, and fills once it can', () => {
+  const observed = [false, true].map((lanes) => {
+    const { m, parts, read } = scene(lanes);
+    const [a, b] = parts as [Part, Part, Part];
+    let fail = true;
+    const ease = (p: number) => {
+      if (fail && m.now === 50 && Math.abs(p - 0.25) < 0.01) throw new Error('second subject');
+      return p;
+    };
+    m.cue({
+      patch: tween<Part, Pose>('x', { from: 0, to: 100, ms: 100, ease }),
+      stagger: (part) => (part === b ? 25 : 0),
+    });
+    for (const t of [0, 15, 30, 40]) read(t);
+    m.sync(50);
+    expect(m.probe(a).x).toBe(50);
+    expect(() => m.probe(b)).toThrow('second subject');
+    m.rate = 0;
+    const paused: number[] = [];
+    for (const t of [60, 70]) {
+      m.sync(t);
+      paused.push(m.probe(a).x);
+      expect(() => m.probe(b)).toThrow('second subject');
+    }
+    fail = false;
+    paused.push(m.probe(b).x);
+    m.sync(80);
+    paused.push(m.probe(a).x, m.probe(b).x);
+    if (lanes) expect(m.lanes?.busyFill).toBe(m.lanes?.fills);
+    m.rate = 1;
+    m.sync(90);
+    return { paused, after: [m.probe(a).x, m.probe(b).x] };
+  });
+  expect(observed[1]).toEqual(observed[0]);
+});
