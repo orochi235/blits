@@ -53,25 +53,16 @@ been asked about merging this branch. Merge, push and release each need his go.
 in `Lanes.arg`. Runs that boxed an extra number, 16 B a subject and voice, no longer do. It repeats the live part of `base`, and its
 comment says to change both. `bench/boxes.sh` is new and counts the boxing; the counts are in `bench/runs/2027-01-01-signal-boxes.txt`.
 
-**Checked on that code:** biome, the typecheck, the suite with lanes off (the kiosk test timed out on a busy msb-uai and passed alone), and
-hardening's `callbacks.test.ts`.
-**No result yet when this was written:** hardening without the callbacks file, and the suite with lanes on. Both had been sent; their logs are
-`h-main.txt` and `suite-on.txt` in `/private/tmp/claude-501/`, and either is to be sent again if its log has no `Tests` line.
-Not run: `test:gpu`, an agent's review, **any frame time**. That it allocates less is measured; that it is faster is not.
+**Checked on `dcca6501a`, the branch's last change to `src`:** lint of `src` and `bench`, the typecheck, the suite with lanes on and off, all of
+hardening, and `test:gpu`. Not run: an agent's review. **No frame time yet.** It allocates as little as v3.1.1's best, 2,433 kB a frame where
+`main` reads 2,900 or 3,380; that it is faster is not measured.
+
+**The last box is gone:** one local picked by a ternary in `laneBase` was boxed, so each branch now writes `arg[Arg.BASE]` itself.
 
 **Next, in order:**
-1. Read those two logs.
-2. Find the last box: one more number a subject and voice than v3.1.1's best, in every run. The heap profile puts it in `laneBase`. Two
-   edits were sent and had not run (`lastbox2.txt`, same folder): write `signal(...)` and `mix.blended(...)` to `arg[Arg.BASE]` each in its
-   own branch, in place of one `base` picked by a ternary; and read `mix.clock.now` for `mix.sampled`. The second is a probe only, as it skips
-   the grid's rounding. The level no longer varies by run, so two rounds of
-   `bench/variants.sh bench/box-variants.tsv signal:10000:3 2` show it. That file is untracked on purpose: the queued job reads it. Delete
-   it after.
-   By commit, all six runs are at the low level through `e178f7cb58` and all six high from `b28fa02478` (two boxes more, one of them `base`'s).
-3. If an edit to `src` comes of it, run the suite with lanes on and hardening again.
-4. Time `signal` on keiei as below, with the branch beside `main`. keiei had no fleet jobs on 2027-01-01 but was short of memory, and something
-   outside the fleet held over half its cores; what, is not known.
-5. Put the figures in `docs/TODO.md` ("still slower than 3.1.1"), then ask Mike about the merge.
+1. Time `signal` on keiei, v3.1.1, `main` and the branch. The job `signal-unboxed-time` was sent and waits for keiei to have memory; its log
+   is `/private/tmp/claude-501/unboxed-time.txt`. Send it again if that has no rows: `bench/lineage.sh` as under "How to measure".
+2. Put the figures in `docs/TODO.md` ("still slower than 3.1.1"), then ask Mike about the merge.
 
 **How to measure:**
 - At `FRAMES=1600` a row's rounds are far steadier than at the default 300. Time on keiei (`--only keiei --quiet --max-cores 2`), once
