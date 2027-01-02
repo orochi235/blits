@@ -63,7 +63,7 @@ hardening, and `test:gpu`. Not run: an agent's review. It allocates as little as
 **Next:**
 1. Mike decides what of the branch to merge. The agent advised against its change to `src`, which gains no time and keeps a second copy of
    part of `base`, and for its notes, counts and `bench/boxes.sh`.
-2. Find what makes `signal` slower than 3.1.1 without allocating or counting more instructions: a CPU profile of each, side by side.
+2. Find what makes `signal` slower than 3.1.1, now that allocation is ruled out: a CPU profile of each, side by side.
 
 **How to measure:**
 - At `FRAMES=1600` a row's rounds are far steadier than at the default 300. Time on keiei (`--only keiei --quiet --max-cores 2`), once
