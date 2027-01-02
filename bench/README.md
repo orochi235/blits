@@ -576,16 +576,18 @@ already had it. Time a release against the last release.
   - **Whether V8 inlines `base` turns on what it inlined first, so its size alone doesn't settle it.** V8 stops inlining into a function at
     920 bytes of bytecode in all. Where it compiles `signalled` (272) by itself it takes in `signal` (382), and `base` (399) no longer
     fits: `now` and the weight are boxed each call. Where `signalled` goes into `one` instead, `signal` keeps `base` and one box fewer is made. In
-    eight traced runs of `main` the four that did the first read about 3,380 kB a frame and the four that did the second 2,900. `laneBase`
-    takes no double and leaves its read in `Lanes.arg`, so neither order boxes one: 12 runs of 12 at 2,901–2,922, where `main` was 6 and 6,
-    and at 1,600 frames 16 of 16 where `main` was 11 and 5 (`runs/2027-01-01-signal-boxes.txt`).
-  - **The last box was one `base` picked by a ternary between the signal's read and the blend's.** With each branch writing its own read to
-    `Lanes.arg`, `signal` reads 2,433 kB a frame where it read 2,917, level with v3.1.1's best of about 2,440. Two rounds each, at 600
+    eight traced runs of `main` the four that did the first read about 3,380 kB a frame and the four that did the second 2,900. A copy of
+    `base` for lanes that took no double and left its read in `Lanes.arg` (`laneBase`, `68d9e48e0`, backed out) boxed neither in either
+    order: 12 runs of 12 at 2,901–2,922, where `main` was 6 and 6, and at 1,600 frames 16 of 16 where `main` was 11 and 5 (`runs/2027-01-01-signal-boxes.txt`).
+  - **The last box was one `base` picked by a ternary between the signal's read and the blend's.** With each branch of `laneBase` writing its own
+    read to `Lanes.arg`, `signal` read 2,433 kB a frame where it had read 2,917, level with v3.1.1's best of about 2,440. Two rounds each, at 600
     frames (end of the same file). It was not `callFor`'s `lag`, `confirmSample`, `carryLaneBase`, the clock's rounding in `mix.sampled`, or what
     `primeLaned` and `call` ask of `provisional`: each was taken off.
   - **Boxing is not what makes `signal` slower than 3.1.1.** With every box gone its median frame is 1.155× 3.1.1, where `main` is 1.139: no
     difference the rounds can show (keiei, 1,600 frames, 7 rounds, `runs/2027-01-02-signal-unboxed-ab.txt`). 3.1.1 was the fastest in every round
     while allocating the most, 3,380 kB a frame against 2,430. `main`'s own high and low runs didn't differ in median frame either.
+    So `laneBase` was backed out: about 50 lines, half of them a second copy of `base`, for no time. An app that minds garbage more than we
+    measured could want it back.
   - **How often a build lands high depends on the run's length and the job.** The slowdown fix (`4ce7348d6`) changed nothing at 600
     frames, 12 high runs of 16 before it and 13 after, but at the 1,600 the timing used it took them from 4 of 16 to 12 (2 of those between
     the levels), and from 2 of 7 to 7 in the timing itself. So it did cost `signal` something, through what V8 inlined and not the work it

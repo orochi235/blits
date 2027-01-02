@@ -637,55 +637,6 @@ export function base<I, O>(
 }
 
 /**
- * `base` for a lane's fill, whose subject is numbered `slot`, left in `arg` at `Arg.BASE`. No double crosses
- * the call: V8 inlines `base` into a fill or not by what else it inlined first, and where it did not, `now`
- * and the weight were boxed, 32 B a subject and voice. Each branch writes its own read, as one local picked
- * between them was boxed too, 16 B. A change to `base` past its carried read belongs here too.
- */
-export function laneBase<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-  slot: number,
-  arg: Float64Array,
-): void {
-  const now = mix.sampled;
-  mix.sending.voice = voice;
-  mix.sending.subject = subject;
-  const signal = voice.spec.weight as Signal<I>;
-  const steadyStep = voice.patch.step !== undefined && !signal.input && voice.blend === null;
-  if (
-    steadyStep &&
-    held.stepWeightAt === now &&
-    held.probed === now &&
-    held.seeks === voice.seeks
-  ) {
-    arg[Arg.BASE] = held.stepWeight;
-    return;
-  }
-  if (held.replay !== undefined || (mix.keepsInputs && signal.input === true)) {
-    const recorded = recordedBase(mix, voice, subject, now, held, slot, signal);
-    if (recorded !== NO_READ) {
-      arg[Arg.BASE] = recorded;
-      return;
-    }
-  }
-  const outer = reading.weight;
-  reading.weight = mix.aside ? null : (voice as unknown as Voice<unknown, unknown>);
-  try {
-    if (voice.blend === null) arg[Arg.BASE] = signal(subject, voice.setting as Setting);
-    else arg[Arg.BASE] = mix.blended(voice, subject, held, slot);
-  } finally {
-    reading.weight = outer;
-  }
-  if (steadyStep) {
-    held.stepWeightAt = now;
-    held.stepWeight = arg[Arg.BASE] as number;
-  }
-}
-
-/**
  * `base` for a weight read back from what was recorded, or read live and recorded. `NO_READ` where neither
  * applies: nothing recorded by `now` for a signal that records nothing, or a record the signal can't replay.
  */

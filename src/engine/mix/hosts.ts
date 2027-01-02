@@ -2,7 +2,7 @@ import type { Booker, BookOptions, Channel, Doubt, Handle, OffLane } from '../..
 import { remapped } from '../../values/motion/easing/remap.js';
 import { readOf } from '../../values/motion/easing/velocity.js';
 import { numericOf } from '../fold/channels.js';
-import { carryLaneBase, catchPassed, laneBase } from '../fold/weigh.js';
+import { carryLaneBase, catchPassed } from '../fold/weigh.js';
 import { noteControls, noted, recordBands, remember } from '../history/history.js';
 import { leap } from '../history/seek/leaps.js';
 import { fixedSteps } from '../history/tape/doubt.js';
@@ -189,14 +189,15 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
       const inputs = reading.inputs;
+      // A number and a flag, not `number | undefined`: that boxed each read, 16 B a subject and voice.
+      let base = 0;
       let based = false;
       try {
-        laneBase(mix, voice, subject, held, slot, arg);
+        base = mix.base(voice, subject, mix.sampled, held, slot);
         based = true;
-        arg[Arg.WEIGHT] = (arg[Arg.BASE] as number) * voice.weight;
+        arg[Arg.WEIGHT] = base * voice.weight;
       } finally {
         if (reading.kept !== kept) {
-          const base = arg[Arg.BASE] as number;
           laneKept(mix, voice, subject, held);
           if (based)
             carryLaneBase(held, mix.frame, mix.sampled, lanes.probes, voice.seeks, base, inputs);

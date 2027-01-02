@@ -164,9 +164,7 @@ export const enum Arg {
   MARK = 6,
   /** A number a delta gave, for `gatherScalar`. */
   VALUE = 7,
-  /** A weight signal's read, before the voice's own weight, from `laneBase`. */
-  BASE = 8,
-  SIZE = 9,
+  SIZE = 8,
 }
 
 /** Where each of a subject's `SLOT` numbers in `Lanes.per` sits. */

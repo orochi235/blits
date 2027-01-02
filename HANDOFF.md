@@ -35,7 +35,7 @@ merge" (hardening), then "ok" to the slowdown as next, then "ok" to merging what
   - `callbacks.test.ts` takes minutes, so send it apart from the rest of hardening, split by test name with `-t`.
 - **`main`'s slowdown is partly fixed, and merged** as `5e196bde7`. Hardening, the suite with lanes on and off, lint and the full typecheck
   pass on its code. Not run: `test:gpu`, an agent's review.
-  - **`signal`'s slower reading after the fix was real, and a cure is on branch `signal-unboxed`, not merged:** next section. Then `fn`,
+  - **`signal`'s slower reading after the fix was real, and is still there:** next section. Then `fn`,
     which gained nothing.
   - The number is the median frame against v3.1.1: `bench/lineage.sh 7 v3.1.1 f7dcbbb3e <main's sha> -- signal:10000:3` with `FRAMES=1600`,
     tabled by `p50.mjs` below. Figures, and when it closes: `docs/TODO.md`, "still slower than 3.1.1".
@@ -43,27 +43,20 @@ merge" (hardening), then "ok" to the slowdown as next, then "ok" to merging what
     replaces a callback between two probes.
 - **Then `fns`'s cue and second frame** against v1.11.0, not bisected: `BISECT_BENCH=start.mjs bench/bisect.sh`, whose header says how.
 
-### In flight: branch `signal-unboxed`, checked out in the main checkout
+### `signal`: boxing ruled out, a profile next
 
-**Mike asked** (2027-01-01, evening): "resume", which took up the `signal` timing above; then "make sure we make a note of that finding
-somewhere", which is done in `bench/README.md` ("Whether V8 inlines `base` turns on what it inlined first"); then "hand off". He has not
-been asked about merging this branch. Merge, push and release each need his go.
+**Mike asked** (2027-01-01, evening): "resume", which took up the `signal` timing above. On 2027-01-02, offered branch `signal-unboxed` with its
+change to `src` or without, he took the agent's pick, without. It is merged into local `main`: notes, counts, `bench/boxes.sh`, and the
+scour rulings skulkr had committed to it. Push and release each need his go.
 
-**What it does:** a lane reads a signal's weight through `laneBase` (`src/engine/fold/weigh.ts`), which passes no double and leaves the read
-in `Lanes.arg`. Runs that boxed an extra number, 16 B a subject and voice, no longer do. It repeats the live part of `base`, and its
-comment says to change both. `bench/boxes.sh` is new and counts the boxing; the counts are in `bench/runs/2027-01-01-signal-boxes.txt`.
+**What it found:** V8 boxed one to three numbers a subject and voice. Removing them all took `signal` from 2,900 or 3,380 kB a frame to 2,433 and
+no time off it: median frame 1.155x v3.1.1, where `main` is 1.139. `bench/README.md` ("Boxing is not what makes `signal` slower") has it, and
+`dcca6501a` has the code, backed out.
 
-**Checked on `dcca6501a`, the branch's last change to `src`:** lint of `src` and `bench`, the typecheck, the suite with lanes on and off, all of
-hardening, and `test:gpu`. Not run: an agent's review. It allocates as little as v3.1.1's best, 2,433 kB a frame where
-`main` reads 2,900 or 3,380. **It is not faster:** median frame 1.155x v3.1.1 where `main` is 1.139, no difference the rounds can show
-(`bench/runs/2027-01-02-signal-unboxed-ab.txt`).
+**Next:** find what makes `signal` slower than 3.1.1, now that allocation is ruled out: a CPU profile of each, side by side.
 
-**The last box is gone:** one local picked by a ternary in `laneBase` was boxed, so each branch now writes `arg[Arg.BASE]` itself.
-
-**Next:**
-1. Mike decides what of the branch to merge. The agent advised against its change to `src`, which gains no time and keeps a second copy of
-   part of `base`, and for its notes, counts and `bench/boxes.sh`.
-2. Find what makes `signal` slower than 3.1.1, now that allocation is ruled out: a CPU profile of each, side by side.
+**skulkr's triage commits rulings to whatever branch the main checkout has out.** Work on a branch in a worktree, and never `--amend` here
+without checking that HEAD is yours: one amend caught a ruling made four seconds before it.
 
 **How to measure:**
 - At `FRAMES=1600` a row's rounds are far steadier than at the default 300. Time on keiei (`--only keiei --quiet --max-cores 2`), once
