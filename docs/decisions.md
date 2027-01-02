@@ -18,7 +18,8 @@ interpolation, including the members of a nested vector.
 ## Lane qualification follows live channel arithmetic
 
 A read compares the callbacks used to qualify stock channels and their packed members
-with the current callbacks. Changed arithmetic rebuilds lane descriptors and crowd key rows.
+with the current callbacks, for each channel some voice has written: nothing already decided
+rests on the others, and every probe pays for each one compared. Changed arithmetic rebuilds lane descriptors and crowd key rows.
 Restoring stock arithmetic makes those channels eligible for lanes again.
 
 ## Pull treats intersecting shared buffer views as aliases

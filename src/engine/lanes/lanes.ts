@@ -180,7 +180,10 @@ export class Lanes<I, O> implements Watcher<I> {
   fills = 0;
   /** The latest fill if it ran a lane, else 0: a subject whose `FILLED` is below it reads it. */
   busyFill = 0;
-  /** A speculative fill that failed leaves every row to the general path for this frame. */
+  /**
+   * A speculative fill that failed leaves every row to the general path for this frame. It leaves
+   * `filledAt` NaN too, so `filled` sends each probe to `begin`, which alone checks this.
+   */
   failedFrame = Number.NaN;
   fillError: { subject: I; error: unknown } | null = null;
 
@@ -270,6 +273,8 @@ export class Lanes<I, O> implements Watcher<I> {
   filledVersion = Number.NaN;
   qualifiedVersion = Number.NaN;
   arithmetic: LaneArithmetic[] | undefined;
+  /** The channels, by slot, some voice has written since `arithmetic` was last begun. */
+  readonly watched = new Set<number>();
 
   /**
    * With `from`, the lanes a seek replaces: their subject numbers carry over, each met as newly
@@ -393,7 +398,6 @@ export class Lanes<I, O> implements Watcher<I> {
     const now = this.host.clock.sampled;
     return (
       this.frameAt === now &&
-      this.failedFrame !== this.host.clock.frame &&
       this.qualifiedVersion === version &&
       this.touched.length === 0 &&
       !this.filling &&
